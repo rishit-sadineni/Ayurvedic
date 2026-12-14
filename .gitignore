@@ -17,3 +17,11 @@ bioclip_2_5_ayurvedic/models/onnx/
 bioclip_2_5_ayurvedic/bioclip-dsh-rust/target/
 bioclip_2_5_ayurvedic/benchmark_data/
 bioclip_2_5_ayurvedic/reference_library/
+
+# Backend test environment runtime & local external checkout
+.dsh-home/
+.pytest_cache/
+data/logs/
+data/*.db
+data/artifacts/
+external/

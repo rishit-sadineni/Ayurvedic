@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ayurvedic Plant ID Chatbox — Single-Session Unified Chat</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dark: #052e16;
+      --bot-bubble: #1e293b;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .demo-banner {
+      background: linear-gradient(90deg, #78350f, #92400e);
+      color: #fef3c7;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      border-bottom: 2px solid var(--warn);
+      flex-shrink: 0;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topbar h1 { margin: 0; font-size: 1.05rem; }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-actions a, .topbar-actions button {
+      font-size: 0.8rem;
+      color: var(--info);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .main-area {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+    .chat-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.48;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #172554;
+      border-color: #1d4ed8;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-bubble);
+    }
+    .msg.error {
+      align-self: flex-start;
+      background: #450a0a;
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+    .msg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-real { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
+    .badge-mock { background: #78350f; color: #fde68a; border: 1px solid #f59e0b; }
+    .badge-dsh { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+    .badge-err { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .badge-wait { background: #1e293b; color: #94a3b8; border: 1px solid #475569; }
+    .flow-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .flow-step {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #064e3b;
+      border: 1px solid var(--accent);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .leaf-card {
+      margin-top: 8px;
+      background: #0b1220;
+      border: 1px solid #0ea5e9;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+    .leaf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 6px 12px;
+      margin-top: 6px;
+    }
+    .thumbs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .thumb-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .thumb-card img {
+      display: block;
+      max-width: 120px;
+      max-height: 96px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+    details {
+      margin-top: 8px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--info);
+      font-weight: 600;
+    }
+    pre {
+      margin: 8px 0 2px 0;
+      font-size: 0.74rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+    .composer {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .pill-btn:hover { border-color: var(--info); }
+    select {
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      border: 1px solid var(--info);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+    }
+    .attach-chip button {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .input-row textarea {
+      flex: 1;
+      min-height: 46px;
+      max-height: 130px;
+      resize: vertical;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    /* Collapsible inspector drawer so the main screen stays one single chat section */
+    .drawer {
+      display: none;
+      position: fixed;
+      top: 84px;
+      right: 0;
+      bottom: 0;
+      width: 410px;
+      max-width: 94vw;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      z-index: 40;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.45);
+    }
+    .drawer.open { display: flex; }
+    .tool-card {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.8rem;
+    }
+    .exec-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      font-size: 0.77rem;
+    }
+    .exec-step-meta { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
+    .spinner {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: var(--info);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .muted { color: var(--muted); font-size: 0.78rem; }
+    .info-list { margin: 6px 0; padding-left: 18px; }
+    .info-list li { margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <div id="topBanner" class="demo-banner">
+    DEMO MODE TEST ENVIRONMENT — Checking backend &amp; AGY status... (Not Medical Advice)
+  </div>
+
+  <header class="topbar">
+    <div>
+      <h1>Ayurvedic Plant &amp; Leaf Identification Chat</h1>
+      <div class="muted" id="backendHealthLine">Checking backend &amp; leaf dataset status...</div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-dsh" id="sessionPill">Session: new</span>
+      <button type="button" onclick="resetChatSession()">New Session</button>
+      <a href="/docs" target="_blank">Swagger</a>
+      <a href="/api/v1/knowledge/leaf-catalog" target="_blank">Leaf Catalog</a>
+      <button type="button" onclick="toggleDrawer()">Execution &amp; Logs</button>
+    </div>
+  </header>
+
+  <div class="main-area">
+    <!-- ONE SINGLE CHAT SECTION FOR THE WHOLE CONVERSATION -->
+    <main class="chat-section">
+      <div id="chatMessages" class="chat-messages">
+        <div class="msg bot">
+          <div class="msg-header">
+            <span><strong>Ayurvedic Assistant</strong> <span class="badge badge-mock">DEMO MODE</span></span>
+            <span>Single Chat Session</span>
+          </div>
+          <div>
+            This unified chat uses <strong>one continuous session</strong> across all messages and pulls leaf morphological details from
+            <code>bioclip_2_5_ayurvedic</code> &amp; <code>medicinal_plant_dataset</code>:
+            <ul class="info-list">
+              <li>Attach a <strong>plant/leaf image</strong> (or load a sample leaf like <code>LEAF_03829.jpg</code>), attach a <strong>skin image</strong>, and/or describe <strong>symptoms</strong> in the same message.</li>
+              <li>Paste a public URL (<code>https://...</code>) to run external research (labelled <code>UNVERIFIED</code>, kept separate from Dataset 4), or prefix with <code>/subagents</code> to run parallel <code>agy</code> subagent orchestration.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <div class="toolbar-row">
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.8rem; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="useRealLlmCheck" /> Use Real <code>agy</code> LLM
+          </label>
+          <select id="agyModelSelect" title="Select AGY Model">
+            <option value="gemini-4-hydrogen-medium">gemini-4-hydrogen-medium</option>
+          </select>
+          <span class="muted">| Quick samples:</span>
+          <button type="button" class="pill-btn" onclick="sendPresetText('itching and redness on forearm')">Itching &amp; Redness</button>
+          <button type="button" class="pill-btn" onclick="loadSampleLeaf('LEAF_03829.jpg', 'Azadirachta indica leaf check')">Load Neem Leaf (LEAF_03829.jpg)</button>
+          <button type="button" class="pill-btn" onclick="sendPresetText('/subagents Compare Neem and Turmeric leaf properties from Dataset 4')">Test /subagents</button>
+          <button type="button" class="pill-btn" onclick="sendEmptyErrorTest()">Test Empty Error</button>
+        </div>
+
+        <div class="chip-row">
+          <input id="plantInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" style="display:none" />
+          <input id="skinInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" style="display:none" />
+          <button type="button" class="btn btn-sec" onclick="document.getElementById('plantInput').click()">+ Plant / Leaf Image</button>
+          <button type="button" class="btn btn-sec" onclick="document.getElementById('skinInput').click()">+ Skin Image</button>
+          <div id="attachmentChips" class="chip-row"></div>
+        </div>
+
+        <div class="input-row">
+          <textarea id="chatInput" placeholder="Describe symptoms, ask follow-up questions in this same session, paste a public URL, or attach leaf/skin images..."></textarea>
+          <button type="submit" class="btn" id="sendBtn">Send</button>
+        </div>
+      </form>
+    </main>
+
+    <!-- Collapsible Status & Logs Inspector Drawer -->
+    <aside id="inspectorDrawer" class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Execution &amp; Logs Inspector</strong>
+        <button type="button" class="btn btn-sec" onclick="toggleDrawer()">Close</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Live Execution Status</strong>
+        <span id="execRequestId" class="muted">req: —</span>
+      </div>
+      <div id="execMetaLine" class="muted">Model: — | Status: Idle</div>
+      <div id="liveExecPanel" style="display:flex; flex-direction:column; gap:5px;"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <strong>Real LLM (agy CLI)</strong>
+        <button type="button" class="btn btn-sec" onclick="loadAgyStatus()">Refresh agy</button>
+      </div>
+      <div id="agyStatusCard" class="tool-card">Checking agy CLI...</div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <strong>BioCLIP 2.5 &amp; Leaf Dataset</strong>
+      </div>
+      <div id="leafCatalogCard" class="tool-card">Checking pulled dataset...</div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <strong>LIVE EXECUTION LOGS</strong>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn btn-sec" style="padding:3px 7px; font-size:0.72rem;" onclick="loadRequestLogs()">Request</button>
+          <button type="button" class="btn btn-sec" style="padding:3px 7px; font-size:0.72rem;" onclick="loadRecentLogs()">Recent</button>
+          <button type="button" class="btn btn-sec" style="padding:3px 7px; font-size:0.72rem;" onclick="loadErrorLogs()">Errors</button>
+        </div>
+      </div>
+      <div id="liveLogsBox" class="tool-card">
+        <div class="muted">Submit a message or click Recent/Errors to inspect JSONL logs.</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <strong>DSH Tool Availability</strong>
+        <button type="button" class="btn btn-sec" onclick="loadToolsStatus(true)">Run Self-Checks</button>
+      </div>
+      <div id="dshSummary" class="muted">Checking DSH environment...</div>
+      <div id="toolsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  let plantFile = null;
+  let skinFile = null;
+  let agyAuthenticated = false;
+  let activeConversationId = null;
+  let lastRequestId = null;
+
+  const PIPELINE_STEPS = [
+    { key: 'REQUEST_STARTED', label: 'REQUEST STARTED' },
+    { key: 'A1', label: 'A1 Input Processing' },
+    { key: 'A2', label: 'A2 Detail Analysis' },
+    { key: 'A4', label: 'A4 Symptom Identification' },
+    { key: 'A5', label: 'A5 Plant Identification' },
+    { key: 'A6', label: 'A6 Knowledge Retrieval' },
+    { key: 'A3', label: 'A3 Explanation' },
+    { key: 'FINAL_RESPONSE', label: 'FINAL RESPONSE' },
+  ];
+
+  function toggleDrawer() {
+    document.getElementById('inspectorDrawer').classList.toggle('open');
+  }
+
+  function resetChatSession() {
+    activeConversationId = null;
+    document.getElementById('sessionPill').textContent = 'Session: new';
+    const box = document.getElementById('chatMessages');
+    const notice = document.createElement('div');
+    notice.className = 'msg bot';
+    notice.innerHTML = `<div class="msg-header"><strong>Session Reset</strong><span class="badge badge-dsh">NEW SESSION</span></div><div class="muted">Started a fresh chat session. Next message will create a new continuous AGY conversation ID.</div>`;
+    box.appendChild(notice);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setSessionId(cid) {
+    if (!cid) return;
+    activeConversationId = cid;
+    document.getElementById('sessionPill').textContent = 'Session: ' + cid.slice(0, 8) + '…';
+    document.getElementById('sessionPill').title = 'AGY Conversation ID: ' + cid;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  function statusBadge(status) {
+    const s = String(status || 'Waiting');
+    if (s === 'Completed') return '<span class="badge badge-real">Completed</span>';
+    if (s === 'Running') return '<span class="badge badge-dsh"><span class="spinner"></span>Running</span>';
+    if (s === 'Failed') return '<span class="badge badge-err">Failed</span>';
+    if (s === 'Mock') return '<span class="badge badge-mock">Mock</span>';
+    if (s === 'Skipped') return '<span class="badge badge-wait">Skipped</span>';
+    return '<span class="badge badge-wait">Waiting</span>';
+  }
+
+  function renderLiveExecPanel(stateMap, requestId, overallText, selectedModel) {
+    document.getElementById('execRequestId').textContent = 'req: ' + (requestId || '—');
+    document.getElementById('execMetaLine').textContent = `Model: ${selectedModel || 'none'} | ${overallText || 'Idle'}`;
+
+    const panel = document.getElementById('liveExecPanel');
+    panel.innerHTML = '';
+    for (const step of PIPELINE_STEPS) {
+      const info = stateMap[step.key] || { status: 'Waiting', mode: '', duration_ms: null, error: null, summary: '' };
+      const div = document.createElement('div');
+      div.className = 'exec-step';
+      const durText = info.duration_ms !== null && info.duration_ms !== undefined ? `${info.duration_ms} ms` : '';
+      const metaParts = [info.mode, durText, info.error || info.summary].filter(Boolean);
+      div.innerHTML = `
+        <div style="min-width:0; flex:1;">
+          <div><strong>${escapeHtml(step.label)}</strong></div>
+          ${metaParts.length ? `<div class="exec-step-meta">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
+        </div>
+        <div>${statusBadge(info.status)}</div>
+      `;
+      panel.appendChild(div);
+    }
+  }
+
+  document.getElementById('plantInput').addEventListener('change', (e) => {
+    plantFile = e.target.files[0] || null;
+    renderChips();
+  });
+  document.getElementById('skinInput').addEventListener('change', (e) => {
+    skinFile = e.target.files[0] || null;
+    renderChips();
+  });
+
+  function renderChips() {
+    const container = document.getElementById('attachmentChips');
+    container.innerHTML = '';
+    if (plantFile) {
+      const chip = document.createElement('span');
+      chip.className = 'attach-chip';
+      chip.innerHTML = `Plant/Leaf: ${escapeHtml(plantFile.name)} <button type="button" onclick="clearFile('plant')">×</button>`;
+      container.appendChild(chip);
+    }
+    if (skinFile) {
+      const chip = document.createElement('span');
+      chip.className = 'attach-chip';
+      chip.innerHTML = `Skin: ${escapeHtml(skinFile.name)} <button type="button" onclick="clearFile('skin')">×</button>`;
+      container.appendChild(chip);
+    }
+  }
+
+  function clearFile(kind) {
+    if (kind === 'plant') {
+      plantFile = null;
+      document.getElementById('plantInput').value = '';
+    } else {
+      skinFile = null;
+      document.getElementById('skinInput').value = '';
+    }
+    renderChips();
+  }
+
+  function appendMessage(el) {
+    const box = document.getElementById('chatMessages');
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function appendUserBubble(text, pFile, sFile) {
+    const div = document.createElement('div');
+    div.className = 'msg user';
+    let thumbsHtml = '';
+    if (pFile || sFile) {
+      thumbsHtml = '<div class="thumbs">';
+      if (pFile) {
+        const url = URL.createObjectURL(pFile);
+        thumbsHtml += `<div class="thumb-card"><img src="${url}" alt="plant"/>Leaf/Plant: ${escapeHtml(pFile.name)}</div>`;
+      }
+      if (sFile) {
+        const url = URL.createObjectURL(sFile);
+        thumbsHtml += `<div class="thumb-card"><img src="${url}" alt="skin"/>Skin: ${escapeHtml(sFile.name)}</div>`;
+      }
+      thumbsHtml += '</div>';
+    }
+    div.innerHTML = `
+      <div class="msg-header"><strong>You</strong><span>${activeConversationId ? 'Session ' + escapeHtml(activeConversationId.slice(0, 8)) : 'Session start'}</span></div>
+      <div>${text ? escapeHtml(text) : '<em>(image-only)</em>'}</div>
+      ${thumbsHtml}
+    `;
+    appendMessage(div);
+  }
+
+  function appendErrorBubble(title, detail) {
+    const div = document.createElement('div');
+    div.className = 'msg error';
+    div.innerHTML = `
+      <div class="msg-header"><strong>${escapeHtml(title)}</strong><span class="badge badge-err">ERROR</span></div>
+      <pre>${escapeHtml(typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2))}</pre>
+    `;
+    appendMessage(div);
+  }
+
+  function renderLeafDetailsHtml(a5) {
+    if (!a5 || !a5.leaf_details) return '';
+    const ld = a5.leaf_details;
+    return `
+      <div class="leaf-card">
+        <div><strong>Pulled Leaf Image &amp; Botanical Details</strong> <span class="badge badge-dsh">${escapeHtml(ld.matched_from || 'medicinal_plant_dataset')}</span></div>
+        <div class="leaf-grid">
+          <div><strong>Species:</strong> ${escapeHtml(ld.scientific_name || '—')} (${escapeHtml(ld.common_name || '—')})</div>
+          <div><strong>Family / Genus:</strong> ${escapeHtml(ld.botanical_family || '—')} / ${escapeHtml(ld.genus || '—')}</div>
+          ${ld.image_id ? `<div><strong>Dataset Image ID:</strong> <code>${escapeHtml(ld.image_id)}</code> (${escapeHtml(ld.dataset_split || '')})</div>` : ''}
+          <div><strong>Leaf Shape:</strong> ${escapeHtml(ld.leaf_shape || '—')}</div>
+          <div><strong>Leaf Margin:</strong> ${escapeHtml(ld.leaf_margin || '—')}</div>
+          ${ld.leaf_color ? `<div><strong>Leaf Color:</strong> ${escapeHtml(ld.leaf_color)}</div>` : ''}
+          <div><strong>Leaf Texture:</strong> ${escapeHtml(ld.leaf_texture || '—')}</div>
+          <div><strong>Traditional Uses:</strong> ${escapeHtml(ld.medicinal_uses || '—')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function appendAnalysisBubble(data) {
+    const a3 = data.agents.a3_explainable_ai;
+    const a5 = data.agents.a5_plant_identification;
+    const a6 = data.agents.a6_symptom_plant_mapping;
+    const flowHtml = data.execution_flow
+      .map((s, idx) => `<span class="flow-step">${escapeHtml(s)}</span>${idx < data.execution_flow.length - 1 ? '<span class="muted">→</span>' : ''}`)
+      .join('');
+
+    const matchesHtml = (a6.matched_records || []).length
+      ? `<ul class="info-list">${a6.matched_records.map(r => `<li><strong>${escapeHtml(r.botanical_name)}</strong> (${escapeHtml(r.common_name)}) — matched symptom: <code>${escapeHtml(r.symptom_keyword)}</code> <em>[${escapeHtml(r.record_label)}]</em></li>`).join('')}</ul>`
+      : '<div class="muted">No Dataset 4 demo records matched.</div>';
+
+    const agentDetails = Object.entries(data.agents).map(([k, v]) => {
+      if (v === null) {
+        return `<details><summary>${escapeHtml(k)} <span class="badge badge-wait">SKIPPED</span></summary><pre>null (not required for ${escapeHtml(data.routing_mode)})</pre></details>`;
+      }
+      const modeLabel = v.execution_mode || (v.is_mock ? 'MOCK_AGENT' : 'REAL_AGENT');
+      const cls = modeLabel === 'REAL_MODEL' || modeLabel === 'REAL_AGENT' ? 'badge-real' : 'badge-mock';
+      return `<details><summary>${escapeHtml(k)} <span class="badge ${cls}">${escapeHtml(modeLabel)}</span></summary><pre>${escapeHtml(JSON.stringify(v, null, 2))}</pre></details>`;
+    }).join('');
+
+    const llmBadge = data.real_agy_succeeded
+      ? `<span class="badge badge-real">REAL AGY (${escapeHtml(data.selected_model || 'agy')})</span>`
+      : `<span class="badge badge-mock">${escapeHtml(data.execution_mode || data.llm_mode_actual)}</span>`;
+
+    const div = document.createElement('div');
+    div.className = 'msg bot';
+    div.innerHTML = `
+      <div class="msg-header">
+        <span><strong>Ayurvedic Assistant</strong> <span class="badge badge-mock">DEMO MODE</span> ${llmBadge}</span>
+        <span>req: <code>${escapeHtml(data.request_id)}</code></span>
+      </div>
+      <div class="flow-bar">${flowHtml}</div>
+      <div>${escapeHtml(a3.explanation_summary)}</div>
+      ${renderLeafDetailsHtml(a5)}
+      <div style="margin-top:8px;"><strong>Dataset 4 Demo Matches (DEMO_DATABASE):</strong>${matchesHtml}</div>
+      <div style="margin-top:6px;"><strong>Safety Notices:</strong>
+        <ul class="info-list">${(a3.safety_notices || []).map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+      </div>
+      <details><summary>Missing Info, Confidence Scores &amp; Agent JSON (A1..A6)</summary>
+        <pre>${escapeHtml(JSON.stringify({
+          missing_information: a3.missing_information,
+          available_confidence_scores: a3.available_confidence_scores,
+          source_references: a3.source_references
+        }, null, 2))}</pre>
+        ${agentDetails}
+      </details>
+    `;
+    appendMessage(div);
+  }
+
+  function appendResearchBubble(data) {
+    const div = document.createElement('div');
+    div.className = 'msg bot';
+    const page = data.page_extraction;
+    const summary = page
+      ? `<strong>${escapeHtml(page.title)}</strong> (${escapeHtml(page.final_url)})<br><span class="muted">Retrieved: ${escapeHtml(page.retrieved_at)}</span><pre>${escapeHtml(page.extracted_text)}</pre>`
+      : `<div class="muted">No page fetched.${data.errors && data.errors.length ? ' Errors: ' + escapeHtml(data.errors.join('; ')) : ''}</div>`;
+    div.innerHTML = `
+      <div class="msg-header">
+        <span><strong>External Research</strong> <span class="badge badge-mock">${escapeHtml(data.verification_label)}</span></span>
+        <span>req: <code>${escapeHtml(data.request_id || '—')}</code></span>
+      </div>
+      ${summary}
+      <details><summary>Full External Research JSON</summary><pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre></details>
+    `;
+    appendMessage(div);
+  }
+
+  function appendAgyOrchestrationBubble(data) {
+    const flowHtml = data.execution_flow
+      .map((s, idx) => `<span class="flow-step">${escapeHtml(s)}</span>${idx < data.execution_flow.length - 1 ? '<span class="muted">→</span>' : ''}`)
+      .join('');
+    const subsHtml = (data.subagent_results || []).map(sub => `
+      <details>
+        <summary>Subagent: ${escapeHtml(sub.role)} (conv: ${escapeHtml(sub.conversation_id || 'n/a')})</summary>
+        <pre>${escapeHtml(JSON.stringify(sub, null, 2))}</pre>
+      </details>
+    `).join('');
+    const div = document.createElement('div');
+    div.className = 'msg bot';
+    div.innerHTML = `
+      <div class="msg-header">
+        <span><strong>agy Subagent Orchestrator</strong> <span class="badge badge-real">REAL AGY (${escapeHtml(data.selected_model || 'agy')})</span></span>
+        <span>req: <code>${escapeHtml(data.request_id)}</code></span>
+      </div>
+      <div class="flow-bar">${flowHtml}</div>
+      <div>${escapeHtml(data.coordinator_result.response || '')}</div>
+      ${subsHtml}
+    `;
+    appendMessage(div);
+  }
+
+  function applyTraceToLivePanel(data) {
+    const trace = data.execution_trace || {};
+    const agents = trace.agents || {};
+    const stateMap = {
+      REQUEST_STARTED: { status: 'Completed', mode: trace.workflow || '', duration_ms: null },
+      FINAL_RESPONSE: {
+        status: trace.status === 'FAILED' ? 'Failed' : 'Completed',
+        mode: data.execution_mode || '',
+        duration_ms: trace.duration_ms,
+        error: trace.error_message || null,
+      },
+    };
+    for (const key of ['A1', 'A2', 'A4', 'A5', 'A6', 'A3']) {
+      if (agents[key]) {
+        stateMap[key] = {
+          status: agents[key].status,
+          mode: agents[key].execution_mode,
+          duration_ms: agents[key].duration_ms,
+          error: agents[key].error_message,
+          summary: agents[key].summary,
+        };
+      }
+    }
+    renderLiveExecPanel(
+      stateMap,
+      data.request_id || trace.request_id,
+      `Status: ${trace.status || 'COMPLETED'} (${trace.duration_ms ?? '—'} ms)`,
+      data.selected_model || trace.selected_model || 'placeholder_mock'
+    );
+  }
+
+  function updateBanner(lastRun) {
+    const banner = document.getElementById('topBanner');
+    if (lastRun && lastRun.failed) {
+      banner.style.background = 'linear-gradient(90deg, #7f1d1d, #991b1b)';
+      banner.style.borderBottomColor = '#ef4444';
+      banner.style.color = '#fecaca';
+      banner.textContent = `REQUEST FAILED — ${lastRun.error || 'See error details'} — NOT MEDICAL ADVICE`;
+      return;
+    }
+    const useReal = document.getElementById('useRealLlmCheck').checked;
+    if (agyAuthenticated && useReal) {
+      banner.style.background = 'linear-gradient(90deg, #064e3b, #065f46)';
+      banner.style.borderBottomColor = '#22c55e';
+      banner.style.color = '#d1fae5';
+      banner.textContent = `REAL AGY LLM READY (${document.getElementById('agyModelSelect').value}) — SINGLE CHAT SESSION + LEAF CATALOG — NOT MEDICAL ADVICE`;
+    } else {
+      banner.style.background = 'linear-gradient(90deg, #78350f, #92400e)';
+      banner.style.borderBottomColor = '#f59e0b';
+      banner.style.color = '#fef3c7';
+      banner.textContent = 'DEMO MODE — Placeholder/Mock Agents Active (Not Medical Advice)';
+    }
+  }
+
+  document.getElementById('useRealLlmCheck').addEventListener('change', () => updateBanner(null));
+  document.getElementById('agyModelSelect').addEventListener('change', () => updateBanner(null));
+
+  async function submitChat() {
+    const inputEl = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const text = inputEl.value.trim();
+    const p = plantFile;
+    const s = skinFile;
+
+    appendUserBubble(text, p, s);
+
+    const selectedModel = document.getElementById('agyModelSelect').value;
+    const useRealLlm = document.getElementById('useRealLlmCheck').checked;
+
+    const bubbleId = 'loading-' + Date.now();
+    const loadingDiv = document.createElement('div');
+    loadingDiv.id = bubbleId;
+    loadingDiv.className = 'msg bot';
+    loadingDiv.innerHTML = `<div class="msg-header"><strong><span class="spinner"></span>Running...</strong><span class="badge badge-dsh">${escapeHtml(useRealLlm ? 'REAL AGY LLM' : 'DEMO')}</span></div><div class="muted">Processing in unified session (live agy calls may take 5–60s)...</div>`;
+    appendMessage(loadingDiv);
+
+    renderLiveExecPanel({
+      REQUEST_STARTED: { status: 'Completed' },
+      A1: { status: 'Running', mode: 'REAL_AGENT' },
+      FINAL_RESPONSE: { status: 'Running' },
+    }, 'pending...', 'Running...', useRealLlm ? selectedModel : 'placeholder_mock');
+
+    sendBtn.disabled = true;
+    inputEl.value = '';
+    clearFile('plant');
+    clearFile('skin');
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 150000);
+
+    try {
+      // Auto-route `/subagents ...` or standalone public URL inside the same single chat section
+      if (!p && !s && /^\/subagents\b/i.test(text)) {
+        const subPrompt = text.replace(/^\/subagents\b/i, '').trim();
+        const res = await fetch('/api/v1/orchestrate/agy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: subPrompt,
+            model: selectedModel,
+            conversation_id: activeConversationId,
+          }),
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          updateBanner({ failed: true, error: 'Subagent orchestration failed' });
+          appendErrorBubble('Subagent Orchestration Error (' + res.status + ')', data.detail || data);
+          return;
+        }
+        lastRequestId = data.request_id;
+        setSessionId(data.agy_conversation_id);
+        updateBanner(null);
+        applyTraceToLivePanel(data);
+        appendAgyOrchestrationBubble(data);
+        loadRequestLogs(data.request_id);
+        return;
+      }
+
+      if (!p && !s && /^https?:\/\/\S+$/i.test(text)) {
+        const res = await fetch('/api/v1/research', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: text }),
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendErrorBubble('Research Error (' + res.status + ')', data.detail || data);
+          return;
+        }
+        lastRequestId = data.request_id;
+        appendResearchBubble(data);
+        loadRequestLogs(data.request_id);
+        return;
+      }
+
+      const fd = new FormData();
+      if (p) fd.append('plant_image', p);
+      if (s) fd.append('skin_image', s);
+      if (text) fd.append('symptoms_text', text);
+      fd.append('use_real_llm', useRealLlm ? 'true' : 'false');
+      fd.append('strict_real_llm', 'true');
+      if (useRealLlm) fd.append('model', selectedModel);
+      if (useRealLlm && activeConversationId) fd.append('conversation_id', activeConversationId);
+
+      const res = await fetch('/api/v1/analyze', {
+        method: 'POST',
+        body: fd,
+        signal: controller.signal,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const reqId = (data.detail && data.detail.request_id) || null;
+        if (reqId) lastRequestId = reqId;
+        updateBanner({ failed: true, error: (data.detail && data.detail.message) || ('HTTP ' + res.status) });
+        renderLiveExecPanel({
+          REQUEST_STARTED: { status: 'Completed' },
+          A1: { status: 'Failed', error: (data.detail && data.detail.message) || ('HTTP ' + res.status) },
+          FINAL_RESPONSE: { status: 'Failed', error: 'HTTP ' + res.status },
+        }, reqId || 'failed', 'Failed (' + res.status + ')', useRealLlm ? selectedModel : 'placeholder_mock');
+        appendErrorBubble('Request Error (' + res.status + ')', data.detail || data);
+        if (reqId) loadRequestLogs(reqId);
+        return;
+      }
+
+      lastRequestId = data.request_id;
+      if (data.agy_conversation_id) setSessionId(data.agy_conversation_id);
+      updateBanner(null);
+      applyTraceToLivePanel(data);
+      appendAnalysisBubble(data);
+      loadRequestLogs(data.request_id);
+    } catch (err) {
+      const msg = err.name === 'AbortError' ? 'Request timed out after 150s' : String(err);
+      updateBanner({ failed: true, error: msg });
+      renderLiveExecPanel({
+        REQUEST_STARTED: { status: 'Completed' },
+        FINAL_RESPONSE: { status: 'Failed', error: msg },
+      }, 'error', 'Failed / Timed out', selectedModel);
+      appendErrorBubble('Execution / Timeout Error', msg);
+    } finally {
+      clearTimeout(timeoutId);
+      const el = document.getElementById(bubbleId);
+      if (el) el.remove();
+      sendBtn.disabled = false;
+    }
+  }
+
+  function sendPresetText(text) {
+    document.getElementById('chatInput').value = text;
+    submitChat();
+  }
+
+  async function loadSampleLeaf(filename, promptText) {
+    try {
+      const res = await fetch('/api/v1/knowledge/sample-leaf/' + encodeURIComponent(filename));
+      if (!res.ok) {
+        appendErrorBubble('Sample Leaf Error', 'Could not load ' + filename);
+        return;
+      }
+      const blob = await res.blob();
+      plantFile = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+      renderChips();
+      document.getElementById('chatInput').value = promptText || '';
+    } catch (err) {
+      appendErrorBubble('Sample Leaf Error', String(err));
+    }
+  }
+
+  function sendEmptyErrorTest() {
+    clearFile('plant');
+    clearFile('skin');
+    document.getElementById('chatInput').value = '';
+    submitChat();
+  }
+
+  document.getElementById('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitChat();
+  });
+
+  document.getElementById('chatInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitChat();
+    }
+  });
+
+  async function loadHealthAndLeafCatalog() {
+    try {
+      const [hRes, lRes] = await Promise.all([
+        fetch('/api/v1/health'),
+        fetch('/api/v1/knowledge/leaf-catalog'),
+      ]);
+      const h = await hRes.json();
+      const l = await lRes.json();
+      const st = l.status || {};
+      document.getElementById('backendHealthLine').textContent =
+        `Backend: ${h.status} | Dataset 4: ${h.dataset4_seeded.plants} demo plants | Leaf Dataset: ${st.species_count || 0} species, ${st.leaf_image_metadata_count || 0} leaf records`;
+      document.getElementById('leafCatalogCard').innerHTML = `
+        <div><strong>medicinal_plant_dataset</strong> <span class="badge ${st.dataset_pulled ? 'badge-real' : 'badge-mock'}">${st.dataset_pulled ? 'PULLED' : 'MISSING'}</span></div>
+        <div class="muted">Species: <strong>${st.species_count || 0}</strong> | Leaf image rows: <strong>${st.leaf_image_metadata_count || 0}</strong></div>
+        <div class="muted">BioCLIP 2.5 source: <strong>${st.bioclip_source_pulled}</strong> | Live weights ready: <strong>${st.bioclip_live_inference_ready}</strong></div>
+      `;
+    } catch (err) {
+      document.getElementById('backendHealthLine').textContent = 'Health check failed: ' + err;
+    }
+  }
+
+  async function loadToolsStatus(runChecks = false) {
+    try {
+      const res = await fetch('/api/v1/tools/status?run_checks=' + runChecks);
+      const data = await res.json();
+      const env = data.dsh_environment;
+      document.getElementById('dshSummary').innerHTML =
+        `DSH v${escapeHtml(env.dsh_version)} | Built: <strong>${env.dsh_runtime_ready}</strong> | ` +
+        `Profile: <strong>${escapeHtml(env.dsh_profile_name)}</strong> (${env.dsh_profile_configured})`;
+      const list = document.getElementById('toolsList');
+      list.innerHTML = '';
+      for (const t of data.tools) {
+        const badge = t.is_mock ? '<span class="badge badge-mock">MOCK</span>' : '<span class="badge badge-real">REAL</span>';
+        const dshTag = t.available_in_dsh_only ? '<span class="badge badge-dsh">DSH-ONLY</span>' : '';
+        const card = document.createElement('div');
+        card.className = 'tool-card';
+        card.innerHTML = `<div><strong>${escapeHtml(t.name)}</strong> ${badge} ${dshTag}</div><div class="muted">${escapeHtml(t.purpose)}</div>`;
+        list.appendChild(card);
+      }
+    } catch (err) {
+      document.getElementById('dshSummary').textContent = 'Failed to load tool status: ' + err;
+    }
+  }
+
+  async function loadAgyStatus() {
+    const card = document.getElementById('agyStatusCard');
+    try {
+      const res = await fetch('/api/v1/llm/agy/status');
+      const st = await res.json();
+      agyAuthenticated = Boolean(st.authenticated);
+      const sel = document.getElementById('agyModelSelect');
+      if (st.available_model_ids && st.available_model_ids.length) {
+        sel.innerHTML = st.available_model_ids
+          .map(id => `<option value="${escapeHtml(id)}"${id === st.default_model ? ' selected' : ''}>${escapeHtml(id)}</option>`)
+          .join('');
+      }
+      document.getElementById('useRealLlmCheck').checked = agyAuthenticated;
+      updateBanner(null);
+      renderLiveExecPanel({}, null, 'Idle', agyAuthenticated ? sel.value : 'placeholder_mock');
+      const authBadge = st.authenticated ? '<span class="badge badge-real">AUTHENTICATED</span>' : '<span class="badge badge-mock">SIGN IN REQUIRED</span>';
+      card.innerHTML = `
+        <div><strong>agy ${escapeHtml(st.version || 'not found')}</strong> ${authBadge}</div>
+        <div class="muted">Path: <code>${escapeHtml(st.executable_path || 'n/a')}</code></div>
+        <div class="muted">Mode: <code>${escapeHtml(st.auth_mode)}</code></div>
+      `;
+    } catch (err) {
+      card.textContent = 'Failed to probe agy: ' + err;
+    }
+  }
+
+  async function loadRequestLogs(reqId) {
+    const targetId = reqId || lastRequestId;
+    const box = document.getElementById('liveLogsBox');
+    if (!targetId) {
+      box.innerHTML = '<div class="muted">No request_id recorded yet.</div>';
+      return;
+    }
+    try {
+      const res = await fetch('/api/v1/logs/' + encodeURIComponent(targetId));
+      const data = await res.json();
+      const lines = (data.entries || []).map(e =>
+        `[${e.timestamp}] ${e.log_channel} | ${e.agent_name || 'App'} | ${e.stage || e.status} | mode=${e.execution_mode || '-'} | ${e.duration_ms ?? '-'}ms | ${e.summary || e.error_message || ''}`
+      );
+      box.innerHTML = `<div class="muted">Request <code>${escapeHtml(targetId)}</code> (${data.count} events)</div><pre>${escapeHtml(lines.join('\n') || 'No events found.')}</pre>`;
+    } catch (err) {
+      box.textContent = 'Failed to load logs: ' + err;
+    }
+  }
+
+  async function loadRecentLogs() {
+    const box = document.getElementById('liveLogsBox');
+    try {
+      const res = await fetch('/api/v1/logs/recent?limit=25');
+      const data = await res.json();
+      box.innerHTML = `<div class="muted">Recent Logs (${data.count})</div><pre>${escapeHtml(JSON.stringify(data.entries, null, 2))}</pre>`;
+    } catch (err) {
+      box.textContent = 'Failed to load recent logs: ' + err;
+    }
+  }
+
+  async function loadErrorLogs() {
+    const box = document.getElementById('liveLogsBox');
+    try {
+      const res = await fetch('/api/v1/logs/errors?limit=25');
+      const data = await res.json();
+      box.innerHTML = `<div class="muted">Error Logs (${data.count})</div><pre>${escapeHtml(JSON.stringify(data.entries, null, 2))}</pre>`;
+    } catch (err) {
+      box.textContent = 'Failed to load error logs: ' + err;
+    }
+  }
+
+  loadHealthAndLeafCatalog();
+  loadAgyStatus();
+  loadToolsStatus(false);
+</script>
+</body>
+</html>
