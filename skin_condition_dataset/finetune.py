@@ -9,14 +9,17 @@ Example:
 """
 
 import argparse
+import io
 import json
 import os
+import random
 import time
 
 import numpy as np
 import timm
 import torch
 import torch.nn as nn
+from PIL import Image
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 from torch.utils.data import DataLoader
 from torchvision import transforms
@@ -24,17 +27,51 @@ from tqdm import tqdm
 
 from dataset_loader import SkinConditionDataset
 
+CLINICAL_GROUPS = {
+    "COND_ACNE": "Acne / Follicular",
+    "COND_FOLLICULITIS": "Acne / Follicular",
+    "COND_VITILIGO": "Pigmentary",
+    "COND_ECZEMA_ATOPIC_DERMATITIS": "Eczematous / Inflammatory Rash",
+    "COND_CONTACT_DERMATITIS": "Eczematous / Inflammatory Rash",
+    "COND_DRUG_RASH": "Eczematous / Inflammatory Rash",
+    "COND_PSORIASIS": "Papulosquamous / Fungal",
+    "COND_FUNGAL_TINEA": "Papulosquamous / Fungal",
+    "COND_URTICARIA": "Urticarial / Arthropod",
+    "COND_INSECT_BITE": "Urticarial / Arthropod",
+    "COND_HERPES": "Vesicular / Bacterial",
+    "COND_IMPETIGO_BACTERIAL": "Vesicular / Bacterial",
+}
 
-def build_transforms(img_size: int = 256):
+
+class RandomJPEGCompression:
+    """Simulate real-world smartphone / web JPEG re-compression artifacts."""
+
+    def __init__(self, min_q: int = 35, max_q: int = 85, p: float = 0.30):
+        self.min_q = min_q
+        self.max_q = max_q
+        self.p = p
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        if random.random() >= self.p:
+            return img
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=random.randint(self.min_q, self.max_q))
+        buf.seek(0)
+        return Image.open(buf).convert("RGB")
+
+
+def build_transforms(img_size: int = 288):
     train_tf = transforms.Compose([
-        transforms.RandomResizedCrop(img_size, scale=(0.65, 1.0), interpolation=transforms.InterpolationMode.BICUBIC),
+        transforms.RandomResizedCrop(img_size, scale=(0.55, 1.0), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.RandomHorizontalFlip(),
         transforms.RandomVerticalFlip(p=0.25),
-        transforms.RandomRotation(degrees=15),
-        transforms.ColorJitter(brightness=0.1, contrast=0.1),
+        transforms.RandomRotation(degrees=20),
+        transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.20, hue=0.03),
+        transforms.RandomApply([transforms.GaussianBlur(kernel_size=5, sigma=(0.3, 1.5))], p=0.25),
+        RandomJPEGCompression(min_q=35, max_q=85, p=0.30),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-        transforms.RandomErasing(p=0.30, scale=(0.02, 0.16)),
+        transforms.RandomErasing(p=0.25, scale=(0.02, 0.16)),
     ])
     eval_tf = transforms.Compose([
         transforms.Resize(int(img_size * 1.12), interpolation=transforms.InterpolationMode.BICUBIC),
@@ -118,16 +155,16 @@ def main():
     default_workers = 0 if os.name == "nt" else 2
     parser = argparse.ArgumentParser(description="Anti-overfitting fine-tuning for skin condition classifier")
     parser.add_argument("--data-dir", default=".")
-    parser.add_argument("--model", default="densenet121")
-    parser.add_argument("--img-size", type=int, default=256)
+    parser.add_argument("--model", default="densenet201")
+    parser.add_argument("--img-size", type=int, default=288)
     parser.add_argument("--warmup-epochs", type=int, default=1)
-    parser.add_argument("--epochs", type=int, default=16)
+    parser.add_argument("--epochs", type=int, default=18)
     parser.add_argument("--patience", type=int, default=6)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--head-lr", type=float, default=6e-4)
     parser.add_argument("--backbone-lr", type=float, default=1.2e-4)
-    parser.add_argument("--mixup-alpha", type=float, default=0.35)
-    parser.add_argument("--mixup-prob", type=float, default=0.70)
+    parser.add_argument("--mixup-alpha", type=float, default=0.25)
+    parser.add_argument("--mixup-prob", type=float, default=0.55)
     parser.add_argument("--num-workers", type=int, default=default_workers)
     parser.add_argument("--out-dir", default="checkpoints")
     args = parser.parse_args()
@@ -270,9 +307,13 @@ def main():
     target_names = [train_ds.idx_to_class[i] for i in range(num_classes)]
     cls_report = classification_report(t_trues, t_preds, target_names=target_names, output_dict=True, zero_division=0)
     cls_report_txt = classification_report(t_trues, t_preds, target_names=target_names, zero_division=0)
+    grp_acc = float(np.mean([
+        CLINICAL_GROUPS.get(train_ds.idx_to_class[int(p)], "Other") == CLINICAL_GROUPS.get(train_ds.idx_to_class[int(t)], "Other")
+        for p, t in zip(t_preds, t_trues)
+    ]))
 
     print(f"\n=== TEST SET EVALUATION ({len(test_ds)} images, TTA=True) ===")
-    print(f"Test Top-1 Accuracy: {t_top1:.4f} | Test Top-3 Accuracy: {t_top3:.4f} | Test Macro-F1: {t_f1:.4f}")
+    print(f"Test Top-1 Accuracy: {t_top1:.4f} | Test Top-3 Accuracy: {t_top3:.4f} | Test Macro-F1: {t_f1:.4f} | 6-Group Clinical Acc: {grp_acc:.4f}")
     print(cls_report_txt)
 
     ckpt_mb = round(os.path.getsize(ckpt_path) / (1024 * 1024), 2)
@@ -284,7 +325,8 @@ def main():
             "weight_decay": 0.05,
             "label_smoothing": 0.1,
             "mixup_alpha": args.mixup_alpha,
-            "random_erasing_p": 0.30,
+            "random_erasing_p": 0.25,
+            "blur_jpeg_aug": True,
             "tta": True,
         },
         "checkpoint_file": os.path.relpath(ckpt_path, os.path.dirname(os.path.abspath(__file__))),
@@ -298,6 +340,7 @@ def main():
         "test_top1_accuracy": round(t_top1, 4),
         "test_top3_accuracy": round(t_top3, 4),
         "test_macro_f1": round(t_f1, 4),
+        "test_clinical_group_accuracy": round(grp_acc, 4),
         "per_class_report": cls_report,
         "history": history,
     }

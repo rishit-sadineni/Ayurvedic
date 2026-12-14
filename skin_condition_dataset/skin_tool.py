@@ -17,8 +17,38 @@ from PIL import Image
 from torchvision import transforms
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_CKPT = os.path.join(HERE, "checkpoints", "best_densenet121.pt")
+DEFAULT_CKPT = os.path.join(HERE, "checkpoints", "best_densenet201.pt")
 DEFAULT_CATALOG = os.path.join(HERE, "condition_catalog.csv")
+
+CLINICAL_GROUPS = {
+    "COND_ACNE": "Acne / Follicular",
+    "COND_FOLLICULITIS": "Acne / Follicular",
+    "COND_VITILIGO": "Pigmentary",
+    "COND_ECZEMA_ATOPIC_DERMATITIS": "Eczematous / Inflammatory Rash",
+    "COND_CONTACT_DERMATITIS": "Eczematous / Inflammatory Rash",
+    "COND_DRUG_RASH": "Eczematous / Inflammatory Rash",
+    "COND_PSORIASIS": "Papulosquamous / Fungal",
+    "COND_FUNGAL_TINEA": "Papulosquamous / Fungal",
+    "COND_URTICARIA": "Urticarial / Arthropod",
+    "COND_INSECT_BITE": "Urticarial / Arthropod",
+    "COND_HERPES": "Vesicular / Bacterial",
+    "COND_IMPETIGO_BACTERIAL": "Vesicular / Bacterial",
+}
+
+SYMPTOM_PROMPTS = {
+    "COND_ECZEMA_ATOPIC_DERMATITIS": "Has it been recurrent, very itchy, or located on flexural creases (elbows/knees/neck)?",
+    "COND_CONTACT_DERMATITIS": "Did it appear shortly after touching a new soap, cosmetic, metal, plant, or fabric?",
+    "COND_DRUG_RASH": "Did you start any new medication or antibiotic in the past 1–3 weeks?",
+    "COND_PSORIASIS": "Are the plaques thick with silvery-white scales on elbows, knees, or scalp?",
+    "COND_FUNGAL_TINEA": "Does the spot have a raised scaly ring border slowly expanding outward?",
+    "COND_URTICARIA": "Do individual raised welts itch intensely and move or fade within 24 hours?",
+    "COND_INSECT_BITE": "Were you outdoors recently or notice a central puncture point on discrete bumps?",
+    "COND_HERPES": "Are there painful, burning, or tingling clustered fluid blisters on one side?",
+    "COND_IMPETIGO_BACTERIAL": "Is there weeping fluid with yellowish/honey-colored crusting?",
+    "COND_ACNE": "Are blackheads, whiteheads, or tender pustules mainly on the face, chest, or upper back?",
+    "COND_FOLLICULITIS": "Are small pustules centered directly around hair follicles (e.g., after shaving or friction)?",
+    "COND_VITILIGO": "Are the patches completely smooth and chalk-white without scaling or itching?",
+}
 
 
 @lru_cache(maxsize=2)
@@ -99,8 +129,14 @@ def analyze_skin_condition(
         })
 
     top_conf = predictions[0]["confidence"] if predictions else 0.0
+    top_cid = predictions[0]["condition_id"] if predictions else None
+    clarifying_questions = (
+        [SYMPTOM_PROMPTS[p["condition_id"]] for p in predictions if p["condition_id"] in SYMPTOM_PROMPTS]
+        if top_conf < 0.55
+        else []
+    )
     uncertainty_note = (
-        "Low visual confidence — multiple skin conditions share overlapping appearance; collect symptom text (itching, pain, duration, spread) and advise clinical evaluation."
+        "Low visual confidence — multiple skin conditions share overlapping appearance; ask the follow-up symptom questions below and combine with symptom text before guidance."
         if top_conf < 0.55
         else "Moderate-to-high visual match; combine with patient symptom history before guidance."
     )
@@ -109,8 +145,10 @@ def analyze_skin_condition(
         "model": model_name,
         "image_size": f"{w}x{h}",
         "top_prediction": predictions[0]["condition_name"] if predictions else None,
+        "clinical_group": CLINICAL_GROUPS.get(top_cid, "Other") if top_cid else None,
         "top_confidence": top_conf,
         "uncertainty_note": uncertainty_note,
+        "clarifying_symptom_questions": clarifying_questions,
         "differential_predictions": predictions,
         "medical_disclaimer": "AI image predictions are for decision-support and educational research only and are NOT confirmed medical diagnoses. Please consult a qualified dermatologist or healthcare professional.",
     }
