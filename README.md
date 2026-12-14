@@ -1,47 +1,39 @@
-# Botanical Medicinal Plant Leaf Dataset (GitHub Fine-Tuning Template)
+# Ayurvedic Multi-Modal Datasets & Fine-Tuning Templates
 
-A self-contained, GitHub-ready botanical plant & medicinal leaf image dataset designed so you can push it once to GitHub, `git clone` it from any other account or GPU environment (Colab, Kaggle, local), and immediately fine-tune an image classifier.
+This repository contains **two self-contained, GitHub-ready ML datasets** with PyTorch/HuggingFace fine-tuning starter code:
 
-## Dataset Summary
-- **Total Images:** 4993 RGB JPEGs (~413.5 MB total; every file is well under GitHub's 100 MB limit)
-- **Unique Botanical Species (`class_label`):** 391
-- **Source Proportions:**
-  - `Pl@ntNet-300K`: **2500** (50.1%) — Wild outdoor field photos
-  - `Indian_Medicinal_Leaves_DIMPSAR_40`: **1800** (36.1%) — 40 Indian medicinal species in natural backgrounds
-  - `AI-MedLeafX_Raw`: **693** (13.9%) — 4 core medicinal species across 13 healthy & diseased conditions
-- **Stratified Splits:** `train`: **3934** | `val`: **553** | `test`: **506**
-
-## Repository Layout (Botanical Template)
 ```text
-.
-├── images/
-│   ├── train/<Genus_species>/LEAF_XXXXX.jpg
-│   ├── val/<Genus_species>/LEAF_XXXXX.jpg
-│   └── test/<Genus_species>/LEAF_XXXXX.jpg
-├── metadata.csv           # Per-image botanical attributes, split, source, license
-├── metadata.jsonl         # JSON Lines mirror for HF Datasets / VLM pipelines
-├── species_catalog.csv    # Per-species botanical reference table
-├── class_to_idx.json      # Deterministic class index mapping
-├── dataset_loader.py      # PyTorch Dataset class (BotanicalLeafDataset)
-├── finetune.py            # Ready-to-run timm fine-tuning starter script
-├── requirements.txt
-├── .gitignore
-└── .gitattributes
+Ayurvedic/
+├── medicinal_plant_dataset/   # Topic 1: 4,993 leaf & plant photos across 391 botanical species
+└── symptom_text_dataset/      # Topic 2: 1,700 structured symptom-to-triage NLP records
 ```
 
-## Quick Start (Clone from Another Account & Fine-Tune)
-```bash
-git clone https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
-cd <YOUR_REPO>
-pip install -r requirements.txt
+---
 
-# Fine-tune ConvNeXt-Tiny on all classes (or filter --min-samples 5 for dense classes)
-python finetune.py --model convnext_tiny --epochs 10 --batch-size 32
-```
+## 1. [`medicinal_plant_dataset/`](medicinal_plant_dataset/README.md) — Plant Identification Agent
+- **4,993 RGB JPEGs** (`train`: 3,934 | `val`: 553 | `test`: 506) across **391 species**
+- **Sources:** Pl@ntNet-300K (`50.1%`), Indian Medicinal Leaves DIMPSAR-40 (`36.1%`), AI-MedLeafX Raw (`13.9%`)
+- **Metadata:** `scientific_name`, `common_name`, `botanical_family`, `genus`, `leaf_shape`, `leaf_margin`, `leaf_color`, `leaf_texture`, `plant_part`, `health_condition`, `medicinal_uses`
+- **Fine-tune:**
+  ```bash
+  cd medicinal_plant_dataset
+  pip install -r requirements.txt
+  python finetune.py --model convnext_tiny --epochs 10 --batch-size 32
+  ```
 
-You can also load `images/train`, `images/val`, `images/test` directly with `torchvision.datasets.ImageFolder` or `tf.keras.utils.image_dataset_from_directory`.
+---
 
-## Metadata Schema (`metadata.csv`)
-`image_id`, `common_name`, `scientific_name`, `plant_id`, `botanical_family`, `genus`, `leaf_shape`, `leaf_margin`, `leaf_color`, `leaf_texture`, `plant_part`, `health_condition`, `medicinal_uses`, `image_path`, `width`, `height`, `split`, `source`, `license`, `class_label`
+## 2. [`symptom_text_dataset/`](symptom_text_dataset/README.md) — Symptom Identification Agent
+- **1,700 deduplicated symptom descriptions** (`train`: 1,354 | `val`: 173 | `test`: 173) across **309 conditions** and **15 clinical categories**
+- **Sources:** `sweatSmile/medical-symptom-triage-structured` (`80.0%`), `gretelai/symptom_to_diagnosis` (`10.0%`), `NeuronZero/Symptom2Disease` (`10.0%`)
+- **Metadata:** `original_user_input`, `normalized_text`, `symptom_names`, `body_location`, `duration`, `onset`, `severity`, `frequency`, `associated_symptoms`, `condition_label`, `condition_category`, `possible_conditions`, `urgency_level`, `red_flags`, `confidence_score`, `verification_status`
+- **Fine-tune:**
+  ```bash
+  cd symptom_text_dataset
+  pip install -r requirements.txt
+  python finetune.py --target condition_category --epochs 5 --batch-size 16
+  ```
 
-> **Disclaimer:** Medicinal use notes included in this dataset are strictly for academic, botanical, and machine-learning research purposes and do **not** constitute medical advice or clinical diagnosis. Always verify plant identity with a qualified botanist and consult a healthcare professional before medicinal use.
+---
+
+> **Medical & Research Disclaimer:** Both datasets are provided strictly for academic, botanical, and machine-learning research purposes. Clinical condition labels and medicinal notes do **not** constitute medical advice or clinical diagnosis and should be verified by qualified medical/botanical professionals before any real-world deployment.

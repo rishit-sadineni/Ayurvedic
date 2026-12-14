@@ -1,0 +1,310 @@
+condition_label,condition_category,urgency_levels,record_count,data_sources
+Unstable Angina,Cardiology; Emergency Medicine,Urgent,58,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder,Mental Health,Routine,49,sweatSmile/medical-symptom-triage-structured
+Benign Prostatic Hyperplasia (BPH),Urology,Observation; Routine,41,sweatSmile/medical-symptom-triage-structured
+Plaque Psoriasis,Dermatology,Observation; Routine,39,sweatSmile/medical-symptom-triage-structured
+Carpal Tunnel Syndrome,Neurology,Observation; Routine,37,sweatSmile/medical-symptom-triage-structured
+Acute Coronary Syndrome,Emergency Medicine,Urgent,35,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer Disease,Gastroenterology,Routine; Urgent,35,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis; sweatSmile/medical-symptom-triage-structured
+Rheumatoid Arthritis,Rheumatology,Routine; Urgent,31,sweatSmile/medical-symptom-triage-structured
+Gastroesophageal Reflux Disease (GERD),Emergency Medicine; Gastroenterology,Observation; Routine,30,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis; sweatSmile/medical-symptom-triage-structured
+Osteoarthritis,Orthopedics,Routine,29,sweatSmile/medical-symptom-triage-structured
+Adult-onset asthma,Pulmonology,Observation; Routine,29,sweatSmile/medical-symptom-triage-structured
+Hypothyroidism,Endocrinology,Observation; Routine,28,sweatSmile/medical-symptom-triage-structured
+Acute Myocardial Infarction,Cardiology; Emergency Medicine,Emergency,25,sweatSmile/medical-symptom-triage-structured
+Acute ACL tear,Orthopedics,Emergency; Urgent,25,sweatSmile/medical-symptom-triage-structured
+Premature Atrial Contractions (PACs),Cardiology,Observation; Routine,24,sweatSmile/medical-symptom-triage-structured
+Premature Ventricular Contractions (PVCs),Cardiology; Emergency Medicine,Observation; Routine,23,sweatSmile/medical-symptom-triage-structured
+Presbyopia,Ophthalmology,Routine,22,sweatSmile/medical-symptom-triage-structured
+Premature Atrial Contractions,Cardiology; Emergency Medicine,Observation; Routine,20,sweatSmile/medical-symptom-triage-structured
+Stevens-Johnson Syndrome,Dermatology,Emergency; Urgent,20,sweatSmile/medical-symptom-triage-structured
+Peripheral polyneuropathy,Neurology,Routine,18,sweatSmile/medical-symptom-triage-structured
+Transient Ischemic Attack (TIA),Emergency Medicine; Neurology,Observation; Urgent,17,sweatSmile/medical-symptom-triage-structured
+Psoriasis,Dermatology,Observation; Routine,17,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis; sweatSmile/medical-symptom-triage-structured
+Migraine,Emergency Medicine; Neurology,Routine,16,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis; sweatSmile/medical-symptom-triage-structured
+Osteoarthritis of the knee,Orthopedics,Routine,16,sweatSmile/medical-symptom-triage-structured
+Allergy,Dermatology,Routine,16,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Arthritis,Rheumatology,Routine,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Bronchial Asthma,Pulmonology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Cervical Spondylosis,Orthopedics,Routine,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Chickenpox (Varicella),Dermatology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Common Cold,ENT,Self-Care / Routine,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Dengue Fever,Infectious Disease / General Medicine,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Diabetes Mellitus,Endocrinology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Adverse Drug Reaction,Dermatology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Fungal Skin Infection,Dermatology,Routine,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Hypertension,Cardiology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Impetigo,Dermatology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Jaundice,Gastroenterology,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Malaria,Infectious Disease / General Medicine,Urgent,15,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Peripheral neuropathy,Neurology,Observation; Routine,14,sweatSmile/medical-symptom-triage-structured
+Pneumonia,Pulmonology,Urgent,14,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Typhoid Fever,Infectious Disease / General Medicine,Urgent,14,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Urinary Tract Infection (UTI),Urology,Urgent,14,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Varicose Veins,Cardiology,Routine,14,NeuronZero/Symptom2Disease; gretelai/symptom_to_diagnosis
+Acute pyelonephritis,Urology,Urgent,13,sweatSmile/medical-symptom-triage-structured
+New onset Type 1 Diabetes,Endocrinology,Urgent,13,sweatSmile/medical-symptom-triage-structured
+Breast cancer,Oncology,Routine,13,sweatSmile/medical-symptom-triage-structured
+Herpes Zoster (Shingles),Dermatology,Urgent,12,sweatSmile/medical-symptom-triage-structured
+Hyperthyroidism,Endocrinology,Observation; Routine,12,sweatSmile/medical-symptom-triage-structured
+Acute pulmonary edema,Pulmonology,Emergency; Urgent,11,sweatSmile/medical-symptom-triage-structured
+Adult-onset Asthma,Pulmonology,Routine,11,sweatSmile/medical-symptom-triage-structured
+Stable Angina,Cardiology; Emergency Medicine,Observation; Routine; Urgent,10,sweatSmile/medical-symptom-triage-structured
+Subarachnoid hemorrhage,Emergency Medicine; Neurology,Emergency,10,sweatSmile/medical-symptom-triage-structured
+Cervical radiculopathy,Neurology,Observation; Routine,10,sweatSmile/medical-symptom-triage-structured
+Irritable Bowel Syndrome,Gastroenterology,Observation; Routine,10,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with Suicidal Ideation,Mental Health,Emergency; Urgent,10,sweatSmile/medical-symptom-triage-structured
+New onset Type 1 Diabetes with possible DKA,Endocrinology,Urgent,10,sweatSmile/medical-symptom-triage-structured
+Acute Appendicitis,Emergency Medicine,Urgent,9,sweatSmile/medical-symptom-triage-structured
+Ankle sprain,Emergency Medicine,Routine,9,sweatSmile/medical-symptom-triage-structured
+Acute cholangitis,Gastroenterology,Emergency; Urgent,9,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer Disease with bleeding,Gastroenterology,Urgent,9,sweatSmile/medical-symptom-triage-structured
+Functional Dyspepsia,Gastroenterology,Routine,9,sweatSmile/medical-symptom-triage-structured
+Panic Disorder with Agoraphobia,Mental Health,Urgent,9,sweatSmile/medical-symptom-triage-structured
+Atrial Fibrillation,Cardiology,Routine,8,sweatSmile/medical-symptom-triage-structured
+Muscle strain,Emergency Medicine,Routine,8,sweatSmile/medical-symptom-triage-structured
+Complex Migraine with Aura,Neurology,Urgent,8,sweatSmile/medical-symptom-triage-structured
+Hip fracture,Orthopedics,Urgent,8,sweatSmile/medical-symptom-triage-structured
+Early osteoarthritis,Orthopedics,Observation,8,sweatSmile/medical-symptom-triage-structured
+Acne Vulgaris,Dermatology,Routine,8,NeuronZero/Symptom2Disease
+Paroxysmal Atrial Fibrillation,Cardiology,Routine,7,sweatSmile/medical-symptom-triage-structured
+Migraine headache,Emergency Medicine,Routine,7,sweatSmile/medical-symptom-triage-structured
+Acute Pancreatitis,Gastroenterology,Emergency; Urgent,7,sweatSmile/medical-symptom-triage-structured
+Acute asthma exacerbation,Pulmonology,Urgent,7,sweatSmile/medical-symptom-triage-structured
+Age-related hearing loss (presbycusis),ENT,Routine,7,sweatSmile/medical-symptom-triage-structured
+Systemic Lupus Erythematosus,Rheumatology,Urgent,7,sweatSmile/medical-symptom-triage-structured
+Hemorrhoids,Gastroenterology,Urgent,7,NeuronZero/Symptom2Disease
+Paroxysmal Supraventricular Tachycardia (PSVT),Cardiology,Routine,6,sweatSmile/medical-symptom-triage-structured
+Pulmonary Embolism,Emergency Medicine; Pulmonology,Emergency; Urgent,6,sweatSmile/medical-symptom-triage-structured
+Acute Otitis Media,Emergency Medicine,Routine,6,sweatSmile/medical-symptom-triage-structured
+Tinea corporis,Dermatology,Routine,6,sweatSmile/medical-symptom-triage-structured
+Obstructing kidney stone with infection,Urology,Urgent,6,sweatSmile/medical-symptom-triage-structured
+Acute Angle-Closure Glaucoma,Ophthalmology,Emergency; Urgent,6,sweatSmile/medical-symptom-triage-structured
+Tinnitus,ENT,Observation; Routine,6,sweatSmile/medical-symptom-triage-structured
+Breast Cancer,Oncology,Urgent,6,sweatSmile/medical-symptom-triage-structured
+Migraine with aura,Neurology,Observation; Urgent,5,sweatSmile/medical-symptom-triage-structured
+Plaque psoriasis,Dermatology,Observation; Routine,5,sweatSmile/medical-symptom-triage-structured
+Acute ACL tear with possible meniscal injury,Orthopedics,Urgent,5,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer with Active Bleeding,Gastroenterology,Urgent,5,sweatSmile/medical-symptom-triage-structured
+Type 2 Diabetes Mellitus,Endocrinology,Routine,5,sweatSmile/medical-symptom-triage-structured
+Retinal detachment,Ophthalmology,Emergency; Urgent,5,sweatSmile/medical-symptom-triage-structured
+Eustachian tube dysfunction,ENT,Observation; Routine,5,sweatSmile/medical-symptom-triage-structured
+Lymphoma,Oncology,Routine; Urgent,5,sweatSmile/medical-symptom-triage-structured
+Paroxysmal atrial fibrillation,Cardiology,Routine,4,sweatSmile/medical-symptom-triage-structured
+Paroxysmal Supraventricular Tachycardia,Cardiology,Routine,4,sweatSmile/medical-symptom-triage-structured
+Urinary Tract Infection,Emergency Medicine,Routine,4,sweatSmile/medical-symptom-triage-structured
+Deep Vein Thrombosis,Emergency Medicine,Observation; Routine,4,sweatSmile/medical-symptom-triage-structured
+Complicated Migraine,Neurology,Urgent,4,sweatSmile/medical-symptom-triage-structured
+Chronic Inflammatory Demyelinating Polyneuropathy,Neurology,Routine,4,sweatSmile/medical-symptom-triage-structured
+Tinea versicolor,Dermatology,Observation; Routine,4,sweatSmile/medical-symptom-triage-structured
+ACL tear,Orthopedics,Urgent,4,sweatSmile/medical-symptom-triage-structured
+Acute Cholangitis,Gastroenterology,Urgent,4,sweatSmile/medical-symptom-triage-structured
+Acute Manic Episode,Mental Health,Emergency; Urgent,4,sweatSmile/medical-symptom-triage-structured
+Mild to Moderate Depression,Mental Health,Observation,4,sweatSmile/medical-symptom-triage-structured
+Diabetic Ketoacidosis (DKA),Endocrinology,Emergency,4,sweatSmile/medical-symptom-triage-structured
+Peritonsillar abscess,ENT,Emergency,4,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with perforation,ENT,Urgent,4,sweatSmile/medical-symptom-triage-structured
+Early Rheumatoid Arthritis,Rheumatology,Observation,4,sweatSmile/medical-symptom-triage-structured
+Ankle sprain (Grade 1-2),Emergency Medicine,Routine,3,sweatSmile/medical-symptom-triage-structured
+Knee sprain/strain,Emergency Medicine,Routine,3,sweatSmile/medical-symptom-triage-structured
+Transient Ischemic Attack,Neurology,Urgent,3,sweatSmile/medical-symptom-triage-structured
+COPD exacerbation,Pulmonology,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Acute severe asthma exacerbation,Pulmonology,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Cough-variant asthma,Pulmonology,Routine,3,sweatSmile/medical-symptom-triage-structured
+Chronic cough syndrome,Pulmonology,Observation,3,sweatSmile/medical-symptom-triage-structured
+Acute Manic Episode with Psychotic Features,Mental Health,Emergency,3,sweatSmile/medical-symptom-triage-structured
+Acute Psychotic Episode,Mental Health,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Obstructing kidney stone,Urology,Emergency,3,sweatSmile/medical-symptom-triage-structured
+New onset Type 2 Diabetes,Endocrinology,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Corneal abrasion,Ophthalmology,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Dry Eye Syndrome,Ophthalmology,Routine,3,sweatSmile/medical-symptom-triage-structured
+Computer Vision Syndrome,Ophthalmology,Observation; Routine,3,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with mastoiditis,ENT,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Acute mastoiditis,ENT,Urgent,3,sweatSmile/medical-symptom-triage-structured
+Chronic tinnitus,ENT,Routine,3,sweatSmile/medical-symptom-triage-structured
+Tinnitus with age-related hearing loss,ENT,Routine,3,sweatSmile/medical-symptom-triage-structured
+Premature Ventricular Contractions,Cardiology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Acute appendicitis,Emergency Medicine,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Deep Vein Thrombosis (DVT),Emergency Medicine,Observation; Urgent,2,sweatSmile/medical-symptom-triage-structured
+Swimmer's ear (Otitis externa),Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Rotator cuff strain,Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Superficial thrombophlebitis,Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Knee sprain,Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Muscular strain,Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Grade 2 ankle sprain,Emergency Medicine,Routine,2,sweatSmile/medical-symptom-triage-structured
+Cervical myelopathy,Neurology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Cervical radiculopathy with myelopathy,Neurology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Complex Migraine,Neurology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Trigeminal Neuralgia,Neurology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Necrotizing Fasciitis,Dermatology,Emergency,2,sweatSmile/medical-symptom-triage-structured
+Acute Generalized Exanthematous Pustulosis,Dermatology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute Stevens-Johnson Syndrome,Dermatology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Disseminated Herpes Zoster,Dermatology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute Herpes Zoster (Shingles),Dermatology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Tinea Corporis,Dermatology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Nummular Eczema,Dermatology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Tinea corporis (ringworm),Dermatology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Atopic dermatitis,Dermatology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Acute patellar dislocation,Orthopedics,Emergency,2,sweatSmile/medical-symptom-triage-structured
+Patellofemoral Pain Syndrome,Orthopedics,Routine,2,sweatSmile/medical-symptom-triage-structured
+Osteoarthritis of knee,Orthopedics,Routine,2,sweatSmile/medical-symptom-triage-structured
+Patellofemoral pain syndrome,Orthopedics,Routine,2,sweatSmile/medical-symptom-triage-structured
+Rotator cuff tendinopathy,Orthopedics,Observation,2,sweatSmile/medical-symptom-triage-structured
+Celiac Disease,Gastroenterology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Lactose intolerance,Gastroenterology,Observation,2,sweatSmile/medical-symptom-triage-structured
+Lung cancer,Oncology; Pulmonology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Community Acquired Pneumonia,Pulmonology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Chronic Bronchitis,Pulmonology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Cough variant asthma,Pulmonology,Routine,2,sweatSmile/medical-symptom-triage-structured
+Chronic bronchitis,Pulmonology,Observation; Routine,2,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with anxiety,Mental Health,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Testicular torsion,Urology,Emergency,2,sweatSmile/medical-symptom-triage-structured
+Obstructing ureteral stone with infection,Urology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute angle-closure glaucoma,Ophthalmology,Emergency,2,sweatSmile/medical-symptom-triage-structured
+Posterior vitreous detachment,Ophthalmology,Routine; Urgent,2,sweatSmile/medical-symptom-triage-structured
+Corneal foreign body,Ophthalmology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Bacterial corneal ulcer,Ophthalmology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute bacterial keratitis,Ophthalmology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Age-related posterior vitreous detachment,Ophthalmology,Observation; Routine,2,sweatSmile/medical-symptom-triage-structured
+Age-related vitreous degeneration,Ophthalmology,Observation,2,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with early mastoiditis,ENT,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with developing mastoiditis,ENT,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute Otitis Media with complications,ENT,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with complications,ENT,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Age-related hearing loss with tinnitus,ENT,Observation; Routine,2,sweatSmile/medical-symptom-triage-structured
+Serous Otitis Media,ENT,Routine,2,sweatSmile/medical-symptom-triage-structured
+Adult-onset Still's disease,Rheumatology,Emergency,2,sweatSmile/medical-symptom-triage-structured
+Systemic Lupus Erythematosus (SLE),Rheumatology,Urgent,2,sweatSmile/medical-symptom-triage-structured
+Acute Myocardial Infarction (STEMI),Cardiology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute cholecystitis,Emergency Medicine,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Inguinal hernia,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Gastrocnemius strain,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Otitis Externa (Swimmer's Ear),Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Urolithiasis (Kidney stones),Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Acute gouty arthritis,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Tension headache,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Lateral epicondylitis (Tennis elbow),Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Acute lumbar strain,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Ovarian cyst,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Cholecystitis,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Minor head contusion,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Tension headaches,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Renal calculi (kidney stone),Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Wrist sprain,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Gastroesophageal reflux disease (GERD),Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Subacute appendicitis,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Gallstones,Emergency Medicine,Routine,1,sweatSmile/medical-symptom-triage-structured
+Gastroesophageal reflux (GERD),Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Mild post-concussion syndrome,Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Atrial fibrillation,Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Hypertensive urgency,Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Early appendicitis,Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Mild concussion,Emergency Medicine,Observation,1,sweatSmile/medical-symptom-triage-structured
+Acute Ischemic Stroke,Neurology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Posterior communicating artery aneurysm,Neurology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Transient Ischemic Attacks,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Hemiplegic Migraine,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Temporal Lobe Epilepsy,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Stroke,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Temporal arteritis,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Space-occupying lesion,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Intracranial mass lesion,Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+TIA (Transient Ischemic Attack),Neurology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Cubital Tunnel Syndrome,Neurology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Stevens-Johnson Syndrome/Toxic Epidermal Necrolysis,Dermatology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Stevens-Johnson Syndrome/TEN,Dermatology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Toxic Epidermal Necrolysis,Dermatology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute Bullous Impetigo,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Herpes simplex with bacterial superinfection,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Herpes Zoster (Shingles) with V1 distribution,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute generalized exanthematous pustulosis,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Bullous pemphigoid,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute bullous pemphigoid,Dermatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Chronic plaque psoriasis,Dermatology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Pityriasis rosea,Dermatology,Observation,1,sweatSmile/medical-symptom-triage-structured
+Ankle fracture-dislocation,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Knee dislocation,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute ACL tear with associated injuries,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Compound tibia/fibula fracture,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Tibial shaft fracture,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute knee dislocation,Orthopedics,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Displaced radius/ulna fracture,Orthopedics,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Meniscal tear,Orthopedics,Routine,1,sweatSmile/medical-symptom-triage-structured
+Medial meniscus tear,Orthopedics,Routine,1,sweatSmile/medical-symptom-triage-structured
+Acute upper GI bleeding,Gastroenterology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Peptic ulcer with active bleeding,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Cholecystitis,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Upper GI Bleeding,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer Disease with possible bleeding,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer with active bleeding,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Peptic Ulcer with GI bleeding,Gastroenterology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Gastroparesis,Gastroenterology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Functional dyspepsia,Gastroenterology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Severe acute asthma exacerbation,Pulmonology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute Pulmonary Edema,Pulmonology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute exacerbation of COPD,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Congestive Heart Failure,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Community-acquired pneumonia,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute COPD exacerbation,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute heart failure with pulmonary edema,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute exacerbation of asthma/COPD,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute exacerbation of asthma,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute bronchitis with bronchospasm,Pulmonology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Cough-variant Asthma,Pulmonology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Chronic cough variant asthma,Pulmonology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Chronic Obstructive Pulmonary Disease (COPD),Pulmonology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Chronic cough due to GERD,Pulmonology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Exercise-induced asthma,Pulmonology,Observation,1,sweatSmile/medical-symptom-triage-structured
+Post-nasal drip,Pulmonology,Observation,1,sweatSmile/medical-symptom-triage-structured
+Acute Manic Episode (Bipolar I Disorder),Mental Health,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with suicidal ideation,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Panic Disorder with Agoraphobia,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Panic Disorder,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Anxiety Disorder with Depression,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Psychosis,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with Panic Disorder,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+First Episode Psychosis,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with Psychotic Features,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder with anxiety features,Mental Health,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Mild to moderate depression,Mental Health,Observation,1,sweatSmile/medical-symptom-triage-structured
+Major Depressive Disorder - Mild to Moderate,Mental Health,Observation,1,sweatSmile/medical-symptom-triage-structured
+Adjustment Disorder,Mental Health,Observation,1,sweatSmile/medical-symptom-triage-structured
+Depersonalization/Derealization Disorder,Mental Health,Observation,1,sweatSmile/medical-symptom-triage-structured
+Acute renal colic/kidney stone,Urology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Renal calculi (kidney stones),Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Obstructing kidney stone with pyelonephritis,Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute obstructing kidney stone with infection,Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Renal colic/Kidney stone,Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute urinary retention,Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Obstructing ureteral stone,Urology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Thyroid Storm,Endocrinology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+New onset Type 1 Diabetes with DKA,Endocrinology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+New onset Type 2 Diabetes with hyperglycemia,Endocrinology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Primary Hypothyroidism,Endocrinology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Graves' Disease,Endocrinology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Corneal Ulcer,Ophthalmology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Posterior vitreous detachment with retinal tear,Ophthalmology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Chronic Blepharitis,Ophthalmology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Age-related cataracts,Ophthalmology,Routine,1,sweatSmile/medical-symptom-triage-structured
+Ludwig's Angina,ENT,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute otitis media with facial nerve involvement,ENT,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Otitis Media with perforation,ENT,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Tinnitus with potential noise-induced hearing loss,ENT,Routine,1,sweatSmile/medical-symptom-triage-structured
+Laryngopharyngeal reflux (LPR),ENT,Routine,1,sweatSmile/medical-symptom-triage-structured
+Noise-induced hearing loss with tinnitus,ENT,Routine,1,sweatSmile/medical-symptom-triage-structured
+Tinnitus with possible noise-induced hearing loss,ENT,Routine,1,sweatSmile/medical-symptom-triage-structured
+Bilateral tinnitus with age-related hearing loss,ENT,Routine,1,sweatSmile/medical-symptom-triage-structured
+Noise-induced tinnitus,ENT,Observation,1,sweatSmile/medical-symptom-triage-structured
+Vocal cord nodules,ENT,Observation,1,sweatSmile/medical-symptom-triage-structured
+Acute Rheumatic Fever,Rheumatology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Acute bacterial septic arthritis,Rheumatology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Rheumatoid Arthritis with acute flare,Rheumatology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Tumor hemorrhage,Oncology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Metastatic cancer with cord compression,Oncology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Aggressive Lymphoma,Oncology,Emergency,1,sweatSmile/medical-symptom-triage-structured
+Gastric cancer,Oncology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Renal cell carcinoma,Oncology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Acute Leukemia,Oncology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Thyroid cancer,Oncology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Hodgkin's Lymphoma,Oncology,Urgent,1,sweatSmile/medical-symptom-triage-structured
+Fibroadenoma,Oncology,Routine,1,sweatSmile/medical-symptom-triage-structured

@@ -1,0 +1,8 @@
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.csv text eol=lf
+*.jsonl text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf

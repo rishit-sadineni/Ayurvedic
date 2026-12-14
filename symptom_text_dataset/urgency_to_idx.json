@@ -1,0 +1,7 @@
+{
+  "Emergency": 0,
+  "Observation": 1,
+  "Routine": 2,
+  "Self-Care / Routine": 3,
+  "Urgent": 4
+}

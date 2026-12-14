@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.bin
+*.safetensors
+checkpoints/
+runs/
+outputs/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

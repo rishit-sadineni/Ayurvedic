@@ -1,0 +1,17 @@
+{
+  "Cardiology": 0,
+  "Dermatology": 1,
+  "ENT": 2,
+  "Emergency Medicine": 3,
+  "Endocrinology": 4,
+  "Gastroenterology": 5,
+  "Infectious Disease / General Medicine": 6,
+  "Mental Health": 7,
+  "Neurology": 8,
+  "Oncology": 9,
+  "Ophthalmology": 10,
+  "Orthopedics": 11,
+  "Pulmonology": 12,
+  "Rheumatology": 13,
+  "Urology": 14
+}

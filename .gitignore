@@ -2,9 +2,10 @@ __pycache__/
 *.py[cod]
 *.pt
 *.pth
-*.ckpt
-runs/
+*.bin
+*.safetensors
 checkpoints/
+runs/
 outputs/
 .DS_Store
 Thumbs.db
