@@ -3,6 +3,8 @@ __pycache__/
 runs/
 outputs/
 _external_unclean_eval/
+skin-dsh-rust/target/
+models/onnx/onnxruntime.dll
 .DS_Store
 Thumbs.db
 .ipynb_checkpoints/

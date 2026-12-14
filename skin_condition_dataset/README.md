@@ -34,6 +34,16 @@ python skin_tool.py --image path/to/skin_photo.jpg --top-k 3
 python finetune.py --model densenet201 --img-size 288 --warmup-epochs 1 --epochs 18 --patience 6 --batch-size 32
 ```
 
+## Native Rust Inference & DSH Harness (`dsh-rs`) ToolRegistry
+Export to ONNX (`models/onnx/skin_densenet201.onnx`, `70.12 MB`) and build the `dsh-rs` (`0.2.0`) ToolRegistry + `dsh-plugin-contract` (`0.2.0`) crates in [`skin-dsh-rust/`](skin-dsh-rust/README.md):
+```powershell
+python export_onnx.py
+cd skin-dsh-rust
+cargo test
+cargo build --release
+```
+Exposes `skin_analyze_condition` and `skin_list_conditions` via `register_skin_tools`, `skin_dynamic_tool_specs`, `skin_tools_plugin`, and `dsh_plugin_skin.dll`.
+
 ## Metadata Schema (`metadata.csv`)
 `image_id`, `image_path`, `condition_id`, `condition_name`, `original_diagnosis`, `body_location`, `image_type`, `image_quality`, `visible_features`, `age_group`, `skin_tone_category`, `source`, `license`, `diagnosis_method`, `label_verification_status`, `width`, `height`, `split`
 
