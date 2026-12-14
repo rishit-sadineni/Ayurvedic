@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 runs/
 outputs/
+_external_unclean_eval/
 .DS_Store
 Thumbs.db
 .ipynb_checkpoints/

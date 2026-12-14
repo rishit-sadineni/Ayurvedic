@@ -1,0 +1,499 @@
+{
+  "checkpoint": "best_densenet121.pt",
+  "suite_a_raw_unclean": {
+    "total_images": 189,
+    "top1_accuracy": 0.3175,
+    "top3_accuracy": 0.5661,
+    "macro_f1": 0.2505,
+    "mean_conf_correct": 0.4514,
+    "mean_conf_wrong": 0.34,
+    "by_source": {
+      "DermNet_External_Test": {
+        "count": 114,
+        "top1_accuracy": 0.2719,
+        "top3_accuracy": 0.4912
+      },
+      "Neperl_Acne_External_Test": {
+        "count": 15,
+        "top1_accuracy": 0.8,
+        "top3_accuracy": 1.0
+      },
+      "SCIN_Unseen_Smartphone": {
+        "count": 60,
+        "top1_accuracy": 0.2833,
+        "top3_accuracy": 0.6
+      }
+    },
+    "per_class_report": {
+      "COND_ACNE": {
+        "precision": 0.6,
+        "recall": 0.8,
+        "f1-score": 0.6857142857142857,
+        "support": 15.0
+      },
+      "COND_CONTACT_DERMATITIS": {
+        "precision": 0.5789473684210527,
+        "recall": 0.34375,
+        "f1-score": 0.43137254901960786,
+        "support": 32.0
+      },
+      "COND_DRUG_RASH": {
+        "precision": 0.2,
+        "recall": 0.5,
+        "f1-score": 0.2857142857142857,
+        "support": 10.0
+      },
+      "COND_ECZEMA_ATOPIC_DERMATITIS": {
+        "precision": 0.30434782608695654,
+        "recall": 0.35,
+        "f1-score": 0.32558139534883723,
+        "support": 40.0
+      },
+      "COND_FUNGAL_TINEA": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 12.0
+      },
+      "COND_HERPES": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 8.0
+      },
+      "COND_IMPETIGO_BACTERIAL": {
+        "precision": 0.3333333333333333,
+        "recall": 0.1,
+        "f1-score": 0.15384615384615385,
+        "support": 10.0
+      },
+      "COND_INSECT_BITE": {
+        "precision": 0.5,
+        "recall": 0.16666666666666666,
+        "f1-score": 0.25,
+        "support": 18.0
+      },
+      "COND_PSORIASIS": {
+        "precision": 0.14285714285714285,
+        "recall": 0.08333333333333333,
+        "f1-score": 0.10526315789473684,
+        "support": 12.0
+      },
+      "COND_URTICARIA": {
+        "precision": 0.45454545454545453,
+        "recall": 0.4166666666666667,
+        "f1-score": 0.43478260869565216,
+        "support": 24.0
+      },
+      "COND_VITILIGO": {
+        "precision": 0.3,
+        "recall": 0.375,
+        "f1-score": 0.3333333333333333,
+        "support": 8.0
+      },
+      "micro avg": {
+        "precision": 0.35294117647058826,
+        "recall": 0.31746031746031744,
+        "f1-score": 0.3342618384401114,
+        "support": 189.0
+      },
+      "macro avg": {
+        "precision": 0.31036646593126727,
+        "recall": 0.2850378787878788,
+        "f1-score": 0.27323706996062663,
+        "support": 189.0
+      },
+      "weighted avg": {
+        "precision": 0.3653806285167297,
+        "recall": 0.31746031746031744,
+        "f1-score": 0.3194344086454962,
+        "support": 189.0
+      }
+    },
+    "sample_failures": [
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.3086,
+        "in_top3": false,
+        "file": "dermnet_l13_01_2144.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.1945,
+        "in_top3": false,
+        "file": "dermnet_l13_05_2110.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "pred_conf": 0.3898,
+        "in_top3": true,
+        "file": "dermnet_l13_06_2134.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "pred_conf": 0.3896,
+        "in_top3": true,
+        "file": "dermnet_l13_07_2101.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_ACNE",
+        "pred_conf": 0.2178,
+        "in_top3": false,
+        "file": "dermnet_l13_09_2157.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_PSORIASIS",
+        "pred_conf": 0.364,
+        "in_top3": false,
+        "file": "dermnet_l13_11_2128.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "pred_conf": 0.3501,
+        "in_top3": true,
+        "file": "dermnet_l6_00_1270.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.8455,
+        "in_top3": false,
+        "file": "dermnet_l6_03_1395.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_URTICARIA",
+        "pred_conf": 0.2698,
+        "in_top3": true,
+        "file": "dermnet_l6_04_1238.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.5133,
+        "in_top3": false,
+        "file": "dermnet_l6_05_1387.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_ACNE",
+        "pred_conf": 0.2743,
+        "in_top3": false,
+        "file": "dermnet_l6_09_1237.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "raw_label": "Atopic Dermatitis Photos",
+        "pred_cid": "COND_URTICARIA",
+        "pred_conf": 0.2295,
+        "in_top3": true,
+        "file": "dermnet_l2_01_624.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "raw_label": "Atopic Dermatitis Photos",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.3702,
+        "in_top3": true,
+        "file": "dermnet_l2_02_602.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "raw_label": "Atopic Dermatitis Photos",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.2274,
+        "in_top3": true,
+        "file": "dermnet_l2_03_663.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_ECZEMA_ATOPIC_DERMATITIS",
+        "raw_label": "Atopic Dermatitis Photos",
+        "pred_cid": "COND_ACNE",
+        "pred_conf": 0.339,
+        "in_top3": true,
+        "file": "dermnet_l2_05_605.jpg"
+      }
+    ]
+  },
+  "suite_b_degraded_smartphone": {
+    "total_images": 189,
+    "top1_accuracy": 0.1481,
+    "top3_accuracy": 0.4603,
+    "macro_f1": 0.125,
+    "mean_conf_correct": 0.3787,
+    "mean_conf_wrong": 0.3291,
+    "by_source": {
+      "DermNet_External_Test": {
+        "count": 114,
+        "top1_accuracy": 0.1491,
+        "top3_accuracy": 0.4211
+      },
+      "Neperl_Acne_External_Test": {
+        "count": 15,
+        "top1_accuracy": 0.2,
+        "top3_accuracy": 0.6667
+      },
+      "SCIN_Unseen_Smartphone": {
+        "count": 60,
+        "top1_accuracy": 0.1333,
+        "top3_accuracy": 0.4833
+      }
+    },
+    "per_class_report": {
+      "COND_ACNE": {
+        "precision": 0.6,
+        "recall": 0.2,
+        "f1-score": 0.3,
+        "support": 15.0
+      },
+      "COND_CONTACT_DERMATITIS": {
+        "precision": 0.3181818181818182,
+        "recall": 0.21875,
+        "f1-score": 0.25925925925925924,
+        "support": 32.0
+      },
+      "COND_DRUG_RASH": {
+        "precision": 0.0967741935483871,
+        "recall": 0.3,
+        "f1-score": 0.14634146341463414,
+        "support": 10.0
+      },
+      "COND_ECZEMA_ATOPIC_DERMATITIS": {
+        "precision": 0.5,
+        "recall": 0.05,
+        "f1-score": 0.09090909090909091,
+        "support": 40.0
+      },
+      "COND_FUNGAL_TINEA": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 12.0
+      },
+      "COND_HERPES": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 8.0
+      },
+      "COND_IMPETIGO_BACTERIAL": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 10.0
+      },
+      "COND_INSECT_BITE": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 18.0
+      },
+      "COND_PSORIASIS": {
+        "precision": 0.25,
+        "recall": 0.16666666666666666,
+        "f1-score": 0.2,
+        "support": 12.0
+      },
+      "COND_URTICARIA": {
+        "precision": 0.3888888888888889,
+        "recall": 0.2916666666666667,
+        "f1-score": 0.3333333333333333,
+        "support": 24.0
+      },
+      "COND_VITILIGO": {
+        "precision": 0.10256410256410256,
+        "recall": 0.5,
+        "f1-score": 0.1702127659574468,
+        "support": 8.0
+      },
+      "micro avg": {
+        "precision": 0.2074074074074074,
+        "recall": 0.14814814814814814,
+        "f1-score": 0.1728395061728395,
+        "support": 189.0
+      },
+      "macro avg": {
+        "precision": 0.20512809119847245,
+        "recall": 0.15700757575757576,
+        "f1-score": 0.13636871935216038,
+        "support": 189.0
+      },
+      "weighted avg": {
+        "precision": 0.2820286046092498,
+        "recall": 0.14814814814814814,
+        "f1-score": 0.1569194534098722,
+        "support": 189.0
+      }
+    },
+    "sample_failures": [
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.3185,
+        "in_top3": false,
+        "file": "dermnet_l13_01_2144.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_VITILIGO",
+        "pred_conf": 0.4188,
+        "in_top3": false,
+        "file": "dermnet_l13_02_2149.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_VITILIGO",
+        "pred_conf": 0.435,
+        "in_top3": true,
+        "file": "dermnet_l13_04_2154.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_VITILIGO",
+        "pred_conf": 0.2185,
+        "in_top3": false,
+        "file": "dermnet_l13_05_2110.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_PSORIASIS",
+        "pred_conf": 0.1578,
+        "in_top3": false,
+        "file": "dermnet_l13_06_2134.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_ACNE",
+        "pred_conf": 0.1813,
+        "in_top3": false,
+        "file": "dermnet_l13_09_2157.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.2412,
+        "in_top3": false,
+        "file": "dermnet_l13_10_2124.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_CONTACT_DERMATITIS",
+        "raw_label": "Poison Ivy Photos and other Contact Dermatitis",
+        "pred_cid": "COND_DRUG_RASH",
+        "pred_conf": 0.2072,
+        "in_top3": false,
+        "file": "dermnet_l13_11_2128.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.5465,
+        "in_top3": true,
+        "file": "dermnet_l6_01_1223.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.8959,
+        "in_top3": false,
+        "file": "dermnet_l6_03_1395.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.378,
+        "in_top3": true,
+        "file": "dermnet_l6_04_1238.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.3514,
+        "in_top3": true,
+        "file": "dermnet_l6_05_1387.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_VITILIGO",
+        "pred_conf": 0.3312,
+        "in_top3": true,
+        "file": "dermnet_l6_07_1218.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_FOLLICULITIS",
+        "pred_conf": 0.2617,
+        "in_top3": true,
+        "file": "dermnet_l6_08_1266.jpg"
+      },
+      {
+        "source": "DermNet_External_Test",
+        "true_cid": "COND_DRUG_RASH",
+        "raw_label": "Exanthems and Drug Eruptions",
+        "pred_cid": "COND_CONTACT_DERMATITIS",
+        "pred_conf": 0.1898,
+        "in_top3": false,
+        "file": "dermnet_l6_09_1237.jpg"
+      }
+    ]
+  }
+}
