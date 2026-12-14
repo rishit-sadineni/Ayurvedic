@@ -1,0 +1,13 @@
+condition_id,condition_name,image_count,sources,typical_visible_features
+COND_ECZEMA_ATOPIC_DERMATITIS,Eczema / Atopic Dermatitis,320,Fitzpatrick17k; SCIN,"Erythematous, dry, scaly, or excoriated patches/plaques"
+COND_CONTACT_DERMATITIS,Contact Dermatitis,320,Fitzpatrick17k; SCIN,"Localized erythematous rash, papules, or vesicles at exposure site"
+COND_PSORIASIS,Psoriasis,320,Fitzpatrick17k; SCIN,Well-demarcated erythematous plaques with silvery-white micaceous scale
+COND_URTICARIA,Urticaria (Hives),320,Fitzpatrick17k; SCIN,Transient raised erythematous or edematous wheals (hives) with surrounding flare
+COND_FOLLICULITIS,Folliculitis,320,Fitzpatrick17k; SCIN,Perifollicular erythematous papules and small pustules around hair follicles
+COND_DRUG_RASH,Drug Rash / Eruption,279,Fitzpatrick17k; SCIN,Widespread morbilliform maculopapular eruption or drug-induced pigmentary changes
+COND_ACNE,Acne,278,Fitzpatrick17k; SCIN,"Comedones (blackheads/whiteheads), erythematous papules, pustules, or nodules"
+COND_FUNGAL_TINEA,Fungal Infection (Tinea),170,SCIN,"Annular erythematous plaques with raised scaly active border and central clearing, or hypopigmented scaly macules"
+COND_HERPES,Herpes (Simplex / Zoster),170,SCIN,"Grouped (herpetiform) clear vesicles on an erythematous base, often dermatomal or localized"
+COND_INSECT_BITE,Insect Bite,170,SCIN,"Discrete erythematous pruritic papules or wheals, sometimes with central punctum"
+COND_VITILIGO,Vitiligo,154,Fitzpatrick17k; SCIN,Well-demarcated depigmented (chalk-white) macules and patches
+COND_IMPETIGO_BACTERIAL,Impetigo / Bacterial,136,SCIN,Erythematous erosions or vesicles with honey-colored crusting
