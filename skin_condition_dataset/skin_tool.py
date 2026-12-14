@@ -17,7 +17,7 @@ from PIL import Image
 from torchvision import transforms
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_CKPT = os.path.join(HERE, "checkpoints", "best_resnet50.pt")
+DEFAULT_CKPT = os.path.join(HERE, "checkpoints", "best_densenet121.pt")
 DEFAULT_CATALOG = os.path.join(HERE, "condition_catalog.csv")
 
 
@@ -51,7 +51,7 @@ def _load_pipeline(checkpoint_path: str = DEFAULT_CKPT, catalog_path: str = DEFA
         df = pd.read_csv(catalog_path)
         cat_map = df.set_index("condition_id").to_dict(orient="index")
 
-    return model, tf, idx_to_class, cat_map, device, model_name
+    return model, tf, idx_to_class, cat_map, device, model_name, bool(ckpt.get("tta", True))
 
 
 def analyze_skin_condition(
@@ -74,14 +74,17 @@ def analyze_skin_condition(
     if not os.path.exists(image_path):
         return {"error": f"Image file not found: {image_path}"}
 
-    model, tf, idx_to_class, cat_map, device, model_name = _load_pipeline(checkpoint_path, catalog_path)
+    model, tf, idx_to_class, cat_map, device, model_name, use_tta = _load_pipeline(checkpoint_path, catalog_path)
     with Image.open(image_path) as im:
         rgb = im.convert("RGB")
         w, h = rgb.size
         tensor = tf(rgb).unsqueeze(0).to(device)
 
     with torch.no_grad():
-        probs = torch.softmax(model(tensor), dim=-1)[0].cpu()
+        logits = model(tensor)
+        if use_tta:
+            logits = 0.5 * (logits + model(torch.flip(tensor, dims=[3])))
+        probs = torch.softmax(logits, dim=-1)[0].cpu()
 
     top_probs, top_idxs = torch.topk(probs, k=min(top_k, len(idx_to_class)))
     predictions = []

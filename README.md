@@ -39,11 +39,12 @@ Ayurvedic/
 ## 3. [`skin_condition_dataset/`](skin_condition_dataset/README.md) — Symptom Identification Agent (Skin Vision)
 - **2,957 RGB JPEGs** (`train`: 2,363 | `val`: 297 | `test`: 297) across **12 clinical skin-condition categories** (*Eczema, Contact Dermatitis, Psoriasis, Acne, Vitiligo, Urticaria, Fungal/Tinea, Folliculitis, Impetigo, Herpes, Drug Rash, Insect Bite*)
 - **Sources:** Google **SCIN** (`59.4%`) + **Fitzpatrick17k** (`40.6%`), watermark-free across Fitzpatrick I–VI & Monk skin tones
+- **Pre-trained Weights & Tool:** `skin_condition_dataset/checkpoints/best_densenet121.pt` (13.68 MB, `48.48%` Top-1 / `74.41%` Top-3) + [`skin_tool.py`](skin_condition_dataset/skin_tool.py)
 - **Fine-tune:**
   ```bash
   cd skin_condition_dataset
   pip install -r requirements.txt
-  python finetune.py --model convnext_tiny --epochs 12 --batch-size 32
+  python finetune.py --model densenet121 --img-size 256 --warmup-epochs 1 --epochs 16 --patience 6 --batch-size 32
   ```
 
 ---

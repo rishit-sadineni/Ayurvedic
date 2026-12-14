@@ -1,12 +1,11 @@
-"""Two-stage GPU/CPU fine-tuning script for Skin Condition Image classification.
+"""Anti-overfitting two-stage fine-tuning script for Skin Condition Classification.
 
-Defaults to ConvNeXt-Tiny (convnext_tiny, 256x256) and exports the best weights
-in float16 (~54 MB) so the trained checkpoint fits natively inside GitHub (<100 MB).
+Defaults to DenseNet121 (densenet121, 256x256) with Mixup, RandomErasing,
+strong dropout (0.45), weight decay (0.05), label smoothing (0.1), early stopping,
+and 2-view Test-Time Augmentation (TTA). Exports float16 weights (~14 MB).
 
-Examples:
+Example:
     python finetune.py
-    python finetune.py --model convnext_tiny --img-size 256 --epochs 15
-    python finetune.py --model vit_base_patch14_reg4_dinov2 --img-size 280 --epochs 8
 """
 
 import argparse
@@ -28,13 +27,14 @@ from dataset_loader import SkinConditionDataset
 
 def build_transforms(img_size: int = 256):
     train_tf = transforms.Compose([
-        transforms.RandomResizedCrop(img_size, scale=(0.75, 1.0), interpolation=transforms.InterpolationMode.BICUBIC),
+        transforms.RandomResizedCrop(img_size, scale=(0.65, 1.0), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.RandomHorizontalFlip(),
-        transforms.RandomVerticalFlip(p=0.2),
-        # Preserve skin erythema / pigment hue; only mild brightness/contrast jitter
-        transforms.ColorJitter(brightness=0.08, contrast=0.08),
+        transforms.RandomVerticalFlip(p=0.25),
+        transforms.RandomRotation(degrees=15),
+        transforms.ColorJitter(brightness=0.1, contrast=0.1),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+        transforms.RandomErasing(p=0.30, scale=(0.02, 0.16)),
     ])
     eval_tf = transforms.Compose([
         transforms.Resize(int(img_size * 1.12), interpolation=transforms.InterpolationMode.BICUBIC),
@@ -57,8 +57,17 @@ def compute_class_weights(train_ds: SkinConditionDataset, device: torch.device) 
     return weights.to(device)
 
 
+def mixup_batch(imgs: torch.Tensor, labels: torch.Tensor, alpha: float = 0.35):
+    if alpha <= 0:
+        return imgs, labels, labels, 1.0
+    lam = float(np.random.beta(alpha, alpha))
+    idx = torch.randperm(imgs.size(0), device=imgs.device)
+    mixed = lam * imgs + (1.0 - lam) * imgs[idx]
+    return mixed, labels, labels[idx], lam
+
+
 @torch.no_grad()
-def evaluate(model, loader, criterion, device, use_amp: bool, amp_dtype: torch.dtype):
+def evaluate(model, loader, criterion, device, use_amp: bool, amp_dtype: torch.dtype, tta: bool = True):
     model.eval()
     total_loss = 0.0
     all_probs, all_preds, all_trues = [], [], []
@@ -66,6 +75,8 @@ def evaluate(model, loader, criterion, device, use_amp: bool, amp_dtype: torch.d
         imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
         with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
             logits = model(imgs)
+            if tta:
+                logits = 0.5 * (logits + model(torch.flip(imgs, dims=[3])))
             loss = criterion(logits.float(), labels)
         total_loss += loss.item() * imgs.size(0)
         probs = torch.softmax(logits.float(), dim=-1)
@@ -92,7 +103,6 @@ def set_backbone_trainable(model, trainable: bool):
 
 
 def save_compact_checkpoint(model, args, class_to_idx, ckpt_path):
-    """Save weights in float16 (~54 MB for convnext_tiny) for GitHub compatibility."""
     half_state = {k: v.half().cpu() if v.is_floating_point() else v.cpu() for k, v in model.state_dict().items()}
     torch.save({
         "model_name": args.model,
@@ -100,20 +110,24 @@ def save_compact_checkpoint(model, args, class_to_idx, ckpt_path):
         "class_to_idx": class_to_idx,
         "img_size": args.img_size,
         "dtype": "float16",
+        "tta": True,
     }, ckpt_path)
 
 
 def main():
     default_workers = 0 if os.name == "nt" else 2
-    parser = argparse.ArgumentParser(description="Fine-tune a dermatology vision model")
+    parser = argparse.ArgumentParser(description="Anti-overfitting fine-tuning for skin condition classifier")
     parser.add_argument("--data-dir", default=".")
-    parser.add_argument("--model", default="resnet50")
+    parser.add_argument("--model", default="densenet121")
     parser.add_argument("--img-size", type=int, default=256)
     parser.add_argument("--warmup-epochs", type=int, default=1)
-    parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument("--epochs", type=int, default=16)
+    parser.add_argument("--patience", type=int, default=6)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--head-lr", type=float, default=5e-4)
-    parser.add_argument("--backbone-lr", type=float, default=2e-4)
+    parser.add_argument("--head-lr", type=float, default=6e-4)
+    parser.add_argument("--backbone-lr", type=float, default=1.2e-4)
+    parser.add_argument("--mixup-alpha", type=float, default=0.35)
+    parser.add_argument("--mixup-prob", type=float, default=0.70)
     parser.add_argument("--num-workers", type=int, default=default_workers)
     parser.add_argument("--out-dir", default="checkpoints")
     args = parser.parse_args()
@@ -131,23 +145,24 @@ def main():
 
     num_classes = len(train_ds.class_to_idx)
     print(f"Device: {device} | AMP: {use_amp} ({amp_dtype}) | Model: {args.model} | ImgSize: {args.img_size}")
-    print(f"Classes: {num_classes} | Train: {len(train_ds)} | Val: {len(val_ds)} | Test: {len(test_ds)}")
+    print(f"Regularization: Dropout=0.45, WeightDecay=0.05, LabelSmooth=0.1, Mixup={args.mixup_alpha}, RandomErasing=0.3, TTA=True")
 
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=use_amp)
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=use_amp)
     test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=use_amp)
 
-    create_kwargs = {"pretrained": True, "num_classes": num_classes, "drop_rate": 0.2}
+    create_kwargs = {"pretrained": True, "num_classes": num_classes, "drop_rate": 0.45}
     if "vit" in args.model or "dinov2" in args.model:
         create_kwargs["dynamic_img_size"] = True
         create_kwargs["img_size"] = args.img_size
     model = timm.create_model(args.model, **create_kwargs).to(device)
 
     class_weights = compute_class_weights(train_ds, device)
-    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.05)
+    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.1)
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
     best_score = -1.0
+    no_improve = 0
     ckpt_path = os.path.join(args.out_dir, f"best_{args.model}.pt")
     history = []
     t0 = time.time()
@@ -157,7 +172,7 @@ def main():
         print(f"\n--- Stage 1: Head Warmup ({args.warmup_epochs} epochs) ---")
         set_backbone_trainable(model, False)
         head_params = [p for p in model.parameters() if p.requires_grad]
-        opt_w = torch.optim.AdamW(head_params, lr=args.head_lr, weight_decay=1e-2)
+        opt_w = torch.optim.AdamW(head_params, lr=args.head_lr, weight_decay=2e-2)
         for ep in range(1, args.warmup_epochs + 1):
             model.train()
             for imgs, labels in tqdm(train_loader, desc=f"Warmup {ep}/{args.warmup_epochs}"):
@@ -173,15 +188,15 @@ def main():
                     loss.backward()
                     opt_w.step()
 
-            v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype)
+            v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype, tta=True)
             print(f"Warmup {ep:02d} | val_loss={v_loss:.4f} | val_top1={v_top1:.4f} | val_top3={v_top3:.4f} | val_f1={v_f1:.4f}")
             history.append({"stage": "warmup", "epoch": ep, "val_loss": round(v_loss, 4), "val_top1": round(v_top1, 4), "val_top3": round(v_top3, 4), "val_f1": round(v_f1, 4)})
             if v_f1 > best_score:
                 best_score = v_f1
                 save_compact_checkpoint(model, args, train_ds.class_to_idx, ckpt_path)
 
-    # Stage 2: Full end-to-end fine-tuning
-    print(f"\n--- Stage 2: Full Fine-Tuning ({args.epochs} epochs) ---")
+    # Stage 2: Regularized full fine-tuning with Mixup + Early Stopping
+    print(f"\n--- Stage 2: Regularized Fine-Tuning (up to {args.epochs} epochs, patience={args.patience}) ---")
     set_backbone_trainable(model, True)
     backbone_params, head_params = [], []
     for name, p in model.named_parameters():
@@ -192,18 +207,27 @@ def main():
     optimizer = torch.optim.AdamW([
         {"params": backbone_params, "lr": args.backbone_lr},
         {"params": head_params, "lr": args.head_lr * 0.5},
-    ], weight_decay=1e-2)
+    ], weight_decay=5e-2)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
 
     for ep in range(1, args.epochs + 1):
         model.train()
-        tr_loss, tr_correct, tr_total = 0.0, 0, 0
+        tr_correct, tr_total = 0, 0
         for imgs, labels in tqdm(train_loader, desc=f"Epoch {ep}/{args.epochs}"):
             imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+            use_mix = np.random.rand() < args.mixup_prob
+            if use_mix:
+                m_imgs, y_a, y_b, lam = mixup_batch(imgs, labels, args.mixup_alpha)
+            else:
+                m_imgs, y_a, y_b, lam = imgs, labels, labels, 1.0
+
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-                logits = model(imgs)
-                loss = criterion(logits.float(), labels)
+                logits = model(m_imgs)
+                if use_mix:
+                    loss = lam * criterion(logits.float(), y_a) + (1.0 - lam) * criterion(logits.float(), y_b)
+                else:
+                    loss = criterion(logits.float(), labels)
             if use_scaler:
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
@@ -215,32 +239,39 @@ def main():
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
 
-            tr_loss += loss.item() * imgs.size(0)
-            tr_correct += (logits.argmax(dim=1) == labels).sum().item()
-            tr_total += imgs.size(0)
+            if not use_mix:
+                tr_correct += (logits.argmax(dim=1) == labels).sum().item()
+                tr_total += imgs.size(0)
 
         scheduler.step()
-        v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype)
-        tr_acc = tr_correct / max(tr_total, 1)
-        print(f"Epoch {ep:02d} | train_acc={tr_acc:.4f} | val_loss={v_loss:.4f} | val_top1={v_top1:.4f} | val_top3={v_top3:.4f} | val_f1={v_f1:.4f}")
-        history.append({"stage": "finetune", "epoch": ep, "train_acc": round(tr_acc, 4), "val_loss": round(v_loss, 4), "val_top1": round(v_top1, 4), "val_top3": round(v_top3, 4), "val_f1": round(v_f1, 4)})
+        v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype, tta=True)
+        tr_acc = tr_correct / max(tr_total, 1) if tr_total > 0 else 0.0
+        gap = tr_acc - v_top1
+        print(f"Epoch {ep:02d} | clean_train_acc={tr_acc:.4f} | val_top1={v_top1:.4f} | val_top3={v_top3:.4f} | val_f1={v_f1:.4f} | gap={gap:+.4f}")
+        history.append({"stage": "finetune", "epoch": ep, "clean_train_acc": round(tr_acc, 4), "val_loss": round(v_loss, 4), "val_top1": round(v_top1, 4), "val_top3": round(v_top3, 4), "val_f1": round(v_f1, 4), "gap": round(gap, 4)})
 
         if v_f1 > best_score:
             best_score = v_f1
+            no_improve = 0
             save_compact_checkpoint(model, args, train_ds.class_to_idx, ckpt_path)
+        else:
+            no_improve += 1
+            if no_improve >= args.patience:
+                print(f"Early stopping triggered after {args.patience} epochs without val_f1 gain.")
+                break
 
     elapsed = time.time() - t0
     print(f"\nTraining finished in {elapsed:.1f}s | Best Val Macro-F1: {best_score:.4f}")
 
-    # Evaluate best checkpoint on held-out test set
+    # Evaluate best checkpoint on held-out test set with 2-view TTA
     ckpt = torch.load(ckpt_path, map_location=device)
     model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()})
-    t_loss, t_top1, t_top3, t_f1, t_preds, t_trues = evaluate(model, test_loader, criterion, device, use_amp, amp_dtype)
+    t_loss, t_top1, t_top3, t_f1, t_preds, t_trues = evaluate(model, test_loader, criterion, device, use_amp, amp_dtype, tta=True)
     target_names = [train_ds.idx_to_class[i] for i in range(num_classes)]
     cls_report = classification_report(t_trues, t_preds, target_names=target_names, output_dict=True, zero_division=0)
     cls_report_txt = classification_report(t_trues, t_preds, target_names=target_names, zero_division=0)
 
-    print(f"\n=== TEST SET EVALUATION ({len(test_ds)} images) ===")
+    print(f"\n=== TEST SET EVALUATION ({len(test_ds)} images, TTA=True) ===")
     print(f"Test Top-1 Accuracy: {t_top1:.4f} | Test Top-3 Accuracy: {t_top3:.4f} | Test Macro-F1: {t_f1:.4f}")
     print(cls_report_txt)
 
@@ -248,6 +279,14 @@ def main():
     report = {
         "model": args.model,
         "img_size": args.img_size,
+        "regularization": {
+            "dropout": 0.45,
+            "weight_decay": 0.05,
+            "label_smoothing": 0.1,
+            "mixup_alpha": args.mixup_alpha,
+            "random_erasing_p": 0.30,
+            "tta": True,
+        },
         "checkpoint_file": os.path.relpath(ckpt_path, os.path.dirname(os.path.abspath(__file__))),
         "checkpoint_size_mb": ckpt_mb,
         "device": str(device),

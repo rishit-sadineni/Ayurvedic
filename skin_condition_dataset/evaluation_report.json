@@ -1,101 +1,109 @@
 {
-  "model": "resnet50",
+  "model": "densenet121",
   "img_size": 256,
-  "checkpoint_file": "checkpoints\\best_resnet50.pt",
-  "checkpoint_size_mb": 45.08,
+  "regularization": {
+    "dropout": 0.45,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1,
+    "mixup_alpha": 0.35,
+    "random_erasing_p": 0.3,
+    "tta": true
+  },
+  "checkpoint_file": "checkpoints\\best_densenet121.pt",
+  "checkpoint_size_mb": 13.68,
   "device": "cuda",
   "train_samples": 2363,
   "val_samples": 297,
   "test_samples": 297,
-  "training_seconds": 335.6,
-  "best_val_macro_f1": 0.3632,
-  "test_top1_accuracy": 0.4141,
-  "test_top3_accuracy": 0.7071,
-  "test_macro_f1": 0.3851,
+  "training_seconds": 338.8,
+  "best_val_macro_f1": 0.4183,
+  "test_top1_accuracy": 0.4848,
+  "test_top3_accuracy": 0.7441,
+  "test_macro_f1": 0.4675,
   "per_class_report": {
     "COND_ACNE": {
-      "precision": 0.631578947368421,
-      "recall": 0.8571428571428571,
-      "f1-score": 0.7272727272727273,
+      "precision": 0.7575757575757576,
+      "recall": 0.8928571428571429,
+      "f1-score": 0.819672131147541,
       "support": 28.0
     },
     "COND_CONTACT_DERMATITIS": {
-      "precision": 0.2903225806451613,
+      "precision": 0.4090909090909091,
       "recall": 0.28125,
-      "f1-score": 0.2857142857142857,
+      "f1-score": 0.3333333333333333,
       "support": 32.0
     },
     "COND_DRUG_RASH": {
-      "precision": 0.4117647058823529,
+      "precision": 0.42424242424242425,
       "recall": 0.5,
-      "f1-score": 0.45161290322580644,
+      "f1-score": 0.45901639344262296,
       "support": 28.0
     },
     "COND_ECZEMA_ATOPIC_DERMATITIS": {
-      "precision": 0.375,
-      "recall": 0.1875,
-      "f1-score": 0.25,
+      "precision": 0.30434782608695654,
+      "recall": 0.21875,
+      "f1-score": 0.2545454545454545,
       "support": 32.0
     },
     "COND_FOLLICULITIS": {
-      "precision": 0.4375,
+      "precision": 0.5526315789473685,
       "recall": 0.65625,
-      "f1-score": 0.525,
+      "f1-score": 0.6,
       "support": 32.0
     },
     "COND_FUNGAL_TINEA": {
-      "precision": 0.3,
-      "recall": 0.17647058823529413,
-      "f1-score": 0.2222222222222222,
+      "precision": 0.18181818181818182,
+      "recall": 0.11764705882352941,
+      "f1-score": 0.14285714285714285,
       "support": 17.0
     },
     "COND_HERPES": {
-      "precision": 0.3076923076923077,
-      "recall": 0.23529411764705882,
-      "f1-score": 0.26666666666666666,
+      "precision": 0.5,
+      "recall": 0.6470588235294118,
+      "f1-score": 0.5641025641025641,
       "support": 17.0
     },
     "COND_IMPETIGO_BACTERIAL": {
-      "precision": 0.2222222222222222,
-      "recall": 0.14285714285714285,
-      "f1-score": 0.17391304347826086,
+      "precision": 0.5714285714285714,
+      "recall": 0.2857142857142857,
+      "f1-score": 0.38095238095238093,
       "support": 14.0
     },
     "COND_INSECT_BITE": {
-      "precision": 0.3125,
-      "recall": 0.29411764705882354,
-      "f1-score": 0.30303030303030304,
+      "precision": 0.2727272727272727,
+      "recall": 0.35294117647058826,
+      "f1-score": 0.3076923076923077,
       "support": 17.0
     },
     "COND_PSORIASIS": {
-      "precision": 0.5,
-      "recall": 0.34375,
-      "f1-score": 0.4074074074074074,
+      "precision": 0.5128205128205128,
+      "recall": 0.625,
+      "f1-score": 0.5633802816901409,
       "support": 32.0
     },
     "COND_URTICARIA": {
-      "precision": 0.3111111111111111,
-      "recall": 0.4375,
-      "f1-score": 0.36363636363636365,
+      "precision": 0.3793103448275862,
+      "recall": 0.34375,
+      "f1-score": 0.36065573770491804,
       "support": 32.0
     },
     "COND_VITILIGO": {
-      "precision": 0.6666666666666666,
-      "recall": 0.625,
-      "f1-score": 0.6451612903225806,
+      "precision": 0.7777777777777778,
+      "recall": 0.875,
+      "f1-score": 0.8235294117647058,
       "support": 16.0
     },
-    "accuracy": 0.41414141414141414,
+    "accuracy": 0.48484848484848486,
     "macro avg": {
-      "precision": 0.3971965451323536,
-      "recall": 0.3947610294117647,
-      "f1-score": 0.38513643441471873,
+      "precision": 0.47031426311194324,
+      "recall": 0.48301820728291317,
+      "f1-score": 0.46747809493609266,
       "support": 297.0
     },
     "weighted avg": {
-      "precision": 0.4036382068544424,
-      "recall": 0.41414141414141414,
-      "f1-score": 0.3967846632548821,
+      "precision": 0.46742445710226577,
+      "recall": 0.48484848484848486,
+      "f1-score": 0.46849643330619717,
       "support": 297.0
     }
   },
@@ -103,145 +111,170 @@
     {
       "stage": "warmup",
       "epoch": 1,
-      "val_loss": 2.4355,
-      "val_top1": 0.1818,
-      "val_top3": 0.4209,
-      "val_f1": 0.1233
+      "val_loss": 2.3477,
+      "val_top1": 0.2222,
+      "val_top3": 0.468,
+      "val_f1": 0.1799
     },
     {
       "stage": "finetune",
       "epoch": 1,
-      "train_acc": 0.2383,
-      "val_loss": 2.3408,
-      "val_top1": 0.2626,
-      "val_top3": 0.5017,
-      "val_f1": 0.1899
+      "clean_train_acc": 0.2238,
+      "val_loss": 2.2255,
+      "val_top1": 0.2458,
+      "val_top3": 0.5253,
+      "val_f1": 0.2148,
+      "gap": -0.022
     },
     {
       "stage": "finetune",
       "epoch": 2,
-      "train_acc": 0.2992,
-      "val_loss": 2.1818,
-      "val_top1": 0.2929,
-      "val_top3": 0.5421,
-      "val_f1": 0.2177
+      "clean_train_acc": 0.2932,
+      "val_loss": 2.1228,
+      "val_top1": 0.2862,
+      "val_top3": 0.5892,
+      "val_f1": 0.2468,
+      "gap": 0.007
     },
     {
       "stage": "finetune",
       "epoch": 3,
-      "train_acc": 0.3551,
-      "val_loss": 2.0865,
-      "val_top1": 0.2997,
-      "val_top3": 0.5724,
-      "val_f1": 0.2723
+      "clean_train_acc": 0.3734,
+      "val_loss": 2.0643,
+      "val_top1": 0.3266,
+      "val_top3": 0.6566,
+      "val_f1": 0.2872,
+      "gap": 0.0468
     },
     {
       "stage": "finetune",
       "epoch": 4,
-      "train_acc": 0.4109,
-      "val_loss": 1.9883,
-      "val_top1": 0.33,
-      "val_top3": 0.6263,
-      "val_f1": 0.311
+      "clean_train_acc": 0.4366,
+      "val_loss": 2.0094,
+      "val_top1": 0.3569,
+      "val_top3": 0.6532,
+      "val_f1": 0.3406,
+      "gap": 0.0797
     },
     {
       "stage": "finetune",
       "epoch": 5,
-      "train_acc": 0.4532,
-      "val_loss": 1.9411,
-      "val_top1": 0.3367,
-      "val_top3": 0.6532,
-      "val_f1": 0.3115
+      "clean_train_acc": 0.4643,
+      "val_loss": 1.9754,
+      "val_top1": 0.3636,
+      "val_top3": 0.6902,
+      "val_f1": 0.3431,
+      "gap": 0.1006
     },
     {
       "stage": "finetune",
       "epoch": 6,
-      "train_acc": 0.5066,
-      "val_loss": 1.9365,
-      "val_top1": 0.3434,
-      "val_top3": 0.6498,
-      "val_f1": 0.3202
+      "clean_train_acc": 0.503,
+      "val_loss": 2.0117,
+      "val_top1": 0.3636,
+      "val_top3": 0.6633,
+      "val_f1": 0.3412,
+      "gap": 0.1393
     },
     {
       "stage": "finetune",
       "epoch": 7,
-      "train_acc": 0.554,
-      "val_loss": 1.9182,
-      "val_top1": 0.3636,
-      "val_top3": 0.6364,
-      "val_f1": 0.3443
+      "clean_train_acc": 0.5057,
+      "val_loss": 1.9545,
+      "val_top1": 0.4007,
+      "val_top3": 0.6902,
+      "val_f1": 0.3751,
+      "gap": 0.105
     },
     {
       "stage": "finetune",
       "epoch": 8,
-      "train_acc": 0.5848,
-      "val_loss": 1.9204,
-      "val_top1": 0.3535,
-      "val_top3": 0.6566,
-      "val_f1": 0.3426
+      "clean_train_acc": 0.5429,
+      "val_loss": 1.9512,
+      "val_top1": 0.3939,
+      "val_top3": 0.6734,
+      "val_f1": 0.388,
+      "gap": 0.149
     },
     {
       "stage": "finetune",
       "epoch": 9,
-      "train_acc": 0.6204,
-      "val_loss": 1.9319,
-      "val_top1": 0.3535,
-      "val_top3": 0.6902,
-      "val_f1": 0.3442
+      "clean_train_acc": 0.5961,
+      "val_loss": 1.968,
+      "val_top1": 0.3939,
+      "val_top3": 0.6667,
+      "val_f1": 0.383,
+      "gap": 0.2021
     },
     {
       "stage": "finetune",
       "epoch": 10,
-      "train_acc": 0.6306,
-      "val_loss": 1.9308,
-      "val_top1": 0.3737,
-      "val_top3": 0.6801,
-      "val_f1": 0.3632
+      "clean_train_acc": 0.6094,
+      "val_loss": 1.9598,
+      "val_top1": 0.3973,
+      "val_top3": 0.6667,
+      "val_f1": 0.3853,
+      "gap": 0.2121
     },
     {
       "stage": "finetune",
       "epoch": 11,
-      "train_acc": 0.6708,
-      "val_loss": 1.9324,
-      "val_top1": 0.3434,
-      "val_top3": 0.6768,
-      "val_f1": 0.3228
+      "clean_train_acc": 0.6577,
+      "val_loss": 1.9569,
+      "val_top1": 0.4074,
+      "val_top3": 0.7037,
+      "val_f1": 0.4019,
+      "gap": 0.2503
     },
     {
       "stage": "finetune",
       "epoch": 12,
-      "train_acc": 0.6932,
-      "val_loss": 1.9323,
-      "val_top1": 0.3502,
-      "val_top3": 0.6768,
-      "val_f1": 0.3396
+      "clean_train_acc": 0.6927,
+      "val_loss": 1.9318,
+      "val_top1": 0.4074,
+      "val_top3": 0.6902,
+      "val_f1": 0.4025,
+      "gap": 0.2853
     },
     {
       "stage": "finetune",
       "epoch": 13,
-      "train_acc": 0.6995,
-      "val_loss": 1.9399,
-      "val_top1": 0.3535,
-      "val_top3": 0.6936,
-      "val_f1": 0.3448
+      "clean_train_acc": 0.7014,
+      "val_loss": 1.926,
+      "val_top1": 0.4108,
+      "val_top3": 0.7003,
+      "val_f1": 0.4079,
+      "gap": 0.2906
     },
     {
       "stage": "finetune",
       "epoch": 14,
-      "train_acc": 0.6966,
-      "val_loss": 1.9277,
-      "val_top1": 0.367,
-      "val_top3": 0.6835,
-      "val_f1": 0.3469
+      "clean_train_acc": 0.6852,
+      "val_loss": 1.927,
+      "val_top1": 0.3973,
+      "val_top3": 0.7071,
+      "val_f1": 0.3961,
+      "gap": 0.2879
     },
     {
       "stage": "finetune",
       "epoch": 15,
-      "train_acc": 0.7,
-      "val_loss": 1.9171,
-      "val_top1": 0.3535,
-      "val_top3": 0.6801,
-      "val_f1": 0.3514
+      "clean_train_acc": 0.6733,
+      "val_loss": 1.9215,
+      "val_top1": 0.4175,
+      "val_top3": 0.7071,
+      "val_f1": 0.4183,
+      "gap": 0.2558
+    },
+    {
+      "stage": "finetune",
+      "epoch": 16,
+      "clean_train_acc": 0.7002,
+      "val_loss": 1.9274,
+      "val_top1": 0.404,
+      "val_top3": 0.7138,
+      "val_f1": 0.4018,
+      "gap": 0.2962
     }
   ]
 }
