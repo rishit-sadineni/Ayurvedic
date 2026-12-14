@@ -1,0 +1,1443 @@
+{
+  "dataset": {
+    "id": "Project-AgML/medicinal_leaf_species_classification",
+    "total_images": 900,
+    "num_classes": 6,
+    "per_class_count": 150,
+    "classes": [
+      {
+        "name": "Arjun Leaf",
+        "scientific": "Terminalia arjuna",
+        "folder": "Arjun_Leaf"
+      },
+      {
+        "name": "Curry Leaf",
+        "scientific": "Murraya koenigii",
+        "folder": "Curry_Leaf"
+      },
+      {
+        "name": "Marsh Pennywort Leaf",
+        "scientific": "Hydrocotyle vulgaris",
+        "folder": "Marsh_Pennywort_Leaf"
+      },
+      {
+        "name": "Mint Leaf",
+        "scientific": "Mentha",
+        "folder": "Mint_Leaf"
+      },
+      {
+        "name": "Neem Leaf",
+        "scientific": "Azadirachta indica",
+        "folder": "Neem_Leaf"
+      },
+      {
+        "name": "Rubble Leaf",
+        "scientific": "Kalanchoe pinnata",
+        "folder": "Rubble_Leaf"
+      }
+    ]
+  },
+  "hardware_and_throughput": {
+    "model": "imageomics/bioclip-2.5-vith14",
+    "device": "cuda",
+    "gpu_name": "NVIDIA RTX 2000 Ada Generation",
+    "dtype": "bfloat16",
+    "model_load_sec": 5.15,
+    "peak_vram_mb": 2140.3,
+    "batch_size": 32,
+    "encode_total_sec": 16.906,
+    "ms_per_image": 18.78,
+    "images_per_sec": 53.24,
+    "logit_scale": 99.0
+  },
+  "best_zero_shot_strategy": "botanical_template",
+  "zero_shot": {
+    "common_names": {
+      "top1_accuracy": 0.5656,
+      "top2_accuracy": 0.8222,
+      "top3_accuracy": 0.8278,
+      "macro_precision": 0.5795,
+      "macro_recall": 0.5656,
+      "macro_f1": 0.5327,
+      "weighted_f1": 0.5327,
+      "correct_count": 509,
+      "total_count": 900,
+      "mean_conf_correct": 0.9196,
+      "mean_conf_incorrect": 0.8962,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Arjun Leaf",
+          "precision": 0.1012,
+          "recall": 0.1133,
+          "f1_score": 0.1069,
+          "support": 150,
+          "correct": 17
+        },
+        {
+          "class_id": 1,
+          "class_name": "Curry Leaf",
+          "precision": 0.3824,
+          "recall": 0.9867,
+          "f1_score": 0.5512,
+          "support": 150,
+          "correct": 148
+        },
+        {
+          "class_id": 2,
+          "class_name": "Marsh Pennywort Leaf",
+          "precision": 0.9934,
+          "recall": 1.0,
+          "f1_score": 0.9967,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 3,
+          "class_name": "Mint Leaf",
+          "precision": 1.0,
+          "recall": 0.4667,
+          "f1_score": 0.6364,
+          "support": 150,
+          "correct": 70
+        },
+        {
+          "class_id": 4,
+          "class_name": "Neem Leaf",
+          "precision": 1.0,
+          "recall": 0.8267,
+          "f1_score": 0.9051,
+          "support": 150,
+          "correct": 124
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rubble Leaf",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 150,
+          "correct": 0
+        }
+      ],
+      "confusion_matrix": [
+        [
+          17,
+          133,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          148,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          150,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          79,
+          1,
+          70,
+          0,
+          0
+        ],
+        [
+          0,
+          26,
+          0,
+          0,
+          124,
+          0
+        ],
+        [
+          149,
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "title": "Zero-Shot: Common Names",
+      "prompts": [
+        "Arjun Leaf",
+        "Curry Leaf",
+        "Marsh Pennywort Leaf",
+        "Mint Leaf",
+        "Neem Leaf",
+        "Rubble Leaf"
+      ]
+    },
+    "scientific_names": {
+      "top1_accuracy": 0.6778,
+      "top2_accuracy": 0.8856,
+      "top3_accuracy": 0.9622,
+      "macro_precision": 0.8209,
+      "macro_recall": 0.6778,
+      "macro_f1": 0.6514,
+      "weighted_f1": 0.6514,
+      "correct_count": 610,
+      "total_count": 900,
+      "mean_conf_correct": 0.9492,
+      "mean_conf_incorrect": 0.8634,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Arjun Leaf",
+          "precision": 0.7353,
+          "recall": 0.5,
+          "f1_score": 0.5952,
+          "support": 150,
+          "correct": 75
+        },
+        {
+          "class_id": 1,
+          "class_name": "Curry Leaf",
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1_score": 0.5714,
+          "support": 150,
+          "correct": 60
+        },
+        {
+          "class_id": 2,
+          "class_name": "Marsh Pennywort Leaf",
+          "precision": 0.8021,
+          "recall": 1.0,
+          "f1_score": 0.8902,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 3,
+          "class_name": "Mint Leaf",
+          "precision": 1.0,
+          "recall": 0.1667,
+          "f1_score": 0.2857,
+          "support": 150,
+          "correct": 25
+        },
+        {
+          "class_id": 4,
+          "class_name": "Neem Leaf",
+          "precision": 0.9868,
+          "recall": 1.0,
+          "f1_score": 0.9934,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rubble Leaf",
+          "precision": 0.4011,
+          "recall": 1.0,
+          "f1_score": 0.5725,
+          "support": 150,
+          "correct": 150
+        }
+      ],
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0,
+          0,
+          0,
+          75
+        ],
+        [
+          27,
+          60,
+          36,
+          0,
+          2,
+          25
+        ],
+        [
+          0,
+          0,
+          150,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          25,
+          0,
+          124
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          150,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          150
+        ]
+      ],
+      "title": "Zero-Shot: Scientific Names",
+      "prompts": [
+        "Terminalia arjuna",
+        "Murraya koenigii",
+        "Hydrocotyle vulgaris",
+        "Mentha",
+        "Azadirachta indica",
+        "Kalanchoe pinnata"
+      ]
+    },
+    "combined_names": {
+      "top1_accuracy": 0.8944,
+      "top2_accuracy": 0.9522,
+      "top3_accuracy": 0.9822,
+      "macro_precision": 0.9097,
+      "macro_recall": 0.8944,
+      "macro_f1": 0.8849,
+      "weighted_f1": 0.8849,
+      "correct_count": 805,
+      "total_count": 900,
+      "mean_conf_correct": 0.9844,
+      "mean_conf_incorrect": 0.8006,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Arjun Leaf",
+          "precision": 0.8876,
+          "recall": 1.0,
+          "f1_score": 0.9404,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 1,
+          "class_name": "Curry Leaf",
+          "precision": 0.7751,
+          "recall": 0.8733,
+          "f1_score": 0.8213,
+          "support": 150,
+          "correct": 131
+        },
+        {
+          "class_id": 2,
+          "class_name": "Marsh Pennywort Leaf",
+          "precision": 0.9934,
+          "recall": 1.0,
+          "f1_score": 0.9967,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 3,
+          "class_name": "Mint Leaf",
+          "precision": 1.0,
+          "recall": 0.4933,
+          "f1_score": 0.6607,
+          "support": 150,
+          "correct": 74
+        },
+        {
+          "class_id": 4,
+          "class_name": "Neem Leaf",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rubble Leaf",
+          "precision": 0.8021,
+          "recall": 1.0,
+          "f1_score": 0.8902,
+          "support": 150,
+          "correct": 150
+        }
+      ],
+      "confusion_matrix": [
+        [
+          150,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          19,
+          131,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          150,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          38,
+          1,
+          74,
+          0,
+          37
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          150,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          150
+        ]
+      ],
+      "title": "Zero-Shot: Scientific + Common",
+      "prompts": [
+        "Terminalia arjuna (Arjun Leaf)",
+        "Murraya koenigii (Curry Leaf)",
+        "Hydrocotyle vulgaris (Marsh Pennywort Leaf)",
+        "Mentha (Mint Leaf)",
+        "Azadirachta indica (Neem Leaf)",
+        "Kalanchoe pinnata (Rubble Leaf)"
+      ]
+    },
+    "botanical_template": {
+      "top1_accuracy": 0.9689,
+      "top2_accuracy": 0.9911,
+      "top3_accuracy": 0.9956,
+      "macro_precision": 0.9729,
+      "macro_recall": 0.9689,
+      "macro_f1": 0.9684,
+      "weighted_f1": 0.9684,
+      "correct_count": 872,
+      "total_count": 900,
+      "mean_conf_correct": 0.9908,
+      "mean_conf_incorrect": 0.845,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Arjun Leaf",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 1,
+          "class_name": "Curry Leaf",
+          "precision": 0.9868,
+          "recall": 1.0,
+          "f1_score": 0.9934,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 2,
+          "class_name": "Marsh Pennywort Leaf",
+          "precision": 0.9934,
+          "recall": 1.0,
+          "f1_score": 0.9967,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 3,
+          "class_name": "Mint Leaf",
+          "precision": 1.0,
+          "recall": 0.8133,
+          "f1_score": 0.8971,
+          "support": 150,
+          "correct": 122
+        },
+        {
+          "class_id": 4,
+          "class_name": "Neem Leaf",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rubble Leaf",
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1_score": 0.9231,
+          "support": 150,
+          "correct": 150
+        }
+      ],
+      "confusion_matrix": [
+        [
+          150,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          150,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          150,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          1,
+          122,
+          0,
+          25
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          150,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          150
+        ]
+      ],
+      "title": "Zero-Shot: Botanical Template",
+      "prompts": [
+        "a botanical photo of Terminalia arjuna (Arjun Leaf)",
+        "a botanical photo of Murraya koenigii (Curry Leaf)",
+        "a botanical photo of Hydrocotyle vulgaris (Marsh Pennywort Leaf)",
+        "a botanical photo of Mentha (Mint Leaf)",
+        "a botanical photo of Azadirachta indica (Neem Leaf)",
+        "a botanical photo of Kalanchoe pinnata (Rubble Leaf)"
+      ]
+    },
+    "leaf_specimen_template": {
+      "top1_accuracy": 0.9256,
+      "top2_accuracy": 0.9644,
+      "top3_accuracy": 0.9878,
+      "macro_precision": 0.9449,
+      "macro_recall": 0.9256,
+      "macro_f1": 0.9209,
+      "weighted_f1": 0.9209,
+      "correct_count": 833,
+      "total_count": 900,
+      "mean_conf_correct": 0.9836,
+      "mean_conf_incorrect": 0.8299,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Arjun Leaf",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 1,
+          "class_name": "Curry Leaf",
+          "precision": 0.9554,
+          "recall": 1.0,
+          "f1_score": 0.9772,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 2,
+          "class_name": "Marsh Pennywort Leaf",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 150,
+          "correct": 150
+        },
+        {
+          "class_id": 3,
+          "class_name": "Mint Leaf",
+          "precision": 1.0,
+          "recall": 0.56,
+          "f1_score": 0.7179,
+          "support": 150,
+          "correct": 84
+        },
+        {
+          "class_id": 4,
+          "class_name": "Neem Leaf",
+          "precision": 1.0,
+          "recall": 0.9933,
+          "f1_score": 0.9967,
+          "support": 150,
+          "correct": 149
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rubble Leaf",
+          "precision": 0.7143,
+          "recall": 1.0,
+          "f1_score": 0.8333,
+          "support": 150,
+          "correct": 150
+        }
+      ],
+      "confusion_matrix": [
+        [
+          150,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          150,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          150,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          84,
+          0,
+          60
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          149,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          150
+        ]
+      ],
+      "title": "Zero-Shot: Specimen Template",
+      "prompts": [
+        "a close-up leaf specimen of Terminalia arjuna, Arjun Leaf",
+        "a close-up leaf specimen of Murraya koenigii, Curry Leaf",
+        "a close-up leaf specimen of Hydrocotyle vulgaris, Marsh Pennywort Leaf",
+        "a close-up leaf specimen of Mentha, Mint Leaf",
+        "a close-up leaf specimen of Azadirachta indica, Neem Leaf",
+        "a close-up leaf specimen of Kalanchoe pinnata, Rubble Leaf"
+      ]
+    }
+  },
+  "best_zero_shot_on_heldout_780": {
+    "top1_accuracy": 0.9667,
+    "top2_accuracy": 0.9897,
+    "top3_accuracy": 0.9949,
+    "macro_precision": 0.9711,
+    "macro_recall": 0.9667,
+    "macro_f1": 0.966,
+    "weighted_f1": 0.966,
+    "correct_count": 754,
+    "total_count": 780,
+    "mean_conf_correct": 0.9908,
+    "mean_conf_incorrect": 0.8332,
+    "per_class": [
+      {
+        "class_id": 0,
+        "class_name": "Arjun Leaf",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 130,
+        "correct": 130
+      },
+      {
+        "class_id": 1,
+        "class_name": "Curry Leaf",
+        "precision": 0.9848,
+        "recall": 1.0,
+        "f1_score": 0.9924,
+        "support": 130,
+        "correct": 130
+      },
+      {
+        "class_id": 2,
+        "class_name": "Marsh Pennywort Leaf",
+        "precision": 0.9924,
+        "recall": 1.0,
+        "f1_score": 0.9962,
+        "support": 130,
+        "correct": 130
+      },
+      {
+        "class_id": 3,
+        "class_name": "Mint Leaf",
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1_score": 0.8889,
+        "support": 130,
+        "correct": 104
+      },
+      {
+        "class_id": 4,
+        "class_name": "Neem Leaf",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 130,
+        "correct": 130
+      },
+      {
+        "class_id": 5,
+        "class_name": "Rubble Leaf",
+        "precision": 0.8497,
+        "recall": 1.0,
+        "f1_score": 0.9187,
+        "support": 130,
+        "correct": 130
+      }
+    ],
+    "confusion_matrix": [
+      [
+        130,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        130,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        130,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        1,
+        104,
+        0,
+        23
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        130,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        130
+      ]
+    ]
+  },
+  "few_shot_on_heldout_780": {
+    "1_shot": {
+      "k_shot": 1,
+      "trials": 5,
+      "mean_top1_accuracy": 0.9944,
+      "std_top1_accuracy": 0.01,
+      "mean_macro_f1": 0.9943,
+      "representative_metrics": {
+        "top1_accuracy": 0.9974,
+        "top2_accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "macro_precision": 0.9975,
+        "macro_recall": 0.9974,
+        "macro_f1": 0.9974,
+        "weighted_f1": 0.9974,
+        "correct_count": 778,
+        "total_count": 780,
+        "mean_conf_correct": 0.9961,
+        "mean_conf_incorrect": 0.6639,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Arjun Leaf",
+            "precision": 0.9848,
+            "recall": 1.0,
+            "f1_score": 0.9924,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 1,
+            "class_name": "Curry Leaf",
+            "precision": 1.0,
+            "recall": 0.9846,
+            "f1_score": 0.9922,
+            "support": 130,
+            "correct": 128
+          },
+          {
+            "class_id": 2,
+            "class_name": "Marsh Pennywort Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 3,
+            "class_name": "Mint Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 4,
+            "class_name": "Neem Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 5,
+            "class_name": "Rubble Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          }
+        ],
+        "confusion_matrix": [
+          [
+            130,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            128,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            130,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            130,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            130,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            130
+          ]
+        ]
+      }
+    },
+    "5_shot": {
+      "k_shot": 5,
+      "trials": 5,
+      "mean_top1_accuracy": 1.0,
+      "std_top1_accuracy": 0.0,
+      "mean_macro_f1": 1.0,
+      "representative_metrics": {
+        "top1_accuracy": 1.0,
+        "top2_accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "correct_count": 780,
+        "total_count": 780,
+        "mean_conf_correct": 0.9974,
+        "mean_conf_incorrect": 0.0,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Arjun Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 1,
+            "class_name": "Curry Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 2,
+            "class_name": "Marsh Pennywort Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 3,
+            "class_name": "Mint Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 4,
+            "class_name": "Neem Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 5,
+            "class_name": "Rubble Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          }
+        ],
+        "confusion_matrix": [
+          [
+            130,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            130,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            130,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            130,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            130,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            130
+          ]
+        ]
+      }
+    },
+    "10_shot": {
+      "k_shot": 10,
+      "trials": 5,
+      "mean_top1_accuracy": 1.0,
+      "std_top1_accuracy": 0.0,
+      "mean_macro_f1": 1.0,
+      "representative_metrics": {
+        "top1_accuracy": 1.0,
+        "top2_accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "correct_count": 780,
+        "total_count": 780,
+        "mean_conf_correct": 0.9997,
+        "mean_conf_incorrect": 0.0,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Arjun Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 1,
+            "class_name": "Curry Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 2,
+            "class_name": "Marsh Pennywort Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 3,
+            "class_name": "Mint Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 4,
+            "class_name": "Neem Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 5,
+            "class_name": "Rubble Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          }
+        ],
+        "confusion_matrix": [
+          [
+            130,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            130,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            130,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            130,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            130,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            130
+          ]
+        ]
+      }
+    },
+    "20_shot": {
+      "k_shot": 20,
+      "trials": 1,
+      "mean_top1_accuracy": 1.0,
+      "std_top1_accuracy": 0.0,
+      "mean_macro_f1": 1.0,
+      "representative_metrics": {
+        "top1_accuracy": 1.0,
+        "top2_accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "correct_count": 780,
+        "total_count": 780,
+        "mean_conf_correct": 0.9998,
+        "mean_conf_incorrect": 0.0,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Arjun Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 1,
+            "class_name": "Curry Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 2,
+            "class_name": "Marsh Pennywort Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 3,
+            "class_name": "Mint Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 4,
+            "class_name": "Neem Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          },
+          {
+            "class_id": 5,
+            "class_name": "Rubble Leaf",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 130,
+            "correct": 130
+          }
+        ],
+        "confusion_matrix": [
+          [
+            130,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            130,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            130,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            130,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            130,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            130
+          ]
+        ]
+      }
+    }
+  },
+  "top_misclassified_examples": [
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0047.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 1.0
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0084.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 1.0
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0129.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9992
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0046.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9991
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0063.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9986
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0003.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9985
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0008.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9973
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0065.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.997
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0042.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9968
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0092.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9857
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0136.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9848
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0086.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9701
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0036.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Marsh Pennywort Leaf",
+      "confidence": 0.9547
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0124.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9376
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0094.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9366
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0060.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.9181
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0100.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.8876
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0077.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.8584
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0048.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.7523
+    },
+    {
+      "relative_path": "Mint_Leaf/Mint_Leaf_0064.jpg",
+      "true_label": "Mint Leaf",
+      "predicted_label": "Rubble Leaf",
+      "confidence": 0.745
+    }
+  ]
+}

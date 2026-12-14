@@ -1,0 +1,9 @@
+method,eval_images,classes,top1_acc,top3_acc,top5_acc,macro_f1
+Zero-Shot: Common Names,1000,100,0.294,0.432,0.496,0.232
+Zero-Shot: Scientific Names,1000,100,0.485,0.631,0.705,0.4148
+Zero-Shot: Scientific + Common,1000,100,0.553,0.737,0.784,0.5045
+Zero-Shot: Botanical Template,1000,100,0.686,0.827,0.891,0.6415
+Zero-Shot: Specimen Template,1000,100,0.566,0.714,0.791,0.5046
+Few-Shot 1-shot (100 refs),1000,100,0.9258,0.9774,0.9852,0.9217
+Few-Shot 3-shot (300 refs),1000,100,0.9712,0.994,0.9966,0.9705
+Few-Shot 5-shot (500 refs),1000,100,0.982,0.996,0.997,0.9817

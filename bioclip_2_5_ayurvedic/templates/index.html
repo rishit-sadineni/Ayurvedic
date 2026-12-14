@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioCLIP 2.5 Huge — Biological &amp; Botanical Vision Lab</title>
+  <style>
+    :root {
+      --bg: #0b1210;
+      --bg-elev: #111b17;
+      --bg-card: #16231e;
+      --bg-input: #0e1714;
+      --border: #243830;
+      --border-strong: #325043;
+      --text: #e8f1ec;
+      --text-muted: #93ab9f;
+      --accent: #34d399;
+      --accent-dim: rgba(52, 211, 153, 0.14);
+      --accent-strong: #10b981;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #12261e 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #052e16;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-area {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+    .dot.ready { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.error { background: var(--danger); }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+    }
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg-input);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(52, 211, 153, 0.05);
+    }
+
+    .dropzone img.preview {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .drop-hint {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      max-width: 300px;
+    }
+
+    .drop-hint strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.96rem;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .preset-chip.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 12px 0 6px;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+
+    .row-controls {
+      display: grid;
+      grid-template-columns: 1.5fr 0.7fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #032217;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--border-strong); }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .results-box {
+      margin-top: 20px;
+    }
+
+    .result-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 8px;
+    }
+    .result-item.top {
+      border-color: var(--accent);
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.1), var(--bg-card));
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .result-label {
+      font-weight: 650;
+      font-size: 0.94rem;
+    }
+    .result-score {
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #0a100e;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .meta-line {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .error-banner {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .lib-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lib-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--bg-input);
+    }
+    .lib-card-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sim-gauge {
+      text-align: center;
+      padding: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-top: 16px;
+    }
+    .sim-value {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+    }
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    code.inline {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--text-muted); }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+      margin-top: 2px;
+    }
+    .kpi-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">B</div>
+        <div>
+          <h1>BioCLIP 2.5 Huge</h1>
+          <div class="subtitle">
+            <code class="inline">imageomics/bioclip-2.5-vith14</code> &bull; ViT-H/14 Organismal &amp; Botanical Foundation Model
+          </div>
+        </div>
+      </div>
+      <div class="status-area">
+        <span class="pill" id="modelPill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Checking model...</span>
+        </span>
+        <span class="pill" id="gpuPill">GPU: --</span>
+        <button class="btn-secondary" id="loadModelBtn" onclick="forceLoadModel()" style="display:none;">Load Model</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('zeroshot', this)">Zero-Shot Classifier</button>
+      <button class="tab-btn" onclick="switchTab('ayurvedic', this)">Ayurvedic 391-Species (Fine-Tuned)</button>
+      <button class="tab-btn" onclick="switchTab('fewshot', this)">Few-Shot Reference Library</button>
+      <button class="tab-btn" onclick="switchTab('similarity', this)">Image Similarity &amp; Embeddings</button>
+      <button class="tab-btn" onclick="switchTab('batch', this)">Batch Classifier</button>
+      <button class="tab-btn" onclick="switchTab('benchmarks', this)">Benchmarks (6 &amp; 100 Species)</button>
+    </div>
+
+    <!-- TAB 1: ZERO-SHOT -->
+    <section id="tab-zeroshot" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Specimen Image</h2>
+          <div class="dropzone" id="zsDropzone" onclick="document.getElementById('zsFile').click()">
+            <input type="file" id="zsFile" accept="image/*" hidden />
+            <div class="drop-hint" id="zsHint">
+              <strong>Drop image here, click to browse, or press Ctrl+V</strong>
+              Supports JPG, PNG, WebP, BMP. Automatically resized to 224&times;224 for ViT-H/14.
+            </div>
+            <img id="zsPreview" class="preview" style="display:none;" alt="Preview" />
+          </div>
+          <div class="meta-line" id="zsImageMeta"></div>
+          <div class="error-banner" id="zsError"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>2. Candidate Labels &amp; Presets</span>
+            <span style="font-size:0.78rem;font-weight:500;color:var(--text-muted);" id="zsTime"></span>
+          </h2>
+          <div class="preset-row" id="presetChips"></div>
+
+          <label class="field-label" for="zsLabels">Candidate classes (one per line or comma-separated)</label>
+          <textarea id="zsLabels" placeholder="Enter scientific names, common names, traits, or habitats..."></textarea>
+
+          <div class="row-controls">
+            <div>
+              <label class="field-label" for="zsTemplateSelect">Prompt Template</label>
+              <select id="zsTemplateSelect" onchange="syncTemplateInput()"></select>
+            </div>
+            <div>
+              <label class="field-label" for="zsTopK">Top K Results</label>
+              <input type="number" id="zsTopK" min="1" max="50" value="8" />
+            </div>
+          </div>
+          <input type="text" id="zsTemplateCustom" value="{label}" style="margin-top:8px;" placeholder="Custom template with {label}" />
+
+          <div class="btn-row">
+            <button class="btn" id="zsRunBtn" onclick="runZeroShot()">Classify with BioCLIP 2.5 Huge</button>
+            <button class="btn-secondary" onclick="clearZeroShot()">Clear</button>
+          </div>
+
+          <div class="results-box" id="zsResults"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FEW-SHOT -->
+    <section id="tab-fewshot" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Add Verified Reference Specimens</h2>
+          <label class="field-label" for="fsAddLabel">Species / Class Label</label>
+          <input type="text" id="fsAddLabel" placeholder="e.g., Azadirachta indica (Neem)" />
+          <label class="field-label" for="fsAddFiles">Reference Image(s)</label>
+          <input type="file" id="fsAddFiles" accept="image/*" multiple />
+          <div class="btn-row">
+            <button class="btn" onclick="addReferenceItems()">Add to Library</button>
+          </div>
+          <div class="error-banner" id="fsAddError"></div>
+
+          <h2 style="margin-top:24px;">
+            <span>Stored Reference Library (<span id="libCount">0</span>)</span>
+            <button class="btn-secondary" onclick="loadLibrary()">Refresh</button>
+          </h2>
+          <div class="lib-grid" id="libGrid"></div>
+        </div>
+
+        <div class="card">
+          <h2>Classify Query Specimen Against Library</h2>
+          <div class="dropzone" id="fsQueryDropzone" onclick="document.getElementById('fsQueryFile').click()">
+            <input type="file" id="fsQueryFile" accept="image/*" hidden />
+            <div class="drop-hint" id="fsQueryHint">
+              <strong>Upload a query image</strong>
+              Matches visual ViT-H/14 embeddings against your saved reference specimens.
+            </div>
+            <img id="fsQueryPreview" class="preview" style="display:none;" alt="Query preview" />
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="runFewShotClassify()">Identify from Reference Library</button>
+          </div>
+          <div class="error-banner" id="fsQueryError"></div>
+          <div class="results-box" id="fsResults"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIMILARITY & EMBEDDINGS -->
+    <section id="tab-similarity" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Image A</h2>
+          <div class="dropzone" id="simDropA" onclick="document.getElementById('simFileA').click()">
+            <input type="file" id="simFileA" accept="image/*" hidden />
+            <div class="drop-hint" id="simHintA"><strong>Drop Image A</strong>Click to choose file</div>
+            <img id="simPreviewA" class="preview" style="display:none;" alt="Image A" />
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary" onclick="extractEmbedding()">Extract 1024-d Embedding (Image A)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Image B</h2>
+          <div class="dropzone" id="simDropB" onclick="document.getElementById('simFileB').click()">
+            <input type="file" id="simFileB" accept="image/*" hidden />
+            <div class="drop-hint" id="simHintB"><strong>Drop Image B</strong>Click to choose file</div>
+            <img id="simPreviewB" class="preview" style="display:none;" alt="Image B" />
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="comparePair()">Compare Visual Similarity</button>
+          </div>
+        </div>
+      </div>
+      <div class="error-banner" id="simError"></div>
+      <div id="simOutput"></div>
+    </section>
+
+    <!-- TAB 4: BATCH -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <h2>Batch Classification</h2>
+        <p class="subtitle" style="margin-top:0;">
+          Uses the candidate labels and prompt template configured in the Zero-Shot tab.
+        </p>
+        <input type="file" id="batchFiles" accept="image/*" multiple />
+        <div class="btn-row">
+          <button class="btn" onclick="runBatch()">Run Batch Classification</button>
+          <button class="btn-secondary" id="exportCsvBtn" onclick="exportBatchCsv()" disabled>Export CSV</button>
+        </div>
+        <div class="error-banner" id="batchError"></div>
+        <div id="batchResults"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: BENCHMARKS -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>BioCLIP 2.5 Huge — Benchmark Suites</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="preset-chip active" id="suiteBtnPlant100" onclick="selectBenchmarkSuite('plant100')">100 Species (Plant100-CLS)</button>
+            <button class="preset-chip" id="suiteBtnLeaves6" onclick="selectBenchmarkSuite('leaves6')">6 Species (Medicinal Leaves)</button>
+            <button class="btn-secondary" onclick="loadBenchmarks(true)">Refresh</button>
+          </div>
+        </h2>
+        <div id="benchContent">
+          <div class="subtitle">Loading benchmark report...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: FINE-TUNED AYURVEDIC 391-SPECIES -->
+    <section id="tab-ayurvedic" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Leaf Specimen Image</h2>
+          <div class="dropzone" id="ayurDropzone" onclick="document.getElementById('ayurFile').click()">
+            <input type="file" id="ayurFile" accept="image/*" hidden />
+            <div class="drop-hint" id="ayurHint">
+              <strong>Drop leaf image or click to browse</strong>
+              Uses BioCLIP 2.5 Huge fine-tuned on 391 botanical &amp; Ayurvedic species (<code class="inline">rishit-sadineni/Ayurvedic</code>).
+            </div>
+            <img id="ayurPreview" class="preview" style="display:none;" alt="Ayurvedic Specimen Preview" />
+          </div>
+          <div class="row-controls" style="margin-top:12px;">
+            <div>
+              <label class="field-label" for="ayurTopK">Top K Species</label>
+              <input type="number" id="ayurTopK" min="1" max="20" value="5" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn" id="ayurRunBtn" onclick="runAyurvedicClassify()" style="width:100%;">Identify (391 Species)</button>
+            </div>
+          </div>
+          <div class="error-banner" id="ayurError"></div>
+          <div id="ayurTrainingSummary" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>2. Predicted Species &amp; Botanical Profile</span>
+            <span style="font-size:0.78rem;font-weight:500;color:var(--text-muted);" id="ayurTime"></span>
+          </h2>
+          <div id="ayurBotanicalCard"></div>
+          <div class="results-box" id="ayurResults">
+            <div class="subtitle">Upload a leaf photo and click "Identify (391 Species)".</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let presets = {};
+    let promptTemplates = [];
+    let zsFileObj = null;
+    let fsQueryObj = null;
+    let simFileObjA = null;
+    let simFileObjB = null;
+    let lastBatchData = [];
+    let ayurFileObj = null;
+    let ayurReportLoaded = false;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+      if (id === "fewshot") loadLibrary();
+      if (id === "benchmarks") loadBenchmarks();
+      if (id === "ayurvedic") loadAyurvedicReport();
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function wireDropzone(dropId, inputId, hintId, previewId, onFile) {
+      const dz = document.getElementById(dropId);
+      const inp = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      const prev = document.getElementById(previewId);
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith("image/")) return;
+        onFile(file);
+        const url = URL.createObjectURL(file);
+        prev.src = url;
+        prev.style.display = "block";
+        hint.style.display = "none";
+      }
+
+      inp.addEventListener("change", () => { if (inp.files[0]) handleFile(inp.files[0]); });
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      return handleFile;
+    }
+
+    const setZsFile = wireDropzone("zsDropzone", "zsFile", "zsHint", "zsPreview", file => {
+      zsFileObj = file;
+      document.getElementById("zsImageMeta").textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      showError("zsError", "");
+    });
+    wireDropzone("fsQueryDropzone", "fsQueryFile", "fsQueryHint", "fsQueryPreview", file => {
+      fsQueryObj = file;
+      showError("fsQueryError", "");
+    });
+    wireDropzone("simDropA", "simFileA", "simHintA", "simPreviewA", file => {
+      simFileObjA = file;
+      showError("simError", "");
+    });
+    wireDropzone("simDropB", "simFileB", "simHintB", "simPreviewB", file => {
+      simFileObjB = file;
+      showError("simError", "");
+    });
+    wireDropzone("ayurDropzone", "ayurFile", "ayurHint", "ayurPreview", file => {
+      ayurFileObj = file;
+      showError("ayurError", "");
+    });
+
+    document.addEventListener("paste", e => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) setZsFile(file);
+          break;
+        }
+      }
+    });
+
+    function syncTemplateInput() {
+      const sel = document.getElementById("zsTemplateSelect");
+      document.getElementById("zsTemplateCustom").value = sel.value;
+    }
+
+    function applyPreset(key) {
+      const p = presets[key];
+      if (!p) return;
+      document.querySelectorAll(".preset-chip").forEach(c => c.classList.toggle("active", c.dataset.key === key));
+      document.getElementById("zsLabels").value = p.labels.join("\n");
+      document.getElementById("zsTemplateCustom").value = p.template || "{label}";
+      const sel = document.getElementById("zsTemplateSelect");
+      for (const opt of sel.options) {
+        if (opt.value === (p.template || "{label}")) { sel.value = opt.value; break; }
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const st = data.status;
+
+        if (Object.keys(presets).length === 0) {
+          presets = data.presets || {};
+          promptTemplates = data.prompt_templates || [];
+          const chips = document.getElementById("presetChips");
+          chips.innerHTML = "";
+          Object.entries(presets).forEach(([k, val], idx) => {
+            const btn = document.createElement("button");
+            btn.className = "preset-chip" + (idx === 0 ? " active" : "");
+            btn.dataset.key = k;
+            btn.textContent = val.name;
+            btn.title = val.description;
+            btn.onclick = () => applyPreset(k);
+            chips.appendChild(btn);
+          });
+
+          const sel = document.getElementById("zsTemplateSelect");
+          sel.innerHTML = "";
+          promptTemplates.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.template;
+            opt.textContent = `${t.name} — "${t.template}"`;
+            sel.appendChild(opt);
+          });
+          if (presets.ayurvedic_plants) applyPreset("ayurvedic_plants");
+        }
+
+        const dot = document.getElementById("statusDot");
+        const txt = document.getElementById("statusText");
+        const loadBtn = document.getElementById("loadModelBtn");
+        if (st.warmup_error) {
+          dot.className = "dot error";
+          txt.textContent = "Error: " + st.warmup_error;
+          loadBtn.style.display = "inline-block";
+        } else if (st.loaded) {
+          dot.className = "dot ready";
+          const paramsM = st.parameters ? (st.parameters / 1e6).toFixed(0) + "M params" : "";
+          txt.textContent = `Ready (${st.dtype}, ${paramsM}${st.load_time_sec ? ", loaded in " + st.load_time_sec + "s" : ""})`;
+          loadBtn.style.display = "none";
+        } else {
+          dot.className = "dot";
+          txt.textContent = st.cached_locally ? "Cached locally — warming up..." : "Not loaded yet";
+          loadBtn.style.display = "inline-block";
+        }
+        document.getElementById("gpuPill").textContent = `${st.gpu_name} (${st.vram_allocated_mb} / ${st.vram_total_mb} MB)`;
+        document.getElementById("libCount").textContent = st.library_count ?? 0;
+
+        if (!st.loaded && !st.warmup_error) {
+          setTimeout(refreshStatus, 2000);
+        }
+      } catch (err) {
+        document.getElementById("statusText").textContent = "Server unreachable";
+      }
+    }
+
+    async function forceLoadModel() {
+      document.getElementById("loadModelBtn").disabled = true;
+      await fetch("/api/load", { method: "POST" });
+      await refreshStatus();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    async function runZeroShot() {
+      showError("zsError", "");
+      if (!zsFileObj) { showError("zsError", "Please select or drop an image first."); return; }
+      const labels = document.getElementById("zsLabels").value.trim();
+      if (!labels) { showError("zsError", "Please enter at least one candidate label."); return; }
+
+      const btn = document.getElementById("zsRunBtn");
+      btn.disabled = true;
+      btn.textContent = "Running ViT-H/14...";
+      try {
+        const fd = new FormData();
+        fd.append("image", zsFileObj);
+        fd.append("labels", labels);
+        fd.append("template", document.getElementById("zsTemplateCustom").value || "{label}");
+        fd.append("top_k", document.getElementById("zsTopK").value || "8");
+
+        const res = await fetch("/api/classify", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Classification failed.");
+
+        document.getElementById("zsTime").textContent = `${data.inference_ms} ms • scale ${data.logit_scale}`;
+        const box = document.getElementById("zsResults");
+        box.innerHTML = data.predictions.map((p, i) => `
+          <div class="result-item ${i === 0 ? "top" : ""}">
+            <div class="result-header">
+              <span class="result-label">${i + 1}. ${escapeHtml(p.label)}</span>
+              <span class="result-score">${(p.probability * 100).toFixed(2)}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1.5, p.probability * 100).toFixed(1)}%"></div></div>
+            <div class="meta-line">
+              <span>Prompt: "${escapeHtml(p.prompt)}"</span>
+              <span>cos sim: ${p.cosine_similarity.toFixed(4)}</span>
+            </div>
+          </div>
+        `).join("");
+        refreshStatus();
+      } catch (err) {
+        showError("zsError", err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Classify with BioCLIP 2.5 Huge";
+      }
+    }
+
+    function clearZeroShot() {
+      zsFileObj = null;
+      document.getElementById("zsFile").value = "";
+      document.getElementById("zsPreview").style.display = "none";
+      document.getElementById("zsHint").style.display = "block";
+      document.getElementById("zsResults").innerHTML = "";
+      document.getElementById("zsImageMeta").textContent = "";
+      document.getElementById("zsTime").textContent = "";
+      showError("zsError", "");
+    }
+
+    async function loadLibrary() {
+      const res = await fetch("/api/library");
+      const data = await res.json();
+      const items = data.items || [];
+      document.getElementById("libCount").textContent = items.length;
+      const grid = document.getElementById("libGrid");
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="subtitle">No reference specimens yet. Add labeled photos above.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(it => `
+        <div class="lib-card">
+          <img src="/library/images/${encodeURIComponent(it.image_file)}" alt="${escapeHtml(it.label)}" />
+          <div class="lib-card-title" title="${escapeHtml(it.label)}">${escapeHtml(it.label)}</div>
+          <div class="meta-line">
+            <span>${escapeHtml(it.original_name)}</span>
+            <button class="btn-danger" onclick="deleteLibraryItem('${it.id}')">Remove</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function addReferenceItems() {
+      showError("fsAddError", "");
+      const label = document.getElementById("fsAddLabel").value.trim();
+      const files = document.getElementById("fsAddFiles").files;
+      if (!label) { showError("fsAddError", "Please enter a label."); return; }
+      if (!files.length) { showError("fsAddError", "Please choose one or more images."); return; }
+      const fd = new FormData();
+      fd.append("label", label);
+      for (const f of files) fd.append("images", f);
+      const res = await fetch("/api/library/add", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError("fsAddError", data.error || "Failed to add."); return; }
+      document.getElementById("fsAddFiles").value = "";
+      await loadLibrary();
+    }
+
+    async function deleteLibraryItem(id) {
+      await fetch("/api/library/" + encodeURIComponent(id), { method: "DELETE" });
+      await loadLibrary();
+    }
+
+    async function runFewShotClassify() {
+      showError("fsQueryError", "");
+      if (!fsQueryObj) { showError("fsQueryError", "Upload a query image first."); return; }
+      const fd = new FormData();
+      fd.append("image", fsQueryObj);
+      const res = await fetch("/api/library/classify", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError("fsQueryError", data.error || "Classification failed."); return; }
+
+      const box = document.getElementById("fsResults");
+      box.innerHTML = `
+        <div class="subtitle" style="margin-bottom:10px;">Inference: ${data.inference_ms} ms</div>
+        ${data.predictions.map((p, i) => `
+          <div class="result-item ${i === 0 ? "top" : ""}">
+            <div class="result-header">
+              <span class="result-label">${i + 1}. ${escapeHtml(p.label)} (${p.sample_count} ref)</span>
+              <span class="result-score">${(p.probability * 100).toFixed(2)}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1.5, p.probability * 100).toFixed(1)}%"></div></div>
+            <div class="meta-line">
+              <span>best cos: ${p.best_similarity}</span>
+              <span>mean cos: ${p.mean_similarity}</span>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    async function comparePair() {
+      showError("simError", "");
+      if (!simFileObjA || !simFileObjB) {
+        showError("simError", "Please upload both Image A and Image B.");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("image_a", simFileObjA);
+      fd.append("image_b", simFileObjB);
+      const res = await fetch("/api/compare", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError("simError", data.error || "Comparison failed."); return; }
+
+      document.getElementById("simOutput").innerHTML = `
+        <div class="sim-gauge">
+          <div class="subtitle">BioCLIP 2.5 Huge Visual Cosine Similarity</div>
+          <div class="sim-value">${data.cosine_similarity.toFixed(4)}</div>
+          <div class="subtitle">${data.similarity_percent}% visual alignment &bull; ${data.inference_ms} ms</div>
+        </div>
+      `;
+    }
+
+    async function extractEmbedding() {
+      showError("simError", "");
+      if (!simFileObjA) { showError("simError", "Please upload Image A first."); return; }
+      const fd = new FormData();
+      fd.append("image", simFileObjA);
+      const res = await fetch("/api/embed", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError("simError", data.error || "Embedding extraction failed."); return; }
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      document.getElementById("simOutput").innerHTML = `
+        <div class="card" style="margin-top:16px;">
+          <h2>1024-d Normalized Feature Vector</h2>
+          <p class="subtitle">First 16 dimensions: <code class="inline">${data.preview.map(v => v.toFixed(4)).join(", ")}</code></p>
+          <a class="btn" href="${url}" download="bioclip25_embedding.json" style="display:inline-block;text-decoration:none;">Download Full JSON (${data.dimensions} dims)</a>
+        </div>
+      `;
+    }
+
+    async function runBatch() {
+      showError("batchError", "");
+      const files = document.getElementById("batchFiles").files;
+      const labels = document.getElementById("zsLabels").value.trim();
+      if (!files.length) { showError("batchError", "Select one or more images."); return; }
+      if (!labels) { showError("batchError", "Enter candidate labels in the Zero-Shot tab first."); return; }
+
+      const fd = new FormData();
+      for (const f of files) fd.append("images", f);
+      fd.append("labels", labels);
+      fd.append("template", document.getElementById("zsTemplateCustom").value || "{label}");
+
+      const res = await fetch("/api/batch_classify", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError("batchError", data.error || "Batch classification failed."); return; }
+
+      lastBatchData = data.results || [];
+      document.getElementById("exportCsvBtn").disabled = lastBatchData.length === 0;
+      document.getElementById("batchResults").innerHTML = `
+        <table>
+          <thead><tr><th>Filename</th><th>Top Prediction</th><th>Confidence</th><th>Latency</th></tr></thead>
+          <tbody>
+            ${lastBatchData.map(r => r.error
+              ? `<tr><td>${escapeHtml(r.filename)}</td><td colspan="3" style="color:var(--danger);">${escapeHtml(r.error)}</td></tr>`
+              : `<tr><td>${escapeHtml(r.filename)}</td><td><strong>${escapeHtml(r.top_label)}</strong></td><td>${(r.top_probability * 100).toFixed(2)}%</td><td>${r.inference_ms} ms</td></tr>`
+            ).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function exportBatchCsv() {
+      if (!lastBatchData.length) return;
+      const rows = [["filename", "top_label", "top_probability", "inference_ms"]];
+      lastBatchData.forEach(r => {
+        rows.push([
+          `"${String(r.filename).replace(/"/g, '""')}"`,
+          `"${String(r.top_label || r.error || "").replace(/"/g, '""')}"`,
+          r.top_probability ?? "",
+          r.inference_ms ?? ""
+        ]);
+      });
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "bioclip25_batch_results.csv";
+      a.click();
+    }
+
+    let currentBenchSuite = "plant100";
+    let benchLoadedSuite = null;
+
+    function selectBenchmarkSuite(suite) {
+      currentBenchSuite = suite;
+      document.getElementById("suiteBtnPlant100").classList.toggle("active", suite === "plant100");
+      document.getElementById("suiteBtnLeaves6").classList.toggle("active", suite === "leaves6");
+      loadBenchmarks(true);
+    }
+
+    async function loadBenchmarks(force = false) {
+      if (benchLoadedSuite === currentBenchSuite && !force) return;
+      const container = document.getElementById("benchContent");
+      try {
+        const res = await fetch(`/api/benchmarks?suite=${encodeURIComponent(currentBenchSuite)}`);
+        const payload = await res.json();
+        if (!res.ok || !payload.available) {
+          container.innerHTML = `<div class="subtitle">${escapeHtml(payload.error || "Benchmarks not generated yet.")}</div>`;
+          return;
+        }
+        benchLoadedSuite = currentBenchSuite;
+        const b = payload.benchmarks;
+        const hw = b.hardware_and_throughput;
+        const bestKey = b.best_zero_shot_strategy;
+
+        if (currentBenchSuite === "plant100") {
+          const zsMap = b.zero_shot_on_test_1000;
+          const bestZs = zsMap[bestKey];
+          const fs5 = b.few_shot_on_test_1000["5_shot"];
+          const fs1 = b.few_shot_on_test_1000["1_shot"];
+          const hl = b.summary_highlights;
+
+          const zsRows = Object.entries(zsMap).map(([k, m]) => `
+            <tr>
+              <td><strong>${escapeHtml(m.title)}</strong>${k === bestKey ? ' <span class="pill" style="padding:2px 8px;color:var(--accent);border-color:var(--accent);">Best Zero-Shot</span>' : ""}</td>
+              <td>${m.correct_count} / ${m.total_count}</td>
+              <td><strong>${(m.top1_accuracy * 100).toFixed(2)}%</strong></td>
+              <td>${(m.top3_accuracy * 100).toFixed(2)}%</td>
+              <td>${(m.top5_accuracy * 100).toFixed(2)}%</td>
+              <td>${(m.macro_f1 * 100).toFixed(2)}%</td>
+            </tr>
+          `).join("");
+
+          const fsRows = Object.entries(b.few_shot_on_test_1000).map(([, fs]) => `
+            <tr>
+              <td><strong>Few-Shot (${fs.k_shot}-shot, ${fs.support_images_total} refs)</strong></td>
+              <td>${fs.trials} trial${fs.trials > 1 ? "s" : ""}</td>
+              <td><strong>${(fs.mean_top1_accuracy * 100).toFixed(2)}%</strong> (&plusmn;${(fs.std_top1_accuracy * 100).toFixed(2)}%)</td>
+              <td>${(fs.mean_top3_accuracy * 100).toFixed(2)}%</td>
+              <td>${(fs.mean_top5_accuracy * 100).toFixed(2)}%</td>
+              <td>${(fs.mean_macro_f1 * 100).toFixed(2)}%</td>
+            </tr>
+          `).join("");
+
+          const confRows = (hl.top_confusion_pairs || []).slice(0, 10).map(c => `
+            <tr>
+              <td>${escapeHtml(c.true_species)}</td>
+              <td>${escapeHtml(c.predicted_species)}</td>
+              <td><strong>${c.count}</strong> / 10</td>
+            </tr>
+          `).join("");
+
+          container.innerHTML = `
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">100-Species Dataset</div>
+                <div class="kpi-value">${b.dataset.num_classes} species</div>
+                <div class="kpi-sub">${b.dataset.test_images} test + ${b.dataset.support_pool_images} support (random = 1.0%)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Best Zero-Shot (100-way)</div>
+                <div class="kpi-value">${(bestZs.top1_accuracy * 100).toFixed(2)}%</div>
+                <div class="kpi-sub">Top-5: ${(bestZs.top5_accuracy * 100).toFixed(2)}% &bull; ${hl.perfect_100pct_species_best_zs}/100 species at 100%</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Few-Shot (5-Shot / 1-Shot)</div>
+                <div class="kpi-value">${(fs5.mean_top1_accuracy * 100).toFixed(2)}%</div>
+                <div class="kpi-sub">1-shot: ${(fs1.mean_top1_accuracy * 100).toFixed(2)}% &bull; ${hl.perfect_100pct_species_5shot}/100 species at 100%</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Inference Throughput</div>
+                <div class="kpi-value">${hw.images_per_sec} img/s</div>
+                <div class="kpi-sub">${hw.ms_per_image} ms/img &bull; ${hw.peak_vram_mb} MB peak VRAM (${hw.dtype})</div>
+              </div>
+            </div>
+
+            <img src="/benchmarks/chart?suite=plant100&t=${Date.now()}" alt="Plant100-CLS Benchmark Charts" style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:18px;" />
+
+            <h2 style="margin-top:8px;">Zero-Shot Prompt Strategies — 100 Species (1,000 Test Images)</h2>
+            <table>
+              <thead><tr><th>Strategy</th><th>Correct</th><th>Top-1 Acc</th><th>Top-3 Acc</th><th>Top-5 Acc</th><th>Macro-F1</th></tr></thead>
+              <tbody>${zsRows}</tbody>
+            </table>
+
+            <h2 style="margin-top:22px;">Few-Shot Visual Prototypes — 100 Species (1,000 Test Images)</h2>
+            <table>
+              <thead><tr><th>Regime</th><th>Trials</th><th>Mean Top-1 Acc</th><th>Top-3 Acc</th><th>Top-5 Acc</th><th>Mean Macro-F1</th></tr></thead>
+              <tbody>${fsRows}</tbody>
+            </table>
+
+            <h2 style="margin-top:22px;">Top Zero-Shot Confusion Pairs (${escapeHtml(bestZs.title)})</h2>
+            <table>
+              <thead><tr><th>True Species</th><th>Predicted Species</th><th>Misclassified</th></tr></thead>
+              <tbody>${confRows}</tbody>
+            </table>
+          `;
+          return;
+        }
+
+        const bestZs = b.zero_shot[bestKey];
+        const fs5 = b.few_shot_on_heldout_780["5_shot"];
+
+        const zsRows = Object.entries(b.zero_shot).map(([k, m]) => `
+          <tr>
+            <td><strong>${escapeHtml(m.title)}</strong>${k === bestKey ? ' <span class="pill" style="padding:2px 8px;color:var(--accent);border-color:var(--accent);">Best Zero-Shot</span>' : ""}</td>
+            <td>${m.correct_count} / ${m.total_count}</td>
+            <td><strong>${(m.top1_accuracy * 100).toFixed(2)}%</strong></td>
+            <td>${(m.top2_accuracy * 100).toFixed(2)}%</td>
+            <td>${(m.macro_f1 * 100).toFixed(2)}%</td>
+          </tr>
+        `).join("");
+
+        const fsRows = Object.entries(b.few_shot_on_heldout_780).map(([, fs]) => `
+          <tr>
+            <td><strong>Few-Shot Prototype (${fs.k_shot}-shot)</strong></td>
+            <td>780 held-out (${fs.trials} trial${fs.trials > 1 ? "s" : ""})</td>
+            <td><strong>${(fs.mean_top1_accuracy * 100).toFixed(2)}%</strong> (&plusmn;${(fs.std_top1_accuracy * 100).toFixed(2)}%)</td>
+            <td>${(fs.mean_macro_f1 * 100).toFixed(2)}%</td>
+          </tr>
+        `).join("");
+
+        const perClassRows = bestZs.per_class.map(c => `
+          <tr>
+            <td><strong>${escapeHtml(c.class_name)}</strong></td>
+            <td>${c.correct} / ${c.support}</td>
+            <td>${(c.precision * 100).toFixed(2)}%</td>
+            <td>${(c.recall * 100).toFixed(2)}%</td>
+            <td>${(c.f1_score * 100).toFixed(2)}%</td>
+          </tr>
+        `).join("");
+
+        container.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Evaluated Leaf Dataset</div>
+              <div class="kpi-value">${b.dataset.total_images}</div>
+              <div class="kpi-sub">${b.dataset.num_classes} medicinal species (${b.dataset.per_class_count}/class)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Best Zero-Shot Top-1</div>
+              <div class="kpi-value">${(bestZs.top1_accuracy * 100).toFixed(2)}%</div>
+              <div class="kpi-sub">${escapeHtml(bestZs.title)} (Macro-F1 ${(bestZs.macro_f1 * 100).toFixed(2)}%)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Few-Shot (5-Shot Prototype)</div>
+              <div class="kpi-value">${(fs5.mean_top1_accuracy * 100).toFixed(2)}%</div>
+              <div class="kpi-sub">780 held-out test images (1-shot: ${(b.few_shot_on_heldout_780["1_shot"].mean_top1_accuracy * 100).toFixed(2)}%)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Inference Throughput</div>
+              <div class="kpi-value">${hw.images_per_sec} img/s</div>
+              <div class="kpi-sub">${hw.ms_per_image} ms/img &bull; ${hw.peak_vram_mb} MB peak VRAM (${hw.dtype})</div>
+            </div>
+          </div>
+
+          <img src="/benchmarks/chart?suite=leaves6&t=${Date.now()}" alt="BioCLIP 2.5 Huge Benchmark Charts" style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:18px;" />
+
+          <h2 style="margin-top:8px;">Zero-Shot Prompt Strategy Comparison (900 Images)</h2>
+          <table>
+            <thead><tr><th>Strategy</th><th>Correct</th><th>Top-1 Acc</th><th>Top-2 Acc</th><th>Macro-F1</th></tr></thead>
+            <tbody>${zsRows}</tbody>
+          </table>
+
+          <h2 style="margin-top:22px;">Few-Shot Visual Prototype Scaling (780 Held-Out Images)</h2>
+          <table>
+            <thead><tr><th>Regime</th><th>Evaluation Split</th><th>Mean Top-1 Acc</th><th>Mean Macro-F1</th></tr></thead>
+            <tbody>${fsRows}</tbody>
+          </table>
+
+          <h2 style="margin-top:22px;">Per-Class Breakdown (${escapeHtml(bestZs.title)})</h2>
+          <table>
+            <thead><tr><th>Species</th><th>Correct / Support</th><th>Precision</th><th>Recall</th><th>F1-Score</th></tr></thead>
+            <tbody>${perClassRows}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="subtitle" style="color:var(--danger);">Failed to load benchmarks: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadAyurvedicReport() {
+      if (ayurReportLoaded) return;
+      const box = document.getElementById("ayurTrainingSummary");
+      try {
+        const res = await fetch("/api/ayurvedic/report");
+        const payload = await res.json();
+        if (!res.ok || !payload.available) {
+          box.innerHTML = `<div class="subtitle">${escapeHtml(payload.error || "Fine-tuned model not ready yet.")}</div>`;
+          return;
+        }
+        ayurReportLoaded = true;
+        const r = payload.report;
+        const zs = r.zero_shot_baseline.test;
+        const ft = r.fine_tuned_best.test;
+        box.innerHTML = `
+          <div class="kpi-grid" style="margin-bottom:10px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Zero-Shot Test (391 spp)</div>
+              <div class="kpi-value">${(zs.top1_accuracy * 100).toFixed(2)}%</div>
+              <div class="kpi-sub">Top-5: ${(zs.top5_accuracy * 100).toFixed(2)}%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Fine-Tuned Test (391 spp)</div>
+              <div class="kpi-value">${(ft.top1_accuracy * 100).toFixed(2)}%</div>
+              <div class="kpi-sub">Top-5: ${(ft.top5_accuracy * 100).toFixed(2)}% &bull; ${r.checkpoint_mb} MB ckpt</div>
+            </div>
+          </div>
+          <img src="/benchmarks/ayurvedic_chart?t=${Date.now()}" alt="Ayurvedic Fine-Tuning Chart" style="width:100%;border-radius:9px;border:1px solid var(--border);" />
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="subtitle" style="color:var(--danger);">Failed to load training summary.</div>`;
+      }
+    }
+
+    async function runAyurvedicClassify() {
+      showError("ayurError", "");
+      if (!ayurFileObj) { showError("ayurError", "Please select or drop a leaf image first."); return; }
+      const btn = document.getElementById("ayurRunBtn");
+      btn.disabled = true;
+      btn.textContent = "Identifying...";
+      try {
+        const fd = new FormData();
+        fd.append("image", ayurFileObj);
+        fd.append("top_k", document.getElementById("ayurTopK").value || "5");
+        const res = await fetch("/api/ayurvedic/classify", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Identification failed.");
+
+        document.getElementById("ayurTime").textContent = `${data.inference_ms} ms • ${data.num_species} species`;
+        const top = data.predictions[0];
+        if (top) {
+          document.getElementById("ayurBotanicalCard").innerHTML = `
+            <div class="result-item top" style="margin-bottom:14px;">
+              <div class="result-header">
+                <span class="result-label">${escapeHtml(top.scientific_name || top.class_label)} ${top.common_name ? `(${escapeHtml(top.common_name)})` : ""}</span>
+                <span class="result-score">${(top.probability * 100).toFixed(2)}%</span>
+              </div>
+              <div class="subtitle" style="margin-top:4px;">
+                ${top.botanical_family ? `<strong>Family:</strong> ${escapeHtml(top.botanical_family)} &bull; ` : ""}
+                ${top.leaf_shape ? `<strong>Shape:</strong> ${escapeHtml(top.leaf_shape)} &bull; ` : ""}
+                ${top.leaf_margin ? `<strong>Margin:</strong> ${escapeHtml(top.leaf_margin)}` : ""}
+              </div>
+              ${top.leaf_texture ? `<div class="subtitle"><strong>Texture:</strong> ${escapeHtml(top.leaf_texture)}</div>` : ""}
+              ${top.medicinal_uses ? `<div class="subtitle" style="margin-top:6px;color:var(--text);"><strong>Traditional / Botanical Notes:</strong> ${escapeHtml(top.medicinal_uses)}</div>` : ""}
+              <div class="subtitle" style="margin-top:6px;font-size:0.74rem;">For academic/botanical research only — not medical advice.</div>
+            </div>
+          `;
+        }
+        document.getElementById("ayurResults").innerHTML = data.predictions.map((p, i) => `
+          <div class="result-item ${i === 0 ? "top" : ""}">
+            <div class="result-header">
+              <span class="result-label">${i + 1}. ${escapeHtml(p.scientific_name || p.class_label)}${p.common_name ? ` (${escapeHtml(p.common_name)})` : ""}</span>
+              <span class="result-score">${(p.probability * 100).toFixed(2)}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1.5, p.probability * 100).toFixed(1)}%"></div></div>
+            <div class="meta-line">
+              <span>${escapeHtml(p.botanical_family || p.class_label)}</span>
+              <span>class #${p.class_id}</span>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        showError("ayurError", err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Identify (391 Species)";
+      }
+    }
+
+    refreshStatus();
+  </script>
+</body>
+</html>

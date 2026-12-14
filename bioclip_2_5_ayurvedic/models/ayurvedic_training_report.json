@@ -1,0 +1,360 @@
+{
+  "model": "imageomics/bioclip-2.5-vith14",
+  "dataset_repo": "rishit-sadineni/Ayurvedic",
+  "num_classes": 391,
+  "splits": {
+    "train": 3934,
+    "val": 553,
+    "test": 506
+  },
+  "architecture": "ViT-H/14 Regularized + Balanced + WiSE-FT (alpha=0.8, frozen 0..29, adapted 30..31)",
+  "trainable_params": 41068545,
+  "total_time_sec": 755.8,
+  "checkpoint_path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\models\\bioclip25_ayurvedic_391.pt",
+  "zero_shot_baseline": {
+    "val": {
+      "loss": 1.5733,
+      "samples": 553,
+      "correct": 411,
+      "top1_accuracy": 0.7432,
+      "top5_accuracy": 0.9295,
+      "macro_f1": 0.6719,
+      "weighted_f1": 0.7166,
+      "by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 68,
+          "top1_accuracy": 0.5882,
+          "top5_accuracy": 0.7794
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 159,
+          "top1_accuracy": 0.7673,
+          "top5_accuracy": 0.9371
+        },
+        "Pl@ntNet-300K": {
+          "samples": 326,
+          "top1_accuracy": 0.7638,
+          "top5_accuracy": 0.9571
+        }
+      }
+    },
+    "test": {
+      "loss": 1.3934,
+      "samples": 506,
+      "correct": 372,
+      "top1_accuracy": 0.7352,
+      "top5_accuracy": 0.9427,
+      "macro_f1": 0.6724,
+      "weighted_f1": 0.7115,
+      "by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.5758,
+          "top5_accuracy": 0.8485
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.7576,
+          "top5_accuracy": 0.9333
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.76,
+          "top5_accuracy": 0.9709
+        }
+      }
+    }
+  },
+  "fine_tuned_best": {
+    "val": {
+      "loss": 0.6601,
+      "samples": 553,
+      "correct": 458,
+      "top1_accuracy": 0.8282,
+      "top5_accuracy": 0.9711,
+      "macro_f1": 0.7242,
+      "weighted_f1": 0.812,
+      "by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 68,
+          "top1_accuracy": 0.8529,
+          "top5_accuracy": 0.9853
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 159,
+          "top1_accuracy": 0.9371,
+          "top5_accuracy": 0.9748
+        },
+        "Pl@ntNet-300K": {
+          "samples": 326,
+          "top1_accuracy": 0.7699,
+          "top5_accuracy": 0.9663
+        }
+      }
+    },
+    "test": {
+      "loss": 0.5618,
+      "samples": 506,
+      "correct": 431,
+      "top1_accuracy": 0.8518,
+      "top5_accuracy": 0.9802,
+      "macro_f1": 0.7293,
+      "weighted_f1": 0.8368,
+      "by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.9545,
+          "top5_accuracy": 1.0
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.9333,
+          "top5_accuracy": 0.9939
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7782,
+          "top5_accuracy": 0.9673
+        }
+      }
+    }
+  },
+  "external_generalization": {
+    "plant100_330": {
+      "total": 330,
+      "top1": 0.7303,
+      "top5": 0.9212
+    },
+    "agml_450": {
+      "total": 450,
+      "top1": 0.6156,
+      "top5": 0.8933
+    },
+    "online_20": {
+      "total": 20,
+      "top1": 0.95,
+      "top5": 1.0
+    },
+    "zs_plant100_330": {
+      "total": 330,
+      "top1": 0.7818,
+      "top5": 0.9212
+    },
+    "zs_agml_450": {
+      "total": 450,
+      "top1": 0.6911,
+      "top5": 0.9
+    },
+    "zs_online_20": {
+      "total": 20,
+      "top1": 0.95,
+      "top5": 1.0
+    }
+  },
+  "wise_ft_sweep": [
+    {
+      "alpha": 0.4,
+      "val_top1": 0.7975,
+      "test_top1": 0.7925,
+      "test_top5": 0.9723,
+      "test_macro_f1": 0.7025,
+      "test_by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.7424,
+          "top5_accuracy": 0.9848
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.8364,
+          "top5_accuracy": 0.9697
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7782,
+          "top5_accuracy": 0.9709
+        }
+      },
+      "plant100_top1": 0.7758,
+      "agml_top1": 0.6733,
+      "online_top1": 0.95
+    },
+    {
+      "alpha": 0.55,
+      "val_top1": 0.8192,
+      "test_top1": 0.8241,
+      "test_top5": 0.9763,
+      "test_macro_f1": 0.7146,
+      "test_by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.8182,
+          "top5_accuracy": 1.0
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.897,
+          "top5_accuracy": 0.9758
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7818,
+          "top5_accuracy": 0.9709
+        }
+      },
+      "plant100_top1": 0.7667,
+      "agml_top1": 0.6689,
+      "online_top1": 0.95
+    },
+    {
+      "alpha": 0.65,
+      "val_top1": 0.8246,
+      "test_top1": 0.8458,
+      "test_top5": 0.9783,
+      "test_macro_f1": 0.7232,
+      "test_by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.9091,
+          "top5_accuracy": 1.0
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.9273,
+          "top5_accuracy": 0.9879
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7818,
+          "top5_accuracy": 0.9673
+        }
+      },
+      "plant100_top1": 0.7515,
+      "agml_top1": 0.6511,
+      "online_top1": 0.95
+    },
+    {
+      "alpha": 0.8,
+      "val_top1": 0.8282,
+      "test_top1": 0.8518,
+      "test_top5": 0.9802,
+      "test_macro_f1": 0.7293,
+      "test_by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.9545,
+          "top5_accuracy": 1.0
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.9333,
+          "top5_accuracy": 0.9939
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7782,
+          "top5_accuracy": 0.9673
+        }
+      },
+      "plant100_top1": 0.7303,
+      "agml_top1": 0.6156,
+      "online_top1": 0.95
+    },
+    {
+      "alpha": 1.0,
+      "val_top1": 0.8427,
+      "test_top1": 0.8656,
+      "test_top5": 0.9783,
+      "test_macro_f1": 0.7444,
+      "test_by_source": {
+        "AI-MedLeafX_Raw": {
+          "samples": 66,
+          "top1_accuracy": 0.9697,
+          "top5_accuracy": 1.0
+        },
+        "Indian_Medicinal_Leaves_DIMPSAR_40": {
+          "samples": 165,
+          "top1_accuracy": 0.9515,
+          "top5_accuracy": 0.9939
+        },
+        "Pl@ntNet-300K": {
+          "samples": 275,
+          "top1_accuracy": 0.7891,
+          "top5_accuracy": 0.9636
+        }
+      },
+      "plant100_top1": 0.6879,
+      "agml_top1": 0.5444,
+      "online_top1": 0.95
+    }
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 4.5589,
+      "train_top1": 0.7443,
+      "val_loss": 0.7954,
+      "val_top1": 0.8137,
+      "val_top5": 0.9675,
+      "val_macro_f1": 0.7107,
+      "epoch_sec": 80.4
+    },
+    {
+      "epoch": 2,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 3.3313,
+      "train_top1": 0.8284,
+      "val_loss": 0.7045,
+      "val_top1": 0.8282,
+      "val_top5": 0.9747,
+      "val_macro_f1": 0.7087,
+      "epoch_sec": 69.2
+    },
+    {
+      "epoch": 3,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 2.7693,
+      "train_top1": 0.8767,
+      "val_loss": 0.6961,
+      "val_top1": 0.8246,
+      "val_top5": 0.9711,
+      "val_macro_f1": 0.7037,
+      "epoch_sec": 69.8
+    },
+    {
+      "epoch": 4,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 2.4477,
+      "train_top1": 0.9014,
+      "val_loss": 0.6563,
+      "val_top1": 0.8354,
+      "val_top5": 0.9693,
+      "val_macro_f1": 0.7152,
+      "epoch_sec": 70.1
+    },
+    {
+      "epoch": 5,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 2.2748,
+      "train_top1": 0.9288,
+      "val_loss": 0.6293,
+      "val_top1": 0.8427,
+      "val_top5": 0.9711,
+      "val_macro_f1": 0.7226,
+      "epoch_sec": 70.2
+    },
+    {
+      "epoch": 6,
+      "stage": "regularized_vit_finetune",
+      "train_loss": 2.2537,
+      "train_top1": 0.9227,
+      "val_loss": 0.6388,
+      "val_top1": 0.8391,
+      "val_top5": 0.9729,
+      "val_macro_f1": 0.7204,
+      "epoch_sec": 70.2
+    }
+  ],
+  "checkpoint_mb": 79.19
+}

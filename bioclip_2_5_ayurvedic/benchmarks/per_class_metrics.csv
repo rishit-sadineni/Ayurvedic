@@ -1,0 +1,7 @@
+class_id,class_name,support,correct,precision,recall,f1_score
+0,Arjun Leaf,150,150,1.0,1.0,1.0
+1,Curry Leaf,150,150,0.9868,1.0,0.9934
+2,Marsh Pennywort Leaf,150,150,0.9934,1.0,0.9967
+3,Mint Leaf,150,122,1.0,0.8133,0.8971
+4,Neem Leaf,150,150,1.0,1.0,1.0
+5,Rubble Leaf,150,150,0.8571,1.0,0.9231

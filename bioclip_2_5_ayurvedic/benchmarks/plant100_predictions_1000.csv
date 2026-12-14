@@ -1,0 +1,1001 @@
+relative_path,true_species,predicted_species,top1_prob,in_top5,correct
+Acalypha_indica/Acalypha_indica_005.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_006.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_007.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_008.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_009.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_010.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_011.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_012.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_013.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Acalypha_indica/Acalypha_indica_014.jpg,Acalypha indica (Indian Acalypha),Acalypha indica (Indian Acalypha),1.0,True,True
+Agave_americana/Agave_americana_005.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9993,True,True
+Agave_americana/Agave_americana_006.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9367,True,True
+Agave_americana/Agave_americana_007.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9997,True,True
+Agave_americana/Agave_americana_008.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9953,True,True
+Agave_americana/Agave_americana_009.jpg,Agave americana (Century Plant),Pandanus amaryllifolius (Screwpine / Kewda),0.604,True,False
+Agave_americana/Agave_americana_010.jpg,Agave americana (Century Plant),Pandanus amaryllifolius (Screwpine / Kewda),0.5433,True,False
+Agave_americana/Agave_americana_011.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.6865,True,True
+Agave_americana/Agave_americana_012.jpg,Agave americana (Century Plant),Pandanus amaryllifolius (Screwpine / Kewda),0.4629,True,False
+Agave_americana/Agave_americana_013.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9764,True,True
+Agave_americana/Agave_americana_014.jpg,Agave americana (Century Plant),Agave americana (Century Plant),0.9996,True,True
+Alstonia_scholaris/Alstonia_scholaris_005.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium myrtifolium (Brush Cherry),0.4186,False,False
+Alstonia_scholaris/Alstonia_scholaris_006.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Ixora coccinea (Jungle Geranium / Rangan),0.5959,False,False
+Alstonia_scholaris/Alstonia_scholaris_007.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium myrtifolium (Brush Cherry),0.6927,False,False
+Alstonia_scholaris/Alstonia_scholaris_008.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium myrtifolium (Brush Cherry),0.5869,False,False
+Alstonia_scholaris/Alstonia_scholaris_009.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Ixora coccinea (Jungle Geranium / Rangan),0.5585,False,False
+Alstonia_scholaris/Alstonia_scholaris_010.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium myrtifolium (Brush Cherry),0.6856,False,False
+Alstonia_scholaris/Alstonia_scholaris_011.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium cumini (Jamun / Black Plum),0.4001,False,False
+Alstonia_scholaris/Alstonia_scholaris_012.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Syzygium myrtifolium (Brush Cherry),0.9208,False,False
+Alstonia_scholaris/Alstonia_scholaris_013.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Ixora coccinea (Jungle Geranium / Rangan),0.6809,False,False
+Alstonia_scholaris/Alstonia_scholaris_014.jpg,Alstonia scholaris (Devil Tree / Saptaparni),Annona squamosa (Custard Apple / Sitaphal),0.3834,False,False
+Amaranthus_1/Amaranthus_1_005.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9423,True,True
+Amaranthus_1/Amaranthus_1_006.jpg,Amaranthus (Amaranth),Iresine herbstii (Bloodleaf),0.4237,True,False
+Amaranthus_1/Amaranthus_1_007.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9952,True,True
+Amaranthus_1/Amaranthus_1_008.jpg,Amaranthus (Amaranth),Ocimum tenuiflorum (Tulsi / Holy Basil),0.6975,True,False
+Amaranthus_1/Amaranthus_1_009.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9805,True,True
+Amaranthus_1/Amaranthus_1_010.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9987,True,True
+Amaranthus_1/Amaranthus_1_011.jpg,Amaranthus (Amaranth),Ocimum tenuiflorum (Tulsi / Holy Basil),0.4817,False,False
+Amaranthus_1/Amaranthus_1_012.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9966,True,True
+Amaranthus_1/Amaranthus_1_013.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.8046,True,True
+Amaranthus_1/Amaranthus_1_014.jpg,Amaranthus (Amaranth),Amaranthus (Amaranth),0.9888,True,True
+Annona_squamosa/Annona_squamosa_005.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),1.0,True,True
+Annona_squamosa/Annona_squamosa_006.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),0.9996,True,True
+Annona_squamosa/Annona_squamosa_007.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),1.0,True,True
+Annona_squamosa/Annona_squamosa_008.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),0.9999,True,True
+Annona_squamosa/Annona_squamosa_009.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),1.0,True,True
+Annona_squamosa/Annona_squamosa_010.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),0.9998,True,True
+Annona_squamosa/Annona_squamosa_011.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),0.9999,True,True
+Annona_squamosa/Annona_squamosa_012.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),0.9989,True,True
+Annona_squamosa/Annona_squamosa_013.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),1.0,True,True
+Annona_squamosa/Annona_squamosa_014.jpg,Annona squamosa (Custard Apple / Sitaphal),Annona squamosa (Custard Apple / Sitaphal),1.0,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_005.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9995,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_006.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.995,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_007.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9999,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_008.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),1.0,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_009.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9878,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_010.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9988,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_011.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9997,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_012.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9949,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_013.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),0.9584,True,True
+Araucaria_heterophylla/Araucaria_heterophylla_014.jpg,Araucaria heterophylla (Norfolk Island Pine),Araucaria heterophylla (Norfolk Island Pine),1.0,True,True
+Areca_palm/Areca_palm_005.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9993,True,True
+Areca_palm/Areca_palm_006.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9999,True,True
+Areca_palm/Areca_palm_007.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),1.0,True,True
+Areca_palm/Areca_palm_008.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9995,True,True
+Areca_palm/Areca_palm_009.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),1.0,True,True
+Areca_palm/Areca_palm_010.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9973,True,True
+Areca_palm/Areca_palm_011.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9996,True,True
+Areca_palm/Areca_palm_012.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),1.0,True,True
+Areca_palm/Areca_palm_013.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),1.0,True,True
+Areca_palm/Areca_palm_014.jpg,Dypsis lutescens (Areca Palm),Dypsis lutescens (Areca Palm),0.9907,True,True
+Artemisia_argyi/Artemisia_argyi_005.jpg,Artemisia argyi (Mugwort),Chrysanthemum (Chrysanthemum),0.5607,True,False
+Artemisia_argyi/Artemisia_argyi_006.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.854,True,True
+Artemisia_argyi/Artemisia_argyi_007.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.9111,True,True
+Artemisia_argyi/Artemisia_argyi_008.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.7062,True,True
+Artemisia_argyi/Artemisia_argyi_009.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.3706,True,True
+Artemisia_argyi/Artemisia_argyi_010.jpg,Artemisia argyi (Mugwort),Chrysanthemum (Chrysanthemum),0.5955,True,False
+Artemisia_argyi/Artemisia_argyi_011.jpg,Artemisia argyi (Mugwort),Clerodendrum phlomidis (Arni / Agnimantha),0.5484,True,False
+Artemisia_argyi/Artemisia_argyi_012.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.9106,True,True
+Artemisia_argyi/Artemisia_argyi_013.jpg,Artemisia argyi (Mugwort),Chrysanthemum (Chrysanthemum),0.6729,True,False
+Artemisia_argyi/Artemisia_argyi_014.jpg,Artemisia argyi (Mugwort),Artemisia argyi (Mugwort),0.9871,True,True
+Azadirachta_indica/Azadirachta_indica_005.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9988,True,True
+Azadirachta_indica/Azadirachta_indica_006.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9868,True,True
+Azadirachta_indica/Azadirachta_indica_007.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),1.0,True,True
+Azadirachta_indica/Azadirachta_indica_008.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9995,True,True
+Azadirachta_indica/Azadirachta_indica_009.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9998,True,True
+Azadirachta_indica/Azadirachta_indica_010.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9803,True,True
+Azadirachta_indica/Azadirachta_indica_011.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9969,True,True
+Azadirachta_indica/Azadirachta_indica_012.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9956,True,True
+Azadirachta_indica/Azadirachta_indica_013.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9139,True,True
+Azadirachta_indica/Azadirachta_indica_014.jpg,Azadirachta indica (Neem),Azadirachta indica (Neem),0.9998,True,True
+Black_plum/Black_plum_005.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9993,True,True
+Black_plum/Black_plum_006.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium myrtifolium (Brush Cherry),0.5753,True,False
+Black_plum/Black_plum_007.jpg,Syzygium cumini (Jamun / Black Plum),Murraya koenigii (Curry Leaf),0.8459,False,False
+Black_plum/Black_plum_008.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9109,True,True
+Black_plum/Black_plum_009.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9984,True,True
+Black_plum/Black_plum_010.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9107,True,True
+Black_plum/Black_plum_011.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9351,True,True
+Black_plum/Black_plum_012.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9741,True,True
+Black_plum/Black_plum_013.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium cumini (Jamun / Black Plum),0.9978,True,True
+Black_plum/Black_plum_014.jpg,Syzygium cumini (Jamun / Black Plum),Syzygium myrtifolium (Brush Cherry),0.9504,True,False
+Bougainvillea_glabra/Bougainvillea_glabra_005.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9988,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_006.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),1.0,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_007.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9071,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_008.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),1.0,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_009.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9999,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_010.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9992,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_011.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9261,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_012.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),1.0,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_013.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9953,True,True
+Bougainvillea_glabra/Bougainvillea_glabra_014.jpg,Bougainvillea glabra (Bougainvillea),Bougainvillea glabra (Bougainvillea),0.9999,True,True
+Burle_Marx/Burle_Marx_005.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.9702,True,True
+Burle_Marx/Burle_Marx_006.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.8908,True,True
+Burle_Marx/Burle_Marx_007.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.5901,True,True
+Burle_Marx/Burle_Marx_008.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.5604,True,True
+Burle_Marx/Burle_Marx_009.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.9922,True,True
+Burle_Marx/Burle_Marx_010.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron (Philodendron),0.563,True,False
+Burle_Marx/Burle_Marx_011.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.8856,True,True
+Burle_Marx/Burle_Marx_012.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.9807,True,True
+Burle_Marx/Burle_Marx_013.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.9973,True,True
+Burle_Marx/Burle_Marx_014.jpg,Philodendron burle-marxii (Burle Marx Plant),Philodendron burle-marxii (Burle Marx Plant),0.9845,True,True
+Buxus_sinica/Buxus_sinica_005.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9884,True,False
+Buxus_sinica/Buxus_sinica_006.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9952,True,False
+Buxus_sinica/Buxus_sinica_007.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9978,True,False
+Buxus_sinica/Buxus_sinica_008.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9991,True,False
+Buxus_sinica/Buxus_sinica_009.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9861,True,False
+Buxus_sinica/Buxus_sinica_010.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9992,False,False
+Buxus_sinica/Buxus_sinica_011.jpg,Buxus sinica (Boxwood),Ixora coccinea (Jungle Geranium / Rangan),0.6172,False,False
+Buxus_sinica/Buxus_sinica_012.jpg,Buxus sinica (Boxwood),Ixora coccinea (Jungle Geranium / Rangan),0.3786,True,False
+Buxus_sinica/Buxus_sinica_013.jpg,Buxus sinica (Boxwood),Ficus microcarpa (Banyan Fig),0.9996,True,False
+Buxus_sinica/Buxus_sinica_014.jpg,Buxus sinica (Boxwood),Ixora coccinea (Jungle Geranium / Rangan),0.8725,False,False
+Calotropis_gigantea/Calotropis_gigantea_005.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_006.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_007.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_008.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_009.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_010.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_011.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_012.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_013.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Calotropis_gigantea/Calotropis_gigantea_014.jpg,Calotropis gigantea (Crown Flower / Arka),Calotropis gigantea (Crown Flower / Arka),1.0,True,True
+Cardboard_palm/Cardboard_palm_005.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_006.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_007.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_008.jpg,Zamia furfuracea (Cardboard Cycad),Agave americana (Century Plant),0.7386,True,False
+Cardboard_palm/Cardboard_palm_009.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),0.9998,True,True
+Cardboard_palm/Cardboard_palm_010.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_011.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_012.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_013.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Cardboard_palm/Cardboard_palm_014.jpg,Zamia furfuracea (Cardboard Cycad),Zamia furfuracea (Cardboard Cycad),1.0,True,True
+Carissa_carandas/Carissa_carandas_005.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9992,True,True
+Carissa_carandas/Carissa_carandas_006.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9994,True,True
+Carissa_carandas/Carissa_carandas_007.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9997,True,True
+Carissa_carandas/Carissa_carandas_008.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9997,True,True
+Carissa_carandas/Carissa_carandas_009.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.4832,True,True
+Carissa_carandas/Carissa_carandas_010.jpg,Carissa carandas (Karonda),Ixora coccinea (Jungle Geranium / Rangan),0.7879,True,False
+Carissa_carandas/Carissa_carandas_011.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9837,True,True
+Carissa_carandas/Carissa_carandas_012.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9643,True,True
+Carissa_carandas/Carissa_carandas_013.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9997,True,True
+Carissa_carandas/Carissa_carandas_014.jpg,Carissa carandas (Karonda),Carissa carandas (Karonda),0.9984,True,True
+Catharanthus_roseus/Catharanthus_roseus_005.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_006.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_007.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_008.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_009.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),0.9999,True,True
+Catharanthus_roseus/Catharanthus_roseus_010.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_011.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_012.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_013.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Catharanthus_roseus/Catharanthus_roseus_014.jpg,Catharanthus roseus (Periwinkle / Sadabahar),Catharanthus roseus (Periwinkle / Sadabahar),1.0,True,True
+Ceanothus/Ceanothus_005.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9818,False,False
+Ceanothus/Ceanothus_006.jpg,Ceanothus (California Lilac),Stachytarpheta jamaicensis (Blue Porterweed),0.7426,False,False
+Ceanothus/Ceanothus_007.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.7062,False,False
+Ceanothus/Ceanothus_008.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.8215,False,False
+Ceanothus/Ceanothus_009.jpg,Ceanothus (California Lilac),Stachytarpheta jamaicensis (Blue Porterweed),0.6795,False,False
+Ceanothus/Ceanothus_010.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9078,False,False
+Ceanothus/Ceanothus_011.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.5163,False,False
+Ceanothus/Ceanothus_012.jpg,Ceanothus (California Lilac),Stachytarpheta jamaicensis (Blue Porterweed),0.9322,False,False
+Ceanothus/Ceanothus_013.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.6207,False,False
+Ceanothus/Ceanothus_014.jpg,Ceanothus (California Lilac),Ocimum tenuiflorum (Tulsi / Holy Basil),0.5805,False,False
+Chrysanthemum/Chrysanthemum_005.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9999,True,True
+Chrysanthemum/Chrysanthemum_006.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),1.0,True,True
+Chrysanthemum/Chrysanthemum_007.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9999,True,True
+Chrysanthemum/Chrysanthemum_008.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9998,True,True
+Chrysanthemum/Chrysanthemum_009.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9999,True,True
+Chrysanthemum/Chrysanthemum_010.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9998,True,True
+Chrysanthemum/Chrysanthemum_011.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),1.0,True,True
+Chrysanthemum/Chrysanthemum_012.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9937,True,True
+Chrysanthemum/Chrysanthemum_013.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9996,True,True
+Chrysanthemum/Chrysanthemum_014.jpg,Chrysanthemum (Chrysanthemum),Chrysanthemum (Chrysanthemum),0.9995,True,True
+Cinnamomum_camphora/Cinnamomum_camphora_005.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.6142,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_006.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.963,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_007.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Clerodendrum phlomidis (Arni / Agnimantha),0.5792,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_008.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.8848,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_009.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Piper betle (Betel Leaf / Tambula),0.7606,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_010.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Pongamia pinnata (Indian Beech / Karanja),0.451,False,False
+Cinnamomum_camphora/Cinnamomum_camphora_011.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.4807,True,False
+Cinnamomum_camphora/Cinnamomum_camphora_012.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Pongamia pinnata (Indian Beech / Karanja),0.6388,False,False
+Cinnamomum_camphora/Cinnamomum_camphora_013.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.809,False,False
+Cinnamomum_camphora/Cinnamomum_camphora_014.jpg,Cinnamomum camphora (Camphor Tree / Karpura),Tinospora cordifolia (Giloy / Guduchi),0.7365,False,False
+Citrus_sinensis/Citrus_sinensis_005.jpg,Citrus sinensis (Sweet Orange),Murraya paniculata (Orange Jasmine),0.65,False,False
+Citrus_sinensis/Citrus_sinensis_006.jpg,Citrus sinensis (Sweet Orange),Citrus hystrix (Kaffir Lime),0.9204,True,False
+Citrus_sinensis/Citrus_sinensis_007.jpg,Citrus sinensis (Sweet Orange),Citrus sinensis (Sweet Orange),0.7852,True,True
+Citrus_sinensis/Citrus_sinensis_008.jpg,Citrus sinensis (Sweet Orange),Syzygium cumini (Jamun / Black Plum),0.8599,False,False
+Citrus_sinensis/Citrus_sinensis_009.jpg,Citrus sinensis (Sweet Orange),Citrus sinensis (Sweet Orange),0.9287,True,True
+Citrus_sinensis/Citrus_sinensis_010.jpg,Citrus sinensis (Sweet Orange),Citrus sinensis (Sweet Orange),0.6505,True,True
+Citrus_sinensis/Citrus_sinensis_011.jpg,Citrus sinensis (Sweet Orange),Epipremnum aureum (Money Plant / Pothos),0.3966,True,False
+Citrus_sinensis/Citrus_sinensis_012.jpg,Citrus sinensis (Sweet Orange),Murraya paniculata (Orange Jasmine),0.7809,True,False
+Citrus_sinensis/Citrus_sinensis_013.jpg,Citrus sinensis (Sweet Orange),Syzygium myrtifolium (Brush Cherry),0.5547,True,False
+Citrus_sinensis/Citrus_sinensis_014.jpg,Citrus sinensis (Sweet Orange),Citrus sinensis (Sweet Orange),0.2857,True,True
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_005.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Tinospora cordifolia (Giloy / Guduchi),0.9989,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_006.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),0.9999,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_007.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),0.9993,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_008.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),0.9997,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_009.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Annona squamosa (Custard Apple / Sitaphal),1.0,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_010.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),1.0,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_011.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),1.0,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_012.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),1.0,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_013.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),1.0,False,False
+Clerodendrum_phlomidis/Clerodendrum_phlomidis_014.jpg,Clerodendrum phlomidis (Arni / Agnimantha),Pongamia pinnata (Indian Beech / Karanja),1.0,False,False
+Coleus_scutellarioides/Coleus_scutellarioides_005.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9999,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_006.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9962,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_007.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),1.0,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_008.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9998,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_009.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9997,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_010.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9857,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_011.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),1.0,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_012.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9998,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_013.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9978,True,True
+Coleus_scutellarioides/Coleus_scutellarioides_014.jpg,Coleus scutellarioides (Coleus),Coleus scutellarioides (Coleus),0.9999,True,True
+Copper_leaf/Copper_leaf_005.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9997,True,True
+Copper_leaf/Copper_leaf_006.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9943,True,True
+Copper_leaf/Copper_leaf_007.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9999,True,True
+Copper_leaf/Copper_leaf_008.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9638,True,True
+Copper_leaf/Copper_leaf_009.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9974,True,True
+Copper_leaf/Copper_leaf_010.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),1.0,True,True
+Copper_leaf/Copper_leaf_011.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9973,True,True
+Copper_leaf/Copper_leaf_012.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9676,True,True
+Copper_leaf/Copper_leaf_013.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9994,True,True
+Copper_leaf/Copper_leaf_014.jpg,Acalypha wilkesiana (Copperleaf),Acalypha wilkesiana (Copperleaf),0.9648,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_005.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),0.9999,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_006.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_007.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_008.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_009.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_010.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_011.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_012.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_013.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Cordyline_fruticosa/Cordyline_fruticosa_014.jpg,Cordyline fruticosa (Ti Plant),Cordyline fruticosa (Ti Plant),1.0,True,True
+Crassula_ovata/Crassula_ovata_005.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.6984,True,False
+Crassula_ovata/Crassula_ovata_006.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.9942,True,False
+Crassula_ovata/Crassula_ovata_007.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.9959,True,False
+Crassula_ovata/Crassula_ovata_008.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.9962,True,False
+Crassula_ovata/Crassula_ovata_009.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),1.0,True,False
+Crassula_ovata/Crassula_ovata_010.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.986,True,False
+Crassula_ovata/Crassula_ovata_011.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.9968,True,False
+Crassula_ovata/Crassula_ovata_012.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.8909,True,False
+Crassula_ovata/Crassula_ovata_013.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),1.0,True,False
+Crassula_ovata/Crassula_ovata_014.jpg,Crassula ovata (Jade Plant),Portulacaria afra (Elephant Bush),0.9345,True,False
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_005.jpg,Crossandra infundibuliformis (Firecracker Flower),Stachytarpheta jamaicensis (Blue Porterweed),0.4834,True,False
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_006.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.6442,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_007.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.4374,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_008.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.4476,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_009.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.9996,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_010.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.8904,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_011.jpg,Crossandra infundibuliformis (Firecracker Flower),Gynura procumbens (Longevity Spinach),0.6762,True,False
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_012.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.9748,True,True
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_013.jpg,Crossandra infundibuliformis (Firecracker Flower),Stachytarpheta jamaicensis (Blue Porterweed),0.5478,True,False
+Crossandra_infundibuliformis/Crossandra_infundibuliformis_014.jpg,Crossandra infundibuliformis (Firecracker Flower),Crossandra infundibuliformis (Firecracker Flower),0.9986,True,True
+Curcuma_caesia/Curcuma_caesia_005.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.9615,True,True
+Curcuma_caesia/Curcuma_caesia_006.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.8157,True,True
+Curcuma_caesia/Curcuma_caesia_007.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.9997,True,True
+Curcuma_caesia/Curcuma_caesia_008.jpg,Curcuma caesia (Black Turmeric),Philodendron (Philodendron),0.3378,True,False
+Curcuma_caesia/Curcuma_caesia_009.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),1.0,True,True
+Curcuma_caesia/Curcuma_caesia_010.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),1.0,True,True
+Curcuma_caesia/Curcuma_caesia_011.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.9998,True,True
+Curcuma_caesia/Curcuma_caesia_012.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.7506,True,True
+Curcuma_caesia/Curcuma_caesia_013.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),1.0,True,True
+Curcuma_caesia/Curcuma_caesia_014.jpg,Curcuma caesia (Black Turmeric),Curcuma caesia (Black Turmeric),0.9999,True,True
+Cycas_revoluta/Cycas_revoluta_005.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9995,True,True
+Cycas_revoluta/Cycas_revoluta_006.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9999,True,True
+Cycas_revoluta/Cycas_revoluta_007.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.996,True,True
+Cycas_revoluta/Cycas_revoluta_008.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),1.0,True,True
+Cycas_revoluta/Cycas_revoluta_009.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9888,True,True
+Cycas_revoluta/Cycas_revoluta_010.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9992,True,True
+Cycas_revoluta/Cycas_revoluta_011.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9936,True,True
+Cycas_revoluta/Cycas_revoluta_012.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9999,True,True
+Cycas_revoluta/Cycas_revoluta_013.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),0.9613,True,True
+Cycas_revoluta/Cycas_revoluta_014.jpg,Cycas revoluta (Sago Palm),Cycas revoluta (Sago Palm),1.0,True,True
+Datura/Datura_005.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_006.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_007.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_008.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_009.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_010.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_011.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_012.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_013.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Datura/Datura_014.jpg,Datura (Thorn Apple / Dhattura),Datura (Thorn Apple / Dhattura),1.0,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_005.jpg,Dryopteris filix-mas (Male Fern),Coleus scutellarioides (Coleus),0.2797,True,False
+Dryopteris_filix_mas/Dryopteris_filix_mas_006.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.7755,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_007.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.8233,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_008.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.456,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_009.jpg,Dryopteris filix-mas (Male Fern),Phyllanthus emblica (Amla / Indian Gooseberry),0.6462,True,False
+Dryopteris_filix_mas/Dryopteris_filix_mas_010.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.9133,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_011.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.9867,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_012.jpg,Dryopteris filix-mas (Male Fern),Phyllanthus emblica (Amla / Indian Gooseberry),0.5508,True,False
+Dryopteris_filix_mas/Dryopteris_filix_mas_013.jpg,Dryopteris filix-mas (Male Fern),Dryopteris filix-mas (Male Fern),0.7458,True,True
+Dryopteris_filix_mas/Dryopteris_filix_mas_014.jpg,Dryopteris filix-mas (Male Fern),Philodendron burle-marxii (Burle Marx Plant),0.3861,True,False
+Duranta_erecta/Duranta_erecta_005.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.8971,True,True
+Duranta_erecta/Duranta_erecta_006.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.7436,True,True
+Duranta_erecta/Duranta_erecta_007.jpg,Duranta erecta (Golden Dewdrop),Lawsonia inermis (Henna / Madayantika),0.7037,True,False
+Duranta_erecta/Duranta_erecta_008.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.9619,True,True
+Duranta_erecta/Duranta_erecta_009.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.9975,True,True
+Duranta_erecta/Duranta_erecta_010.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.9785,True,True
+Duranta_erecta/Duranta_erecta_011.jpg,Duranta erecta (Golden Dewdrop),Murraya paniculata (Orange Jasmine),0.7732,True,False
+Duranta_erecta/Duranta_erecta_012.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.8187,True,True
+Duranta_erecta/Duranta_erecta_013.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.8188,True,True
+Duranta_erecta/Duranta_erecta_014.jpg,Duranta erecta (Golden Dewdrop),Duranta erecta (Golden Dewdrop),0.967,True,True
+Epipremnum_aureum/Epipremnum_aureum_005.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9545,True,True
+Epipremnum_aureum/Epipremnum_aureum_006.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9995,True,True
+Epipremnum_aureum/Epipremnum_aureum_007.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9976,True,True
+Epipremnum_aureum/Epipremnum_aureum_008.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9987,True,True
+Epipremnum_aureum/Epipremnum_aureum_009.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9957,True,True
+Epipremnum_aureum/Epipremnum_aureum_010.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.995,True,True
+Epipremnum_aureum/Epipremnum_aureum_011.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9948,True,True
+Epipremnum_aureum/Epipremnum_aureum_012.jpg,Epipremnum aureum (Money Plant / Pothos),Ipomoea aquatica (Water Spinach),0.5327,True,False
+Epipremnum_aureum/Epipremnum_aureum_013.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9818,True,True
+Epipremnum_aureum/Epipremnum_aureum_014.jpg,Epipremnum aureum (Money Plant / Pothos),Epipremnum aureum (Money Plant / Pothos),0.9927,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_005.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9852,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_006.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9812,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_007.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9956,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_008.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9729,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_009.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Syzygium cumini (Jamun / Black Plum),0.8829,True,False
+Eucalyptus_globulus/Eucalyptus_globulus_010.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Syzygium cumini (Jamun / Black Plum),0.669,True,False
+Eucalyptus_globulus/Eucalyptus_globulus_011.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Syzygium cumini (Jamun / Black Plum),0.8137,True,False
+Eucalyptus_globulus/Eucalyptus_globulus_012.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Syzygium cumini (Jamun / Black Plum),0.8113,True,False
+Eucalyptus_globulus/Eucalyptus_globulus_013.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9966,True,True
+Eucalyptus_globulus/Eucalyptus_globulus_014.jpg,Eucalyptus globulus (Blue Gum / Nilgiri),Eucalyptus globulus (Blue Gum / Nilgiri),0.9995,True,True
+Euphorbia_milli/Euphorbia_milli_005.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),1.0,True,True
+Euphorbia_milli/Euphorbia_milli_006.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.9999,True,True
+Euphorbia_milli/Euphorbia_milli_007.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.9896,True,True
+Euphorbia_milli/Euphorbia_milli_008.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.8705,True,True
+Euphorbia_milli/Euphorbia_milli_009.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.97,True,True
+Euphorbia_milli/Euphorbia_milli_010.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.9971,True,True
+Euphorbia_milli/Euphorbia_milli_011.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),1.0,True,True
+Euphorbia_milli/Euphorbia_milli_012.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.9803,True,True
+Euphorbia_milli/Euphorbia_milli_013.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.6893,True,True
+Euphorbia_milli/Euphorbia_milli_014.jpg,Euphorbia milii (Crown of Thorns),Euphorbia milii (Crown of Thorns),0.9259,True,True
+Ficus_benjamina/Ficus_benjamina_005.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9991,True,True
+Ficus_benjamina/Ficus_benjamina_006.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9825,True,True
+Ficus_benjamina/Ficus_benjamina_007.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9922,True,True
+Ficus_benjamina/Ficus_benjamina_008.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9473,True,True
+Ficus_benjamina/Ficus_benjamina_009.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9407,True,True
+Ficus_benjamina/Ficus_benjamina_010.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9993,True,True
+Ficus_benjamina/Ficus_benjamina_011.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9881,True,True
+Ficus_benjamina/Ficus_benjamina_012.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.9936,True,True
+Ficus_benjamina/Ficus_benjamina_013.jpg,Ficus benjamina (Weeping Fig),Ficus benjamina (Weeping Fig),0.7874,True,True
+Ficus_benjamina/Ficus_benjamina_014.jpg,Ficus benjamina (Weeping Fig),Graptophyllum pictum (Caricature Plant),0.8844,True,False
+Ficus_elastica/Ficus_elastica_005.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9958,True,False
+Ficus_elastica/Ficus_elastica_006.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9989,True,False
+Ficus_elastica/Ficus_elastica_007.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9973,True,False
+Ficus_elastica/Ficus_elastica_008.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.7995,True,False
+Ficus_elastica/Ficus_elastica_009.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9982,True,False
+Ficus_elastica/Ficus_elastica_010.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9919,True,False
+Ficus_elastica/Ficus_elastica_011.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9973,True,False
+Ficus_elastica/Ficus_elastica_012.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9996,True,False
+Ficus_elastica/Ficus_elastica_013.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.9666,True,False
+Ficus_elastica/Ficus_elastica_014.jpg,Ficus elastica (Rubber Plant),Ficus benjamina (Weeping Fig),0.998,True,False
+Ficus_microcarpa/Ficus_microcarpa_005.jpg,Ficus microcarpa (Banyan Fig),Murraya paniculata (Orange Jasmine),0.4754,True,False
+Ficus_microcarpa/Ficus_microcarpa_006.jpg,Ficus microcarpa (Banyan Fig),Duranta erecta (Golden Dewdrop),0.976,True,False
+Ficus_microcarpa/Ficus_microcarpa_007.jpg,Ficus microcarpa (Banyan Fig),Ficus benjamina (Weeping Fig),0.4685,True,False
+Ficus_microcarpa/Ficus_microcarpa_008.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.9869,True,True
+Ficus_microcarpa/Ficus_microcarpa_009.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.9662,True,True
+Ficus_microcarpa/Ficus_microcarpa_010.jpg,Ficus microcarpa (Banyan Fig),Duranta erecta (Golden Dewdrop),0.929,True,False
+Ficus_microcarpa/Ficus_microcarpa_011.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.8429,True,True
+Ficus_microcarpa/Ficus_microcarpa_012.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.836,True,True
+Ficus_microcarpa/Ficus_microcarpa_013.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.7291,True,True
+Ficus_microcarpa/Ficus_microcarpa_014.jpg,Ficus microcarpa (Banyan Fig),Ficus microcarpa (Banyan Fig),0.7212,True,True
+Ficus_religiosa/Ficus_religiosa_005.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_006.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_007.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_008.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_009.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_010.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_011.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_012.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_013.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Ficus_religiosa/Ficus_religiosa_014.jpg,Ficus religiosa (Peepal / Ashvattha),Ficus religiosa (Peepal / Ashvattha),1.0,True,True
+Firmiana_simplex/Firmiana_simplex_005.jpg,Firmiana simplex (Chinese Parasol Tree),Gossypium (Cotton / Karpasa),0.9679,False,False
+Firmiana_simplex/Firmiana_simplex_006.jpg,Firmiana simplex (Chinese Parasol Tree),Ricinus communis (Castor / Eranda),0.8322,False,False
+Firmiana_simplex/Firmiana_simplex_007.jpg,Firmiana simplex (Chinese Parasol Tree),Hibiscus sabdariffa (Roselle / Gongura),0.8594,False,False
+Firmiana_simplex/Firmiana_simplex_008.jpg,Firmiana simplex (Chinese Parasol Tree),Gossypium (Cotton / Karpasa),0.9812,False,False
+Firmiana_simplex/Firmiana_simplex_009.jpg,Firmiana simplex (Chinese Parasol Tree),Ricinus communis (Castor / Eranda),0.5827,False,False
+Firmiana_simplex/Firmiana_simplex_010.jpg,Firmiana simplex (Chinese Parasol Tree),Ricinus communis (Castor / Eranda),0.7998,True,False
+Firmiana_simplex/Firmiana_simplex_011.jpg,Firmiana simplex (Chinese Parasol Tree),Gossypium (Cotton / Karpasa),0.8648,False,False
+Firmiana_simplex/Firmiana_simplex_012.jpg,Firmiana simplex (Chinese Parasol Tree),Gossypium (Cotton / Karpasa),0.9269,False,False
+Firmiana_simplex/Firmiana_simplex_013.jpg,Firmiana simplex (Chinese Parasol Tree),Hibiscus sabdariffa (Roselle / Gongura),0.6772,False,False
+Firmiana_simplex/Firmiana_simplex_014.jpg,Firmiana simplex (Chinese Parasol Tree),Gossypium (Cotton / Karpasa),0.6051,False,False
+Four_leaf_clovers/Four_leaf_clovers_005.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_006.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_007.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_008.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_009.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_010.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_011.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_012.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_013.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Four_leaf_clovers/Four_leaf_clovers_014.jpg,Marsilea quadrifolia (Four-Leaf Clover),Marsilea quadrifolia (Four-Leaf Clover),1.0,True,True
+Genus_rosa/Genus_rosa_005.jpg,Rosa (Rose),Ocimum tenuiflorum (Tulsi / Holy Basil),0.7979,False,False
+Genus_rosa/Genus_rosa_006.jpg,Rosa (Rose),Rosa (Rose),0.5892,True,True
+Genus_rosa/Genus_rosa_007.jpg,Rosa (Rose),Rosa (Rose),0.8328,True,True
+Genus_rosa/Genus_rosa_008.jpg,Rosa (Rose),Rosa (Rose),0.7649,True,True
+Genus_rosa/Genus_rosa_009.jpg,Rosa (Rose),Ocimum tenuiflorum (Tulsi / Holy Basil),0.368,True,False
+Genus_rosa/Genus_rosa_010.jpg,Rosa (Rose),Murraya koenigii (Curry Leaf),0.5904,False,False
+Genus_rosa/Genus_rosa_011.jpg,Rosa (Rose),Jasminum sambac (Arabian Jasmine / Mallika),0.4764,False,False
+Genus_rosa/Genus_rosa_012.jpg,Rosa (Rose),Gossypium (Cotton / Karpasa),0.5042,True,False
+Genus_rosa/Genus_rosa_013.jpg,Rosa (Rose),Murraya koenigii (Curry Leaf),0.4459,False,False
+Genus_rosa/Genus_rosa_014.jpg,Rosa (Rose),Rosa (Rose),0.5586,True,True
+Gleditsia_triacanthos/Gleditsia_triacanthos_005.jpg,Gleditsia triacanthos (Honey Locust),Murraya koenigii (Curry Leaf),0.9794,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_006.jpg,Gleditsia triacanthos (Honey Locust),Murraya koenigii (Curry Leaf),0.945,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_007.jpg,Gleditsia triacanthos (Honey Locust),Phyllanthus emblica (Amla / Indian Gooseberry),0.8127,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_008.jpg,Gleditsia triacanthos (Honey Locust),Murraya koenigii (Curry Leaf),0.5789,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_009.jpg,Gleditsia triacanthos (Honey Locust),Phyllanthus emblica (Amla / Indian Gooseberry),0.4791,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_010.jpg,Gleditsia triacanthos (Honey Locust),Phyllanthus emblica (Amla / Indian Gooseberry),0.5593,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_011.jpg,Gleditsia triacanthos (Honey Locust),Phyllanthus emblica (Amla / Indian Gooseberry),0.9788,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_012.jpg,Gleditsia triacanthos (Honey Locust),Murraya koenigii (Curry Leaf),0.6336,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_013.jpg,Gleditsia triacanthos (Honey Locust),Phyllanthus emblica (Amla / Indian Gooseberry),0.6038,True,False
+Gleditsia_triacanthos/Gleditsia_triacanthos_014.jpg,Gleditsia triacanthos (Honey Locust),Murraya koenigii (Curry Leaf),0.8709,True,False
+Gossypium/Gossypium_005.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9991,True,True
+Gossypium/Gossypium_006.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9953,True,True
+Gossypium/Gossypium_007.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),1.0,True,True
+Gossypium/Gossypium_008.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9991,True,True
+Gossypium/Gossypium_009.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.999,True,True
+Gossypium/Gossypium_010.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9997,True,True
+Gossypium/Gossypium_011.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9999,True,True
+Gossypium/Gossypium_012.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),1.0,True,True
+Gossypium/Gossypium_013.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9939,True,True
+Gossypium/Gossypium_014.jpg,Gossypium (Cotton / Karpasa),Gossypium (Cotton / Karpasa),0.9962,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_005.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),1.0,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_006.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9984,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_007.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9996,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_008.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9666,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_009.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9978,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_010.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9999,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_011.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),1.0,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_012.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9958,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_013.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),0.9985,True,True
+Graptophyllum_pictum/Graptophyllum_pictum_014.jpg,Graptophyllum pictum (Caricature Plant),Graptophyllum pictum (Caricature Plant),1.0,True,True
+Gymnocladus_dioicus/Gymnocladus_dioicus_005.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9953,True,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_006.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9995,False,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_007.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9991,False,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_008.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.8546,False,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_009.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9997,True,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_010.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.8783,True,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_011.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9857,True,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_012.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9992,False,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_013.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.9687,False,False
+Gymnocladus_dioicus/Gymnocladus_dioicus_014.jpg,Gymnocladus dioicus (Kentucky Coffeetree),Murraya koenigii (Curry Leaf),0.999,True,False
+Gynura_procumbens/Gynura_procumbens_005.jpg,Gynura procumbens (Longevity Spinach),Acalypha wilkesiana (Copperleaf),0.3599,True,False
+Gynura_procumbens/Gynura_procumbens_006.jpg,Gynura procumbens (Longevity Spinach),Ocimum tenuiflorum (Tulsi / Holy Basil),0.989,True,False
+Gynura_procumbens/Gynura_procumbens_007.jpg,Gynura procumbens (Longevity Spinach),Gynura procumbens (Longevity Spinach),0.994,True,True
+Gynura_procumbens/Gynura_procumbens_008.jpg,Gynura procumbens (Longevity Spinach),Ocimum tenuiflorum (Tulsi / Holy Basil),0.4764,False,False
+Gynura_procumbens/Gynura_procumbens_009.jpg,Gynura procumbens (Longevity Spinach),Gynura procumbens (Longevity Spinach),0.6903,True,True
+Gynura_procumbens/Gynura_procumbens_010.jpg,Gynura procumbens (Longevity Spinach),Crossandra infundibuliformis (Firecracker Flower),0.8779,False,False
+Gynura_procumbens/Gynura_procumbens_011.jpg,Gynura procumbens (Longevity Spinach),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9252,True,False
+Gynura_procumbens/Gynura_procumbens_012.jpg,Gynura procumbens (Longevity Spinach),Ocimum tenuiflorum (Tulsi / Holy Basil),0.7164,True,False
+Gynura_procumbens/Gynura_procumbens_013.jpg,Gynura procumbens (Longevity Spinach),Gynura procumbens (Longevity Spinach),0.5667,True,True
+Gynura_procumbens/Gynura_procumbens_014.jpg,Gynura procumbens (Longevity Spinach),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9932,True,False
+Hibiscus_cannabinus/Hibiscus_cannabinus_005.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9997,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_006.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9969,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_007.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.6095,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_008.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.999,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_009.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9729,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_010.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.997,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_011.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.908,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_012.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9925,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_013.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9821,True,True
+Hibiscus_cannabinus/Hibiscus_cannabinus_014.jpg,Hibiscus cannabinus (Kenaf),Hibiscus cannabinus (Kenaf),0.9986,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_005.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9996,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_006.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.894,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_007.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9994,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_008.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9966,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_009.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9446,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_010.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9999,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_011.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9971,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_012.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9964,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_013.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.952,True,True
+Hibiscus_rosa_sinensis/Hibiscus_rosa_sinensis_014.jpg,Hibiscus rosa-sinensis (China Rose / Japa),Hibiscus rosa-sinensis (China Rose / Japa),0.9974,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_005.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9416,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_006.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9982,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_007.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9941,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_008.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9896,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_009.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.5588,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_010.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9154,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_011.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9572,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_012.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9884,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_013.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9798,True,True
+Hibiscus_sabdariffa/Hibiscus_sabdariffa_014.jpg,Hibiscus sabdariffa (Roselle / Gongura),Hibiscus sabdariffa (Roselle / Gongura),0.9494,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_005.jpg,Hippeastrum striatum (Amaryllis),Pandanus amaryllifolius (Screwpine / Kewda),0.3754,True,False
+Hippeastrum_striatum/Hippeastrum_striatum_006.jpg,Hippeastrum striatum (Amaryllis),Pandanus amaryllifolius (Screwpine / Kewda),0.5413,True,False
+Hippeastrum_striatum/Hippeastrum_striatum_007.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.9765,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_008.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.7912,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_009.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.9605,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_010.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.9999,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_011.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.9999,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_012.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.5263,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_013.jpg,Hippeastrum striatum (Amaryllis),Hippeastrum striatum (Amaryllis),0.2628,True,True
+Hippeastrum_striatum/Hippeastrum_striatum_014.jpg,Hippeastrum striatum (Amaryllis),Plumeria (Frangipani),0.339,False,False
+Ipomoea_aquatica/Ipomoea_aquatica_005.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.9852,True,False
+Ipomoea_aquatica/Ipomoea_aquatica_006.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.7136,True,False
+Ipomoea_aquatica/Ipomoea_aquatica_007.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.9973,True,False
+Ipomoea_aquatica/Ipomoea_aquatica_008.jpg,Ipomoea aquatica (Water Spinach),Epipremnum aureum (Money Plant / Pothos),0.8893,False,False
+Ipomoea_aquatica/Ipomoea_aquatica_009.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.6696,True,False
+Ipomoea_aquatica/Ipomoea_aquatica_010.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.5492,False,False
+Ipomoea_aquatica/Ipomoea_aquatica_011.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.4861,True,False
+Ipomoea_aquatica/Ipomoea_aquatica_012.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.6122,False,False
+Ipomoea_aquatica/Ipomoea_aquatica_013.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.5237,False,False
+Ipomoea_aquatica/Ipomoea_aquatica_014.jpg,Ipomoea aquatica (Water Spinach),Philodendron burle-marxii (Burle Marx Plant),0.7616,True,False
+Iresine_herbstii/Iresine_herbstii_005.jpg,Iresine herbstii (Bloodleaf),Ocimum tenuiflorum (Tulsi / Holy Basil),0.8729,True,False
+Iresine_herbstii/Iresine_herbstii_006.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.8636,True,True
+Iresine_herbstii/Iresine_herbstii_007.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.8572,True,True
+Iresine_herbstii/Iresine_herbstii_008.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.8589,True,True
+Iresine_herbstii/Iresine_herbstii_009.jpg,Iresine herbstii (Bloodleaf),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9604,True,False
+Iresine_herbstii/Iresine_herbstii_010.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.6267,True,True
+Iresine_herbstii/Iresine_herbstii_011.jpg,Iresine herbstii (Bloodleaf),Ocimum tenuiflorum (Tulsi / Holy Basil),0.601,True,False
+Iresine_herbstii/Iresine_herbstii_012.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.9033,True,True
+Iresine_herbstii/Iresine_herbstii_013.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.9587,True,True
+Iresine_herbstii/Iresine_herbstii_014.jpg,Iresine herbstii (Bloodleaf),Iresine herbstii (Bloodleaf),0.9619,True,True
+Ixora_coccinea/Ixora_coccinea_005.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.9808,True,True
+Ixora_coccinea/Ixora_coccinea_006.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.9999,True,True
+Ixora_coccinea/Ixora_coccinea_007.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),1.0,True,True
+Ixora_coccinea/Ixora_coccinea_008.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),1.0,True,True
+Ixora_coccinea/Ixora_coccinea_009.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.9928,True,True
+Ixora_coccinea/Ixora_coccinea_010.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.9999,True,True
+Ixora_coccinea/Ixora_coccinea_011.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.7324,True,True
+Ixora_coccinea/Ixora_coccinea_012.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),1.0,True,True
+Ixora_coccinea/Ixora_coccinea_013.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),1.0,True,True
+Ixora_coccinea/Ixora_coccinea_014.jpg,Ixora coccinea (Jungle Geranium / Rangan),Ixora coccinea (Jungle Geranium / Rangan),0.9984,True,True
+Jasminum/Jasminum_005.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9935,True,False
+Jasminum/Jasminum_006.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9996,True,False
+Jasminum/Jasminum_007.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9998,True,False
+Jasminum/Jasminum_008.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9996,True,False
+Jasminum/Jasminum_009.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9066,True,False
+Jasminum/Jasminum_010.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9709,True,False
+Jasminum/Jasminum_011.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9995,True,False
+Jasminum/Jasminum_012.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9779,True,False
+Jasminum/Jasminum_013.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.9969,True,False
+Jasminum/Jasminum_014.jpg,Jasminum (Jasmine),Jasminum sambac (Arabian Jasmine / Mallika),0.994,True,False
+Jasminum_sambac/Jasminum_sambac_005.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9891,True,True
+Jasminum_sambac/Jasminum_sambac_006.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9981,True,True
+Jasminum_sambac/Jasminum_sambac_007.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9764,True,True
+Jasminum_sambac/Jasminum_sambac_008.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9951,True,True
+Jasminum_sambac/Jasminum_sambac_009.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.7237,True,True
+Jasminum_sambac/Jasminum_sambac_010.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.997,True,True
+Jasminum_sambac/Jasminum_sambac_011.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.8024,True,True
+Jasminum_sambac/Jasminum_sambac_012.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9538,True,True
+Jasminum_sambac/Jasminum_sambac_013.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9452,True,True
+Jasminum_sambac/Jasminum_sambac_014.jpg,Jasminum sambac (Arabian Jasmine / Mallika),Jasminum sambac (Arabian Jasmine / Mallika),0.9513,True,True
+Kaffir_lime/Kaffir_lime_005.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.4477,True,False
+Kaffir_lime/Kaffir_lime_006.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.596,False,False
+Kaffir_lime/Kaffir_lime_007.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.8629,True,False
+Kaffir_lime/Kaffir_lime_008.jpg,Citrus hystrix (Kaffir Lime),Psidium guajava (Guava / Peruka),0.5242,False,False
+Kaffir_lime/Kaffir_lime_009.jpg,Citrus hystrix (Kaffir Lime),Syzygium cumini (Jamun / Black Plum),0.7649,False,False
+Kaffir_lime/Kaffir_lime_010.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.6783,True,False
+Kaffir_lime/Kaffir_lime_011.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.8341,False,False
+Kaffir_lime/Kaffir_lime_012.jpg,Citrus hystrix (Kaffir Lime),Ficus elastica (Rubber Plant),0.3445,True,False
+Kaffir_lime/Kaffir_lime_013.jpg,Citrus hystrix (Kaffir Lime),Pongamia pinnata (Indian Beech / Karanja),0.756,False,False
+Kaffir_lime/Kaffir_lime_014.jpg,Citrus hystrix (Kaffir Lime),Murraya koenigii (Curry Leaf),0.5496,True,False
+Kalanchoe_pinnata/Kalanchoe_pinnata_005.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_006.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_007.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_008.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_009.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_010.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_011.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_012.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_013.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Kalanchoe_pinnata/Kalanchoe_pinnata_014.jpg,Kalanchoe pinnata (Miracle Leaf / Parnabija),Kalanchoe pinnata (Miracle Leaf / Parnabija),1.0,True,True
+Lawsonia_inermis/Lawsonia_inermis_005.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9998,True,True
+Lawsonia_inermis/Lawsonia_inermis_006.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9968,True,True
+Lawsonia_inermis/Lawsonia_inermis_007.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9978,True,True
+Lawsonia_inermis/Lawsonia_inermis_008.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9996,True,True
+Lawsonia_inermis/Lawsonia_inermis_009.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9992,True,True
+Lawsonia_inermis/Lawsonia_inermis_010.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9444,True,True
+Lawsonia_inermis/Lawsonia_inermis_011.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9715,True,True
+Lawsonia_inermis/Lawsonia_inermis_012.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.9547,True,True
+Lawsonia_inermis/Lawsonia_inermis_013.jpg,Lawsonia inermis (Henna / Madayantika),Ziziphus (Jujube / Badara),0.9056,True,False
+Lawsonia_inermis/Lawsonia_inermis_014.jpg,Lawsonia inermis (Henna / Madayantika),Lawsonia inermis (Henna / Madayantika),0.997,True,True
+Mangifera_indica/Mangifera_indica_005.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9992,True,True
+Mangifera_indica/Mangifera_indica_006.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),1.0,True,True
+Mangifera_indica/Mangifera_indica_007.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.7122,True,True
+Mangifera_indica/Mangifera_indica_008.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9995,True,True
+Mangifera_indica/Mangifera_indica_009.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9451,True,True
+Mangifera_indica/Mangifera_indica_010.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9999,True,True
+Mangifera_indica/Mangifera_indica_011.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9811,True,True
+Mangifera_indica/Mangifera_indica_012.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9999,True,True
+Mangifera_indica/Mangifera_indica_013.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.9906,True,True
+Mangifera_indica/Mangifera_indica_014.jpg,Mangifera indica (Mango / Amra),Mangifera indica (Mango / Amra),0.992,True,True
+Manilkara_zapota/Manilkara_zapota_005.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Manilkara_zapota/Manilkara_zapota_006.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),0.9997,True,True
+Manilkara_zapota/Manilkara_zapota_007.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Manilkara_zapota/Manilkara_zapota_008.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),0.7759,True,True
+Manilkara_zapota/Manilkara_zapota_009.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Manilkara_zapota/Manilkara_zapota_010.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),0.9998,True,True
+Manilkara_zapota/Manilkara_zapota_011.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),0.9999,True,True
+Manilkara_zapota/Manilkara_zapota_012.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Manilkara_zapota/Manilkara_zapota_013.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Manilkara_zapota/Manilkara_zapota_014.jpg,Manilkara zapota (Sapodilla / Chikoo),Manilkara zapota (Sapodilla / Chikoo),1.0,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_005.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9985,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_006.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9998,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_007.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9955,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_008.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9996,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_009.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9989,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_010.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9992,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_011.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9998,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_012.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9999,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_013.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9997,True,True
+Millingtonia_hortensis/Millingtonia_hortensis_014.jpg,Millingtonia hortensis (Indian Cork Tree),Millingtonia hortensis (Indian Cork Tree),0.9912,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_005.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),0.9999,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_006.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_007.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_008.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_009.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_010.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_011.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_012.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_013.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Mirabilis_jalapa/Mirabilis_jalapa_014.jpg,Mirabilis jalapa (Four O'Clock Flower),Mirabilis jalapa (Four O'Clock Flower),1.0,True,True
+Miracle_tree/Miracle_tree_005.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Miracle_tree/Miracle_tree_006.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Miracle_tree/Miracle_tree_007.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),0.9985,True,True
+Miracle_tree/Miracle_tree_008.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),0.9998,True,True
+Miracle_tree/Miracle_tree_009.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Miracle_tree/Miracle_tree_010.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),0.9999,True,True
+Miracle_tree/Miracle_tree_011.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Miracle_tree/Miracle_tree_012.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Miracle_tree/Miracle_tree_013.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),0.9998,True,True
+Miracle_tree/Miracle_tree_014.jpg,Moringa oleifera (Moringa / Drumstick Tree),Moringa oleifera (Moringa / Drumstick Tree),1.0,True,True
+Monoon_longifolium/Monoon_longifolium_005.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.815,True,False
+Monoon_longifolium/Monoon_longifolium_006.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.9711,True,False
+Monoon_longifolium/Monoon_longifolium_007.jpg,Monoon longifolium (Ashoka Tree),Monoon longifolium (Ashoka Tree),0.6739,True,True
+Monoon_longifolium/Monoon_longifolium_008.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.7689,True,False
+Monoon_longifolium/Monoon_longifolium_009.jpg,Monoon longifolium (Ashoka Tree),Monoon longifolium (Ashoka Tree),0.9497,True,True
+Monoon_longifolium/Monoon_longifolium_010.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.6072,True,False
+Monoon_longifolium/Monoon_longifolium_011.jpg,Monoon longifolium (Ashoka Tree),Monoon longifolium (Ashoka Tree),0.9825,True,True
+Monoon_longifolium/Monoon_longifolium_012.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.6536,True,False
+Monoon_longifolium/Monoon_longifolium_013.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.7349,True,False
+Monoon_longifolium/Monoon_longifolium_014.jpg,Monoon longifolium (Ashoka Tree),Mangifera indica (Mango / Amra),0.7304,True,False
+Morpankhi/Morpankhi_005.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Morpankhi/Morpankhi_006.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Morpankhi/Morpankhi_007.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Piper betle (Betel Leaf / Tambula),0.8248,True,False
+Morpankhi/Morpankhi_008.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Morpankhi/Morpankhi_009.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Morpankhi/Morpankhi_010.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),0.9999,True,True
+Morpankhi/Morpankhi_011.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),0.9984,True,True
+Morpankhi/Morpankhi_012.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),0.9998,True,True
+Morpankhi/Morpankhi_013.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Morpankhi/Morpankhi_014.jpg,Platycladus orientalis (Morpankhi / Peacock Plant),Platycladus orientalis (Morpankhi / Peacock Plant),1.0,True,True
+Murraya_koenigii/Murraya_koenigii_005.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),0.9934,True,True
+Murraya_koenigii/Murraya_koenigii_006.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),0.9998,True,True
+Murraya_koenigii/Murraya_koenigii_007.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),0.8884,True,True
+Murraya_koenigii/Murraya_koenigii_008.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),1.0,True,True
+Murraya_koenigii/Murraya_koenigii_009.jpg,Murraya koenigii (Curry Leaf),Millingtonia hortensis (Indian Cork Tree),0.8742,True,False
+Murraya_koenigii/Murraya_koenigii_010.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),1.0,True,True
+Murraya_koenigii/Murraya_koenigii_011.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),0.9999,True,True
+Murraya_koenigii/Murraya_koenigii_012.jpg,Murraya koenigii (Curry Leaf),Annona squamosa (Custard Apple / Sitaphal),0.3443,True,False
+Murraya_koenigii/Murraya_koenigii_013.jpg,Murraya koenigii (Curry Leaf),Azadirachta indica (Neem),0.9687,True,False
+Murraya_koenigii/Murraya_koenigii_014.jpg,Murraya koenigii (Curry Leaf),Murraya koenigii (Curry Leaf),1.0,True,True
+Murraya_paniculata/Murraya_paniculata_005.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.4014,False,False
+Murraya_paniculata/Murraya_paniculata_006.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.5131,True,False
+Murraya_paniculata/Murraya_paniculata_007.jpg,Murraya paniculata (Orange Jasmine),Citrus hystrix (Kaffir Lime),0.54,True,False
+Murraya_paniculata/Murraya_paniculata_008.jpg,Murraya paniculata (Orange Jasmine),Murraya paniculata (Orange Jasmine),0.5946,True,True
+Murraya_paniculata/Murraya_paniculata_009.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.8705,True,False
+Murraya_paniculata/Murraya_paniculata_010.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.4048,True,False
+Murraya_paniculata/Murraya_paniculata_011.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.8247,True,False
+Murraya_paniculata/Murraya_paniculata_012.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.9547,True,False
+Murraya_paniculata/Murraya_paniculata_013.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.5898,False,False
+Murraya_paniculata/Murraya_paniculata_014.jpg,Murraya paniculata (Orange Jasmine),Murraya koenigii (Curry Leaf),0.7202,True,False
+Musa_paradisiaca/Musa_paradisiaca_005.jpg,Musa paradisiaca (Banana / Kadali),Philodendron (Philodendron),0.4413,True,False
+Musa_paradisiaca/Musa_paradisiaca_006.jpg,Musa paradisiaca (Banana / Kadali),Musa paradisiaca (Banana / Kadali),0.9931,True,True
+Musa_paradisiaca/Musa_paradisiaca_007.jpg,Musa paradisiaca (Banana / Kadali),Musa paradisiaca (Banana / Kadali),0.9083,True,True
+Musa_paradisiaca/Musa_paradisiaca_008.jpg,Musa paradisiaca (Banana / Kadali),Ficus elastica (Rubber Plant),0.4385,True,False
+Musa_paradisiaca/Musa_paradisiaca_009.jpg,Musa paradisiaca (Banana / Kadali),Musa paradisiaca (Banana / Kadali),0.9996,True,True
+Musa_paradisiaca/Musa_paradisiaca_010.jpg,Musa paradisiaca (Banana / Kadali),Musa paradisiaca (Banana / Kadali),0.7702,True,True
+Musa_paradisiaca/Musa_paradisiaca_011.jpg,Musa paradisiaca (Banana / Kadali),Musa paradisiaca (Banana / Kadali),0.9992,True,True
+Musa_paradisiaca/Musa_paradisiaca_012.jpg,Musa paradisiaca (Banana / Kadali),Philodendron (Philodendron),0.5359,True,False
+Musa_paradisiaca/Musa_paradisiaca_013.jpg,Musa paradisiaca (Banana / Kadali),Philodendron burle-marxii (Burle Marx Plant),0.9112,True,False
+Musa_paradisiaca/Musa_paradisiaca_014.jpg,Musa paradisiaca (Banana / Kadali),Curcuma caesia (Black Turmeric),0.7162,True,False
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_005.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9991,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_006.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9997,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_007.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),1.0,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_008.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),1.0,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_009.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9999,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_010.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9992,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_011.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),1.0,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_012.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9998,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_013.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),1.0,True,True
+Ocimum_tenuiflorum/Ocimum_tenuiflorum_014.jpg,Ocimum tenuiflorum (Tulsi / Holy Basil),Ocimum tenuiflorum (Tulsi / Holy Basil),1.0,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_005.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),1.0,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_006.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),0.9825,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_007.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),0.9994,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_008.jpg,Opuntia ficus-indica (Prickly Pear),Kalanchoe pinnata (Miracle Leaf / Parnabija),0.3969,False,False
+Opuntia_ficus_indica/Opuntia_ficus_indica_009.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),1.0,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_010.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),1.0,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_011.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),0.9994,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_012.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),0.9999,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_013.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),1.0,True,True
+Opuntia_ficus_indica/Opuntia_ficus_indica_014.jpg,Opuntia ficus-indica (Prickly Pear),Opuntia ficus-indica (Prickly Pear),1.0,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_005.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.8013,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_006.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.9456,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_007.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.988,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_008.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.4922,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_009.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.7623,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_010.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.668,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_011.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.7688,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_012.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.9958,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_013.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.9961,True,True
+Pandanus_amaryllifolius/Pandanus_amaryllifolius_014.jpg,Pandanus amaryllifolius (Screwpine / Kewda),Pandanus amaryllifolius (Screwpine / Kewda),0.9592,True,True
+Pandanus_veitchii/Pandanus_veitchii_005.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.6155,True,False
+Pandanus_veitchii/Pandanus_veitchii_006.jpg,Pandanus veitchii (Variegated Screwpine),Dracaena trifasciata (Snake Plant),0.6215,True,False
+Pandanus_veitchii/Pandanus_veitchii_007.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.7081,True,False
+Pandanus_veitchii/Pandanus_veitchii_008.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.9395,True,False
+Pandanus_veitchii/Pandanus_veitchii_009.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.5485,True,False
+Pandanus_veitchii/Pandanus_veitchii_010.jpg,Pandanus veitchii (Variegated Screwpine),Dracaena trifasciata (Snake Plant),0.473,True,False
+Pandanus_veitchii/Pandanus_veitchii_011.jpg,Pandanus veitchii (Variegated Screwpine),Dracaena trifasciata (Snake Plant),0.5269,True,False
+Pandanus_veitchii/Pandanus_veitchii_012.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.843,True,False
+Pandanus_veitchii/Pandanus_veitchii_013.jpg,Pandanus veitchii (Variegated Screwpine),Dracaena trifasciata (Snake Plant),0.4575,True,False
+Pandanus_veitchii/Pandanus_veitchii_014.jpg,Pandanus veitchii (Variegated Screwpine),Pandanus amaryllifolius (Screwpine / Kewda),0.5437,True,False
+Pandanuses/Pandanuses_005.jpg,Pandanus (Pandanus),Pandanus amaryllifolius (Screwpine / Kewda),0.9404,True,False
+Pandanuses/Pandanuses_006.jpg,Pandanus (Pandanus),Pandanus amaryllifolius (Screwpine / Kewda),0.9648,True,False
+Pandanuses/Pandanuses_007.jpg,Pandanus (Pandanus),Pandanus (Pandanus),0.7239,True,True
+Pandanuses/Pandanuses_008.jpg,Pandanus (Pandanus),Piper betle (Betel Leaf / Tambula),0.2328,True,False
+Pandanuses/Pandanuses_009.jpg,Pandanus (Pandanus),Pandanus (Pandanus),0.6845,True,True
+Pandanuses/Pandanuses_010.jpg,Pandanus (Pandanus),Pandanus (Pandanus),0.7268,True,True
+Pandanuses/Pandanuses_011.jpg,Pandanus (Pandanus),Pandanus amaryllifolius (Screwpine / Kewda),0.8685,True,False
+Pandanuses/Pandanuses_012.jpg,Pandanus (Pandanus),Pandanus amaryllifolius (Screwpine / Kewda),0.7121,True,False
+Pandanuses/Pandanuses_013.jpg,Pandanus (Pandanus),Pandanus (Pandanus),0.85,True,True
+Pandanuses/Pandanuses_014.jpg,Pandanus (Pandanus),Pandanus amaryllifolius (Screwpine / Kewda),0.5483,True,False
+Philodendron/Philodendron_005.jpg,Philodendron (Philodendron),Epipremnum aureum (Money Plant / Pothos),0.9256,True,False
+Philodendron/Philodendron_006.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9658,True,False
+Philodendron/Philodendron_007.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9401,True,False
+Philodendron/Philodendron_008.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9805,True,False
+Philodendron/Philodendron_009.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.768,True,False
+Philodendron/Philodendron_010.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9945,True,False
+Philodendron/Philodendron_011.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.8057,True,False
+Philodendron/Philodendron_012.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9266,True,False
+Philodendron/Philodendron_013.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9446,True,False
+Philodendron/Philodendron_014.jpg,Philodendron (Philodendron),Philodendron burle-marxii (Burle Marx Plant),0.9548,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_005.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.8059,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_006.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.9995,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_007.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.9807,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_008.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.9999,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_009.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Phyllanthus emblica (Amla / Indian Gooseberry),0.9984,True,True
+Phyllanthus_emblica/Phyllanthus_emblica_010.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Jasminum sambac (Arabian Jasmine / Mallika),0.6641,False,False
+Phyllanthus_emblica/Phyllanthus_emblica_011.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Phyllanthus emblica (Amla / Indian Gooseberry),0.9979,True,True
+Phyllanthus_emblica/Phyllanthus_emblica_012.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.9038,True,False
+Phyllanthus_emblica/Phyllanthus_emblica_013.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Phyllanthus emblica (Amla / Indian Gooseberry),0.9996,True,True
+Phyllanthus_emblica/Phyllanthus_emblica_014.jpg,Phyllanthus emblica (Amla / Indian Gooseberry),Murraya koenigii (Curry Leaf),0.801,True,False
+Piper_betle/Piper_betle_005.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Piper_betle/Piper_betle_006.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Piper_betle/Piper_betle_007.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),0.9998,True,True
+Piper_betle/Piper_betle_008.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Piper_betle/Piper_betle_009.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Piper_betle/Piper_betle_010.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),0.9999,True,True
+Piper_betle/Piper_betle_011.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),0.9971,True,True
+Piper_betle/Piper_betle_012.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),0.9982,True,True
+Piper_betle/Piper_betle_013.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Piper_betle/Piper_betle_014.jpg,Piper betle (Betel Leaf / Tambula),Piper betle (Betel Leaf / Tambula),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_005.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_006.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_007.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_008.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_009.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_010.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),0.9999,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_011.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_012.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_013.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),1.0,True,True
+Pithecellobium_dulce/Pithecellobium_dulce_014.jpg,Pithecellobium dulce (Manila Tamarind),Pithecellobium dulce (Manila Tamarind),0.9965,True,True
+Plumeria/Plumeria_005.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.8366,True,True
+Plumeria/Plumeria_006.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9437,True,True
+Plumeria/Plumeria_007.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9969,True,True
+Plumeria/Plumeria_008.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9937,True,True
+Plumeria/Plumeria_009.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9527,True,True
+Plumeria/Plumeria_010.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9961,True,True
+Plumeria/Plumeria_011.jpg,Plumeria (Frangipani),Alstonia scholaris (Devil Tree / Saptaparni),0.7148,True,False
+Plumeria/Plumeria_012.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9192,True,True
+Plumeria/Plumeria_013.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9612,True,True
+Plumeria/Plumeria_014.jpg,Plumeria (Frangipani),Plumeria (Frangipani),0.9541,True,True
+Plumeria_pudica/Plumeria_pudica_005.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9996,True,True
+Plumeria_pudica/Plumeria_pudica_006.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_007.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_008.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),1.0,True,True
+Plumeria_pudica/Plumeria_pudica_009.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_010.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_011.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_012.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_013.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Plumeria_pudica/Plumeria_pudica_014.jpg,Plumeria pudica (Bridal Bouquet),Plumeria pudica (Bridal Bouquet),0.9999,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_005.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.3554,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_006.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.7852,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_007.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.9514,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_008.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.9395,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_009.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.6885,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_010.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.8413,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_011.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.3113,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_012.jpg,Polyscias fruticosa (Ming Aralia),Polyscias fruticosa (Ming Aralia),0.4416,True,True
+Polyscias_fruticosa/Polyscias_fruticosa_013.jpg,Polyscias fruticosa (Ming Aralia),Acalypha indica (Indian Acalypha),0.4772,True,False
+Polyscias_fruticosa/Polyscias_fruticosa_014.jpg,Polyscias fruticosa (Ming Aralia),Millingtonia hortensis (Indian Cork Tree),0.6316,True,False
+Pongamia_pinnata/Pongamia_pinnata_005.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_006.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),0.9998,True,True
+Pongamia_pinnata/Pongamia_pinnata_007.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_008.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_009.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_010.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_011.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),0.4424,True,True
+Pongamia_pinnata/Pongamia_pinnata_012.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),1.0,True,True
+Pongamia_pinnata/Pongamia_pinnata_013.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),0.9962,True,True
+Pongamia_pinnata/Pongamia_pinnata_014.jpg,Pongamia pinnata (Indian Beech / Karanja),Pongamia pinnata (Indian Beech / Karanja),0.9995,True,True
+Portulacaria_afra/Portulacaria_afra_005.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.999,True,True
+Portulacaria_afra/Portulacaria_afra_006.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.982,True,True
+Portulacaria_afra/Portulacaria_afra_007.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.9999,True,True
+Portulacaria_afra/Portulacaria_afra_008.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.9114,True,True
+Portulacaria_afra/Portulacaria_afra_009.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.9994,True,True
+Portulacaria_afra/Portulacaria_afra_010.jpg,Portulacaria afra (Elephant Bush),Ocimum tenuiflorum (Tulsi / Holy Basil),0.5515,True,False
+Portulacaria_afra/Portulacaria_afra_011.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.9992,True,True
+Portulacaria_afra/Portulacaria_afra_012.jpg,Portulacaria afra (Elephant Bush),Portulacaria afra (Elephant Bush),0.9441,True,True
+Portulacaria_afra/Portulacaria_afra_013.jpg,Portulacaria afra (Elephant Bush),Ocimum tenuiflorum (Tulsi / Holy Basil),0.8652,True,False
+Portulacaria_afra/Portulacaria_afra_014.jpg,Portulacaria afra (Elephant Bush),Ocimum tenuiflorum (Tulsi / Holy Basil),0.5836,True,False
+Psidium_guajava/Psidium_guajava_005.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_006.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_007.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_008.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),0.9999,True,True
+Psidium_guajava/Psidium_guajava_009.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_010.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),0.9964,True,True
+Psidium_guajava/Psidium_guajava_011.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_012.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),0.9996,True,True
+Psidium_guajava/Psidium_guajava_013.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Psidium_guajava/Psidium_guajava_014.jpg,Psidium guajava (Guava / Peruka),Psidium guajava (Guava / Peruka),1.0,True,True
+Punica_granatum/Punica_granatum_005.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),1.0,True,True
+Punica_granatum/Punica_granatum_006.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),1.0,True,True
+Punica_granatum/Punica_granatum_007.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),0.9456,True,True
+Punica_granatum/Punica_granatum_008.jpg,Punica granatum (Pomegranate / Dadima),Lawsonia inermis (Henna / Madayantika),0.5525,True,False
+Punica_granatum/Punica_granatum_009.jpg,Punica granatum (Pomegranate / Dadima),Murraya koenigii (Curry Leaf),0.3077,False,False
+Punica_granatum/Punica_granatum_010.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),0.9999,True,True
+Punica_granatum/Punica_granatum_011.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),0.9983,True,True
+Punica_granatum/Punica_granatum_012.jpg,Punica granatum (Pomegranate / Dadima),Catharanthus roseus (Periwinkle / Sadabahar),0.7944,False,False
+Punica_granatum/Punica_granatum_013.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),0.9997,True,True
+Punica_granatum/Punica_granatum_014.jpg,Punica granatum (Pomegranate / Dadima),Punica granatum (Pomegranate / Dadima),0.9994,True,True
+Purple_allamanda/Purple_allamanda_005.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_006.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_007.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_008.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_009.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),0.9994,True,True
+Purple_allamanda/Purple_allamanda_010.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_011.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_012.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_013.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Purple_allamanda/Purple_allamanda_014.jpg,Allamanda blanchetii (Purple Allamanda),Allamanda blanchetii (Purple Allamanda),1.0,True,True
+Ricinus_communis/Ricinus_communis_005.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.7439,True,False
+Ricinus_communis/Ricinus_communis_006.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.4026,True,False
+Ricinus_communis/Ricinus_communis_007.jpg,Ricinus communis (Castor / Eranda),Gossypium (Cotton / Karpasa),0.7162,True,False
+Ricinus_communis/Ricinus_communis_008.jpg,Ricinus communis (Castor / Eranda),Ricinus communis (Castor / Eranda),0.8975,True,True
+Ricinus_communis/Ricinus_communis_009.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.8731,True,False
+Ricinus_communis/Ricinus_communis_010.jpg,Ricinus communis (Castor / Eranda),Ricinus communis (Castor / Eranda),0.6554,True,True
+Ricinus_communis/Ricinus_communis_011.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.8945,True,False
+Ricinus_communis/Ricinus_communis_012.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.9507,True,False
+Ricinus_communis/Ricinus_communis_013.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.7823,True,False
+Ricinus_communis/Ricinus_communis_014.jpg,Ricinus communis (Castor / Eranda),Hibiscus sabdariffa (Roselle / Gongura),0.8954,True,False
+Sansevieria_trifasciata/Sansevieria_trifasciata_005.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.999,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_006.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),1.0,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_007.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),1.0,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_008.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.9998,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_009.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.997,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_010.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),1.0,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_011.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.9995,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_012.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),1.0,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_013.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.9997,True,True
+Sansevieria_trifasciata/Sansevieria_trifasciata_014.jpg,Dracaena trifasciata (Snake Plant),Dracaena trifasciata (Snake Plant),0.8858,True,True
+Sida_cordifolia/Sida_cordifolia_005.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.9836,False,False
+Sida_cordifolia/Sida_cordifolia_006.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.6397,False,False
+Sida_cordifolia/Sida_cordifolia_007.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.6554,False,False
+Sida_cordifolia/Sida_cordifolia_008.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.6067,False,False
+Sida_cordifolia/Sida_cordifolia_009.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.9267,False,False
+Sida_cordifolia/Sida_cordifolia_010.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.749,False,False
+Sida_cordifolia/Sida_cordifolia_011.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.9912,False,False
+Sida_cordifolia/Sida_cordifolia_012.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.8183,False,False
+Sida_cordifolia/Sida_cordifolia_013.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.8621,False,False
+Sida_cordifolia/Sida_cordifolia_014.jpg,Sida cordifolia (Country Mallow / Bala),Hibiscus sabdariffa (Roselle / Gongura),0.9074,False,False
+Sorghum_bicolor/Sorghum_bicolor_005.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9914,True,True
+Sorghum_bicolor/Sorghum_bicolor_006.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9995,True,True
+Sorghum_bicolor/Sorghum_bicolor_007.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9977,True,True
+Sorghum_bicolor/Sorghum_bicolor_008.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9986,True,True
+Sorghum_bicolor/Sorghum_bicolor_009.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9995,True,True
+Sorghum_bicolor/Sorghum_bicolor_010.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9997,True,True
+Sorghum_bicolor/Sorghum_bicolor_011.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9998,True,True
+Sorghum_bicolor/Sorghum_bicolor_012.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9997,True,True
+Sorghum_bicolor/Sorghum_bicolor_013.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),0.9993,True,True
+Sorghum_bicolor/Sorghum_bicolor_014.jpg,Sorghum bicolor (Sorghum / Jowar),Sorghum bicolor (Sorghum / Jowar),1.0,True,True
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_005.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Acalypha indica (Indian Acalypha),0.422,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_006.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.8796,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_007.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9628,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_008.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.943,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_009.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9912,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_010.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.6027,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_011.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.9105,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_012.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Sida cordifolia (Country Mallow / Bala),0.7704,False,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_013.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Sida cordifolia (Country Mallow / Bala),0.9271,True,False
+Stachytarpheta_jamaicensis/Stachytarpheta_jamaicensis_014.jpg,Stachytarpheta jamaicensis (Blue Porterweed),Ocimum tenuiflorum (Tulsi / Holy Basil),0.58,False,False
+Syzygium_myrtifolium/Syzygium_myrtifolium_005.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.8285,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_006.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9775,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_007.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9992,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_008.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9998,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_009.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9429,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_010.jpg,Syzygium myrtifolium (Brush Cherry),Ixora coccinea (Jungle Geranium / Rangan),0.8885,True,False
+Syzygium_myrtifolium/Syzygium_myrtifolium_011.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9999,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_012.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9508,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_013.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9993,True,True
+Syzygium_myrtifolium/Syzygium_myrtifolium_014.jpg,Syzygium myrtifolium (Brush Cherry),Syzygium myrtifolium (Brush Cherry),0.9977,True,True
+Tagetes/Tagetes_005.jpg,Tagetes (Marigold),Tagetes (Marigold),0.9983,True,True
+Tagetes/Tagetes_006.jpg,Tagetes (Marigold),Tagetes (Marigold),0.9994,True,True
+Tagetes/Tagetes_007.jpg,Tagetes (Marigold),Tagetes (Marigold),1.0,True,True
+Tagetes/Tagetes_008.jpg,Tagetes (Marigold),Tagetes (Marigold),1.0,True,True
+Tagetes/Tagetes_009.jpg,Tagetes (Marigold),Tagetes (Marigold),1.0,True,True
+Tagetes/Tagetes_010.jpg,Tagetes (Marigold),Tagetes (Marigold),0.9998,True,True
+Tagetes/Tagetes_011.jpg,Tagetes (Marigold),Tagetes (Marigold),0.9999,True,True
+Tagetes/Tagetes_012.jpg,Tagetes (Marigold),Tagetes (Marigold),1.0,True,True
+Tagetes/Tagetes_013.jpg,Tagetes (Marigold),Tagetes (Marigold),0.9787,True,True
+Tagetes/Tagetes_014.jpg,Tagetes (Marigold),Tagetes (Marigold),1.0,True,True
+Tecoma_stans/Tecoma_stans_005.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_006.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_007.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_008.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_009.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),0.9999,True,True
+Tecoma_stans/Tecoma_stans_010.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_011.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_012.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_013.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Tecoma_stans/Tecoma_stans_014.jpg,Tecoma stans (Yellow Bells),Tecoma stans (Yellow Bells),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_005.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_006.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_007.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_008.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),0.9999,True,True
+Terminalia_catappa/Terminalia_catappa_009.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_010.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),0.9995,True,True
+Terminalia_catappa/Terminalia_catappa_011.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_012.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),0.9999,True,True
+Terminalia_catappa/Terminalia_catappa_013.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),1.0,True,True
+Terminalia_catappa/Terminalia_catappa_014.jpg,Terminalia catappa (Indian Almond),Terminalia catappa (Indian Almond),0.9981,True,True
+Tinospora_cordifolia/Tinospora_cordifolia_005.jpg,Tinospora cordifolia (Giloy / Guduchi),Tinospora cordifolia (Giloy / Guduchi),0.6956,True,True
+Tinospora_cordifolia/Tinospora_cordifolia_006.jpg,Tinospora cordifolia (Giloy / Guduchi),Gossypium (Cotton / Karpasa),0.7442,True,False
+Tinospora_cordifolia/Tinospora_cordifolia_007.jpg,Tinospora cordifolia (Giloy / Guduchi),Sida cordifolia (Country Mallow / Bala),0.9274,True,False
+Tinospora_cordifolia/Tinospora_cordifolia_008.jpg,Tinospora cordifolia (Giloy / Guduchi),Sida cordifolia (Country Mallow / Bala),0.6157,True,False
+Tinospora_cordifolia/Tinospora_cordifolia_009.jpg,Tinospora cordifolia (Giloy / Guduchi),Tinospora cordifolia (Giloy / Guduchi),0.9991,True,True
+Tinospora_cordifolia/Tinospora_cordifolia_010.jpg,Tinospora cordifolia (Giloy / Guduchi),Tinospora cordifolia (Giloy / Guduchi),0.8408,True,True
+Tinospora_cordifolia/Tinospora_cordifolia_011.jpg,Tinospora cordifolia (Giloy / Guduchi),Sida cordifolia (Country Mallow / Bala),0.7983,True,False
+Tinospora_cordifolia/Tinospora_cordifolia_012.jpg,Tinospora cordifolia (Giloy / Guduchi),Acalypha indica (Indian Acalypha),0.5476,True,False
+Tinospora_cordifolia/Tinospora_cordifolia_013.jpg,Tinospora cordifolia (Giloy / Guduchi),Tinospora cordifolia (Giloy / Guduchi),0.9886,True,True
+Tinospora_cordifolia/Tinospora_cordifolia_014.jpg,Tinospora cordifolia (Giloy / Guduchi),Tinospora cordifolia (Giloy / Guduchi),0.5928,True,True
+Ulmus/Ulmus_005.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),1.0,False,False
+Ulmus/Ulmus_006.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9996,False,False
+Ulmus/Ulmus_007.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9871,False,False
+Ulmus/Ulmus_008.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9997,False,False
+Ulmus/Ulmus_009.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9963,False,False
+Ulmus/Ulmus_010.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9996,False,False
+Ulmus/Ulmus_011.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9997,False,False
+Ulmus/Ulmus_012.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9987,False,False
+Ulmus/Ulmus_013.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9917,False,False
+Ulmus/Ulmus_014.jpg,Ulmus (Elm),Tecoma stans (Yellow Bells),0.9999,False,False
+Urtica_dioica/Urtica_dioica_005.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.7745,False,False
+Urtica_dioica/Urtica_dioica_006.jpg,Urtica dioica (Stinging Nettle),Sida cordifolia (Country Mallow / Bala),0.4243,False,False
+Urtica_dioica/Urtica_dioica_007.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.4457,False,False
+Urtica_dioica/Urtica_dioica_008.jpg,Urtica dioica (Stinging Nettle),Sida cordifolia (Country Mallow / Bala),0.5768,False,False
+Urtica_dioica/Urtica_dioica_009.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.9223,False,False
+Urtica_dioica/Urtica_dioica_010.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.9996,False,False
+Urtica_dioica/Urtica_dioica_011.jpg,Urtica dioica (Stinging Nettle),Coleus scutellarioides (Coleus),0.5491,False,False
+Urtica_dioica/Urtica_dioica_012.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.9193,False,False
+Urtica_dioica/Urtica_dioica_013.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.9338,False,False
+Urtica_dioica/Urtica_dioica_014.jpg,Urtica dioica (Stinging Nettle),Acalypha indica (Indian Acalypha),0.7887,False,False
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_005.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_006.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_007.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),0.9999,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_008.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_009.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_010.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_011.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_012.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_013.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Wire_weed_sida_caprinifolia/Wire_weed_sida_caprinifolia_014.jpg,Sida acuta (Wire Weed),Sida acuta (Wire Weed),1.0,True,True
+Ziziphus/Ziziphus_005.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_006.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_007.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_008.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),0.9994,True,True
+Ziziphus/Ziziphus_009.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_010.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_011.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),0.9998,True,True
+Ziziphus/Ziziphus_012.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_013.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True
+Ziziphus/Ziziphus_014.jpg,Ziziphus (Jujube / Badara),Ziziphus (Jujube / Badara),1.0,True,True

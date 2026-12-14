@@ -10,3 +10,10 @@ outputs/
 .DS_Store
 Thumbs.db
 .ipynb_checkpoints/
+
+# BioCLIP 2.5 Huge local artifacts (retain fine-tuned 79 MB checkpoint)
+!bioclip_2_5_ayurvedic/models/bioclip25_ayurvedic_391.pt
+bioclip_2_5_ayurvedic/models/onnx/
+bioclip_2_5_ayurvedic/bioclip-dsh-rust/target/
+bioclip_2_5_ayurvedic/benchmark_data/
+bioclip_2_5_ayurvedic/reference_library/

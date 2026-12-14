@@ -1,0 +1,101 @@
+class_id,species,support,correct,accuracy,precision,recall,f1_score
+0,Acalypha indica (Indian Acalypha),10,10,1.0,0.5,1.0,0.6667
+1,Agave americana (Century Plant),10,7,0.7,0.875,0.7,0.7778
+2,Alstonia scholaris (Devil Tree / Saptaparni),10,0,0.0,0.0,0.0,0.0
+3,Amaranthus (Amaranth),10,7,0.7,1.0,0.7,0.8235
+4,Annona squamosa (Custard Apple / Sitaphal),10,10,1.0,0.7692,1.0,0.8696
+5,Araucaria heterophylla (Norfolk Island Pine),10,10,1.0,1.0,1.0,1.0
+6,Dypsis lutescens (Areca Palm),10,10,1.0,1.0,1.0,1.0
+7,Artemisia argyi (Mugwort),10,6,0.6,1.0,0.6,0.75
+8,Azadirachta indica (Neem),10,10,1.0,0.9091,1.0,0.9524
+9,Syzygium cumini (Jamun / Black Plum),10,7,0.7,0.5,0.7,0.5833
+10,Bougainvillea glabra (Bougainvillea),10,10,1.0,1.0,1.0,1.0
+11,Philodendron burle-marxii (Burle Marx Plant),10,9,0.9,0.3103,0.9,0.4615
+12,Buxus sinica (Boxwood),10,0,0.0,0.0,0.0,0.0
+13,Calotropis gigantea (Crown Flower / Arka),10,10,1.0,1.0,1.0,1.0
+14,Zamia furfuracea (Cardboard Cycad),10,9,0.9,1.0,0.9,0.9474
+15,Carissa carandas (Karonda),10,9,0.9,1.0,0.9,0.9474
+16,Catharanthus roseus (Periwinkle / Sadabahar),10,10,1.0,0.9091,1.0,0.9524
+17,Ceanothus (California Lilac),10,0,0.0,0.0,0.0,0.0
+18,Chrysanthemum (Chrysanthemum),10,10,1.0,0.7692,1.0,0.8696
+19,Cinnamomum camphora (Camphor Tree / Karpura),10,0,0.0,0.0,0.0,0.0
+20,Citrus sinensis (Sweet Orange),10,4,0.4,1.0,0.4,0.5714
+21,Clerodendrum phlomidis (Arni / Agnimantha),10,0,0.0,0.0,0.0,0.0
+22,Coleus scutellarioides (Coleus),10,10,1.0,0.8333,1.0,0.9091
+23,Acalypha wilkesiana (Copperleaf),10,10,1.0,0.9091,1.0,0.9524
+24,Cordyline fruticosa (Ti Plant),10,10,1.0,1.0,1.0,1.0
+25,Crassula ovata (Jade Plant),10,0,0.0,0.0,0.0,0.0
+26,Crossandra infundibuliformis (Firecracker Flower),10,7,0.7,0.875,0.7,0.7778
+27,Curcuma caesia (Black Turmeric),10,9,0.9,0.9,0.9,0.9
+28,Cycas revoluta (Sago Palm),10,10,1.0,1.0,1.0,1.0
+29,Datura (Thorn Apple / Dhattura),10,10,1.0,1.0,1.0,1.0
+30,Dryopteris filix-mas (Male Fern),10,6,0.6,1.0,0.6,0.75
+31,Duranta erecta (Golden Dewdrop),10,8,0.8,0.8,0.8,0.8
+32,Epipremnum aureum (Money Plant / Pothos),10,9,0.9,0.75,0.9,0.8182
+33,Eucalyptus globulus (Blue Gum / Nilgiri),10,6,0.6,1.0,0.6,0.75
+34,Euphorbia milii (Crown of Thorns),10,10,1.0,1.0,1.0,1.0
+35,Ficus benjamina (Weeping Fig),10,9,0.9,0.45,0.9,0.6
+36,Ficus elastica (Rubber Plant),10,0,0.0,0.0,0.0,0.0
+37,Ficus microcarpa (Banyan Fig),10,6,0.6,0.4615,0.6,0.5217
+38,Ficus religiosa (Peepal / Ashvattha),10,10,1.0,1.0,1.0,1.0
+39,Firmiana simplex (Chinese Parasol Tree),10,0,0.0,0.0,0.0,0.0
+40,Marsilea quadrifolia (Four-Leaf Clover),10,10,1.0,1.0,1.0,1.0
+41,Rosa (Rose),10,4,0.4,1.0,0.4,0.5714
+42,Gleditsia triacanthos (Honey Locust),10,0,0.0,0.0,0.0,0.0
+43,Gossypium (Cotton / Karpasa),10,10,1.0,0.5556,1.0,0.7143
+44,Graptophyllum pictum (Caricature Plant),10,10,1.0,0.9091,1.0,0.9524
+45,Gymnocladus dioicus (Kentucky Coffeetree),10,0,0.0,0.0,0.0,0.0
+46,Gynura procumbens (Longevity Spinach),10,3,0.3,0.75,0.3,0.4286
+47,Hibiscus cannabinus (Kenaf),10,10,1.0,1.0,1.0,1.0
+48,Hibiscus rosa-sinensis (China Rose / Japa),10,10,1.0,1.0,1.0,1.0
+49,Hibiscus sabdariffa (Roselle / Gongura),10,10,1.0,0.3448,1.0,0.5128
+50,Hippeastrum striatum (Amaryllis),10,7,0.7,1.0,0.7,0.8235
+51,Ipomoea aquatica (Water Spinach),10,0,0.0,0.0,0.0,0.0
+52,Iresine herbstii (Bloodleaf),10,7,0.7,0.875,0.7,0.7778
+53,Ixora coccinea (Jungle Geranium / Rangan),10,10,1.0,0.5556,1.0,0.7143
+54,Jasminum (Jasmine),10,0,0.0,0.0,0.0,0.0
+55,Jasminum sambac (Arabian Jasmine / Mallika),10,10,1.0,0.4545,1.0,0.625
+56,Citrus hystrix (Kaffir Lime),10,0,0.0,0.0,0.0,0.0
+57,Kalanchoe pinnata (Miracle Leaf / Parnabija),10,10,1.0,0.9091,1.0,0.9524
+58,Lawsonia inermis (Henna / Madayantika),10,9,0.9,0.8182,0.9,0.8571
+59,Mangifera indica (Mango / Amra),10,10,1.0,0.5882,1.0,0.7407
+60,Manilkara zapota (Sapodilla / Chikoo),10,10,1.0,1.0,1.0,1.0
+61,Millingtonia hortensis (Indian Cork Tree),10,10,1.0,0.8333,1.0,0.9091
+62,Mirabilis jalapa (Four O'Clock Flower),10,10,1.0,1.0,1.0,1.0
+63,Moringa oleifera (Moringa / Drumstick Tree),10,10,1.0,1.0,1.0,1.0
+64,Monoon longifolium (Ashoka Tree),10,3,0.3,1.0,0.3,0.4615
+65,Platycladus orientalis (Morpankhi / Peacock Plant),10,9,0.9,1.0,0.9,0.9474
+66,Murraya koenigii (Curry Leaf),10,7,0.7,0.1707,0.7,0.2745
+67,Murraya paniculata (Orange Jasmine),10,1,0.1,0.2,0.1,0.1333
+68,Musa paradisiaca (Banana / Kadali),10,5,0.5,1.0,0.5,0.6667
+69,Ocimum tenuiflorum (Tulsi / Holy Basil),10,10,1.0,0.2564,1.0,0.4082
+70,Opuntia ficus-indica (Prickly Pear),10,9,0.9,1.0,0.9,0.9474
+71,Pandanus amaryllifolius (Screwpine / Kewda),10,10,1.0,0.3846,1.0,0.5556
+72,Pandanus veitchii (Variegated Screwpine),10,0,0.0,0.0,0.0,0.0
+73,Pandanus (Pandanus),10,4,0.4,1.0,0.4,0.5714
+74,Philodendron (Philodendron),10,0,0.0,0.0,0.0,0.0
+75,Phyllanthus emblica (Amla / Indian Gooseberry),10,3,0.3,0.3,0.3,0.3
+76,Piper betle (Betel Leaf / Tambula),10,10,1.0,0.7692,1.0,0.8696
+77,Pithecellobium dulce (Manila Tamarind),10,10,1.0,1.0,1.0,1.0
+78,Plumeria (Frangipani),10,9,0.9,0.9,0.9,0.9
+79,Plumeria pudica (Bridal Bouquet),10,10,1.0,1.0,1.0,1.0
+80,Polyscias fruticosa (Ming Aralia),10,8,0.8,1.0,0.8,0.8889
+81,Pongamia pinnata (Indian Beech / Karanja),10,10,1.0,0.3846,1.0,0.5556
+82,Portulacaria afra (Elephant Bush),10,7,0.7,0.4118,0.7,0.5185
+83,Psidium guajava (Guava / Peruka),10,10,1.0,0.9091,1.0,0.9524
+84,Punica granatum (Pomegranate / Dadima),10,7,0.7,1.0,0.7,0.8235
+85,Allamanda blanchetii (Purple Allamanda),10,10,1.0,1.0,1.0,1.0
+86,Ricinus communis (Castor / Eranda),10,2,0.2,0.4,0.2,0.2667
+87,Dracaena trifasciata (Snake Plant),10,10,1.0,0.7143,1.0,0.8333
+88,Sida cordifolia (Country Mallow / Bala),10,0,0.0,0.0,0.0,0.0
+89,Sorghum bicolor (Sorghum / Jowar),10,10,1.0,1.0,1.0,1.0
+90,Stachytarpheta jamaicensis (Blue Porterweed),10,0,0.0,0.0,0.0,0.0
+91,Syzygium myrtifolium (Brush Cherry),10,9,0.9,0.5294,0.9,0.6667
+92,Tagetes (Marigold),10,10,1.0,1.0,1.0,1.0
+93,Tecoma stans (Yellow Bells),10,10,1.0,0.5,1.0,0.6667
+94,Terminalia catappa (Indian Almond),10,10,1.0,1.0,1.0,1.0
+95,Tinospora cordifolia (Giloy / Guduchi),10,5,0.5,0.4167,0.5,0.4545
+96,Ulmus (Elm),10,0,0.0,0.0,0.0,0.0
+97,Urtica dioica (Stinging Nettle),10,0,0.0,0.0,0.0,0.0
+98,Sida acuta (Wire Weed),10,10,1.0,1.0,1.0,1.0
+99,Ziziphus (Jujube / Badara),10,10,1.0,0.9091,1.0,0.9524

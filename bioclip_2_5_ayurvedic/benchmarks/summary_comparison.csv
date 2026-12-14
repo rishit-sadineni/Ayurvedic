@@ -1,0 +1,11 @@
+method,eval_split,samples,top1_accuracy,top2_accuracy,macro_f1,macro_precision,macro_recall
+Zero-Shot: Common Names,full_900,900,0.5656,0.8222,0.5327,0.5795,0.5656
+Zero-Shot: Scientific Names,full_900,900,0.6778,0.8856,0.6514,0.8209,0.6778
+Zero-Shot: Scientific + Common,full_900,900,0.8944,0.9522,0.8849,0.9097,0.8944
+Zero-Shot: Botanical Template,full_900,900,0.9689,0.9911,0.9684,0.9729,0.9689
+Zero-Shot: Specimen Template,full_900,900,0.9256,0.9644,0.9209,0.9449,0.9256
+Best Zero-Shot (Zero-Shot: Botanical Template),heldout_780,780,0.9667,0.9897,0.966,0.9711,0.9667
+Few-Shot Prototype (1-shot),heldout_780,780,0.9944,1.0,0.9943,0.9975,0.9974
+Few-Shot Prototype (5-shot),heldout_780,780,1.0,1.0,1.0,1.0,1.0
+Few-Shot Prototype (10-shot),heldout_780,780,1.0,1.0,1.0,1.0,1.0
+Few-Shot Prototype (20-shot),heldout_780,780,1.0,1.0,1.0,1.0,1.0

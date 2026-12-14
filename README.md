@@ -6,7 +6,8 @@ This repository contains **three self-contained, GitHub-ready ML datasets** with
 Ayurvedic/
 ├── medicinal_plant_dataset/   # Topic 1: 4,993 leaf & plant photos across 391 botanical species
 ├── symptom_text_dataset/      # Topic 2: 1,700 structured symptom-to-triage NLP records
-└── skin_condition_dataset/    # Topic 3: 2,957 skin condition photos across 12 clinical categories
+├── skin_condition_dataset/    # Topic 3: 2,957 skin condition photos across 12 clinical categories
+└── bioclip_2_5_ayurvedic/     # Topic 4: BioCLIP 2.5 Huge fine-tuned model, Web UI, benchmarks & Rust DSH tools
 ```
 
 ---
@@ -44,6 +45,15 @@ Ayurvedic/
   pip install -r requirements.txt
   python finetune.py --model convnext_tiny --epochs 12 --batch-size 32
   ```
+
+---
+
+## 4. [`bioclip_2_5_ayurvedic/`](bioclip_2_5_ayurvedic/README.md) — BioCLIP 2.5 Huge Inference, Fine-Tuned Model & Rust DSH Tools
+- **Model:** **BioCLIP 2.5 Huge** (`imageomics/bioclip-2.5-vith14`, ViT-H/14) fine-tuned on `medicinal_plant_dataset/` (391 botanical & medicinal species) using regularized balanced sampling + WiSE-FT (`alpha=0.80`)
+- **Included Checkpoint:** `bioclip_2_5_ayurvedic/models/bioclip25_ayurvedic_391.pt` (`79.19 MB` — `85.18%` Top-1 / `98.02%` Top-5 on the 506-image 391-species test set, `95.0%` on fresh online iNaturalist photos)
+- **Web Interface & CLI:** Zero-shot classification, 391-species fine-tuned Ayurvedic classifier with botanical profile cards, few-shot reference library, image similarity & 1024-d embeddings, batch CSV export, and interactive benchmark viewer (`python app.py`)
+- **Benchmarks:** Detailed reports for 6-species (`96.89%` zero-shot / `100.0%` 5-shot), 100-species (`Plant100-CLS`: `68.60%` zero-shot / `98.20%` 5-shot), and 391-species evaluations (`BENCHMARK_REPORT.md`, `BENCHMARK_100_REPORT.md`)
+- **Rust + DSH Harness ToolRegistry:** Native Rust ONNX inference + `dsh-rs` (`0.2.0`) `ToolRegistry` & `dsh-plugin-contract` (`0.2.0`) dynamic plugin crate (`bioclip_2_5_ayurvedic/bioclip-dsh-rust/`)
 
 ---
 

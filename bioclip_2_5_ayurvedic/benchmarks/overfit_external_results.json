@@ -1,0 +1,304 @@
+{
+  "num_candidate_classes": 391,
+  "fresh_online_inaturalist": {
+    "total": 20,
+    "zero_shot": {
+      "correct_top1": 19,
+      "top1_accuracy": 0.95,
+      "top5_accuracy": 1.0
+    },
+    "fine_tuned": {
+      "correct_top1": 19,
+      "top1_accuracy": 0.95,
+      "top5_accuracy": 1.0
+    },
+    "details": [
+      {
+        "true_class": "Azadirachta_indica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Azadirachta_indica_inat_158193014.jpg",
+        "zs_pred": "Azadirachta_indica",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Azadirachta_indica",
+        "ft_conf": 0.9492,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Azadirachta_indica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Azadirachta_indica_inat_25092733.jpg",
+        "zs_pred": "Azadirachta_indica",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Azadirachta_indica",
+        "ft_conf": 0.9253,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Ocimum_tenuiflorum",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Ocimum_tenuiflorum_inat_155001819.jpg",
+        "zs_pred": "Ocimum_tenuiflorum",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Ocimum_tenuiflorum",
+        "ft_conf": 0.9664,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Ocimum_tenuiflorum",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Ocimum_tenuiflorum_inat_64532117.jpg",
+        "zs_pred": "Ocimum_tenuiflorum",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Ocimum_tenuiflorum",
+        "ft_conf": 0.963,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Withania_somnifera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Withania_somnifera_inat_152270120.jpg",
+        "zs_pred": "Withania_somnifera",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Withania_somnifera",
+        "ft_conf": 0.9624,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Withania_somnifera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Withania_somnifera_inat_138714974.jpg",
+        "zs_pred": "Withania_somnifera",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Withania_somnifera",
+        "ft_conf": 0.9773,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Centella_asiatica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Centella_asiatica_inat_225278618.jpg",
+        "zs_pred": "Centella_asiatica",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Centella_asiatica",
+        "ft_conf": 0.9967,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Centella_asiatica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Centella_asiatica_inat_103136265.jpg",
+        "zs_pred": "Centella_asiatica",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Centella_asiatica",
+        "ft_conf": 0.9926,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Aloe_vera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Aloe_vera_inat_100063818.jpg",
+        "zs_pred": "Aloe_vera",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Aloe_vera",
+        "ft_conf": 0.9944,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Aloe_vera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Aloe_vera_inat_149757647.jpg",
+        "zs_pred": "Aloe_vera",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Aloe_vera",
+        "ft_conf": 0.9952,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Moringa_oleifera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Moringa_oleifera_inat_323905159.jpg",
+        "zs_pred": "Moringa_oleifera",
+        "zs_conf": 0.9846,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Moringa_oleifera",
+        "ft_conf": 0.4761,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Moringa_oleifera",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Moringa_oleifera_inat_131967375.jpg",
+        "zs_pred": "Moringa_oleifera",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Moringa_oleifera",
+        "ft_conf": 0.9736,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Phyllanthus_emblica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Phyllanthus_emblica_inat_202651607.jpg",
+        "zs_pred": "Phyllanthus_acidus",
+        "zs_conf": 0.955,
+        "zs_correct": false,
+        "zs_top5": true,
+        "ft_pred": "Phyllanthus_acidus",
+        "ft_conf": 0.8097,
+        "ft_correct": false,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Phyllanthus_emblica",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Phyllanthus_emblica_inat_153138814.jpg",
+        "zs_pred": "Phyllanthus_emblica",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Phyllanthus_emblica",
+        "ft_conf": 0.9688,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Tinospora_cordifolia",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Tinospora_cordifolia_inat_398690355.jpg",
+        "zs_pred": "Tinospora_cordifolia",
+        "zs_conf": 0.9999,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Tinospora_cordifolia",
+        "ft_conf": 0.8001,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Tinospora_cordifolia",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Tinospora_cordifolia_inat_258647834.jpg",
+        "zs_pred": "Tinospora_cordifolia",
+        "zs_conf": 0.9868,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Tinospora_cordifolia",
+        "ft_conf": 0.8525,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Hibiscus_rosa_sinensis",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Hibiscus_rosa_sinensis_inat_56677143.jpg",
+        "zs_pred": "Hibiscus_rosa_sinensis",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Hibiscus_rosa_sinensis",
+        "ft_conf": 0.7987,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Hibiscus_rosa_sinensis",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Hibiscus_rosa_sinensis_inat_290656629.jpg",
+        "zs_pred": "Hibiscus_rosa_sinensis",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Hibiscus_rosa_sinensis",
+        "ft_conf": 0.3437,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Murraya_koenigii",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Murraya_koenigii_inat_38780901.jpg",
+        "zs_pred": "Murraya_koenigii",
+        "zs_conf": 0.9785,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Murraya_koenigii",
+        "ft_conf": 0.5981,
+        "ft_correct": true,
+        "ft_top5": true
+      },
+      {
+        "true_class": "Murraya_koenigii",
+        "source": "iNaturalist",
+        "path": "C:\\Users\\E028.39\\Desktop\\aryuvedic project\\benchmark_data\\online_random_test\\Murraya_koenigii_inat_20601844.jpg",
+        "zs_pred": "Murraya_koenigii",
+        "zs_conf": 1.0,
+        "zs_correct": true,
+        "zs_top5": true,
+        "ft_pred": "Murraya_koenigii",
+        "ft_conf": 0.9803,
+        "ft_correct": true,
+        "ft_top5": true
+      }
+    ]
+  },
+  "external_plant100_22species": {
+    "total": 330,
+    "zero_shot": {
+      "correct_top1": 259,
+      "top1_accuracy": 0.7848,
+      "top5_accuracy": 0.9212
+    },
+    "fine_tuned": {
+      "correct_top1": 240,
+      "top1_accuracy": 0.7273,
+      "top5_accuracy": 0.9
+    }
+  },
+  "external_agml_3species": {
+    "total": 450,
+    "zero_shot": {
+      "correct_top1": 310,
+      "top1_accuracy": 0.6889,
+      "top5_accuracy": 0.9
+    },
+    "fine_tuned": {
+      "correct_top1": 232,
+      "top1_accuracy": 0.5156,
+      "top5_accuracy": 0.8422
+    }
+  }
+}

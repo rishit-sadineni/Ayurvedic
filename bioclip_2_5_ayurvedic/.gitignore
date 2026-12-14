@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+
+# Cloned external dataset repo & extracted benchmark datasets
+ayurvedic_repo/
+benchmark_data/
+reference_library/
+
+# Rust build artifacts
+bioclip-dsh-rust/target/
+
+# Multi-GB ONNX weights & runtime DLLs (regenerate via: python export_onnx.py)
+models/onnx/

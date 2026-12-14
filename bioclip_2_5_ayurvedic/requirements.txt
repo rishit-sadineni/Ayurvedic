@@ -1,0 +1,7 @@
+torch>=2.6
+torchvision
+open_clip_torch>=4.3.0
+huggingface_hub>=1.0
+Flask>=3.0
+pillow>=10.0
+numpy>=1.26
