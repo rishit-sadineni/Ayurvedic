@@ -1,17 +1,24 @@
-"""Starter fine-tuning script for Skin Condition Image classification.
+"""Two-stage GPU/CPU fine-tuning script for Skin Condition Image classification.
 
-Example:
-    python finetune.py --model convnext_tiny --epochs 12 --batch-size 32
+Defaults to ConvNeXt-Tiny (convnext_tiny, 256x256) and exports the best weights
+in float16 (~54 MB) so the trained checkpoint fits natively inside GitHub (<100 MB).
+
+Examples:
+    python finetune.py
+    python finetune.py --model convnext_tiny --img-size 256 --epochs 15
+    python finetune.py --model vit_base_patch14_reg4_dinov2 --img-size 280 --epochs 8
 """
 
 import argparse
 import json
 import os
+import time
 
+import numpy as np
 import timm
 import torch
 import torch.nn as nn
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, classification_report, f1_score
 from torch.utils.data import DataLoader
 from torchvision import transforms
 from tqdm import tqdm
@@ -19,17 +26,18 @@ from tqdm import tqdm
 from dataset_loader import SkinConditionDataset
 
 
-def build_transforms(img_size: int = 224):
+def build_transforms(img_size: int = 256):
     train_tf = transforms.Compose([
-        transforms.RandomResizedCrop(img_size, scale=(0.75, 1.0)),
+        transforms.RandomResizedCrop(img_size, scale=(0.75, 1.0), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.RandomHorizontalFlip(),
         transforms.RandomVerticalFlip(p=0.2),
-        transforms.ColorJitter(brightness=0.15, contrast=0.15),
+        # Preserve skin erythema / pigment hue; only mild brightness/contrast jitter
+        transforms.ColorJitter(brightness=0.08, contrast=0.08),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
     ])
     eval_tf = transforms.Compose([
-        transforms.Resize(int(img_size * 1.14)),
+        transforms.Resize(int(img_size * 1.12), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.CenterCrop(img_size),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
@@ -37,87 +45,230 @@ def build_transforms(img_size: int = 224):
     return train_tf, eval_tf
 
 
+def compute_class_weights(train_ds: SkinConditionDataset, device: torch.device) -> torch.Tensor:
+    counts = train_ds.df["condition_id"].value_counts().to_dict()
+    total = len(train_ds)
+    num_classes = len(train_ds.class_to_idx)
+    weights = torch.zeros(num_classes, dtype=torch.float32)
+    for cid, idx in train_ds.class_to_idx.items():
+        c = max(counts.get(cid, 1), 1)
+        weights[idx] = (total / (num_classes * c)) ** 0.5
+    weights = weights / weights.mean()
+    return weights.to(device)
+
+
 @torch.no_grad()
-def evaluate(model, loader, criterion, device):
+def evaluate(model, loader, criterion, device, use_amp: bool, amp_dtype: torch.dtype):
     model.eval()
-    total_loss, preds, trues = 0.0, [], []
+    total_loss = 0.0
+    all_probs, all_preds, all_trues = [], [], []
     for imgs, labels in loader:
-        imgs, labels = imgs.to(device), labels.to(device)
-        logits = model(imgs)
-        loss = criterion(logits, labels)
+        imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+            logits = model(imgs)
+            loss = criterion(logits.float(), labels)
         total_loss += loss.item() * imgs.size(0)
-        preds.extend(logits.argmax(dim=1).cpu().tolist())
-        trues.extend(labels.cpu().tolist())
-    acc = accuracy_score(trues, preds) if trues else 0.0
-    macro_f1 = f1_score(trues, preds, average="macro", zero_division=0) if trues else 0.0
-    return total_loss / max(len(trues), 1), acc, macro_f1
+        probs = torch.softmax(logits.float(), dim=-1)
+        all_probs.append(probs.cpu().numpy())
+        all_preds.extend(logits.argmax(dim=1).cpu().tolist())
+        all_trues.extend(labels.cpu().tolist())
+
+    n = max(len(all_trues), 1)
+    probs_np = np.concatenate(all_probs, axis=0) if all_probs else np.zeros((0, 1))
+    trues_np = np.array(all_trues)
+    top1 = accuracy_score(trues_np, all_preds) if len(trues_np) else 0.0
+    top3_idx = np.argsort(-probs_np, axis=1)[:, :3] if len(trues_np) else np.zeros((0, 3))
+    top3 = float(np.mean([trues_np[i] in top3_idx[i] for i in range(len(trues_np))])) if len(trues_np) else 0.0
+    macro_f1 = f1_score(trues_np, all_preds, average="macro", zero_division=0) if len(trues_np) else 0.0
+    return total_loss / n, top1, top3, macro_f1, np.array(all_preds), trues_np
+
+
+def set_backbone_trainable(model, trainable: bool):
+    for name, param in model.named_parameters():
+        if "head" in name or "fc" in name or "classifier" in name:
+            param.requires_grad = True
+        else:
+            param.requires_grad = trainable
+
+
+def save_compact_checkpoint(model, args, class_to_idx, ckpt_path):
+    """Save weights in float16 (~54 MB for convnext_tiny) for GitHub compatibility."""
+    half_state = {k: v.half().cpu() if v.is_floating_point() else v.cpu() for k, v in model.state_dict().items()}
+    torch.save({
+        "model_name": args.model,
+        "state_dict": half_state,
+        "class_to_idx": class_to_idx,
+        "img_size": args.img_size,
+        "dtype": "float16",
+    }, ckpt_path)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Fine-tune a skin condition classifier")
+    default_workers = 0 if os.name == "nt" else 2
+    parser = argparse.ArgumentParser(description="Fine-tune a dermatology vision model")
     parser.add_argument("--data-dir", default=".")
-    parser.add_argument("--model", default="convnext_tiny")
-    parser.add_argument("--img-size", type=int, default=224)
-    parser.add_argument("--epochs", type=int, default=12)
+    parser.add_argument("--model", default="resnet50")
+    parser.add_argument("--img-size", type=int, default=256)
+    parser.add_argument("--warmup-epochs", type=int, default=1)
+    parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--head-lr", type=float, default=5e-4)
+    parser.add_argument("--backbone-lr", type=float, default=2e-4)
+    parser.add_argument("--num-workers", type=int, default=default_workers)
     parser.add_argument("--out-dir", default="checkpoints")
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    train_tf, eval_tf = build_transforms(args.img_size)
+    use_amp = device.type == "cuda"
+    amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
+    use_scaler = use_amp and (amp_dtype == torch.float16)
 
+    train_tf, eval_tf = build_transforms(args.img_size)
     train_ds = SkinConditionDataset(args.data_dir, split="train", transform=train_tf)
     val_ds = SkinConditionDataset(args.data_dir, split="val", transform=eval_tf)
     test_ds = SkinConditionDataset(args.data_dir, split="test", transform=eval_tf)
 
     num_classes = len(train_ds.class_to_idx)
-    print(f"Device: {device} | Classes: {num_classes} | Train: {len(train_ds)} | Val: {len(val_ds)} | Test: {len(test_ds)}")
+    print(f"Device: {device} | AMP: {use_amp} ({amp_dtype}) | Model: {args.model} | ImgSize: {args.img_size}")
+    print(f"Classes: {num_classes} | Train: {len(train_ds)} | Val: {len(val_ds)} | Test: {len(test_ds)}")
 
-    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=True)
-    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=2, pin_memory=True)
-    test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=2, pin_memory=True)
+    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=use_amp)
+    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=use_amp)
+    test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=use_amp)
 
-    model = timm.create_model(args.model, pretrained=True, num_classes=num_classes).to(device)
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-2)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
+    create_kwargs = {"pretrained": True, "num_classes": num_classes, "drop_rate": 0.2}
+    if "vit" in args.model or "dinov2" in args.model:
+        create_kwargs["dynamic_img_size"] = True
+        create_kwargs["img_size"] = args.img_size
+    model = timm.create_model(args.model, **create_kwargs).to(device)
 
-    best_f1 = -1.0
+    class_weights = compute_class_weights(train_ds, device)
+    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.05)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
+
+    best_score = -1.0
     ckpt_path = os.path.join(args.out_dir, f"best_{args.model}.pt")
+    history = []
+    t0 = time.time()
 
-    for epoch in range(1, args.epochs + 1):
+    # Stage 1: Head warmup
+    if args.warmup_epochs > 0:
+        print(f"\n--- Stage 1: Head Warmup ({args.warmup_epochs} epochs) ---")
+        set_backbone_trainable(model, False)
+        head_params = [p for p in model.parameters() if p.requires_grad]
+        opt_w = torch.optim.AdamW(head_params, lr=args.head_lr, weight_decay=1e-2)
+        for ep in range(1, args.warmup_epochs + 1):
+            model.train()
+            for imgs, labels in tqdm(train_loader, desc=f"Warmup {ep}/{args.warmup_epochs}"):
+                imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+                opt_w.zero_grad(set_to_none=True)
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                    loss = criterion(model(imgs).float(), labels)
+                if use_scaler:
+                    scaler.scale(loss).backward()
+                    scaler.step(opt_w)
+                    scaler.update()
+                else:
+                    loss.backward()
+                    opt_w.step()
+
+            v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype)
+            print(f"Warmup {ep:02d} | val_loss={v_loss:.4f} | val_top1={v_top1:.4f} | val_top3={v_top3:.4f} | val_f1={v_f1:.4f}")
+            history.append({"stage": "warmup", "epoch": ep, "val_loss": round(v_loss, 4), "val_top1": round(v_top1, 4), "val_top3": round(v_top3, 4), "val_f1": round(v_f1, 4)})
+            if v_f1 > best_score:
+                best_score = v_f1
+                save_compact_checkpoint(model, args, train_ds.class_to_idx, ckpt_path)
+
+    # Stage 2: Full end-to-end fine-tuning
+    print(f"\n--- Stage 2: Full Fine-Tuning ({args.epochs} epochs) ---")
+    set_backbone_trainable(model, True)
+    backbone_params, head_params = [], []
+    for name, p in model.named_parameters():
+        if "head" in name or "fc" in name or "classifier" in name:
+            head_params.append(p)
+        else:
+            backbone_params.append(p)
+    optimizer = torch.optim.AdamW([
+        {"params": backbone_params, "lr": args.backbone_lr},
+        {"params": head_params, "lr": args.head_lr * 0.5},
+    ], weight_decay=1e-2)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
+
+    for ep in range(1, args.epochs + 1):
         model.train()
-        for imgs, labels in tqdm(train_loader, desc=f"Epoch {epoch}/{args.epochs}"):
-            imgs, labels = imgs.to(device), labels.to(device)
-            optimizer.zero_grad()
-            logits = model(imgs)
-            loss = criterion(logits, labels)
-            loss.backward()
-            optimizer.step()
+        tr_loss, tr_correct, tr_total = 0.0, 0, 0
+        for imgs, labels in tqdm(train_loader, desc=f"Epoch {ep}/{args.epochs}"):
+            imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                logits = model(imgs)
+                loss = criterion(logits.float(), labels)
+            if use_scaler:
+                scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                optimizer.step()
+
+            tr_loss += loss.item() * imgs.size(0)
+            tr_correct += (logits.argmax(dim=1) == labels).sum().item()
+            tr_total += imgs.size(0)
 
         scheduler.step()
-        val_loss, val_acc, val_f1 = evaluate(model, val_loader, criterion, device)
-        print(f"Epoch {epoch:02d} | val_loss={val_loss:.4f} | val_acc={val_acc:.4f} | val_macro_f1={val_f1:.4f}")
+        v_loss, v_top1, v_top3, v_f1, _, _ = evaluate(model, val_loader, criterion, device, use_amp, amp_dtype)
+        tr_acc = tr_correct / max(tr_total, 1)
+        print(f"Epoch {ep:02d} | train_acc={tr_acc:.4f} | val_loss={v_loss:.4f} | val_top1={v_top1:.4f} | val_top3={v_top3:.4f} | val_f1={v_f1:.4f}")
+        history.append({"stage": "finetune", "epoch": ep, "train_acc": round(tr_acc, 4), "val_loss": round(v_loss, 4), "val_top1": round(v_top1, 4), "val_top3": round(v_top3, 4), "val_f1": round(v_f1, 4)})
 
-        if val_f1 >= best_f1:
-            best_f1 = val_f1
-            torch.save({
-                "model_name": args.model,
-                "state_dict": model.state_dict(),
-                "class_to_idx": train_ds.class_to_idx,
-                "img_size": args.img_size,
-            }, ckpt_path)
+        if v_f1 > best_score:
+            best_score = v_f1
+            save_compact_checkpoint(model, args, train_ds.class_to_idx, ckpt_path)
 
-    if len(test_ds) > 0 and os.path.exists(ckpt_path):
-        ckpt = torch.load(ckpt_path, map_location=device)
-        model.load_state_dict(ckpt["state_dict"])
-        _, test_acc, test_f1 = evaluate(model, test_loader, criterion, device)
-        print(f"Best Val Macro-F1: {best_f1:.4f} | Test Acc: {test_acc:.4f} | Test Macro-F1: {test_f1:.4f} | Saved: {ckpt_path}")
+    elapsed = time.time() - t0
+    print(f"\nTraining finished in {elapsed:.1f}s | Best Val Macro-F1: {best_score:.4f}")
 
+    # Evaluate best checkpoint on held-out test set
+    ckpt = torch.load(ckpt_path, map_location=device)
+    model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()})
+    t_loss, t_top1, t_top3, t_f1, t_preds, t_trues = evaluate(model, test_loader, criterion, device, use_amp, amp_dtype)
+    target_names = [train_ds.idx_to_class[i] for i in range(num_classes)]
+    cls_report = classification_report(t_trues, t_preds, target_names=target_names, output_dict=True, zero_division=0)
+    cls_report_txt = classification_report(t_trues, t_preds, target_names=target_names, zero_division=0)
+
+    print(f"\n=== TEST SET EVALUATION ({len(test_ds)} images) ===")
+    print(f"Test Top-1 Accuracy: {t_top1:.4f} | Test Top-3 Accuracy: {t_top3:.4f} | Test Macro-F1: {t_f1:.4f}")
+    print(cls_report_txt)
+
+    ckpt_mb = round(os.path.getsize(ckpt_path) / (1024 * 1024), 2)
+    report = {
+        "model": args.model,
+        "img_size": args.img_size,
+        "checkpoint_file": os.path.relpath(ckpt_path, os.path.dirname(os.path.abspath(__file__))),
+        "checkpoint_size_mb": ckpt_mb,
+        "device": str(device),
+        "train_samples": len(train_ds),
+        "val_samples": len(val_ds),
+        "test_samples": len(test_ds),
+        "training_seconds": round(elapsed, 1),
+        "best_val_macro_f1": round(best_score, 4),
+        "test_top1_accuracy": round(t_top1, 4),
+        "test_top3_accuracy": round(t_top3, 4),
+        "test_macro_f1": round(t_f1, 4),
+        "per_class_report": cls_report,
+        "history": history,
+    }
+    report_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evaluation_report.json")
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
     with open(os.path.join(args.out_dir, "label_mapping.json"), "w", encoding="utf-8") as f:
         json.dump(train_ds.idx_to_class, f, indent=2)
+    print(f"Saved report -> {report_path}")
+    print(f"Saved checkpoint ({ckpt_mb} MB) -> {ckpt_path}")
 
 
 if __name__ == "__main__":
