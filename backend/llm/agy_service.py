@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -16,7 +17,8 @@ from pydantic import BaseModel, Field
 from ..logging_system.logger import log_agy_event, log_error_event
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_AGY_MODEL = "gemini-4-hydrogen-medium"
+DEFAULT_AGY_MODEL = "gemini-4-hydrogen-low"
+DEFAULT_AGY_EFFORT = "low"
 
 
 class AgyExecutionError(RuntimeError):
@@ -89,6 +91,7 @@ def _default_runner(cmd: list[str], cwd: Path, timeout_seconds: int) -> subproce
     return subprocess.run(
         cmd,
         cwd=str(cwd),
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -188,8 +191,217 @@ def get_agy_status(
         )
 
 
+class AgyPersistentStreamSession:
+    """Keeps a single `agy --input-format stream-json --output-format stream-json` process warm across turns."""
+
+    def __init__(
+        self,
+        exe: Path,
+        workspace_root: Path,
+        *,
+        model: str = DEFAULT_AGY_MODEL,
+        effort: str = DEFAULT_AGY_EFFORT,
+        sandbox: bool = True,
+    ) -> None:
+        self.exe = exe
+        self.workspace_root = workspace_root
+        self.model = model
+        self.effort = effort
+        self.sandbox = sandbox
+        self.conversation_id: str | None = None
+        self._lock = threading.Lock()
+        self._proc: subprocess.Popen[str] | None = None
+
+    def _ensure_started(self) -> subprocess.Popen[str]:
+        if self._proc is not None and self._proc.poll() is None:
+            return self._proc
+
+        cmd: list[str] = [
+            str(self.exe),
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "stream-json",
+            "--disable-slash-commands",
+            "--model",
+            self.model,
+            "--effort",
+            self.effort,
+        ]
+        if self.sandbox:
+            cmd.append("--sandbox")
+        if os.environ.get("GEMINI_API_KEY"):
+            cmd.extend(["--settings", json.dumps({"modelProvider": "gemini"})])
+
+        self._proc = subprocess.Popen(
+            cmd,
+            cwd=str(self.workspace_root),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        )
+        return self._proc
+
+    def close(self) -> None:
+        with self._lock:
+            if self._proc is not None:
+                try:
+                    if self._proc.stdin:
+                        self._proc.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    self._proc.terminate()
+                    self._proc.wait(timeout=3)
+                except Exception:
+                    try:
+                        self._proc.kill()
+                    except Exception:
+                        pass
+                self._proc = None
+            self.conversation_id = None
+
+    def send_turn(self, prompt: str, *, timeout_seconds: int = 90) -> AgyInvocationResult:
+        with self._lock:
+            t0 = time.perf_counter()
+            proc = self._ensure_started()
+            assert proc.stdin is not None and proc.stdout is not None
+            payload = {"event": "user", "message": {"content": prompt}}
+            try:
+                proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+                proc.stdin.flush()
+            except OSError as exc:
+                self._proc = None
+                raise AgyExecutionError(f"Failed writing to persistent agy stream: {exc}") from exc
+
+            deadline = time.monotonic() + timeout_seconds
+            result_obj: dict[str, Any] | None = None
+            while True:
+                if time.monotonic() > deadline:
+                    self._proc = None
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+                    raise AgyExecutionError(f"Persistent agy turn timed out after {timeout_seconds}s.")
+
+                line = proc.stdout.readline()
+                if not line:
+                    stderr_txt = ""
+                    if proc.stderr is not None:
+                        try:
+                            stderr_txt = proc.stderr.read()
+                        except Exception:
+                            pass
+                    self._proc = None
+                    low = stderr_txt.lower()
+                    if "please sign in" in low or "authentication required" in low:
+                        raise AgyAuthRequiredError(
+                            "Antigravity CLI (agy) requires authentication. Run 'agy' in a terminal to sign in."
+                        )
+                    raise AgyExecutionError(f"Persistent agy process ended unexpectedly: {stderr_txt[:400]}")
+
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+
+                ev_type = ev.get("event")
+                if ev_type == "init":
+                    cid = ev.get("conversation_id")
+                    if cid:
+                        self.conversation_id = str(cid)
+                elif ev_type == "result":
+                    result_obj = ev.get("result") or {}
+                    break
+
+            duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            assert result_obj is not None
+            if result_obj.get("error"):
+                err_msg = str(result_obj["error"])
+                if "auth" in err_msg.lower() or "sign in" in err_msg.lower():
+                    raise AgyAuthRequiredError(err_msg)
+                raise AgyExecutionError(err_msg)
+
+            cid = result_obj.get("conversation_id") or self.conversation_id
+            if cid:
+                self.conversation_id = str(cid)
+
+            return AgyInvocationResult(
+                conversation_id=cid,
+                status=str(result_obj.get("status", "SUCCESS")),
+                response=str(result_obj.get("response", "")),
+                structured_output=result_obj.get("structured_output"),
+                duration_seconds=result_obj.get("duration_seconds"),
+                duration_ms=duration_ms,
+                num_turns=result_obj.get("num_turns"),
+                usage=result_obj.get("usage") or {},
+                model=self.model,
+                exit_code=0,
+                retry_count=0,
+                command_preview=[self.exe.name, "--input-format", "stream-json", "--model", self.model, "--effort", self.effort],
+            )
+
+
+_STREAM_SESSIONS_LOCK = threading.Lock()
+_STREAM_SESSIONS: dict[str, AgyPersistentStreamSession] = {}
+
+
+def get_or_create_stream_session(
+    session_key: str,
+    *,
+    workspace_root: Path | None = None,
+    model: str | None = None,
+    effort: str | None = None,
+) -> AgyPersistentStreamSession:
+    exe = resolve_agy_executable()
+    if exe is None:
+        raise AgyExecutionError("Antigravity CLI (agy) is not installed or could not be located.")
+    chosen_model = model or DEFAULT_AGY_MODEL
+    chosen_effort = effort or DEFAULT_AGY_EFFORT
+    root = (workspace_root or PROJECT_ROOT).resolve()
+
+    with _STREAM_SESSIONS_LOCK:
+        existing = _STREAM_SESSIONS.get(session_key)
+        if existing is not None:
+            if existing.model == chosen_model and existing.effort == chosen_effort:
+                return existing
+            existing.close()
+        sess = AgyPersistentStreamSession(
+            exe,
+            root,
+            model=chosen_model,
+            effort=chosen_effort,
+            sandbox=True,
+        )
+        _STREAM_SESSIONS[session_key] = sess
+        return sess
+
+
+def reset_stream_session(session_key: str | None = None) -> list[str]:
+    with _STREAM_SESSIONS_LOCK:
+        if session_key is not None:
+            sess = _STREAM_SESSIONS.pop(session_key, None)
+            if sess is not None:
+                sess.close()
+                return [session_key]
+            return []
+        keys = list(_STREAM_SESSIONS.keys())
+        for sess in _STREAM_SESSIONS.values():
+            sess.close()
+        _STREAM_SESSIONS.clear()
+        return keys
+
+
 class AgyLLMService:
-    """Real LLM invocation wrapper around `agy -p --output-format json`."""
+    """Real LLM invocation wrapper around `agy` (one-shot `-p` or persistent `stream-json`)."""
 
     def __init__(
         self,
@@ -197,7 +409,67 @@ class AgyLLMService:
         runner: CommandRunner | None = None,
     ) -> None:
         self.workspace_root = (workspace_root or PROJECT_ROOT).resolve()
+        self._has_custom_runner = runner is not None
         self._runner = runner or _default_runner
+
+    def invoke_persistent(
+        self,
+        prompt: str,
+        *,
+        session_key: str = "default",
+        model: str | None = None,
+        effort: str | None = None,
+        timeout_seconds: int = 90,
+        request_id: str | None = None,
+        agent_name: str = "AgyChatSession",
+    ) -> AgyInvocationResult:
+        """Send a turn over a persistent warmed-up `agy stream-json` process (no new session per turn)."""
+        if self._has_custom_runner:
+            return self.invoke(
+                prompt,
+                model=model,
+                effort=effort,
+                conversation_id=session_key if session_key != "default" else None,
+                timeout_seconds=timeout_seconds,
+                request_id=request_id,
+                agent_name=agent_name,
+            )
+
+        sess = get_or_create_stream_session(
+            session_key,
+            workspace_root=self.workspace_root,
+            model=model,
+            effort=effort,
+        )
+        try:
+            res = sess.send_turn(prompt, timeout_seconds=timeout_seconds)
+            self._log_attempt(
+                request_id=request_id,
+                agent_name=agent_name,
+                exe=sess.exe,
+                selected_model=sess.model,
+                status=res.status,
+                duration_ms=res.duration_ms or 0.0,
+                exit_code=0,
+                retry_count=0,
+                conversation_id=res.conversation_id,
+                usage=res.usage,
+                response_chars=len(res.response),
+            )
+            return res
+        except AgyExecutionError as exc:
+            self._log_attempt(
+                request_id=request_id,
+                agent_name=agent_name,
+                exe=sess.exe,
+                selected_model=sess.model,
+                status="STREAM_ERROR",
+                duration_ms=0.0,
+                exit_code=None,
+                retry_count=0,
+                error_message=str(exc),
+            )
+            raise
 
     def invoke(
         self,
@@ -224,6 +496,7 @@ class AgyLLMService:
             raise ValueError("Prompt must not be empty.")
 
         selected_model = model or DEFAULT_AGY_MODEL
+        selected_effort = effort or DEFAULT_AGY_EFFORT
 
         cmd: list[str] = [
             str(exe),
@@ -243,8 +516,8 @@ class AgyLLMService:
             cmd.extend(["--mode", mode])
         if selected_model:
             cmd.extend(["--model", selected_model])
-        if effort:
-            cmd.extend(["--effort", effort])
+        if selected_effort:
+            cmd.extend(["--effort", selected_effort])
         if os.environ.get("GEMINI_API_KEY"):
             cmd.extend(["--settings", json.dumps({"modelProvider": "gemini"})])
 

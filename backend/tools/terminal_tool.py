@@ -69,6 +69,7 @@ class TerminalToolAdapter:
         completed = subprocess.run(
             args,
             cwd=str(self.workspace_root),
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
