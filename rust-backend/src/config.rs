@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct AppConfig {
     pub project_root: PathBuf,
     pub frontend_dir: PathBuf,
@@ -17,6 +17,21 @@ pub struct AppConfig {
     pub logs_dir: PathBuf,
     pub host: String,
     pub port: u16,
+    pub gemini_api_key: Option<String>,
+    pub gemini_vision_model: String,
+    pub gemini_api_base_url: String,
+}
+
+impl std::fmt::Debug for AppConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AppConfig")
+            .field("project_root", &self.project_root)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("gemini_vision_model", &self.gemini_vision_model)
+            .field("gemini_api_key_configured", &self.gemini_api_key.is_some())
+            .finish()
+    }
 }
 
 impl AppConfig {
@@ -44,6 +59,20 @@ impl AppConfig {
             .ok()
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(8000);
+        let gemini_api_key = std::env::var("GEMINI_API_KEY")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let gemini_vision_model = std::env::var("GEMINI_VISION_MODEL")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "gemini-2.5-flash".to_string());
+        let gemini_api_base_url = std::env::var("GEMINI_API_BASE_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "https://generativelanguage.googleapis.com".to_string());
 
         Self {
             frontend_dir: root.join("frontend"),
@@ -59,6 +88,9 @@ impl AppConfig {
             project_root: root,
             host,
             port,
+            gemini_api_key,
+            gemini_vision_model,
+            gemini_api_base_url,
         }
     }
 }

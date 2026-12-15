@@ -69,12 +69,19 @@ pub fn run_a3(
     if let Some(a5_res) = a5 {
         if a5_res.is_unsupported_image {
             lines.push(format!(
-                "Could not confirm a botanical specimen in the uploaded image: {}",
+                "Could not confirm a plant identification: {}",
                 a5_res.uncertainty_note
             ));
         } else {
+            let source_label = if a5_res.adapter_source == "bioclip25_onnx_with_gemini_vision_fallback" {
+                "BioCLIP 2.5 + Gemini Vision Fallback"
+            } else if a5_res.adapter_source == "gemini_vision_outside_catalog" {
+                "Gemini Vision Secondary (Outside 391-Species Catalog)"
+            } else {
+                "BioCLIP 2.5"
+            };
             lines.push(format!(
-                "Plant Identification (BioCLIP 2.5): Best match is {} ({}) at {:.1}% confidence. {}",
+                "Plant Identification ({source_label}): Best match is {} ({}) at {:.1}% confidence. {}",
                 a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
                 a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,

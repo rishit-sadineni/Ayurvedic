@@ -111,6 +111,7 @@ name = "ayurvedic-rust-backend"
 version = "1.0.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "chrono",
  "csv",
  "http-body-util",

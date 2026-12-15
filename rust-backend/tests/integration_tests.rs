@@ -2,27 +2,38 @@
 
 use std::io::Cursor;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::extract::State as AxumState;
+use axum::http::{HeaderMap, Request, StatusCode};
+use axum::routing::post;
+use axum::{Json, Router};
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use http_body_util::BodyExt;
 use image::{DynamicImage, ImageFormat, RgbImage};
-use serde_json::Value;
+use serde_json::{json, Value};
 use tower::ServiceExt;
 
 use ayurvedic_rust_backend::agents::a1::run_a1;
 use ayurvedic_rust_backend::agents::a2::run_a2;
 use ayurvedic_rust_backend::agents::a3::run_a3;
 use ayurvedic_rust_backend::agents::a4::run_a4;
-use ayurvedic_rust_backend::agents::a5::run_a5;
+use ayurvedic_rust_backend::agents::a5::{apply_gemini_vision_fallback, run_a5, A5Result};
 use ayurvedic_rust_backend::agents::a6::run_a6;
 use ayurvedic_rust_backend::config::AppConfig;
 use ayurvedic_rust_backend::context::{resolve_conversation_references, FollowUpFocus};
 use ayurvedic_rust_backend::db::{ChatMessage, Database, SessionAnalysisContext};
 use ayurvedic_rust_backend::knowledge::KnowledgeBase;
+use ayurvedic_rust_backend::orchestrator::Orchestrator;
 use ayurvedic_rust_backend::qa::answer_deterministic;
 use ayurvedic_rust_backend::tools::{
     extract_html_content, parse_ddg_html, sanitize_search_query, validate_public_url,
+};
+use ayurvedic_rust_backend::vision_fallback::{
+    match_gemini_to_catalog, parse_gemini_generate_content_response, VisionFallbackError,
 };
 use ayurvedic_rust_backend::{build_app_state, build_router};
 
@@ -506,6 +517,251 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .unwrap();
     assert!(t9_fu.answer.contains("Mangifera indica"));
     assert!(!t9_fu.answer.contains("Azadirachta indica"));
+
+    // 7. Gemini Vision Fallback Integration Scenarios (Curry leaf, Neem, Unrelated, Blurry, Low-conf, Unavailable)
+    #[derive(Clone)]
+    struct StubState {
+        calls: Arc<AtomicUsize>,
+        last_b64: Arc<Mutex<String>>,
+        next_json: Arc<Mutex<String>>,
+    }
+    let stub_state = StubState {
+        calls: Arc::new(AtomicUsize::new(0)),
+        last_b64: Arc::new(Mutex::new(String::new())),
+        next_json: Arc::new(Mutex::new(String::new())),
+    };
+    let stub_router = Router::new()
+        .route(
+            "/v1beta/models/gemini-2.5-flash:generateContent",
+            post(|AxumState(st): AxumState<StubState>, headers: HeaderMap, Json(body): Json<Value>| async move {
+                assert_eq!(
+                    headers.get("x-goog-api-key").and_then(|v| v.to_str().ok()),
+                    Some("test-secret-key-never-leak")
+                );
+                let b64 = body
+                    .pointer("/contents/0/parts/1/inline_data/data")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                *st.last_b64.lock().unwrap() = b64;
+                st.calls.fetch_add(1, Ordering::SeqCst);
+                let txt = st.next_json.lock().unwrap().clone();
+                Json(json!({
+                    "candidates": [{
+                        "content": {
+                            "parts": [{ "text": txt }]
+                        }
+                    }]
+                }))
+            }),
+        )
+        .with_state(stub_state.clone());
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let stub_addr = listener.local_addr().unwrap();
+    let server_handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_router).await;
+    });
+
+    let mut fallback_cfg = cfg.clone();
+    fallback_cfg.gemini_api_key = Some("test-secret-key-never-leak".into());
+    fallback_cfg.gemini_vision_model = "gemini-2.5-flash".into();
+    fallback_cfg.gemini_api_base_url = format!("http://{stub_addr}");
+    let orch_fb = Orchestrator::new(
+        fallback_cfg,
+        state.db.clone(),
+        state.kb.clone(),
+        state.skin_engine.clone(),
+        state.bioclip_engine.clone(),
+    );
+
+    // 7a. Neem leaf (high confidence BioCLIP) -> Gemini Vision MUST NOT be called
+    let neem_bytes_2 = std::fs::read(
+        project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+    let neem_res = orch_fb
+        .run_analysis(Some(neem_bytes_2), Some("neem.jpg".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    assert_eq!(neem_res.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+    assert_eq!(stub_state.calls.load(Ordering::SeqCst), 0, "High-confidence BioCLIP must stay primary without calling Gemini");
+
+    // 7b. Curry leaf photo (real dataset sample check + low-domain curry leaf upload) + "Tell me the advantages of this."
+    let real_curry_bytes = std::fs::read(
+        project_root().join("medicinal_plant_dataset/images/test/Murraya_koenigii/LEAF_03098.jpg"),
+    )
+    .unwrap();
+    let real_curry_res = orch_fb
+        .run_analysis(
+            Some(real_curry_bytes),
+            Some("curry_dataset.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            Some("Tell me the advantages of this.".into()),
+            false,
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(real_curry_res.routing_mode, "plant_only");
+
+    // Simulated low-domain kitchen curry-leaf image (synthetic dark/non-isolated PNG triggers BioCLIP domain warning -> calls Gemini Vision with exact bytes)
+    let kitchen_curry_png = make_png(160, 160);
+    *stub_state.next_json.lock().unwrap() = json!({
+        "contains_plant_or_leaf": true,
+        "is_blurry_or_unclear": false,
+        "common_name": "Curry leaves",
+        "scientific_name": "Murraya koenigii",
+        "confidence": 0.91,
+        "visual_characteristics": "Glossy dark-green pinnately compound aromatic leaflets",
+        "uncertainty_reason": null
+    })
+    .to_string();
+    let calls_before_curry = stub_state.calls.load(Ordering::SeqCst);
+    let curry_fb_res = orch_fb
+        .run_analysis(
+            Some(kitchen_curry_png.clone()),
+            Some("curry_bowl.png".into()),
+            Some("image/png".into()),
+            None,
+            None,
+            None,
+            Some("Tell me the advantages of this.".into()),
+            false,
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(stub_state.calls.load(Ordering::SeqCst), calls_before_curry + 1);
+    assert_eq!(*stub_state.last_b64.lock().unwrap(), STANDARD.encode(&kitchen_curry_png), "Must pass exact original image bytes");
+    let curry_pi = curry_fb_res.plant_identification.as_ref().unwrap();
+    assert_eq!(curry_pi["predicted_botanical_name"], "Murraya koenigii");
+    assert_eq!(curry_pi["adapter_source"], "bioclip25_onnx_with_gemini_vision_fallback");
+    assert!(curry_fb_res.answer.contains("Murraya koenigii"));
+    assert!(curry_fb_res.answer.contains("Antidiabetic, antioxidant, digestive"));
+    assert!(!serde_json::to_string(&curry_fb_res).unwrap().contains("test-secret-key-never-leak"));
+
+    // Context-aware follow-up after Gemini Vision identification
+    let curry_cid = curry_fb_res.conversation_id.clone();
+    let curry_fu = orch_fb
+        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(curry_cid))
+        .await
+        .unwrap();
+    assert!(curry_fu.answer.contains("Murraya koenigii"));
+
+    // 7c. Unrelated object image -> non-plant explanation, no forced classification
+    let unrelated_img = DynamicImage::ImageRgb8(RgbImage::from_pixel(160, 160, image::Rgb([30, 80, 210])));
+    let mut u_buf = Cursor::new(Vec::new());
+    unrelated_img.write_to(&mut u_buf, ImageFormat::Png).unwrap();
+    let unrelated_bytes = u_buf.into_inner();
+    *stub_state.next_json.lock().unwrap() = json!({
+        "contains_plant_or_leaf": false,
+        "is_blurry_or_unclear": false,
+        "common_name": null,
+        "scientific_name": null,
+        "confidence": 0.95,
+        "visual_characteristics": "A solid blue manufactured object / mug, not a plant or leaf",
+        "uncertainty_reason": "No botanical specimen present"
+    })
+    .to_string();
+    let unrelated_res = orch_fb
+        .run_analysis(Some(unrelated_bytes), Some("mug.png".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    let unrelated_pi = unrelated_res.plant_identification.as_ref().unwrap();
+    assert_eq!(unrelated_pi["is_unsupported_image"], true);
+    assert!(unrelated_pi["predicted_botanical_name"].is_null());
+    assert!(unrelated_res.answer.contains("does not appear to contain a supported plant or leaf specimen"));
+
+    // 7d. Blurry plant image -> asks for clearer photo, does not invent species
+    *stub_state.next_json.lock().unwrap() = json!({
+        "contains_plant_or_leaf": true,
+        "is_blurry_or_unclear": true,
+        "common_name": null,
+        "scientific_name": null,
+        "confidence": 0.30,
+        "visual_characteristics": "Blurry out-of-focus green foliage without visible margins or venation",
+        "uncertainty_reason": "Motion blur obscures leaflet margins and surface details"
+    })
+    .to_string();
+    let blurry_res = orch_fb
+        .run_analysis(Some(kitchen_curry_png.clone()), Some("blurry_leaf.png".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    let blurry_pi = blurry_res.plant_identification.as_ref().unwrap();
+    assert!(blurry_pi["predicted_botanical_name"].is_null());
+    assert_eq!(blurry_pi["is_uncertain"], true);
+    assert!(blurry_res.answer.contains("clearer"));
+
+    // 7e. Gemini Vision unavailable (state without GEMINI_API_KEY) -> clean unavailable notice, safe BioCLIP fallback retained
+    let unavail_res = state
+        .run_analysis(Some(kitchen_curry_png), Some("unknown.png".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    let unavail_pi = unavail_res.plant_identification.as_ref().unwrap();
+    assert_eq!(unavail_pi["gemini_vision_fallback"]["available"], false);
+    assert!(unavail_res.answer.contains("Secondary Gemini Vision fallback is unavailable"));
+
+    server_handle.abort();
+}
+
+#[test]
+fn test_gemini_vision_catalog_cross_check_and_parse() {
+    let cfg = AppConfig::from_root(project_root());
+    let kb = KnowledgeBase::load(&cfg);
+
+    let raw_gemini = json!({
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "text": "```json\n{\"contains_plant_or_leaf\":true,\"is_blurry_or_unclear\":false,\"common_name\":\"Curry leaves\",\"scientific_name\":null,\"confidence\":0.88,\"visual_characteristics\":\"Dark green aromatic pinnate leaflets\",\"uncertainty_reason\":null}\n```"
+                }]
+            }
+        }]
+    })
+    .to_string();
+
+    let parsed = parse_gemini_generate_content_response(&raw_gemini).unwrap();
+    let sp = match_gemini_to_catalog(&parsed, &kb).expect("should match Curry Leaf in 391-species catalog");
+    assert_eq!(sp.scientific_name, "Murraya koenigii");
+
+    let base_a5 = A5Result {
+        agent: "A5_PlantIdentification".into(),
+        execution_mode: "REAL_MODEL".into(),
+        is_mock: false,
+        real_model_available: true,
+        adapter_source: "rust_ort_bioclip25_onnx".into(),
+        predicted_botanical_name: None,
+        predicted_common_name: None,
+        confidence_score: Some(0.02),
+        botanical_domain_score: Some(0.019),
+        is_uncertain: true,
+        is_unsupported_image: true,
+        uncertainty_note: "Low domain score (1.9%)".into(),
+        inference_ms: Some(120.0),
+        candidate_plants: Vec::new(),
+        leaf_details: None,
+        gemini_vision_fallback: None,
+        notes: "Low domain score".into(),
+    };
+
+    let upgraded = apply_gemini_vision_fallback(base_a5.clone(), Ok(parsed), "gemini-2.5-flash", &kb);
+    assert_eq!(upgraded.predicted_botanical_name.as_deref(), Some("Murraya koenigii"));
+    assert!(!upgraded.is_unsupported_image);
+    assert_eq!(upgraded.gemini_vision_fallback.as_ref().unwrap().catalog_verified, true);
+
+    let unavail = apply_gemini_vision_fallback(
+        base_a5,
+        Err(VisionFallbackError::NotConfigured),
+        "gemini-2.5-flash",
+        &kb,
+    );
+    assert!(unavail.is_unsupported_image);
+    assert_eq!(unavail.gemini_vision_fallback.as_ref().unwrap().available, false);
+    assert!(unavail.uncertainty_note.contains("GEMINI_API_KEY is not configured"));
 }
 
 #[test]

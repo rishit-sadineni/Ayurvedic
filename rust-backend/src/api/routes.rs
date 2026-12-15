@@ -80,6 +80,7 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
         models_ready: json!({
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
             "skin_densenet201_onnx": orch.skin_engine.is_some(),
+            "gemini_vision_fallback": orch.vision_client.is_configured(),
         }),
         datasets_ready: json!({
             "plant_species": orch.kb.species.len(),

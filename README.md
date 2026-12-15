@@ -41,6 +41,17 @@ $env:AYURVEDIC_PROJECT_ROOT = (Get-Location).Path
 
 Open **http://127.0.0.1:8000/** in your browser (API endpoint summary: **http://127.0.0.1:8000/docs**, Health: **http://127.0.0.1:8000/api/v1/health**).
 
+### Optional Secondary Gemini Vision Fallback (Low-Confidence / Out-of-Domain Plant Photos)
+BioCLIP 2.5 remains the primary plant classifier. If BioCLIP reports low botanical domain likelihood or low confidence, setting `GEMINI_API_KEY` enables secondary Gemini Vision image understanding verified against the 391-species catalog:
+
+```powershell
+$env:GEMINI_API_KEY = "your-api-key"
+$env:GEMINI_VISION_MODEL = "gemini-2.5-flash" # optional (default: gemini-2.5-flash)
+.\rust-backend\target\release\ayurvedic-rust-backend.exe
+```
+
+If `GEMINI_API_KEY` is unset, the backend cleanly reports that secondary Gemini Vision fallback is unavailable and retains safe BioCLIP uncertainty warnings.
+
 ---
 
 ## Quick Start — Preserved Python Backend

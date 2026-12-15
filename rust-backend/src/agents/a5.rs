@@ -9,6 +9,9 @@ use crate::agents::a2::A5PayloadMeta;
 use crate::knowledge::KnowledgeBase;
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::{BioClipEngine, PlantPrediction};
+use crate::vision_fallback::{
+    match_gemini_to_catalog, GeminiFallbackMetadata, GeminiVisionAnalysis, VisionFallbackError,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A5Result {
@@ -27,6 +30,8 @@ pub struct A5Result {
     pub inference_ms: Option<f64>,
     pub candidate_plants: Vec<PlantPrediction>,
     pub leaf_details: Option<Value>,
+    #[serde(default)]
+    pub gemini_vision_fallback: Option<GeminiFallbackMetadata>,
     pub notes: String,
 }
 
@@ -178,6 +183,202 @@ pub fn run_a5(
         inference_ms: Some(cls.inference_ms),
         candidate_plants: cls.predictions,
         leaf_details,
+        gemini_vision_fallback: None,
         notes: uncertainty_note,
     })
+}
+
+pub fn apply_gemini_vision_fallback(
+    mut a5: A5Result,
+    vis_res: Result<GeminiVisionAnalysis, VisionFallbackError>,
+    model_name: &str,
+    kb: &KnowledgeBase,
+) -> A5Result {
+    match vis_res {
+        Err(err) => {
+            let msg = format!("{err}");
+            let safe_note = format!(
+                "{} Secondary Gemini Vision fallback is unavailable ({msg}).",
+                a5.uncertainty_note
+            );
+            a5.uncertainty_note = safe_note.clone();
+            a5.notes = safe_note;
+            a5.gemini_vision_fallback = Some(GeminiFallbackMetadata {
+                triggered: true,
+                available: false,
+                status: "unavailable".into(),
+                model: Some(model_name.to_string()),
+                contains_plant_or_leaf: None,
+                is_blurry_or_unclear: None,
+                suggested_scientific_name: None,
+                suggested_common_name: None,
+                visual_characteristics: None,
+                catalog_verified: false,
+                note: msg,
+            });
+            a5
+        }
+        Ok(vis) => {
+            if !vis.contains_plant_or_leaf {
+                let reason = if vis.visual_characteristics.trim().is_empty() {
+                    "Uploaded image does not appear to depict a plant or leaf specimen.".to_string()
+                } else {
+                    format!(
+                        "The uploaded image does not appear to contain a supported plant or leaf specimen (visual observation: {}). Please upload a clear botanical/leaf photograph.",
+                        vis.visual_characteristics.trim()
+                    )
+                };
+                a5.predicted_botanical_name = None;
+                a5.predicted_common_name = None;
+                a5.is_unsupported_image = true;
+                a5.is_uncertain = true;
+                a5.leaf_details = None;
+                a5.uncertainty_note = reason.clone();
+                a5.notes = reason.clone();
+                a5.gemini_vision_fallback = Some(GeminiFallbackMetadata {
+                    triggered: true,
+                    available: true,
+                    status: "non_plant_confirmed".into(),
+                    model: Some(model_name.to_string()),
+                    contains_plant_or_leaf: Some(false),
+                    is_blurry_or_unclear: Some(vis.is_blurry_or_unclear),
+                    suggested_scientific_name: None,
+                    suggested_common_name: None,
+                    visual_characteristics: Some(vis.visual_characteristics),
+                    catalog_verified: false,
+                    note: reason,
+                });
+                return a5;
+            }
+
+            if vis.is_blurry_or_unclear
+                || vis.confidence < 0.55
+                || (vis.scientific_name.is_none() && vis.common_name.is_none())
+            {
+                let why = vis
+                    .uncertainty_reason
+                    .clone()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| "Image appears blurry, dark, or visually ambiguous".into());
+                let msg = format!(
+                    "Neither BioCLIP 2.5 nor Gemini Vision could reliably identify this plant ({why}; visual cues: {}). Please upload a clearer, well-lit close-up photo of a single leaf.",
+                    vis.visual_characteristics.trim()
+                );
+                a5.predicted_botanical_name = None;
+                a5.predicted_common_name = None;
+                a5.is_unsupported_image = true;
+                a5.is_uncertain = true;
+                a5.leaf_details = None;
+                a5.uncertainty_note = msg.clone();
+                a5.notes = msg.clone();
+                a5.gemini_vision_fallback = Some(GeminiFallbackMetadata {
+                    triggered: true,
+                    available: true,
+                    status: "uncertain_clearer_image_needed".into(),
+                    model: Some(model_name.to_string()),
+                    contains_plant_or_leaf: Some(true),
+                    is_blurry_or_unclear: Some(vis.is_blurry_or_unclear),
+                    suggested_scientific_name: vis.scientific_name,
+                    suggested_common_name: vis.common_name,
+                    visual_characteristics: Some(vis.visual_characteristics),
+                    catalog_verified: false,
+                    note: msg,
+                });
+                return a5;
+            }
+
+            if let Some(sp) = match_gemini_to_catalog(&vis, kb) {
+                let leaf_row = kb.lookup_leaf_by_species(&sp.scientific_name);
+                let bio_dom = a5.botanical_domain_score.unwrap_or(0.0) * 100.0;
+                let note = format!(
+                    "BioCLIP 2.5 reported low botanical domain/confidence ({bio_dom:.1}% domain); secondary Gemini Vision analysis identified {} ({}) at {:.1}% confidence, verified against the 391-species catalog. Supporting visual characteristics: {}",
+                    sp.scientific_name,
+                    sp.common_name,
+                    vis.confidence * 100.0,
+                    vis.visual_characteristics.trim()
+                );
+                a5.adapter_source = "bioclip25_onnx_with_gemini_vision_fallback".into();
+                a5.predicted_botanical_name = Some(sp.scientific_name.clone());
+                a5.predicted_common_name = Some(sp.common_name.clone());
+                a5.confidence_score = Some(vis.confidence);
+                a5.is_unsupported_image = false;
+                a5.is_uncertain = vis.confidence < 0.75;
+                a5.leaf_details = Some(json!({
+                    "matched_from": "gemini_vision_fallback + medicinal_plant_dataset/species_catalog.csv",
+                    "scientific_name": sp.scientific_name,
+                    "common_name": sp.common_name,
+                    "botanical_family": sp.botanical_family,
+                    "genus": sp.genus,
+                    "leaf_shape": sp.leaf_shape,
+                    "leaf_margin": sp.leaf_margin,
+                    "leaf_texture": sp.leaf_texture,
+                    "leaf_color": leaf_row.map(|r| r.leaf_color.clone()).unwrap_or_default(),
+                    "plant_part": leaf_row.map(|r| r.plant_part.clone()).unwrap_or_default(),
+                    "health_conditions": sp.health_conditions,
+                    "medicinal_uses": sp.medicinal_uses,
+                    "species_image_count": sp.image_count,
+                    "dataset_sources": sp.sources,
+                    "gemini_visual_characteristics": vis.visual_characteristics,
+                }));
+                a5.uncertainty_note = note.clone();
+                a5.notes = note.clone();
+                a5.gemini_vision_fallback = Some(GeminiFallbackMetadata {
+                    triggered: true,
+                    available: true,
+                    status: "verified_in_catalog".into(),
+                    model: Some(model_name.to_string()),
+                    contains_plant_or_leaf: Some(true),
+                    is_blurry_or_unclear: Some(false),
+                    suggested_scientific_name: vis.scientific_name,
+                    suggested_common_name: vis.common_name,
+                    visual_characteristics: Some(vis.visual_characteristics),
+                    catalog_verified: true,
+                    note,
+                });
+                return a5;
+            }
+
+            // Plant recognized by Gemini Vision, but not present in the 391-species local catalog.
+            let sci_out = vis
+                .scientific_name
+                .clone()
+                .or_else(|| vis.common_name.clone())
+                .unwrap_or_else(|| "Unlisted plant species".into());
+            let common_out = vis.common_name.clone().unwrap_or_default();
+            let note = format!(
+                "Secondary Gemini Vision identified a botanical specimen ({sci_out}{}) at {:.1}% confidence, which is not in the 391-species Ayurvedic dataset catalog (no local medicinal catalog entries verified). Supporting visual characteristics: {}",
+                if common_out.is_empty() { String::new() } else { format!(" / {common_out}") },
+                vis.confidence * 100.0,
+                vis.visual_characteristics.trim()
+            );
+            a5.adapter_source = "gemini_vision_outside_catalog".into();
+            a5.predicted_botanical_name = Some(sci_out.clone());
+            a5.predicted_common_name = if common_out.is_empty() { None } else { Some(common_out.clone()) };
+            a5.confidence_score = Some(vis.confidence);
+            a5.is_unsupported_image = false;
+            a5.is_uncertain = true;
+            a5.leaf_details = Some(json!({
+                "matched_from": "gemini_vision_secondary_outside_391_catalog",
+                "scientific_name": sci_out,
+                "common_name": common_out,
+                "gemini_visual_characteristics": vis.visual_characteristics,
+            }));
+            a5.uncertainty_note = note.clone();
+            a5.notes = note.clone();
+            a5.gemini_vision_fallback = Some(GeminiFallbackMetadata {
+                triggered: true,
+                available: true,
+                status: "identified_outside_catalog".into(),
+                model: Some(model_name.to_string()),
+                contains_plant_or_leaf: Some(true),
+                is_blurry_or_unclear: Some(false),
+                suggested_scientific_name: vis.scientific_name,
+                suggested_common_name: vis.common_name,
+                visual_characteristics: Some(vis.visual_characteristics),
+                catalog_verified: false,
+                note,
+            });
+            a5
+        }
+    }
 }
