@@ -182,45 +182,122 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
     let title = Selector::parse("title")
         .ok()
         .and_then(|sel| doc.select(&sel).next())
-        .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+        .map(|el| {
+            el.text()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
         .unwrap_or_default();
 
-    // Strip script/style blocks by parsing body or filtering ancestors.
-    let mut lines: Vec<String> = Vec::new();
-    let root_sel = Selector::parse("body").ok();
-    let root = root_sel
+    let is_boilerplate_el = |el: &scraper::node::Element| -> bool {
+        let tag = el.name().to_ascii_lowercase();
+        if matches!(
+            tag.as_str(),
+            "script"
+                | "style"
+                | "noscript"
+                | "iframe"
+                | "svg"
+                | "template"
+                | "nav"
+                | "header"
+                | "footer"
+                | "aside"
+                | "form"
+                | "button"
+        ) {
+            return true;
+        }
+        if let Some(id) = el.attr("id") {
+            let id_low = id.to_ascii_lowercase();
+            if id_low.contains("sidebar")
+                || id_low.contains("toc")
+                || id_low == "mw-navigation"
+                || id_low == "mw-panel"
+            {
+                return true;
+            }
+        }
+        if let Some(cls) = el.attr("class") {
+            let cls_low = cls.to_ascii_lowercase();
+            if cls_low.contains("navbox")
+                || cls_low.contains("infobox")
+                || cls_low.contains("vector-toc")
+                || cls_low.contains("vector-header")
+                || cls_low.contains("mw-jump-link")
+                || cls_low.contains("sidebar")
+                || cls_low.contains("metadata")
+            {
+                return true;
+            }
+        }
+        false
+    };
+
+    // Prefer clean prose <p> paragraphs inside main/article/Wikipedia content first.
+    let container_sel = Selector::parse("#mw-content-text .mw-parser-output, main, article, body").ok();
+    let container = container_sel
         .as_ref()
         .and_then(|s| doc.select(s).next())
         .unwrap_or_else(|| doc.root_element());
 
-    for node in root.descendants() {
-        if let scraper::node::Node::Text(txt) = node.value() {
-            // Skip text inside script, style, noscript, svg, iframe, template
+    let mut paragraphs: Vec<String> = Vec::new();
+    if let Ok(p_sel) = Selector::parse("p") {
+        for p_el in container.select(&p_sel) {
             let mut skip = false;
-            let mut cur = node.parent();
+            let mut cur = Some(*p_el);
             while let Some(p) = cur {
-                if let Some(el) = p.value().as_element() {
-                    let tag = el.name().to_ascii_lowercase();
-                    if matches!(
-                        tag.as_str(),
-                        "script" | "style" | "noscript" | "iframe" | "svg" | "template"
-                    ) {
-                        skip = true;
-                        break;
-                    }
+                if p.value().as_element().map(is_boilerplate_el).unwrap_or(false) {
+                    skip = true;
+                    break;
                 }
                 cur = p.parent();
             }
-            if !skip {
-                let s = txt.trim();
-                if !s.is_empty() {
-                    lines.push(s.to_string());
-                }
+            if skip {
+                continue;
+            }
+            let text = p_el
+                .text()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !text.is_empty() {
+                paragraphs.push(text);
             }
         }
     }
 
-    let joined = lines.join("\n");
+    let joined = if !paragraphs.is_empty() {
+        paragraphs.join("\n\n")
+    } else {
+        let mut lines: Vec<String> = Vec::new();
+        for node in container.descendants() {
+            if let scraper::node::Node::Text(txt) = node.value() {
+                let mut skip = false;
+                let mut cur = node.parent();
+                while let Some(p) = cur {
+                    if p.value().as_element().map(is_boilerplate_el).unwrap_or(false) {
+                        skip = true;
+                        break;
+                    }
+                    cur = p.parent();
+                }
+                if !skip {
+                    let s = txt.split_whitespace().collect::<Vec<_>>().join(" ");
+                    if !s.is_empty() {
+                        lines.push(s);
+                    }
+                }
+            }
+        }
+        lines.join("\n")
+    };
+
     let total_chars = joined.chars().count();
     let truncated = total_chars > max_chars;
     let clipped: String = joined.chars().take(max_chars).collect();

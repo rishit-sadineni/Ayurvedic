@@ -95,12 +95,13 @@ fn test_web_tools_sanitization_ssrf_and_html_parsing() {
     assert_eq!(items[0].url, "https://nccih.nih.gov/health/turmeric");
 
     let (title, txt, _) = extract_html_content(
-        "<html><head><title>Neem Note</title><script>evil()</script></head><body><p>Public info</p></body></html>",
+        "<html><head><title>Neem Note</title><script>evil()</script></head><body><nav>Jump to content Main menu</nav><main><p>Public info on Azadirachta indica.</p></main></body></html>",
         1000,
     );
     assert_eq!(title, "Neem Note");
     assert!(txt.contains("Public info"));
     assert!(!txt.contains("evil"));
+    assert!(!txt.contains("Jump to content"));
 }
 
 #[test]

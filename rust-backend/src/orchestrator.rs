@@ -114,48 +114,37 @@ impl Orchestrator {
                 tracker.record_agent_stage("WebSearch", "STARTED", "REAL_AGENT", "Searching public web", None);
                 match self.web_tools.search(&user_q, 4).await {
                     Ok(sr) => {
-                        for item in &sr.results {
+                        for item in sr.results.iter().take(3) {
                             sources.push(SourceLink {
                                 title: item.title.clone(),
                                 url: Some(item.url.clone()),
                                 source: Some(item.domain.clone()),
-                                snippet: Some(item.snippet.clone()),
+                                snippet: Some(summarize_concise(&item.snippet, 140)),
                             });
                         }
                         if !qa.answered_locally {
                             if !sr.results.is_empty() {
                                 flow.push("WebSearch".into());
-                                let mut fetched_snippet = None;
+                                let mut fetched_summary = None;
                                 if let Some(first) = sr.results.first() {
                                     if let Ok(page) = self.web_tools.fetch_page(&first.url).await {
                                         flow.push("WebsiteReader".into());
-                                        fetched_snippet = Some(format!(
-                                            "{} ({}):\n{}",
-                                            page.title,
-                                            page.final_url,
-                                            page.extracted_text.chars().take(900).collect::<String>()
-                                        ));
+                                        let short_txt = summarize_concise(&page.extracted_text, 320);
+                                        if !short_txt.is_empty() {
+                                            fetched_summary = Some((page.title, short_txt));
+                                        }
                                     }
                                 }
-                                let list_lines: Vec<String> = sr
-                                    .results
-                                    .iter()
-                                    .map(|r| format!("- {}: {}", r.title, r.snippet))
-                                    .collect();
-                                answer = if let Some(ext) = fetched_snippet {
-                                    format!(
-                                        "No generative LLM is attached, so I retrieved public web sources for your question:\n\n{}\n\nTop search results:\n{}",
-                                        ext,
-                                        list_lines.join("\n")
-                                    )
+                                answer = if let Some((title, summary)) = fetched_summary {
+                                    format!("{title}\n{summary}")
+                                } else if let Some(first) = sr.results.first() {
+                                    let short_snip = summarize_concise(&first.snippet, 260);
+                                    format!("{}\n{}", first.title, short_snip)
                                 } else {
-                                    format!(
-                                        "No generative LLM is attached, so I retrieved these public web search results:\n\n{}",
-                                        list_lines.join("\n")
-                                    )
+                                    "No concise web summary could be extracted.".into()
                                 };
                             } else {
-                                answer = "I do not have a predefined local answer for this open-ended question, and live public web search returned no results. (General chat uses deterministic local rules and public web retrieval without an external generative LLM API.)".into();
+                                answer = "No local rule matched this question and web search returned no results.".into();
                             }
                         }
                         tracker.record_agent_stage("WebSearch", "COMPLETED", "REAL_AGENT", &format!("Found {} results", sr.results.len()), None);
@@ -207,17 +196,12 @@ impl Orchestrator {
                 .await;
             let answer = if let Some(p0) = fetched_pages.first() {
                 format!(
-                    "**{}** ({})\n\n{}",
+                    "{}\n{}",
                     p0.title,
-                    p0.final_url,
-                    p0.extracted_text.chars().take(1800).collect::<String>()
+                    summarize_concise(&p0.extracted_text, 480)
                 )
-            } else if !search_items.is_empty() {
-                search_items
-                    .iter()
-                    .map(|s| format!("- {}: {} — {}", s.title, s.url, s.snippet))
-                    .collect::<Vec<_>>()
-                    .join("\n")
+            } else if let Some(s0) = search_items.first() {
+                format!("{}\n{}", s0.title, summarize_concise(&s0.snippet, 280))
             } else {
                 format!("No public webpage content could be retrieved. Errors: {}", errors.join("; "))
             };
@@ -707,4 +691,23 @@ impl Orchestrator {
         let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
         serde_json::from_str(&text).map_err(|e| e.to_string())
     }
+}
+
+fn summarize_concise(raw: &str, max_chars: usize) -> String {
+    let re_cite = Regex::new(r"\[\d+\]").expect("valid");
+    let cleaned = re_cite.replace_all(raw, "");
+    let compact: String = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    if compact.chars().count() <= max_chars {
+        return compact;
+    }
+    let slice: String = compact.chars().take(max_chars).collect();
+    if let Some(pos) = slice.rfind(". ") {
+        if pos >= max_chars / 2 {
+            return slice[..=pos].to_string();
+        }
+    }
+    if let Some(pos) = slice.rfind(' ') {
+        return format!("{}...", &slice[..pos]);
+    }
+    format!("{slice}...")
 }
