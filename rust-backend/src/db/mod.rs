@@ -16,13 +16,58 @@ pub struct ChatMessage {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct UploadedImageRef {
+    #[serde(default)]
+    pub image_type: String,
+    #[serde(default)]
+    pub filename: String,
+    #[serde(default)]
+    pub sha256_prefix: String,
+    #[serde(default)]
+    pub width: u32,
+    #[serde(default)]
+    pub height: u32,
+    #[serde(default)]
+    pub uploaded_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SessionAnalysisContext {
+    #[serde(default)]
     pub routing_mode: Option<String>,
+    #[serde(default)]
+    pub previous_intent: Option<String>,
+    #[serde(default)]
+    pub uploaded_images: Vec<UploadedImageRef>,
+    #[serde(default)]
     pub predicted_plant: Option<String>,
+    #[serde(default)]
     pub predicted_common_name: Option<String>,
+    #[serde(default)]
+    pub plant_identification: Option<serde_json::Value>,
+    #[serde(default)]
     pub skin_top_prediction: Option<String>,
+    #[serde(default)]
+    pub skin_top_condition_id: Option<String>,
+    #[serde(default)]
+    pub skin_identification: Option<serde_json::Value>,
+    #[serde(default)]
+    pub symptom_analysis: Option<serde_json::Value>,
+    #[serde(default)]
     pub identified_symptoms: Vec<String>,
+    #[serde(default)]
     pub matched_species: Vec<String>,
+    #[serde(default)]
+    pub red_flags: Vec<String>,
+    #[serde(default)]
+    pub urgency_levels: Vec<String>,
+    #[serde(default)]
+    pub entities: Vec<String>,
+    #[serde(default)]
+    pub last_general_topic: Option<String>,
+    #[serde(default)]
+    pub last_assistant_answer: Option<String>,
+    #[serde(default)]
     pub last_sources: Vec<String>,
 }
 

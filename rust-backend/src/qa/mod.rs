@@ -12,6 +12,8 @@ pub struct DeterministicQaOutcome {
     pub category: String,
     pub answer: String,
     pub needs_web_search: bool,
+    #[serde(default)]
+    pub topic: Option<String>,
 }
 
 pub fn answer_deterministic(
@@ -29,6 +31,7 @@ pub fn answer_deterministic(
             category: "arithmetic".into(),
             answer: expr_answer,
             needs_web_search: false,
+            topic: Some("arithmetic".into()),
         };
     }
 
@@ -43,6 +46,7 @@ pub fn answer_deterministic(
             category: "greeting".into(),
             answer: "Hello! I am your Ayurvedic & Botanical Decision-Support Assistant. You can upload a medicinal plant/leaf photo, upload a skin condition photo, describe symptoms, ask about medicinal plants, search public websites, or ask basic math and programming reference questions.".into(),
             needs_web_search: false,
+            topic: None,
         };
     }
 
@@ -57,11 +61,38 @@ pub fn answer_deterministic(
             category: "identity".into(),
             answer: "I am the Ayurvedic AI Assistant (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, public web search, and a deterministic local Q&A knowledge base (note: general Q&A uses local rules and web search rather than a generative LLM).".into(),
             needs_web_search: false,
+            topic: Some("assistant_identity".into()),
         };
     }
 
-    // 4. Follow-up questions referencing prior session plant or skin results.
+    // 4. General follow-up elaboration ("Explain that in more detail.") on prior general topic/answer.
     if let Some(ctx) = last_ctx {
+        let is_detail_fu = low.contains("in more detail")
+            || low.contains("more details")
+            || low.contains("explain that")
+            || low.contains("elaborate")
+            || low.contains("tell me more");
+        if is_detail_fu {
+            if let Some(ref topic) = ctx.last_general_topic {
+                if let Some(deeper) = explain_topic_more_detail(topic) {
+                    return DeterministicQaOutcome {
+                        answered_locally: true,
+                        category: format!("programming_kb_detail:{topic}"),
+                        answer: deeper.to_string(),
+                        needs_web_search: false,
+                        topic: Some(topic.clone()),
+                    };
+                }
+                return DeterministicQaOutcome {
+                    answered_locally: false,
+                    category: "general_followup_web".into(),
+                    answer: String::new(),
+                    needs_web_search: true,
+                    topic: Some(topic.clone()),
+                };
+            }
+        }
+
         if (low.contains("previous")
             || low.contains("earlier")
             || low.contains("that plant")
@@ -97,6 +128,7 @@ pub fn answer_deterministic(
                 category: "session_followup".into(),
                 answer: parts.join(" "),
                 needs_web_search: false,
+                topic: ctx.predicted_plant.clone().or_else(|| ctx.skin_top_prediction.clone()),
             };
         }
     }
@@ -108,6 +140,7 @@ pub fn answer_deterministic(
             category: format!("programming_kb:{topic}"),
             answer: kb_answer.to_string(),
             needs_web_search: false,
+            topic: Some(topic.to_string()),
         };
     }
 
@@ -118,6 +151,7 @@ pub fn answer_deterministic(
             category: "faq_plants".into(),
             answer: "The plant classifier recognizes 391 botanical and medicinal species using BioCLIP 2.5 Huge (ViT-H/14) fine-tuned with a 391-class cosine prototype adapter, backed by 4,993 reference images and morphological metadata.".into(),
             needs_web_search: false,
+            topic: Some("faq_plants".into()),
         };
     }
     if low.contains("how many skin") || low.contains("supported skin") || low.contains("skin condition") {
@@ -126,6 +160,7 @@ pub fn answer_deterministic(
             category: "faq_skin".into(),
             answer: "The DenseNet201 skin model evaluates 12 categories: Acne, Contact Dermatitis, Drug Rash / Eruption, Eczema / Atopic Dermatitis, Folliculitis, Fungal Infection (Tinea), Herpes (Simplex / Zoster), Impetigo / Bacterial, Insect Bite, Psoriasis, Urticaria (Hives), and Vitiligo. Results are decision-support only, not medical diagnoses.".into(),
             needs_web_search: false,
+            topic: Some("faq_skin".into()),
         };
     }
 
@@ -135,6 +170,34 @@ pub fn answer_deterministic(
         category: "web_fallback".into(),
         answer: String::new(),
         needs_web_search: true,
+        topic: Some(trimmed.to_string()),
+    }
+}
+
+fn explain_topic_more_detail(topic: &str) -> Option<&'static str> {
+    match topic {
+        "java_constructors" => Some(
+            "Deeper details on Java constructors:\n1. Constructor Overloading: A class can have multiple constructors with different parameter lists (e.g., `Plant()` and `Plant(String name)`).\n2. `this(...)` Chaining: One constructor can call another constructor in the same class via `this(...)` as its very first statement.\n3. `super(...)` Inheritance: A subclass constructor implicitly calls `super()` (parent no-arg constructor) unless you explicitly call `super(args)` as the first statement.\n4. Copy Constructors & Access Modifiers: Constructors can be `public`, `protected`, package-private, or `private` (used in singletons and builders), and are not inherited by subclasses.",
+        ),
+        "java_oop" => Some(
+            "Deeper details on Java OOP:\n1. Encapsulation bundles state and invariants behind `private` fields + validated methods.\n2. Inheritance (`extends`) shares non-private behavior across class hierarchies.\n3. Polymorphism dispatches overridden instance methods at runtime (`@Override`) and supports multiple `interface` contracts.\n4. Abstraction hides implementation details behind `interface` / `abstract class` contracts.",
+        ),
+        "python_basics" => Some(
+            "Deeper details on Python functions:\nFunctions are first-class objects defined with `def`, support default arguments, `*args`/`**kwargs`, type hints (`def f(x: int) -> int`), and docstrings (`\"\"\"...\"\"\"`). Local variables stay scoped to the function unless returned.",
+        ),
+        "rust_ownership" => Some(
+            "Deeper details on Rust ownership & borrowing:\n1. Ownership: Assigning or passing a non-`Copy` type moves ownership; the previous binding becomes unusable at compile time.\n2. Borrowing rules: At any time you can have either ANY number of shared `&T` references OR exactly ONE mutable `&mut T` reference—preventing data races.\n3. Lifetimes (`'a`) ensure references never outlive the data they point to.",
+        ),
+        "sql_basics" => Some(
+            "Deeper details on SQL joins & queries:\n- `INNER JOIN` keeps only matching rows in both tables.\n- `LEFT JOIN` keeps all left-table rows (with `NULL` when no right match).\n- Execution order is logically `FROM` -> `JOIN` -> `WHERE` -> `GROUP BY` -> `HAVING` -> `SELECT` -> `ORDER BY` -> `LIMIT`.",
+        ),
+        "binary_search" => Some(
+            "Deeper details on Binary Search:\nRequires random-access sorted order; maintains `[lo, hi]` bounds, inspects `mid = lo + (hi - lo) / 2` (avoiding integer overflow), runs in O(log n) time and O(1) space iteratively.",
+        ),
+        "assistant_identity" => Some(
+            "System architecture details: Requests flow through Input Validation (A1), Model-Exact Preprocessing (A2), BioCLIP 2.5 ONNX for 391 plants (A5), DenseNet201 ONNX + 1,700-record symptom triage for skin/symptoms (A4), Botanical & Safety Mapping (A6), Grounded Explanation Assembly (A3), SQLite session persistence, and SSRF-protected web search fallback.",
+        ),
+        _ => None,
     }
 }
 

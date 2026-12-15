@@ -17,6 +17,7 @@ use ayurvedic_rust_backend::agents::a4::run_a4;
 use ayurvedic_rust_backend::agents::a5::run_a5;
 use ayurvedic_rust_backend::agents::a6::run_a6;
 use ayurvedic_rust_backend::config::AppConfig;
+use ayurvedic_rust_backend::context::{resolve_conversation_references, FollowUpFocus};
 use ayurvedic_rust_backend::db::{ChatMessage, Database, SessionAnalysisContext};
 use ayurvedic_rust_backend::knowledge::KnowledgeBase;
 use ayurvedic_rust_backend::qa::answer_deterministic;
@@ -363,4 +364,191 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // 5. SQLite session persistence check
     let _ = Database::connect(&tmp.path().join("persist.sqlite")).await.unwrap();
+
+    // 6. Comprehensive Phase 6 Continuity Tests 1-9 (with real Mango, Skin, Symptom, General & Reset)
+    let mango_bytes = std::fs::read(
+        project_root().join("medicinal_plant_dataset/images/test/Mangifera_indica/LEAF_03675.jpg"),
+    )
+    .unwrap();
+
+    // TEST 1: Mango upload -> "What are its medicinal uses?" + "What diseases can I use it for?"
+    let m1 = state
+        .run_analysis(Some(mango_bytes.clone()), Some("mango.jpg".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    let m_cid = m1.conversation_id.clone();
+    assert_eq!(m1.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+
+    let t1_diseases = state
+        .run_analysis(None, None, None, None, None, None, Some("What diseases can I use it for?".into()), false, Some(m_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t1_diseases.routing_mode, "botanical_query");
+    assert!(t1_diseases.answer.contains("Mangifera indica"));
+    assert!(t1_diseases.answer.contains("Traditional Medicinal Uses"));
+    assert!(t1_diseases.answer.contains("do NOT prove that the plant cures"));
+
+    let t1_uses = state
+        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(m_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t1_uses.routing_mode, "botanical_query");
+    assert!(t1_uses.answer.contains("Mangifera indica"));
+    assert!(t1_uses.answer.contains("mangiferin") || t1_uses.answer.contains("Antioxidant"));
+
+    // TEST 2: "What about its leaves?"
+    let t2_leaves = state
+        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(m_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t2_leaves.routing_mode, "botanical_query");
+    assert!(t2_leaves.answer.contains("Mangifera indica"));
+    assert!(t2_leaves.answer.contains("Long oblong-lanceolate"));
+
+    // TEST 3: "Which part of this plant is traditionally used?"
+    let t3_part = state
+        .run_analysis(None, None, None, None, None, None, Some("Which part of this plant is traditionally used?".into()), false, Some(m_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t3_part.routing_mode, "botanical_query");
+    assert!(t3_part.answer.contains("Mangifera indica"));
+    assert!(t3_part.answer.contains("Documented Plant Part"));
+
+    // Print backend trace & conversation history for verification (Phase 7)
+    let m_history = state.db.get_messages(&m_cid).await.unwrap();
+    println!("=== TEST 1-3 MANGO CONVERSATION HISTORY ({} messages) ===", m_history.len());
+    for (idx, msg) in m_history.iter().enumerate() {
+        println!("  [{}] {}: {}", idx + 1, msg.role, msg.content.lines().next().unwrap_or(""));
+    }
+    println!("Resolved stage for TEST 1: {}", t1_diseases.execution_trace);
+
+    // TEST 4: Skin image -> Acne -> "What does this condition mean?"
+    let s1 = state
+        .run_analysis(None, None, None, Some(std::fs::read(project_root().join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg")).unwrap()), Some("acne.jpg".into()), None, None, false, None)
+        .await
+        .unwrap();
+    let s_cid = s1.conversation_id.clone();
+    assert_eq!(s1.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    let t4_skin = state
+        .run_analysis(None, None, None, None, None, None, Some("What does this condition mean?".into()), false, Some(s_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t4_skin.routing_mode, "symptoms_followup");
+    assert!(t4_skin.answer.contains("Acne"));
+    assert!(t4_skin.answer.contains("Acne / Follicular"));
+
+    // TEST 5: Symptom text -> "What should I watch out for?"
+    let sym1 = state
+        .run_analysis(None, None, None, None, None, None, Some("painful blisters with fever and rapidly spreading redness".into()), false, None)
+        .await
+        .unwrap();
+    let sym_cid = sym1.conversation_id.clone();
+    let t5_watch = state
+        .run_analysis(None, None, None, None, None, None, Some("What should I watch out for?".into()), false, Some(sym_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t5_watch.routing_mode, "symptoms_followup");
+    assert!(t5_watch.answer.contains("Warning Signs") || t5_watch.answer.contains("Red Flags") || t5_watch.answer.contains("Urgency"));
+
+    // TEST 6: General question -> "Explain that in more detail."
+    let g1 = state
+        .run_analysis(None, None, None, None, None, None, Some("Explain Java constructors.".into()), false, None)
+        .await
+        .unwrap();
+    let g_cid = g1.conversation_id.clone();
+    assert_eq!(g1.routing_mode, "general_chat");
+    let t6_detail = state
+        .run_analysis(None, None, None, None, None, None, Some("Explain that in more detail.".into()), false, Some(g_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(t6_detail.routing_mode, "general_chat");
+    assert!(t6_detail.answer.contains("Constructor Overloading") && t6_detail.answer.contains("super("));
+
+    // TEST 7: New conversation does NOT inherit prior Mango or Acne context
+    let t7_new = state
+        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, None)
+        .await
+        .unwrap();
+    assert!(!t7_new.answer.contains("Mangifera indica"));
+    assert!(!t7_new.answer.contains("Acne"));
+
+    // TEST 8: Reset conversation clears context & messages
+    state.db.clear_session(&m_cid).await.unwrap();
+    assert!(state.db.get_messages(&m_cid).await.unwrap().is_empty());
+    assert!(state.db.get_last_analysis_context(&m_cid).await.unwrap().is_none());
+    let t8_after_reset = state
+        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(m_cid.clone()))
+        .await
+        .unwrap();
+    assert!(!t8_after_reset.answer.contains("Mangifera indica"));
+
+    // TEST 9: Upload Neem then Mango in same conversation -> follow-up resolves to Mango (latest)
+    let neem_bytes = std::fs::read(
+        project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+    let sw1 = state
+        .run_analysis(Some(neem_bytes), Some("neem.jpg".into()), None, None, None, None, None, false, None)
+        .await
+        .unwrap();
+    let sw_cid = sw1.conversation_id.clone();
+    assert_eq!(sw1.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+
+    let sw2 = state
+        .run_analysis(Some(mango_bytes), Some("mango.jpg".into()), None, None, None, None, None, false, Some(sw_cid.clone()))
+        .await
+        .unwrap();
+    assert_eq!(sw2.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+
+    let t9_fu = state
+        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(sw_cid.clone()))
+        .await
+        .unwrap();
+    assert!(t9_fu.answer.contains("Mangifera indica"));
+    assert!(!t9_fu.answer.contains("Azadirachta indica"));
+}
+
+#[test]
+fn test_context_resolver_all_patterns() {
+    let plant_ctx = SessionAnalysisContext {
+        routing_mode: Some("plant_only".into()),
+        previous_intent: Some("plant_only".into()),
+        predicted_plant: Some("Mangifera indica".into()),
+        predicted_common_name: Some("Mango".into()),
+        ..Default::default()
+    };
+
+    let r1 = resolve_conversation_references("What diseases can I use it for?", &[], Some(&plant_ctx), &[], false, false);
+    assert!(r1.is_followup);
+    assert_eq!(r1.resolved_entity.as_deref(), Some("Mangifera indica"));
+    assert_eq!(r1.focus, FollowUpFocus::PlantMedicinalUses);
+
+    let r2 = resolve_conversation_references("What about its leaves?", &[], Some(&plant_ctx), &[], false, false);
+    assert_eq!(r2.resolved_entity.as_deref(), Some("Mangifera indica"));
+    assert_eq!(r2.focus, FollowUpFocus::PlantLeaves);
+
+    let r3 = resolve_conversation_references("Which part of this plant is traditionally used?", &[], Some(&plant_ctx), &[], false, false);
+    assert_eq!(r3.resolved_entity.as_deref(), Some("Mangifera indica"));
+    assert_eq!(r3.focus, FollowUpFocus::PlantPart);
+
+    let skin_ctx = SessionAnalysisContext {
+        routing_mode: Some("symptoms_only".into()),
+        previous_intent: Some("symptoms_only".into()),
+        skin_top_prediction: Some("Acne".into()),
+        skin_top_condition_id: Some("COND_ACNE".into()),
+        ..Default::default()
+    };
+    let r4 = resolve_conversation_references("What does this condition mean?", &[], Some(&skin_ctx), &[], false, false);
+    assert_eq!(r4.resolved_entity.as_deref(), Some("Acne"));
+    assert_eq!(r4.focus, FollowUpFocus::SkinConditionMeaning);
+
+    let gen_ctx = SessionAnalysisContext {
+        routing_mode: Some("general_chat".into()),
+        previous_intent: Some("general_chat".into()),
+        last_general_topic: Some("java_constructors".into()),
+        ..Default::default()
+    };
+    let r6 = resolve_conversation_references("Explain that in more detail.", &[], Some(&gen_ctx), &[], false, false);
+    assert_eq!(r6.resolved_entity.as_deref(), Some("java_constructors"));
+    assert_eq!(r6.focus, FollowUpFocus::GeneralDetail);
 }

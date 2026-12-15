@@ -206,6 +206,16 @@ impl KnowledgeBase {
         self.leaf_index.get(&base).or_else(|| self.leaf_index.get(&stem))
     }
 
+    pub fn lookup_leaf_by_species(&self, scientific_name: &str) -> Option<&LeafImageRecord> {
+        let target = scientific_name.trim().to_ascii_lowercase();
+        if target.is_empty() {
+            return None;
+        }
+        self.leaf_index
+            .values()
+            .find(|r| r.scientific_name.trim().to_ascii_lowercase() == target)
+    }
+
     pub fn find_sample_leaf_file(&self, filename: &str) -> Option<PathBuf> {
         let safe = Path::new(filename).file_name()?.to_str()?;
         if !self.sample_test_dir.is_dir() {

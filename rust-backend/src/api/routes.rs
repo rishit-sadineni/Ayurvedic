@@ -25,6 +25,7 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/tools/status", get(tools_status))
         .route("/api/v1/chat", post(chat_multipart))
         .route("/api/v1/chat/json", post(chat_json))
+        .route("/api/v1/chat/history", get(chat_history))
         .route("/api/v1/chat/reset", post(chat_reset))
         .route("/api/v1/analyze", post(analyze_multipart))
         .route("/api/v1/research", post(external_research))
@@ -265,6 +266,32 @@ async fn chat_json(
 #[derive(Deserialize)]
 struct ResetQuery {
     conversation_id: String,
+}
+
+async fn chat_history(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(q): Query<ResetQuery>,
+) -> Json<Value> {
+    let cid = q.conversation_id.trim().to_string();
+    if cid.is_empty() {
+        return Json(json!({"conversation_id": cid, "messages": [], "context": Value::Null}));
+    }
+    let messages = orch.db.get_messages(&cid).await.unwrap_or_default();
+    let ctx = orch.db.get_last_analysis_context(&cid).await.unwrap_or(None);
+    let clean_ctx = ctx.map(|c| {
+        json!({
+            "predicted_plant": c.predicted_plant,
+            "predicted_common_name": c.predicted_common_name,
+            "skin_top_prediction": c.skin_top_prediction,
+            "identified_symptoms": c.identified_symptoms,
+            "uploaded_images": c.uploaded_images,
+        })
+    });
+    Json(json!({
+        "conversation_id": cid,
+        "messages": messages,
+        "context": clean_ctx,
+    }))
 }
 
 async fn chat_reset(

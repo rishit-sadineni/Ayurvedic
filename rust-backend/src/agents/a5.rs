@@ -120,6 +120,11 @@ pub fn run_a5(
         Vec::new()
     };
     let sp = sp_hits.first();
+    let leaf_row = if !sci_name.is_empty() {
+        kb.lookup_leaf_by_species(&sci_name)
+    } else {
+        None
+    };
 
     let leaf_details = if is_non_plant || top.is_none() {
         None
@@ -134,6 +139,8 @@ pub fn run_a5(
             "leaf_shape": if !t.leaf_shape.is_empty() { t.leaf_shape.clone() } else { sp.map(|s| s.leaf_shape.clone()).unwrap_or_default() },
             "leaf_margin": if !t.leaf_margin.is_empty() { t.leaf_margin.clone() } else { sp.map(|s| s.leaf_margin.clone()).unwrap_or_default() },
             "leaf_texture": if !t.leaf_texture.is_empty() { t.leaf_texture.clone() } else { sp.map(|s| s.leaf_texture.clone()).unwrap_or_default() },
+            "leaf_color": leaf_row.map(|r| r.leaf_color.clone()).unwrap_or_default(),
+            "plant_part": leaf_row.map(|r| r.plant_part.clone()).unwrap_or_default(),
             "health_conditions": sp.map(|s| s.health_conditions.clone()).unwrap_or_default(),
             "medicinal_uses": if !t.medicinal_uses.is_empty() { t.medicinal_uses.clone() } else { sp.map(|s| s.medicinal_uses.clone()).unwrap_or_default() },
             "species_image_count": sp.map(|s| s.image_count),

@@ -14,10 +14,11 @@ use crate::agents::a2::run_a2;
 use crate::agents::a3::run_a3;
 use crate::agents::a4::{run_a4, A4Result};
 use crate::agents::a5::{run_a5, A5Result};
-use crate::agents::a6::run_a6;
+use crate::agents::a6::{run_a6, A6Output};
 use crate::api::schemas::{ChatAnalysisResponse, ResearchResponse, SourceLink};
 use crate::config::AppConfig;
-use crate::db::{Database, SessionAnalysisContext};
+use crate::context::{resolve_conversation_references, FollowUpFocus, ResolvedContext};
+use crate::db::{Database, SessionAnalysisContext, UploadedImageRef};
 use crate::knowledge::{tokenize_text, KnowledgeBase};
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::BioClipEngine;
@@ -99,20 +100,61 @@ impl Orchestrator {
             return Err(OrchestratorError::Validation(err_msg));
         }
 
-        // 1. General Questions (Deterministic Local QA + Web Search fallback, zero external API keys)
-        if a1_out.routing_mode == "general_chat" {
-            let user_q = a1_out.symptoms_text.clone().unwrap_or_default();
-            let history = self.db.get_messages(&cid).await.unwrap_or_default();
-            let last_ctx = self.db.get_last_analysis_context(&cid).await.unwrap_or(None);
+        let history = self.db.get_messages(&cid).await.unwrap_or_default();
+        let last_ctx = self.db.get_last_analysis_context(&cid).await.unwrap_or(None);
+        let raw_text = a1_out.symptoms_text.clone().unwrap_or_default();
+        let explicit_named_plants = if raw_text.is_empty() {
+            Vec::new()
+        } else {
+            find_explicit_species(&raw_text, &self.kb)
+        };
+        let resolved = resolve_conversation_references(
+            &raw_text,
+            &history,
+            last_ctx.as_ref(),
+            &explicit_named_plants,
+            a1_out.plant_image.is_some(),
+            a1_out.skin_image.is_some(),
+        );
+        if resolved.is_followup {
+            tracker.record_agent_stage(
+                "ContextResolver",
+                "COMPLETED",
+                "REAL_AGENT",
+                &format!(
+                    "Resolved reference to '{}' ({}) [focus={:?}] | expanded='{}'",
+                    resolved.resolved_entity.as_deref().unwrap_or("none"),
+                    resolved.resolved_entity_kind.as_deref().unwrap_or("unknown"),
+                    resolved.focus,
+                    resolved.expanded_query,
+                ),
+                None,
+            );
+        }
+        let effective_routing = resolved
+            .override_routing_mode
+            .clone()
+            .unwrap_or_else(|| a1_out.routing_mode.clone());
 
+        // 1. General Questions (Deterministic Local QA + Web Search fallback, zero external API keys)
+        if effective_routing == "general_chat" {
+            let user_q = raw_text.clone();
             let qa = answer_deterministic(&user_q, &history, last_ctx.as_ref());
             let mut sources = Vec::new();
             let mut answer = qa.answer.clone();
             let mut flow = vec!["A1".to_string(), "DeterministicQA".to_string()];
 
             if !qa.answered_locally || use_web_search || a1_out.needs_web_search {
+                let search_q = if qa.category == "general_followup_web" {
+                    format!(
+                        "{} details overview",
+                        qa.topic.as_deref().unwrap_or(&user_q)
+                    )
+                } else {
+                    user_q.clone()
+                };
                 tracker.record_agent_stage("WebSearch", "STARTED", "REAL_AGENT", "Searching public web", None);
-                match self.web_tools.search(&user_q, 4).await {
+                match self.web_tools.search(&search_q, 4).await {
                     Ok(sr) => {
                         for item in sr.results.iter().take(3) {
                             sources.push(SourceLink {
@@ -129,7 +171,12 @@ impl Orchestrator {
                                 if let Some(first) = sr.results.first() {
                                     if let Ok(page) = self.web_tools.fetch_page(&first.url).await {
                                         flow.push("WebsiteReader".into());
-                                        let short_txt = summarize_concise(&page.extracted_text, 320);
+                                        let char_cap = if matches!(resolved.focus, FollowUpFocus::GeneralDetail) {
+                                            520
+                                        } else {
+                                            320
+                                        };
+                                        let short_txt = summarize_concise(&page.extracted_text, char_cap);
                                         if !short_txt.is_empty() {
                                             fetched_summary = Some((page.title, short_txt));
                                         }
@@ -162,6 +209,24 @@ impl Orchestrator {
 
             let _ = self.db.append_turn(&cid, "user", &user_q).await;
             let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            let mut next_ctx = last_ctx.clone().unwrap_or_default();
+            next_ctx.routing_mode = Some("general_chat".into());
+            next_ctx.previous_intent = Some("general_chat".into());
+            if let Some(t) = qa.topic.clone() {
+                if t != "arithmetic" {
+                    next_ctx.last_general_topic = Some(t.clone());
+                    if !next_ctx.entities.contains(&t) {
+                        next_ctx.entities.insert(0, t);
+                    }
+                }
+            } else if !user_q.is_empty() && !next_ctx.last_general_topic.is_some() {
+                next_ctx.last_general_topic = Some(user_q.clone());
+            }
+            next_ctx.last_assistant_answer = Some(answer.clone());
+            if !sources.is_empty() {
+                next_ctx.last_sources = sources.iter().filter_map(|s| s.url.clone()).collect();
+            }
+            let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
             tracker.finish("COMPLETED", "REAL_AGENT", "Completed deterministic general_chat", None);
             let artifact_id = format!("chat_{}", &Uuid::new_v4().simple().to_string()[..12]);
@@ -189,7 +254,7 @@ impl Orchestrator {
         }
 
         // 2. External Research (Public URL or explicit web research)
-        if a1_out.routing_mode == "external_research" {
+        if effective_routing == "external_research" {
             let user_q = a1_out.symptoms_text.clone().unwrap_or_default();
             let (search_items, fetched_pages, sources, errors) = self
                 .collect_external_context(&a1_out.detected_urls, if a1_out.detected_urls.is_empty() { Some(user_q.as_str()) } else { None }, &mut tracker, true)
@@ -232,64 +297,62 @@ impl Orchestrator {
             return Ok(resp);
         }
 
-        // 3. Text-only Botanical Query: A1 -> A6 -> A3
-        if a1_out.routing_mode == "botanical_query" {
-            let user_q = a1_out.symptoms_text.clone().unwrap_or_default();
-            let q_low = user_q.to_ascii_lowercase();
-            let hints = tokenize_text(&user_q);
-            let is_followup = [
-                "that plant",
-                "this plant",
-                "that herb",
-                "this herb",
-                "that species",
-                "the plant",
-                "more about",
-                "tell me more",
-                "what else",
-                "its ",
-            ]
-            .iter()
-            .any(|kw| q_low.contains(kw));
-            let generic_words: &[&str] = &[
-                "plant", "tree", "herb", "bush", "vine", "leaf", "leaves", "shrub", "wild",
-                "indian", "common", "small", "large", "great", "false", "true", "sweet", "bitter",
-                "white", "black", "green", "yellow", "purple", "flower", "root", "seed", "bark",
-            ];
-            let mut named_plants = Vec::new();
-            for sp in &self.kb.species {
-                let name_tokens: Vec<String> = format!("{} {}", sp.scientific_name, sp.common_name)
-                    .to_ascii_lowercase()
-                    .replace(['(', ')', ','], " ")
-                    .split_whitespace()
-                    .filter(|w| w.len() >= 4 && !generic_words.contains(w))
-                    .map(|w| w.to_string())
-                    .collect();
-                if q_low.contains(&sp.scientific_name.to_ascii_lowercase())
-                    || name_tokens.iter().any(|nt| hints.contains(nt))
-                {
-                    if !named_plants.contains(&sp.scientific_name) {
-                        named_plants.push(sp.scientific_name.clone());
+        // 3. Text-only Botanical Query & Plant Follow-ups: A1 -> A6 -> A3
+        if effective_routing == "botanical_query" {
+            let user_q = raw_text.clone();
+            let mut named_plants = explicit_named_plants.clone();
+            if named_plants.is_empty() && !resolved.target_plants.is_empty() {
+                named_plants = resolved.target_plants.clone();
+            }
+            if named_plants.is_empty() {
+                if let Some(ref lc) = last_ctx {
+                    if let Some(ref p) = lc.predicted_plant {
+                        named_plants.push(p.clone());
+                    } else if !lc.matched_species.is_empty() {
+                        named_plants.extend(lc.matched_species.clone());
                     }
                 }
             }
-            if is_followup && named_plants.is_empty() {
-                if let Ok(Some(last_ctx)) = self.db.get_last_analysis_context(&cid).await {
-                    if let Some(p) = last_ctx.predicted_plant {
-                        named_plants.push(p);
-                    } else if !last_ctx.matched_species.is_empty() {
-                        named_plants.extend(last_ctx.matched_species);
-                    }
-                }
-            }
+
             let a6_out = run_a6(None, None, &named_plants, &self.kb, Some(&mut tracker));
-            let (search_items, fetched_pages, ext_sources, _) = if use_web_search || a1_out.needs_web_search {
+            let need_ext_for_plant = use_web_search
+                || a1_out.needs_web_search
+                || (matches!(
+                    resolved.focus,
+                    FollowUpFocus::PlantMedicinalUses | FollowUpFocus::PlantPart
+                ) && a6_out
+                    .matched_records
+                    .first()
+                    .map(|r| r.medicinal_uses.len() < 80)
+                    .unwrap_or(true));
+
+            let (search_items, fetched_pages, ext_sources, _) = if need_ext_for_plant && !named_plants.is_empty() {
+                let primary_sci = &named_plants[0];
+                let common = a6_out
+                    .matched_records
+                    .first()
+                    .map(|r| r.common_name.as_str())
+                    .unwrap_or("");
+                let clean_bot_q = format!("{primary_sci} {common} medicinal uses scientific evidence NIH");
+                self.collect_external_context(&a1_out.detected_urls, Some(&clean_bot_q), &mut tracker, false)
+                    .await
+            } else if use_web_search || a1_out.needs_web_search {
                 self.collect_external_context(&a1_out.detected_urls, Some(&user_q), &mut tracker, false)
                     .await
             } else {
                 (Vec::new(), Vec::new(), Vec::new(), Vec::new())
             };
+
             let a3_out = run_a3(&a1_out, None, None, &a6_out, &search_items, &fetched_pages, Some(&mut tracker));
+            let answer = build_context_aware_botanical_answer(
+                &user_q,
+                &resolved,
+                &a6_out,
+                &self.kb,
+                last_ctx.as_ref(),
+                &search_items,
+                &a3_out.explanation_summary,
+            );
             let mut sources: Vec<SourceLink> = a6_out
                 .source_references
                 .iter()
@@ -300,23 +363,34 @@ impl Orchestrator {
                     snippet: None,
                 })
                 .collect();
-            sources.extend(ext_sources);
+            sources.extend(ext_sources.into_iter().take(3));
 
             let _ = self.db.append_turn(&cid, "user", &user_q).await;
-            let _ = self.db.append_turn(&cid, "assistant", &a3_out.explanation_summary).await;
-            let _ = self
-                .db
-                .set_last_analysis_context(
-                    &cid,
-                    &SessionAnalysisContext {
-                        routing_mode: Some("botanical_query".into()),
-                        matched_species: a6_out.matched_records.iter().map(|r| r.scientific_name.clone()).collect(),
-                        ..Default::default()
-                    },
-                )
-                .await;
+            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            let mut next_ctx = last_ctx.clone().unwrap_or_default();
+            next_ctx.routing_mode = Some("botanical_query".into());
+            next_ctx.previous_intent = Some("botanical_query".into());
+            let new_species: Vec<String> = a6_out
+                .matched_records
+                .iter()
+                .map(|r| r.scientific_name.clone())
+                .collect();
+            if !new_species.is_empty() {
+                next_ctx.matched_species = new_species.clone();
+                for s in new_species {
+                    if !next_ctx.entities.contains(&s) {
+                        next_ctx.entities.insert(0, s);
+                    }
+                }
+            }
+            next_ctx.last_assistant_answer = Some(answer.clone());
+            let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
             tracker.finish("COMPLETED", "REAL_AGENT", "Completed botanical_query", None);
+            let mut flow = vec!["A1".into(), "A6".into(), "A3".into()];
+            if !search_items.is_empty() {
+                flow.insert(2, "WebSearch".into());
+            }
             let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
@@ -324,7 +398,85 @@ impl Orchestrator {
                 conversation_id: cid,
                 created_at: Utc::now().to_rfc3339(),
                 routing_mode: "botanical_query".into(),
-                answer: a3_out.explanation_summary.clone(),
+                answer,
+                plant_identification: None,
+                symptom_analysis: None,
+                knowledge_mapping: Some(serde_json::to_value(&a6_out).unwrap_or(Value::Null)),
+                sources,
+                safety_notices: a3_out.safety_notices.clone(),
+                llm_provider: "none".into(),
+                llm_configured: false,
+                execution_mode: "REAL_AGENT".into(),
+                execution_flow: flow,
+                execution_trace: tracker.to_value(),
+                agents: json!({
+                    "a1_input_processing": a1_out,
+                    "a2_detail_analysis": Value::Null,
+                    "a4_symptom_identification": Value::Null,
+                    "a5_plant_identification": Value::Null,
+                    "a6_symptom_plant_mapping": a6_out,
+                    "a3_explainable_ai": a3_out,
+                }),
+            };
+            self.save_artifact(&artifact_id, &resp);
+            return Ok(resp);
+        }
+
+        // 3b. Skin & Symptom Follow-up Questions (using stored session analysis + A6/A3)
+        if effective_routing == "symptoms_followup" {
+            let user_q = raw_text.clone();
+            let ctx_ref = last_ctx.as_ref();
+            let dummy_a4 = ctx_ref.map(|c| A4Result {
+                agent: "A4_SymptomIdentification".into(),
+                execution_mode: "SESSION_CONTEXT".into(),
+                is_mock: false,
+                real_model_available: c.skin_identification.is_some(),
+                adapter_source: "sqlite_session_context".into(),
+                identified_symptoms: c.identified_symptoms.clone(),
+                confidence_scores: Default::default(),
+                skin_analysis: None,
+                symptom_text_analysis: None,
+                skin_condition_ids: c
+                    .skin_top_condition_id
+                    .clone()
+                    .into_iter()
+                    .collect(),
+                urgency_levels: c.urgency_levels.clone(),
+                red_flags: c.red_flags.clone(),
+                candidate_categories: Vec::new(),
+                notes: "Resolved from stored session context".into(),
+            });
+            let a6_out = run_a6(dummy_a4.as_ref(), None, &[], &self.kb, Some(&mut tracker));
+            let a3_out = run_a3(&a1_out, dummy_a4.as_ref(), None, &a6_out, &[], &[], Some(&mut tracker));
+            let answer = build_context_aware_symptom_answer(&user_q, &resolved, ctx_ref, &a6_out);
+            let sources: Vec<SourceLink> = a6_out
+                .source_references
+                .iter()
+                .map(|r| SourceLink {
+                    title: r.clone(),
+                    url: None,
+                    source: Some("dataset_catalog".into()),
+                    snippet: None,
+                })
+                .collect();
+
+            let _ = self.db.append_turn(&cid, "user", &user_q).await;
+            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            let mut next_ctx = last_ctx.clone().unwrap_or_default();
+            next_ctx.routing_mode = Some("symptoms_followup".into());
+            next_ctx.previous_intent = Some("symptoms_followup".into());
+            next_ctx.last_assistant_answer = Some(answer.clone());
+            let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
+
+            tracker.finish("COMPLETED", "REAL_AGENT", "Completed context-aware symptoms_followup", None);
+            let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
+            let resp = ChatAnalysisResponse {
+                request_id: tracker.request_id.clone(),
+                artifact_id: artifact_id.clone(),
+                conversation_id: cid,
+                created_at: Utc::now().to_rfc3339(),
+                routing_mode: "symptoms_followup".into(),
+                answer,
                 plant_identification: None,
                 symptom_analysis: None,
                 knowledge_mapping: Some(serde_json::to_value(&a6_out).unwrap_or(Value::Null)),
@@ -475,24 +627,68 @@ impl Orchestrator {
         });
         let _ = self.db.append_turn(&cid, "user", &user_summary).await;
         let _ = self.db.append_turn(&cid, "assistant", &a3_out.explanation_summary).await;
-        let _ = self
-            .db
-            .set_last_analysis_context(
-                &cid,
-                &SessionAnalysisContext {
-                    routing_mode: Some(a1_out.routing_mode.clone()),
-                    predicted_plant: a5_res.as_ref().and_then(|r| r.predicted_botanical_name.clone()),
-                    predicted_common_name: a5_res.as_ref().and_then(|r| r.predicted_common_name.clone()),
-                    skin_top_prediction: a4_res
-                        .as_ref()
-                        .and_then(|r| r.skin_analysis.as_ref())
-                        .and_then(|s| s.top_prediction.clone()),
-                    identified_symptoms: a4_res.as_ref().map(|r| r.identified_symptoms.clone()).unwrap_or_default(),
-                    matched_species: a6_out.matched_records.iter().map(|r| r.scientific_name.clone()).collect(),
-                    last_sources: sources.iter().filter_map(|s| s.url.clone()).collect(),
-                },
-            )
-            .await;
+        let mut next_ctx = last_ctx.clone().unwrap_or_default();
+        next_ctx.routing_mode = Some(a1_out.routing_mode.clone());
+        next_ctx.previous_intent = Some(a1_out.routing_mode.clone());
+        let now_str = Utc::now().to_rfc3339();
+        if let Some(ref pm) = a1_out.plant_image {
+            next_ctx.uploaded_images.push(UploadedImageRef {
+                image_type: "plant".into(),
+                filename: pm.filename.clone(),
+                sha256_prefix: pm.sha256_prefix.clone(),
+                width: pm.width,
+                height: pm.height,
+                uploaded_at: now_str.clone(),
+            });
+        }
+        if let Some(ref sm) = a1_out.skin_image {
+            next_ctx.uploaded_images.push(UploadedImageRef {
+                image_type: "skin".into(),
+                filename: sm.filename.clone(),
+                sha256_prefix: sm.sha256_prefix.clone(),
+                width: sm.width,
+                height: sm.height,
+                uploaded_at: now_str,
+            });
+        }
+        if let Some(ref r5) = a5_res {
+            next_ctx.predicted_plant = r5.predicted_botanical_name.clone();
+            next_ctx.predicted_common_name = r5.predicted_common_name.clone();
+            next_ctx.plant_identification = Some(serde_json::to_value(r5).unwrap_or(Value::Null));
+            if let Some(ref sci) = r5.predicted_botanical_name {
+                next_ctx.entities.retain(|e| e != sci);
+                next_ctx.entities.insert(0, sci.clone());
+            }
+        }
+        if let Some(ref r4) = a4_res {
+            next_ctx.symptom_analysis = Some(serde_json::to_value(r4).unwrap_or(Value::Null));
+            next_ctx.identified_symptoms = r4.identified_symptoms.clone();
+            next_ctx.red_flags = r4.red_flags.clone();
+            next_ctx.urgency_levels = r4.urgency_levels.clone();
+            if let Some(ref sa) = r4.skin_analysis {
+                next_ctx.skin_top_prediction = sa.top_prediction.clone();
+                next_ctx.skin_top_condition_id = sa.top_condition_id.clone();
+                next_ctx.skin_identification = Some(serde_json::to_value(sa).unwrap_or(Value::Null));
+                if let Some(ref spred) = sa.top_prediction {
+                    next_ctx.entities.retain(|e| e != spred);
+                    next_ctx.entities.insert(0, spred.clone());
+                }
+            }
+        }
+        let mapped_names: Vec<String> = a6_out
+            .matched_records
+            .iter()
+            .map(|r| r.scientific_name.clone())
+            .collect();
+        if !mapped_names.is_empty() {
+            next_ctx.matched_species = mapped_names;
+        }
+        let new_urls: Vec<String> = sources.iter().filter_map(|s| s.url.clone()).collect();
+        if !new_urls.is_empty() {
+            next_ctx.last_sources = new_urls;
+        }
+        next_ctx.last_assistant_answer = Some(a3_out.explanation_summary.clone());
+        let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
         let overall_mode = if a5_res.is_some() || a4_res.as_ref().and_then(|r| r.skin_analysis.as_ref()).is_some() {
             "REAL_MODEL"
@@ -710,4 +906,241 @@ fn summarize_concise(raw: &str, max_chars: usize) -> String {
         return format!("{}...", &slice[..pos]);
     }
     format!("{slice}...")
+}
+
+fn find_explicit_species(text: &str, kb: &KnowledgeBase) -> Vec<String> {
+    let q_low = text.to_ascii_lowercase();
+    let hints = tokenize_text(text);
+    let generic_words: &[&str] = &[
+        "plant", "tree", "herb", "bush", "vine", "leaf", "leaves", "shrub", "wild",
+        "indian", "common", "small", "large", "great", "false", "true", "sweet", "bitter",
+        "white", "black", "green", "yellow", "purple", "flower", "root", "seed", "bark",
+    ];
+    let mut named_plants = Vec::new();
+    for sp in &kb.species {
+        let name_tokens: Vec<String> = format!("{} {}", sp.scientific_name, sp.common_name)
+            .to_ascii_lowercase()
+            .replace(['(', ')', ','], " ")
+            .split_whitespace()
+            .filter(|w| w.len() >= 4 && !generic_words.contains(w))
+            .map(|w| w.to_string())
+            .collect();
+        if q_low.contains(&sp.scientific_name.to_ascii_lowercase())
+            || name_tokens.iter().any(|nt| hints.contains(nt))
+        {
+            if !named_plants.contains(&sp.scientific_name) {
+                named_plants.push(sp.scientific_name.clone());
+            }
+        }
+    }
+    named_plants
+}
+
+fn build_context_aware_botanical_answer(
+    _user_q: &str,
+    resolved: &ResolvedContext,
+    a6: &A6Output,
+    kb: &KnowledgeBase,
+    last_ctx: Option<&SessionAnalysisContext>,
+    search_items: &[SearchResultItem],
+    fallback_summary: &str,
+) -> String {
+    let Some(rec) = a6.matched_records.first() else {
+        return fallback_summary.to_string();
+    };
+    let leaf_meta = kb.lookup_leaf_by_species(&rec.scientific_name);
+    let plant_label = if rec.common_name.is_empty() {
+        rec.scientific_name.clone()
+    } else {
+        format!("{} ({})", rec.scientific_name, rec.common_name)
+    };
+
+    let mut sections: Vec<String> = Vec::new();
+    let conf_note = last_ctx
+        .and_then(|c| c.plant_identification.as_ref())
+        .and_then(|v| {
+            let b = v.get("predicted_botanical_name").and_then(|x| x.as_str())?;
+            if b.eq_ignore_ascii_case(&rec.scientific_name) {
+                let s = v.get("confidence_score").and_then(|x| x.as_f64())?;
+                Some(format!(" [from prior BioCLIP identification at {:.1}% confidence]", s * 100.0))
+            } else {
+                None
+            }
+        })
+        .unwrap_or_default();
+
+    sections.push(format!(
+        "Plant Context: {plant_label} — Family: {}.{conf_note}",
+        if rec.botanical_family.is_empty() { "Unlisted" } else { &rec.botanical_family }
+    ));
+
+    match resolved.focus {
+        FollowUpFocus::PlantLeaves => {
+            let color = leaf_meta
+                .map(|m| m.leaf_color.as_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Not recorded in leaf metadata");
+            sections.push(format!(
+                "Leaf Characteristics (species_catalog.csv & metadata.csv):\n- Leaf shape: {}\n- Leaf margin: {}\n- Leaf texture: {}\n- Leaf color/notes: {}",
+                if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
+                if rec.leaf_margin.is_empty() { "Unlisted" } else { &rec.leaf_margin },
+                if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
+                color,
+            ));
+        }
+        FollowUpFocus::PlantPart => {
+            let part = leaf_meta
+                .map(|m| m.plant_part.as_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Leaf / botanical specimen (documented in image dataset)");
+            sections.push(format!(
+                "Documented Plant Part in Catalog:\n- Recorded dataset part: {part}\n- Cataloged traditional properties: {}\n- Note on parts & usage: Our local dataset verifies leaf specimens and high-level traditional associations; specific preparation methods (bark, root, fruit, or extract) are outside local catalog scope and do not constitute dosing or ingestion advice.",
+                if rec.medicinal_uses.is_empty() { "None listed" } else { &rec.medicinal_uses },
+            ));
+        }
+        FollowUpFocus::PlantMedicinalUses => {
+            sections.push(format!(
+                "Traditional Medicinal Uses & Documented Associations:\n- Traditional catalog entry: {}\n- Catalog condition tag: {}",
+                if rec.medicinal_uses.is_empty() { "No medicinal-use summary recorded locally" } else { &rec.medicinal_uses },
+                if rec.health_conditions.is_empty() { "General specimen" } else { &rec.health_conditions },
+            ));
+            sections.push(
+                "Evidence & Safety Distinction:\n- Scientific evidence vs. claims: Brief catalog tags reflect traditional literature and phytochemical notes (e.g., documented antioxidant or supportive properties) and do NOT prove that the plant cures, treats, or prevents any disease.\n- Clinical caution: Do not ingest or apply herbal preparations based solely on automated plant identification; consult a qualified healthcare or Ayurvedic practitioner."
+                    .into(),
+            );
+        }
+        _ => {
+            sections.push(format!(
+                "Botanical Summary:\n- Traditional uses: {}\n- Leaf traits: shape={}, margin={}, texture={}",
+                if rec.medicinal_uses.is_empty() { "Unlisted" } else { &rec.medicinal_uses },
+                if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
+                if rec.leaf_margin.is_empty() { "Unlisted" } else { &rec.leaf_margin },
+                if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
+            ));
+        }
+    }
+
+    if let Some(first_ext) = search_items.first() {
+        let ext_snip = summarize_concise(&first_ext.snippet, 260);
+        if !ext_snip.is_empty() {
+            sections.push(format!(
+                "External Public Source Context ({}):\n{}",
+                first_ext.title, ext_snip
+            ));
+        }
+    }
+
+    sections.join("\n\n")
+}
+
+fn build_context_aware_symptom_answer(
+    _user_q: &str,
+    resolved: &ResolvedContext,
+    last_ctx: Option<&SessionAnalysisContext>,
+    a6: &A6Output,
+) -> String {
+    let mut sections: Vec<String> = Vec::new();
+    let Some(ctx) = last_ctx else {
+        return "No active skin or symptom context found in this session.".into();
+    };
+
+    match resolved.focus {
+        FollowUpFocus::SkinConditionMeaning => {
+            if let Some(ref sa) = ctx.skin_identification {
+                let name = sa.get("top_prediction").and_then(|v| v.as_str()).unwrap_or("Unknown");
+                let conf = sa.get("top_confidence").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let group = sa.get("clinical_group").and_then(|v| v.as_str()).unwrap_or("Unlisted");
+                let features = sa
+                    .get("differential_predictions")
+                    .and_then(|v| v.as_array())
+                    .and_then(|arr| arr.first())
+                    .and_then(|d| d.get("typical_visible_features"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("See dermatologist for visual evaluation");
+                let clarif = sa
+                    .get("differential_predictions")
+                    .and_then(|v| v.as_array())
+                    .and_then(|arr| arr.first())
+                    .and_then(|d| d.get("clarifying_symptom_question"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                sections.push(format!(
+                    "Condition Context (from your uploaded skin image): {name} ({:.1}% visual match; clinical group: {group}).",
+                    conf * 100.0
+                ));
+                sections.push(format!(
+                    "What This Category Represents:\n- Typical visible features in the 12-class DenseNet201 catalog: {features}{}",
+                    if clarif.is_empty() { String::new() } else { format!("\n- Clinical assessment question: {clarif}") }
+                ));
+            }
+            sections.push("Safety Note: Visual model outputs are decision-support only and not a confirmed medical diagnosis. Please consult a clinician for evaluation.".into());
+        }
+        FollowUpFocus::SkinRedFlags | FollowUpFocus::SymptomRedFlags => {
+            let cond = ctx
+                .skin_top_prediction
+                .as_deref()
+                .map(|s| format!("Skin condition context: {s}"))
+                .unwrap_or_else(|| {
+                    format!(
+                        "Symptom context: {}",
+                        if ctx.identified_symptoms.is_empty() {
+                            "reported symptoms".into()
+                        } else {
+                            ctx.identified_symptoms.join(", ")
+                        }
+                    )
+                });
+            sections.push(cond);
+            if !ctx.urgency_levels.is_empty() {
+                sections.push(format!(
+                    "Dataset Triage Urgency Indicators: {}.",
+                    ctx.urgency_levels.join(", ")
+                ));
+            }
+            if !ctx.red_flags.is_empty() {
+                sections.push(format!(
+                    "Warning Signs / Red Flags to Watch Out For (from 1,700-record symptom dataset):\n- {}",
+                    ctx.red_flags.join("\n- ")
+                ));
+            } else {
+                sections.push(
+                    "General Warning Signs to Watch Out For:\n- Rapidly spreading redness, severe pain, warmth, pus/oozing, fever, swelling of face/lips, difficulty breathing, or symptoms worsening despite rest.\n- Seek prompt clinical or urgent medical evaluation if any of these occur."
+                        .into(),
+                );
+            }
+        }
+        FollowUpFocus::SkinBotanicalSupport => {
+            if let Some(ref spred) = ctx.skin_top_prediction {
+                sections.push(format!("Follow-up Botanical Reference for {spred}:"));
+            }
+            if !a6.matched_records.is_empty() {
+                let items: Vec<String> = a6
+                    .matched_records
+                    .iter()
+                    .take(3)
+                    .map(|r| format!("- {} ({}): {}", r.scientific_name, r.common_name, r.medicinal_uses))
+                    .collect();
+                sections.push(format!(
+                    "Traditional Catalog Entries (non-curative research references):\n{}",
+                    items.join("\n")
+                ));
+            } else {
+                sections.push("No direct botanical catalog match was found for this condition.".into());
+            }
+        }
+        _ => {
+            if !ctx.identified_symptoms.is_empty() {
+                sections.push(format!(
+                    "Active Symptom Context: {}. Urgency: {}.",
+                    ctx.identified_symptoms.join(", "),
+                    if ctx.urgency_levels.is_empty() { "unspecified".into() } else { ctx.urgency_levels.join(", ") }
+                ));
+            }
+            if !ctx.red_flags.is_empty() {
+                sections.push(format!("Red flags: {}", ctx.red_flags.join("; ")));
+            }
+        }
+    }
+
+    sections.join("\n\n")
 }
