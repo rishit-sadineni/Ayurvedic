@@ -236,3 +236,77 @@ def test_agy_api_endpoints(tmp_path: Path, monkeypatch):
     )
     assert analyze_503.status_code == 503
     assert analyze_503.json()["detail"]["error"] == "agy_authentication_required"
+
+
+def test_chat_endpoint_normal_and_symptom_tool_calls(tmp_path: Path, monkeypatch):
+    from backend.chat_service import UnifiedChatService
+
+    monkeypatch.setenv("LOGS_DIR", str(tmp_path / "logs"))
+
+    def chat_runner(cmd: list[str], cwd: Path, timeout: int) -> subprocess.CompletedProcess[str]:
+        prompt_text = cmd[cmd.index("-p") + 1]
+        if '"1+1"' in prompt_text:
+            body = {"intent": "general_chat", "reply": "1 + 1 is 2."}
+        else:
+            body = {
+                "intent": "symptom_triage",
+                "reply": "These symptoms suggest itching and redness; please consult a doctor for diagnosis.",
+                "symptom_analysis": {
+                    "language": "en",
+                    "normalized_text": "itching and redness on forearm",
+                    "identified_symptoms": ["itching", "redness"],
+                    "confidence_scores": {"itching": 0.92, "redness": 0.9},
+                    "body_location": ["forearm"],
+                    "duration": "unspecified",
+                    "onset": "unspecified",
+                    "severity": "mild",
+                    "frequency": "unspecified",
+                    "associated_symptoms": [],
+                    "condition_category": "Dermatology",
+                    "possible_conditions": ["Contact Dermatitis"],
+                    "urgency_level": "Routine",
+                    "warning_signs": [],
+                    "uncertainty_notes": ["Verify duration clinically."],
+                },
+            }
+        envelope = {
+            "conversation_id": "conv-sticky-1",
+            "status": "SUCCESS",
+            "response": json.dumps(body),
+            "duration_seconds": 0.3,
+            "num_turns": 1,
+            "usage": {"total_tokens": 50},
+        }
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(envelope), stderr="")
+
+    chat_svc = UnifiedChatService(
+        llm_service=AgyLLMService(workspace_root=tmp_path, runner=chat_runner),
+        db_path=str(tmp_path / "chat_db.sqlite"),
+    )
+    monkeypatch.setattr(routes, "get_chat_service", lambda: chat_svc)
+    client = TestClient(app)
+
+    r1 = client.post("/api/v1/chat", data={"message": "1+1", "session_id": "s1", "use_real_llm": "true"})
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["intent"] == "general_chat"
+    assert d1["reply"] == "1 + 1 is 2."
+    assert d1["tool_calls"] == []
+    assert d1["conversation_id"] == "conv-sticky-1"
+
+    r2 = client.post(
+        "/api/v1/chat",
+        data={"message": "itching and redness on forearm", "session_id": "s1", "use_real_llm": "true"},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["intent"] == "symptom_triage"
+    assert d2["conversation_id"] == "conv-sticky-1"
+    names = [tc["name"] for tc in d2["tool_calls"]]
+    assert names == ["topic2_symptom_analyzer", "ayurvedic_knowledge_lookup"]
+    assert d2["tool_calls"][0]["result"]["condition_category"] == "Dermatology"
+    assert len(d2["tool_calls"][1]["result"]["matched_records"]) >= 1
+
+    reset = client.post("/api/v1/chat/reset?session_id=s1")
+    assert reset.status_code == 200
+    assert reset.json()["status"] == "ok"

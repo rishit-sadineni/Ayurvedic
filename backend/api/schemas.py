@@ -79,6 +79,19 @@ class ResearchRequest(BaseModel):
     query: str | None = Field(default=None, description="Medicinal plant research query.")
 
 
+class ChatResponse(BaseModel):
+    request_id: str
+    session_id: str
+    conversation_id: str | None = None
+    execution_mode: str
+    model: str | None = None
+    intent: str
+    reply: str
+    tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    duration_ms: float | None = None
+    usage: dict[str, Any] = Field(default_factory=dict)
+
+
 class ResearchResponse(BaseModel):
     request_id: str
     demo_mode: bool = True

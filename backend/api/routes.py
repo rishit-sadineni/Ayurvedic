@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
+from ..chat_service import UnifiedChatService
 from ..knowledge.leaf_catalog import (
     EXTERNAL_AYURVEDIC_DIR,
     get_bioclip_and_dataset_status,
@@ -15,7 +16,12 @@ from ..knowledge.leaf_catalog import (
 )
 from ..knowledge.retrieval import list_demo_plants
 from ..knowledge.sample_data import ensure_demo_data_seeded
-from ..llm.agy_service import AgyAuthRequiredError, AgyExecutionError, get_agy_status
+from ..llm.agy_service import (
+    AgyAuthRequiredError,
+    AgyExecutionError,
+    get_agy_status,
+    reset_stream_session,
+)
 from ..logging_system.log_reader import (
     get_error_logs,
     get_execution_trace,
@@ -29,6 +35,7 @@ from .schemas import (
     AgyOrchestrationRequest,
     AgyOrchestrationResponse,
     AnalyzeResponse,
+    ChatResponse,
     HealthResponse,
     ResearchRequest,
     ResearchResponse,
@@ -40,6 +47,10 @@ router = APIRouter(prefix="/api/v1", tags=["ayurvedic-test-env"])
 
 def get_orchestrator() -> AyurvedicOrchestrator:
     return AyurvedicOrchestrator()
+
+
+def get_chat_service() -> UnifiedChatService:
+    return UnifiedChatService()
 
 
 @router.get("/health", response_model=HealthResponse, summary="Health and Dataset 4 status")
@@ -110,6 +121,58 @@ def orchestrate_agy(payload: AgyOrchestrationRequest) -> AgyOrchestrationRespons
             detail={"error": "agy_execution_failed", "message": str(exc)},
         ) from exc
     return AgyOrchestrationResponse(**res)
+
+
+@router.post("/chat", response_model=ChatResponse, summary="Single-session conversational AGY chatbot + Topic 2 tool calls")
+async def chat_turn(
+    message: str | None = Form(default=None),
+    plant_image: UploadFile | None = File(default=None),
+    skin_image: UploadFile | None = File(default=None),
+    session_id: str = Form(default="default"),
+    use_real_llm: bool = Form(default=True),
+    model: str | None = Form(default=None),
+    effort: str | None = Form(default="low"),
+) -> ChatResponse:
+    plant_bytes = await plant_image.read() if plant_image is not None else None
+    skin_bytes = await skin_image.read() if skin_image is not None else None
+    svc = get_chat_service()
+    try:
+        res = svc.handle_turn(
+            message=message,
+            plant_image_bytes=plant_bytes,
+            plant_filename=plant_image.filename if plant_image else None,
+            plant_content_type=plant_image.content_type if plant_image else None,
+            skin_image_bytes=skin_bytes,
+            skin_filename=skin_image.filename if skin_image else None,
+            skin_content_type=skin_image.content_type if skin_image else None,
+            session_id=session_id,
+            use_real_llm=use_real_llm,
+            model=model,
+            effort=effort,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"message": str(exc)}) from exc
+    except AgyAuthRequiredError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "agy_authentication_required",
+                "message": str(exc),
+                "how_to_fix": "Run 'agy' in a terminal to sign in via Google OAuth, or set GEMINI_API_KEY.",
+            },
+        ) from exc
+    except AgyExecutionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"error": "agy_execution_failed", "message": str(exc)},
+        ) from exc
+    return ChatResponse(**res)
+
+
+@router.post("/chat/reset", summary="Reset the persistent single-session AGY chat stream")
+def chat_reset(session_id: str | None = Query(default=None)) -> dict:
+    cleared = reset_stream_session(session_id)
+    return {"status": "ok", "cleared_sessions": cleared}
 
 
 @router.post("/analyze", response_model=AnalyzeResponse, summary="Run A1-A6 Ayurvedic pipeline")
