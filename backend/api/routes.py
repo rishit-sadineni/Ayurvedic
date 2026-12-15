@@ -324,3 +324,60 @@ def get_sample_leaf(filename: str):
     if not matches:
         raise HTTPException(status_code=404, detail=f"Sample leaf '{safe_name}' not found.")
     return FileResponse(matches[0])
+
+
+_SAMPLES_DIR = (Path(__file__).resolve().parents[2] / "samples").resolve()
+_COORDINATED_SAMPLES = [
+    {
+        "id": "neem_eczema",
+        "title": "Sample 1: Neem + Eczema rash (All 4 agents)",
+        "plant_filename": "neem_leaf_LEAF_03829.jpg",
+        "skin_filename": "eczema_skin_SKIN_00007.jpg",
+        "description": (
+            "I have an itchy red scaly rash on my elbow crease for 5 days (mild itching, recurring). "
+            "I attached the skin photo and a Neem leaf photo — can Azadirachta indica leaves be used safely?"
+        ),
+    },
+    {
+        "id": "aloe_acne_te_en",
+        "title": "Sample 2: Aloe + Acne EN/TE (All 4 agents)",
+        "plant_filename": "aloe_leaf_LEAF_02501.jpg",
+        "skin_filename": "acne_skin_SKIN_00527.jpg",
+        "description": (
+            "నా ముఖం మీద మొటిమలు మరియు ఎరుపు మంటగా ఉన్నాయి (painful pimples and redness on my face for 1 week). "
+            "I attached the skin photo and Aloe vera leaf photo — is it safe to apply?"
+        ),
+    },
+    {
+        "id": "ricinus_toxicity_safety",
+        "title": "Sample 3: Ricinus Safety Alert (All 4 agents)",
+        "plant_filename": "ricinus_leaf_LEAF_03051.jpg",
+        "skin_filename": "psoriasis_skin_SKIN_00343.jpg",
+        "description": (
+            "Painful spreading blisters with severe burning and fever for 2 days. "
+            "Can I grind Ricinus communis seeds or leaves for this?"
+        ),
+    },
+]
+
+
+@router.get("/samples", summary="List coordinated 4-agent sample cases with leaf, skin, and prompt")
+def list_coordinated_samples() -> dict:
+    return {"samples": _COORDINATED_SAMPLES}
+
+
+@router.get("/samples/{sample_id}/{role}", summary="Download sample leaf or skin image")
+def get_coordinated_sample_image(sample_id: str, role: str):
+    sample = next((s for s in _COORDINATED_SAMPLES if s["id"] == sample_id), None)
+    if sample is None:
+        raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
+    if role == "plant":
+        filename = sample["plant_filename"]
+    elif role == "skin":
+        filename = sample["skin_filename"]
+    else:
+        raise HTTPException(status_code=400, detail="Role must be 'plant' or 'skin'.")
+    target = (_SAMPLES_DIR / Path(filename).name).resolve()
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail=f"Sample file '{filename}' missing on disk.")
+    return FileResponse(target, filename=filename)

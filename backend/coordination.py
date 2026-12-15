@@ -254,18 +254,25 @@ class CoordinatedAgentPipeline:
             t1_res, t1_ms = f1.result()
             t3_res, t3_ms = f3.result()
 
+        out_of_domain_rejections: list[str] = []
         if t1_res is not None:
             bb.plant_finding = t1_res
+            is_rejected = t1_res.get("domain_valid") is False
             tool_calls.append({
                 "id": f"call_{uuid.uuid4().hex[:8]}",
                 "name": "topic1_plant_identifier",
-                "status": "done" if t1_res.get("predicted_botanical_name") else "unknown",
+                "status": "error" if is_rejected else ("done" if t1_res.get("predicted_botanical_name") else "unknown"),
                 "execution_mode": t1_res.get("execution_mode", "UNKNOWN"),
                 "duration_ms": t1_ms,
                 "arguments": {"filename": plant_meta.filename if plant_meta else ""},
                 "result": t1_res,
             })
-            if t1_res.get("predicted_botanical_name"):
+            if is_rejected:
+                msg = f"Image '{plant_meta.filename if plant_meta else ''}' is NOT a leaf or plant photo ({t1_res.get('domain_issue')})."
+                out_of_domain_rejections.append(msg)
+                bb.unknown_gaps.append("Uploaded image is not a plant leaf or visible skin condition (looks like a screenshot/UI/graphic).")
+                bb.post("Topic1_PlantVision", "Topic2_SymptomLLM & Topic3_SkinVision & Topic4_AyurvedicKB", "OUT_OF_DOMAIN", msg)
+            elif t1_res.get("predicted_botanical_name"):
                 bb.post(
                     "Topic1_PlantVision",
                     "Topic2_SymptomLLM & Topic4_AyurvedicKB",
@@ -281,9 +288,17 @@ class CoordinatedAgentPipeline:
                     "UNKNOWN_GAP",
                     str(t1_res.get("notes")),
                 )
+        else:
+            bb.post(
+                "Topic1_PlantVision",
+                "Topic2_SymptomLLM & Topic4_AyurvedicKB",
+                "HANDOFF",
+                "No leaf image attached; standing by for plant names detected in user text by Topic2.",
+            )
 
         if t3_res is not None:
             bb.skin_finding = t3_res
+            is_skin_rejected = t3_res.get("domain_valid") is False
             tool_calls.append({
                 "id": f"call_{uuid.uuid4().hex[:8]}",
                 "name": "topic3_skin_vision",
@@ -293,7 +308,12 @@ class CoordinatedAgentPipeline:
                 "arguments": {"filename": skin_meta.filename if skin_meta else "", "top_k": 3},
                 "result": t3_res,
             })
-            if t3_res.get("available"):
+            if is_skin_rejected:
+                msg = f"Image '{skin_meta.filename if skin_meta else ''}' is NOT a visible skin condition ({t3_res.get('domain_issue')})."
+                out_of_domain_rejections.append(msg)
+                bb.unknown_gaps.append("Uploaded image is not a visible skin condition (looks like a screenshot/UI/graphic).")
+                bb.post("Topic3_SkinVision", "Topic1_PlantVision & Topic2_SymptomLLM & Topic4_AyurvedicKB", "OUT_OF_DOMAIN", msg)
+            elif t3_res.get("available"):
                 top_p = t3_res.get("top_prediction")
                 top_c = t3_res.get("top_confidence", 0.0)
                 qs = t3_res.get("clarifying_symptom_questions") or []
@@ -308,6 +328,13 @@ class CoordinatedAgentPipeline:
                     bb.unknown_gaps.append(
                         f"Skin image top prediction ({top_p}) has low visual confidence ({top_c}); differential requires symptom text."
                     )
+        else:
+            bb.post(
+                "Topic3_SkinVision",
+                "Topic2_SymptomLLM & Topic4_AyurvedicKB",
+                "HANDOFF",
+                "No skin lesion photo attached; deferring dermatology clues to Topic2 symptom analysis.",
+            )
 
         # Check if user explicitly named any curated plant in text when Topic 1 wasn't attached
         mentioned_plants: list[str] = []
@@ -347,7 +374,22 @@ class CoordinatedAgentPipeline:
         usage: dict[str, Any] = {}
         conv_id: str | None = None
 
-        if use_real_llm:
+        # Short-circuit unnecessary LLM symptom extraction if ONLY an out-of-domain screenshot was sent with no real symptoms
+        _generic_words = {
+            "what", "this", "that", "disease", "condition", "problem", "issue",
+            "image", "photo", "picture", "screenshot", "leaf", "skin", "plant",
+            "check", "tell", "about", "help", "identify", "please", "whats",
+        }
+        actionable_tokens = [w for w in tokens if w.lower() not in _generic_words]
+        only_rejected_media = (
+            bool(out_of_domain_rejections)
+            and (t1_res is None or t1_res.get("domain_valid") is False)
+            and (t3_res is None or t3_res.get("domain_valid") is False)
+            and not actionable_tokens
+            and not mentioned_plants
+        )
+
+        if use_real_llm and not only_rejected_media:
             ts2 = time.perf_counter()
             t2_context = {
                 "user_text": text,
@@ -402,9 +444,17 @@ class CoordinatedAgentPipeline:
                 "possible_conditions": [t3_res["top_prediction"]] if (t3_res and t3_res.get("top_prediction")) else [],
                 "urgency_level": "Routine",
                 "warning_signs": [],
-                "uncertainty_notes": ["Offline demo mode: Real AGY CLI disabled."],
+                "uncertainty_notes": (
+                    ["Uploaded image was rejected as non-leaf / non-skin (screenshot or UI graphic)."]
+                    if only_rejected_media
+                    else ["Offline demo mode: Real AGY CLI disabled."]
+                ),
                 "mentioned_plants": mentioned_plants,
-                "message_to_topic4": "Look up matched plants and safety warnings.",
+                "message_to_topic4": (
+                    "Image is out-of-domain (not a leaf or skin condition); skip plant/condition mapping."
+                    if only_rejected_media
+                    else "Look up matched plants and safety warnings."
+                ),
             }
 
         identified = [str(s).strip().lower() for s in (parsed2.get("identified_symptoms") or []) if str(s).strip()]
@@ -460,11 +510,17 @@ class CoordinatedAgentPipeline:
             "arguments": {"text": text or "(image)", "had_skin_context": t3_res is not None, "had_plant_context": t1_res is not None},
             "result": t2_data,
         })
+        vision_ack = []
+        if t1_res and t1_res.get("predicted_botanical_name"):
+            vision_ack.append(f"plant={t1_res['predicted_botanical_name']}")
+        if t3_res and t3_res.get("top_prediction"):
+            vision_ack.append(f"skin={t3_res['top_prediction']} ({t3_res.get('top_confidence')})")
+        ack_prefix = f"Reviewed upstream vision ({', '.join(vision_ack)}). " if vision_ack else ""
         bb.post(
             "Topic2_SymptomLLM",
-            "Topic4_AyurvedicKB & Coordinator",
+            "Topic1_PlantVision & Topic3_SkinVision & Topic4_AyurvedicKB & Coordinator",
             "TRIAGE_AND_QUERY",
-            str(parsed2.get("message_to_topic4") or f"Symptoms={identified}, urgency={urgency}, category={category}."),
+            ack_prefix + str(parsed2.get("message_to_topic4") or f"Symptoms={identified}, urgency={urgency}, category={category}."),
         )
 
         # --- PHASE 3: Topic 4 Knowledge Base checks ALL 3 upstream agents ---
@@ -557,7 +613,37 @@ class CoordinatedAgentPipeline:
         )
 
         # --- PHASE 4: Coordinator Final Consensus Synthesis (strict no-hallucination) ---
-        if use_real_llm:
+        if only_rejected_media:
+            if _contains_telugu_script(text):
+                reply_text = (
+                    "### ఆకు లేదా చర్మ సమస్య చిత్రం కాదు (Not a Leaf or Skin Condition)\n\n"
+                    "మీరు అప్‌లోడ్ చేసిన చిత్రం **మొక్క ఆకు** గానీ లేదా **చర్మ వ్యాధి ఫోటో** గానీ కాదు — ఇది స్క్రీన్‌షాట్, చాట్/UI స్క్రీన్ లేదా ఇతర గ్రాఫిక్‌లా ఉంది.\n\n"
+                    "- దయచేసి స్పష్టమైన **మొక్క ఆకు ఫోటో** లేదా **చర్మ సమస్య ఫోటో** అప్‌లోడ్ చేయండి.\n"
+                    "- లేదా మీ లక్షణాలను తెలుగు లేదా ఇంగ్లీషులో టైప్ చేయండి (ఉదా: జ్వరం, దద్దుర్లు, దురద).\n\n"
+                    "*గమనిక: ఇది సమాచారం కోసం మాత్రమే; వైద్య నిర్ధారణ కాదు.*"
+                )
+            else:
+                reply_text = (
+                    "### Not a Leaf or Skin Disease Image\n\n"
+                    "The uploaded image does **not** appear to be a plant leaf or a visible skin condition — "
+                    "it looks like a digital screenshot, chat/UI screen, or unrelated graphic.\n\n"
+                    "- Please upload a clear photo of a **medicinal plant leaf** (as a leaf photo) or a **visible skin lesion** (as a skin photo).\n"
+                    "- You can also describe your symptoms in English or Telugu, or pick a built-in **4-agent sample case** from the `+` menu.\n\n"
+                    "*Disclaimer: Informational triage support only — not a medical diagnosis.*"
+                )
+            bb.post(
+                "Coordinator",
+                "All Agents (Topic1, Topic2, Topic3, Topic4)",
+                "CONSENSUS",
+                "All 4 agents agreed uploaded image is out-of-domain (neither a leaf nor a skin condition); halted disease/species claims.",
+            )
+        elif use_real_llm:
+            bb.post(
+                "Coordinator",
+                "All Agents (Topic1, Topic2, Topic3, Topic4)",
+                "CONSENSUS",
+                "Synthesizing verified findings across Topic1_PlantVision, Topic2_SymptomLLM, Topic3_SkinVision, and Topic4_AyurvedicKB.",
+            )
             coord_ctx = {
                 "user_text": text,
                 "language": t2_data["language"],
@@ -618,6 +704,12 @@ class CoordinatedAgentPipeline:
                 if isinstance(v, (int, float)):
                     usage[k] = usage.get(k, 0) + v
         else:
+            bb.post(
+                "Coordinator",
+                "All Agents (Topic1, Topic2, Topic3, Topic4)",
+                "CONSENSUS",
+                f"Offline consensus across {len(tool_calls)} tools ({len(bb.safety_alerts)} safety alerts, {len(bb.unknown_gaps)} gaps).",
+            )
             parts = [f"Coordinated offline run: {len(tool_calls)} agent tool(s) executed."]
             if bb.unknown_gaps:
                 parts.append("Unknown / Gaps: " + "; ".join(bb.unknown_gaps))

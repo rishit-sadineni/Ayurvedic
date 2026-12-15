@@ -336,3 +336,100 @@ def test_chat_endpoint_normal_and_symptom_tool_calls(tmp_path: Path, monkeypatch
     reset = client.post("/api/v1/chat/reset?session_id=s1")
     assert reset.status_code == 200
     assert reset.json()["status"] == "ok"
+
+
+def test_whatsapp_screenshot_rejected_as_not_leaf_or_skin(tmp_path: Path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    from backend.chat_service import UnifiedChatService
+
+    monkeypatch.setenv("LOGS_DIR", str(tmp_path / "logs"))
+    wa = Image.new("RGB", (540, 1080), (11, 20, 26))
+    d = ImageDraw.Draw(wa)
+    d.rectangle([0, 0, 540, 88], fill=(32, 44, 51))
+    d.rounded_rectangle([24, 140, 390, 220], radius=14, fill=(32, 44, 51))
+    d.text((40, 165), "Hi check this chat message", fill=(233, 237, 239))
+    d.rounded_rectangle([140, 260, 516, 340], radius=14, fill=(0, 92, 75))
+    d.text((160, 285), "Sending screenshot 11:20 AM", fill=(233, 237, 239))
+    buf = BytesIO()
+    wa.save(buf, format="JPEG", quality=82)
+    wa_bytes = buf.getvalue()
+
+    chat_svc = UnifiedChatService(
+        llm_service=AgyLLMService(workspace_root=tmp_path),
+        db_path=str(tmp_path / "chat_ss.sqlite"),
+    )
+    monkeypatch.setattr(routes, "get_chat_service", lambda: chat_svc)
+    client = TestClient(app)
+
+    r_plant = client.post(
+        "/api/v1/chat",
+        data={"message": "what is this disease", "session_id": "ss1", "use_real_llm": "true"},
+        files={"plant_image": ("Screenshot_WhatsApp.jpg", wa_bytes, "image/jpeg")},
+    )
+    assert r_plant.status_code == 200
+    dp = r_plant.json()
+    assert "Not a Leaf or Skin Disease Image" in dp["reply"]
+    assert "open_clip_torch" not in dp["reply"]
+    assert dp["tool_calls"][0]["result"]["domain_valid"] is False
+    assert dp["tool_calls"][0]["result"]["execution_mode"] == "OUT_OF_DOMAIN_REJECTED"
+    senders = {m["from"] for m in dp["agent_messages"]}
+    assert {"Topic1_PlantVision", "Topic3_SkinVision", "Topic2_SymptomLLM", "Topic4_AyurvedicKB", "Coordinator"} <= senders
+
+    r_skin = client.post(
+        "/api/v1/chat",
+        data={"message": "check this photo", "session_id": "ss2", "use_real_llm": "false"},
+        files={"skin_image": ("WhatsApp_Image.jpg", wa_bytes, "image/jpeg")},
+    )
+    assert r_skin.status_code == 200
+    ds = r_skin.json()
+    assert "Not a Leaf or Skin Disease Image" in ds["reply"]
+    assert ds["tool_calls"][0]["result"]["domain_valid"] is False
+    assert ds["tool_calls"][0]["result"]["available"] is False
+
+
+def test_samples_endpoints_and_4agent_coordination(tmp_path: Path, monkeypatch):
+    from backend.agents.image_domain_guard import inspect_image_domain
+    from backend.chat_service import UnifiedChatService
+
+    monkeypatch.setenv("LOGS_DIR", str(tmp_path / "logs"))
+    chat_svc = UnifiedChatService(
+        llm_service=AgyLLMService(workspace_root=tmp_path),
+        db_path=str(tmp_path / "chat_samples.sqlite"),
+    )
+    monkeypatch.setattr(routes, "get_chat_service", lambda: chat_svc)
+    client = TestClient(app)
+
+    s_list = client.get("/api/v1/samples")
+    assert s_list.status_code == 200
+    samples = s_list.json()["samples"]
+    assert len(samples) >= 3
+    first = samples[0]
+
+    plant_resp = client.get(f"/api/v1/samples/{first['id']}/plant")
+    skin_resp = client.get(f"/api/v1/samples/{first['id']}/skin")
+    assert plant_resp.status_code == 200
+    assert skin_resp.status_code == 200
+    assert inspect_image_domain(plant_resp.content, expected_role="plant")["is_valid_biological"] is True
+    assert inspect_image_domain(skin_resp.content, expected_role="skin")["is_valid_biological"] is True
+
+    res = client.post(
+        "/api/v1/chat",
+        data={"message": first["description"], "session_id": "samp1", "use_real_llm": "false"},
+        files={
+            "plant_image": (first["plant_filename"], plant_resp.content, "image/jpeg"),
+            "skin_image": (first["skin_filename"], skin_resp.content, "image/jpeg"),
+        },
+    )
+    assert res.status_code == 200
+    payload = res.json()
+    assert [tc["name"] for tc in payload["tool_calls"]] == [
+        "topic1_plant_identifier",
+        "topic3_skin_vision",
+        "topic2_symptom_analyzer",
+        "topic4_ayurvedic_kb",
+    ]
+    assert payload["tool_calls"][0]["result"]["predicted_botanical_name"] == "Azadirachta indica"
+    assert payload["tool_calls"][1]["result"]["available"] is True
+    senders = {m["from"] for m in payload["agent_messages"]}
+    assert {"Topic1_PlantVision", "Topic3_SkinVision", "Topic2_SymptomLLM", "Topic4_AyurvedicKB", "Coordinator"} <= senders

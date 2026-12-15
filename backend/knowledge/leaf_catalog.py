@@ -6,6 +6,7 @@ import csv
 import importlib.util
 import json
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -113,7 +114,12 @@ def lookup_leaf_image_details(filename: str | None) -> dict[str, Any] | None:
     idx = load_leaf_image_metadata_index()
     base = Path(filename).name.lower()
     stem = Path(filename).stem.upper()
-    return idx.get(base) or idx.get(stem)
+    if base in idx or stem in idx:
+        return idx.get(base) or idx.get(stem)
+    m = re.search(r"(LEAF_\d+)", filename, re.IGNORECASE)
+    if m:
+        return idx.get(m.group(1).upper())
+    return None
 
 
 def lookup_species_details(query: str) -> list[dict[str, Any]]:

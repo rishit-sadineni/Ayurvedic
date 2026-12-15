@@ -23,6 +23,7 @@ from ..knowledge.leaf_catalog import (
     lookup_leaf_image_details,
     lookup_species_details,
 )
+from .image_domain_guard import inspect_image_domain
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BIOCLIP_DIR = PROJECT_ROOT / "bioclip_2_5_ayurvedic"
@@ -68,6 +69,29 @@ def identify_plant_honest(
     """Identify a medicinal plant visually via BioCLIP 2.5, or report honest unknown/catalog match."""
     meta = a5_payload.get("plant_image_meta") or {}
     filename = str(meta.get("filename") or "plant_image.jpg")
+
+    domain_info: dict[str, Any] | None = None
+    if image_bytes:
+        domain_info = inspect_image_domain(image_bytes, expected_role="plant")
+        if not domain_info["is_valid_biological"]:
+            return {
+                "execution_mode": "OUT_OF_DOMAIN_REJECTED",
+                "is_mock": False,
+                "real_model_available": False,
+                "domain_valid": False,
+                "domain_issue": domain_info["detected_kind"],
+                "domain_metrics": domain_info["metrics"],
+                "adapter_source": "image_domain_guard",
+                "predicted_botanical_name": None,
+                "predicted_common_name": None,
+                "confidence_score": None,
+                "candidate_plants": [],
+                "leaf_details": None,
+                "notes": (
+                    "This image is not a plant leaf or visible skin condition "
+                    "(detected a digital screenshot, chat/UI screen, or graphic)."
+                ),
+            }
 
     # 1. Try real live BioCLIP 2.5 Huge neural inference if installed & cached locally
     if image_bytes:
