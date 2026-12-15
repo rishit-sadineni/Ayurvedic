@@ -245,34 +245,38 @@ def test_chat_endpoint_normal_and_symptom_tool_calls(tmp_path: Path, monkeypatch
 
     def chat_runner(cmd: list[str], cwd: Path, timeout: int) -> subprocess.CompletedProcess[str]:
         prompt_text = cmd[cmd.index("-p") + 1]
-        if '"1+1"' in prompt_text:
-            body = {"intent": "general_chat", "reply": "1 + 1 is 2."}
-        else:
+        if "Topic2_SymptomLLM" in prompt_text:
             body = {
-                "intent": "symptom_triage",
-                "reply": "These symptoms suggest itching and redness; please consult a doctor for diagnosis.",
-                "symptom_analysis": {
-                    "language": "en",
-                    "normalized_text": "itching and redness on forearm",
-                    "identified_symptoms": ["itching", "redness"],
-                    "confidence_scores": {"itching": 0.92, "redness": 0.9},
-                    "body_location": ["forearm"],
-                    "duration": "unspecified",
-                    "onset": "unspecified",
-                    "severity": "mild",
-                    "frequency": "unspecified",
-                    "associated_symptoms": [],
-                    "condition_category": "Dermatology",
-                    "possible_conditions": ["Contact Dermatitis"],
-                    "urgency_level": "Routine",
-                    "warning_signs": [],
-                    "uncertainty_notes": ["Verify duration clinically."],
-                },
+                "language": "en",
+                "normalized_text": "pimples on cheek and skin irritation",
+                "identified_symptoms": ["acne", "skin irritation"],
+                "confidence_scores": {"acne": 0.94, "skin irritation": 0.88},
+                "body_location": ["cheek"],
+                "duration": "unspecified",
+                "onset": "unspecified",
+                "severity": "mild",
+                "frequency": "unspecified",
+                "associated_symptoms": [],
+                "condition_category": "Dermatology",
+                "possible_conditions": ["Acne"],
+                "urgency_level": "Routine",
+                "warning_signs": [],
+                "uncertainty_notes": ["Verify duration clinically."],
+                "mentioned_plants": [],
+                "message_to_topic4": "Check Topic 4 KB for acne / skin irritation matches.",
             }
+            resp_str = json.dumps(body)
+        elif "Coordinator_4ModelConsensus" in prompt_text:
+            resp_str = (
+                "Topic 3 skin model detected Acne cleanly, while Topic 1 could not visually verify the unknown leaf photo. "
+                "Topic 4 matched Azadirachta indica (Neem / Vepa) for skin care (demo/reference only, not medical advice)."
+            )
+        else:
+            resp_str = "1 + 1 is 2."
         envelope = {
             "conversation_id": "conv-sticky-1",
             "status": "SUCCESS",
-            "response": json.dumps(body),
+            "response": resp_str,
             "duration_seconds": 0.3,
             "num_turns": 1,
             "usage": {"total_tokens": 50},
@@ -294,18 +298,40 @@ def test_chat_endpoint_normal_and_symptom_tool_calls(tmp_path: Path, monkeypatch
     assert d1["tool_calls"] == []
     assert d1["conversation_id"] == "conv-sticky-1"
 
+    # Real Topic 3 DenseNet201 acne image + unknown leaf image + symptoms -> 4-model cooperation!
+    acne_img = (
+        Path(__file__).resolve().parents[2]
+        / "skin_condition_dataset"
+        / "images"
+        / "test"
+        / "COND_ACNE"
+        / "SKIN_00527.jpg"
+    ).read_bytes()
     r2 = client.post(
         "/api/v1/chat",
-        data={"message": "itching and redness on forearm", "session_id": "s1", "use_real_llm": "true"},
+        data={"message": "pimples on cheek", "session_id": "s1", "use_real_llm": "true"},
+        files={
+            "skin_image": ("SKIN_00527.jpg", acne_img, "image/jpeg"),
+            "plant_image": ("mystery_leaf.jpg", acne_img, "image/jpeg"),
+        },
     )
     assert r2.status_code == 200
     d2 = r2.json()
-    assert d2["intent"] == "symptom_triage"
+    assert d2["intent"] == "coordinated_4model_triage"
     assert d2["conversation_id"] == "conv-sticky-1"
     names = [tc["name"] for tc in d2["tool_calls"]]
-    assert names == ["topic2_symptom_analyzer", "ayurvedic_knowledge_lookup"]
-    assert d2["tool_calls"][0]["result"]["condition_category"] == "Dermatology"
-    assert len(d2["tool_calls"][1]["result"]["matched_records"]) >= 1
+    assert names == [
+        "topic1_plant_identifier",
+        "topic3_skin_vision",
+        "topic2_symptom_analyzer",
+        "topic4_ayurvedic_kb",
+    ]
+    assert d2["tool_calls"][0]["result"]["predicted_botanical_name"] is None
+    assert d2["tool_calls"][1]["result"]["top_prediction"] == "Acne"
+    assert d2["tool_calls"][1]["result"]["top_confidence"] > 0.90
+    assert d2["tool_calls"][2]["result"]["condition_category"] == "Dermatology"
+    assert len(d2["tool_calls"][3]["result"]["topic4_records"]) >= 1
+    assert len(d2["agent_messages"]) >= 4
 
     reset = client.post("/api/v1/chat/reset?session_id=s1")
     assert reset.status_code == 200

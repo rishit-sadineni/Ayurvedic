@@ -405,8 +405,8 @@
   <main class="chat-scroll" id="chatScroll">
     <div class="chat-column" id="chatColumn">
       <div class="welcome-card">
-        <strong>Single-Session Chat + Topic 2 Tool Calls</strong><br>
-        Ask any general question (like <code>1+1</code>), describe symptoms in <strong>English or Telugu</strong>, or attach a leaf/skin photo. All turns share one warmed-up Antigravity CLI (<code>agy</code>) session without creating a new session per message.
+        <strong>4-Model Cooperative Chat + DSH Tool Interface</strong><br>
+        Ask any normal question (like <code>1+1</code>), describe symptoms in <strong>English or Telugu</strong>, or attach a leaf and/or skin photo. Topics <strong>1 (Plant Vision)</strong>, <strong>2 (Symptom LLM)</strong>, <strong>3 (Skin DenseNet201)</strong>, and <strong>4 (391-species Ayurvedic KB)</strong> share a single persistent <code>agy</code> session and coordinate before answering.
       </div>
     </div>
   </main>
@@ -485,19 +485,41 @@
           <div><strong>Possible Conditions:</strong> ${escapeHtml(conds)}</div>
           <div><strong>Warning Signs:</strong> ${escapeHtml(warns)}</div>
         </div>`;
+    } else if (tc.name === 'topic3_skin_vision') {
+      const preds = (r.differential_predictions || []).map(p => `${p.condition_name} (${(p.confidence * 100).toFixed(1)}%)`).join(', ') || '—';
+      richHtml = `
+        <div class="tool-kv-grid">
+          <div><strong>Model:</strong> ${escapeHtml(r.model || 'densenet201')} (${escapeHtml(r.image_size || '')})</div>
+          <div><strong>Top Prediction:</strong> ${escapeHtml(r.top_prediction || 'Unknown')} (${r.top_confidence != null ? (r.top_confidence * 100).toFixed(1) + '%' : '—'})</div>
+          <div><strong>Clinical Group:</strong> ${escapeHtml(r.clinical_group || '—')}</div>
+          <div><strong>Top-3 Differential:</strong> ${escapeHtml(preds)}</div>
+        </div>`;
+    } else if (tc.name === 'topic1_plant_identifier') {
+      const ld = r.leaf_details || {};
+      richHtml = r.predicted_botanical_name
+        ? `<div class="tool-kv-grid">
+            <div><strong>Species:</strong> ${escapeHtml(r.predicted_botanical_name)} (${escapeHtml(r.predicted_common_name || '—')})</div>
+            <div><strong>Source Mode:</strong> ${escapeHtml(r.execution_mode)}</div>
+            ${ld.leaf_shape ? `<div><strong>Leaf Shape / Margin:</strong> ${escapeHtml(ld.leaf_shape)} / ${escapeHtml(ld.leaf_margin || '')}</div>` : ''}
+            ${ld.medicinal_uses ? `<div><strong>Catalog Uses:</strong> ${escapeHtml(ld.medicinal_uses)}</div>` : ''}
+          </div>`
+        : `<div style="color:var(--amber);">${escapeHtml(r.notes || 'Plant identity unknown.')}</div>`;
+    } else if (tc.name === 'topic4_ayurvedic_kb') {
+      const recs = r.topic4_records || [];
+      richHtml = recs.length
+        ? `<div class="tool-kv-grid">${recs.map(x => `
+            <div>
+              <strong>${escapeHtml(x.scientific_name)}</strong> (${escapeHtml(x.common_name)})<br>
+              <span>Ayurvedic: ${escapeHtml(x.ayurvedic_name)} | Telugu: ${escapeHtml(x.telugu_name)}</span><br>
+              <span>Prep: ${escapeHtml(x.preparation_methods)}</span><br>
+              <span style="color:var(--amber);">Safety: ${escapeHtml(x.safety_warnings)}</span>
+            </div>`).join('')}</div>`
+        : `<div style="color:var(--muted);">No Topic 4 KB records matched.</div>`;
     } else if (tc.name === 'ayurvedic_knowledge_lookup') {
       const recs = r.matched_records || [];
       richHtml = recs.length
         ? `<div class="tool-kv-grid">${recs.map(x => `<div><strong>${escapeHtml(x.botanical_name)}</strong> (${escapeHtml(x.common_name)}) — <code>${escapeHtml(x.symptom_keyword)}</code></div>`).join('')}</div>`
         : `<div style="color:var(--muted);">No Dataset 4 demo matches.</div>`;
-    } else if (tc.name === 'a5_plant_lookup' && r.leaf_details) {
-      const ld = r.leaf_details;
-      richHtml = `
-        <div class="tool-kv-grid">
-          <div><strong>Species:</strong> ${escapeHtml(ld.scientific_name)} (${escapeHtml(ld.common_name)})</div>
-          <div><strong>Shape / Margin:</strong> ${escapeHtml(ld.leaf_shape)} / ${escapeHtml(ld.leaf_margin)}</div>
-          <div><strong>Uses:</strong> ${escapeHtml(ld.medicinal_uses)}</div>
-        </div>`;
     }
     return `
       <div class="tool-body">
@@ -506,24 +528,45 @@
       </div>`;
   }
 
-  function renderToolCallsHtml(toolCalls) {
-    if (!toolCalls || !toolCalls.length) return '';
-    return `<div class="tool-stack">` + toolCalls.map(tc => {
-      const argText = tc.arguments ? JSON.stringify(tc.arguments) : '';
-      const ms = tc.duration_ms != null ? `${tc.duration_ms} ms` : '';
-      return `
-        <details class="tool-block">
-          <summary class="tool-summary">
-            <span class="tool-left">
-              <span class="dot dot-ok"></span>
-              <span class="tool-name">${escapeHtml(tc.name)}</span>
-              <span class="tool-arg-preview">${escapeHtml(argText)}</span>
-            </span>
-            <span>${escapeHtml(tc.execution_mode || 'Done')}${ms ? ' · ' + escapeHtml(ms) : ''} ▾</span>
-          </summary>
-          ${renderToolBodyHtml(tc)}
-        </details>`;
-    }).join('') + `</div>`;
+  function renderToolCallsHtml(toolCalls, agentMessages) {
+    let html = '';
+    if (toolCalls && toolCalls.length) {
+      html += `<div class="tool-stack">` + toolCalls.map(tc => {
+        const argText = tc.arguments ? JSON.stringify(tc.arguments) : '';
+        const ms = tc.duration_ms != null ? `${tc.duration_ms} ms` : '';
+        const dotCls = tc.status === 'error' ? 'dot-err' : (tc.status === 'unknown' ? 'dot-run' : 'dot-ok');
+        return `
+          <details class="tool-block">
+            <summary class="tool-summary">
+              <span class="tool-left">
+                <span class="dot ${dotCls}"></span>
+                <span class="tool-name">${escapeHtml(tc.name)}</span>
+                <span class="tool-arg-preview">${escapeHtml(argText)}</span>
+              </span>
+              <span>${escapeHtml(tc.execution_mode || 'Done')}${ms ? ' · ' + escapeHtml(ms) : ''} ▾</span>
+            </summary>
+            ${renderToolBodyHtml(tc)}
+          </details>`;
+      }).join('');
+      if (agentMessages && agentMessages.length) {
+        html += `
+          <details class="tool-block">
+            <summary class="tool-summary">
+              <span class="tool-left">
+                <span class="dot dot-ok"></span>
+                <span class="tool-name">inter_agent_bus</span>
+                <span class="tool-arg-preview">${agentMessages.length} cooperative agent messages</span>
+              </span>
+              <span>COORDINATED ▾</span>
+            </summary>
+            <div class="tool-body">
+              ${agentMessages.map(m => `<div><code>${escapeHtml(m.from)} → ${escapeHtml(m.to)}</code> [<strong>${escapeHtml(m.type)}</strong>]: ${escapeHtml(m.content)}</div>`).join('')}
+            </div>
+          </details>`;
+      }
+      html += `</div>`;
+    }
+    return html;
   }
 
   function appendUserTurn(text, pFile, sFile) {
@@ -544,7 +587,7 @@
   function appendAssistantTurn(data) {
     const div = document.createElement('div');
     div.className = 'turn-assistant';
-    const toolsHtml = renderToolCallsHtml(data.tool_calls);
+    const toolsHtml = renderToolCallsHtml(data.tool_calls, data.agent_messages);
     const meta = [
       data.model || 'agy',
       data.intent,

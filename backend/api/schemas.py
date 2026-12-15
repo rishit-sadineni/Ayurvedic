@@ -88,6 +88,7 @@ class ChatResponse(BaseModel):
     intent: str
     reply: str
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    agent_messages: list[dict[str, Any]] = Field(default_factory=list)
     duration_ms: float | None = None
     usage: dict[str, Any] = Field(default_factory=dict)
 
