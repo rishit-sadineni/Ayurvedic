@@ -191,6 +191,12 @@ class AyurvedicOrchestrator:
                 a4 = run_a4_adapter(
                     a2_out.a4_payload,
                     fabricate_demo_scores=fabricate_demo_scores,
+                    use_real_llm=use_real_llm,
+                    strict_real_llm=strict_real_llm,
+                    llm_service=self.llm_service if use_real_llm else None,
+                    model=selected_model,
+                    conversation_id=conversation_id,
+                    request_id=tracker.request_id,
                     tracker=tracker,
                 )
                 tracker.record_agent_stage(
@@ -208,6 +214,12 @@ class AyurvedicOrchestrator:
                     run_a4_adapter,
                     a2_out.a4_payload,
                     fabricate_demo_scores=fabricate_demo_scores,
+                    use_real_llm=use_real_llm,
+                    strict_real_llm=strict_real_llm,
+                    llm_service=self.llm_service if use_real_llm else None,
+                    model=selected_model,
+                    conversation_id=conversation_id,
+                    request_id=tracker.request_id,
                     tracker=tracker,
                 )
                 f5 = pool.submit(
@@ -218,12 +230,32 @@ class AyurvedicOrchestrator:
                 )
                 return f4.result(), f5.result(), ["A1", "A2", "A4 + A5", "A6", "A3"]
 
-        a4_out, a5_out, flow = _execute_a4_a5()
+        try:
+            a4_out, a5_out, flow = _execute_a4_a5()
+        except AgyExecutionError as exc:
+            tracker.finish(
+                status="FAILED",
+                output_status="AGY_ERROR",
+                execution_mode="FAILED",
+                error_message=str(exc),
+                summary=f"Real AGY execution failed in A4: {exc}",
+            )
+            raise
+
         a6_out = self.a6.map_records(a4_result=a4_out, a5_result=a5_out, tracker=tracker)
 
         llm_mode_actual = "REAL_MODEL" if use_real_llm else "MOCK_AGENT"
         real_agy_succeeded = False
         llm_error: str | None = None
+        if a4_out and a4_out.execution_mode == "FALLBACK_RESPONSE":
+            llm_mode_actual = "FALLBACK_RESPONSE"
+            llm_error = a4_out.notes
+
+        next_conv_id = (
+            a4_out.agy_conversation_id
+            if a4_out is not None and getattr(a4_out, "agy_conversation_id", None)
+            else conversation_id
+        )
 
         try:
             a3_out = self.a3.explain(
@@ -233,10 +265,16 @@ class AyurvedicOrchestrator:
                 a6_out,
                 llm_service=self.llm_service if use_real_llm else None,
                 model=selected_model,
-                conversation_id=conversation_id,
+                conversation_id=next_conv_id,
                 tracker=tracker,
             )
-            real_agy_succeeded = bool(use_real_llm and a3_out.execution_mode == "REAL_MODEL")
+            real_agy_succeeded = bool(
+                use_real_llm
+                and (
+                    a3_out.execution_mode == "REAL_MODEL"
+                    or (a4_out is not None and a4_out.execution_mode == "REAL_MODEL")
+                )
+            )
         except AgyExecutionError as exc:
             llm_error = str(exc)
             if strict_real_llm or not use_real_llm:

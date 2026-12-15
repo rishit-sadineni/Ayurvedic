@@ -82,9 +82,33 @@ def test_orchestrator_agy_modes_and_honest_mock_separation(tmp_path: Path, monke
         nonlocal call_idx
         call_idx += 1
         prompt_text = cmd[cmd.index("-p") + 1]
-        if "Agent A3" in prompt_text:
+        if "Agent A4" in prompt_text:
+            is_telugu = "జ్వరం" in prompt_text or "తలనొప్పి" in prompt_text
             payload = {
-                "explanation_summary": "Synthesized via real AGY A3 using MOCK_AGENT A4 and DEMO_DATABASE A6.",
+                "language": "te" if is_telugu else "en",
+                "normalized_text": "headache and fever for two days" if is_telugu else "itching and redness on forearm",
+                "identified_symptoms": ["headache", "fever"] if is_telugu else ["itching", "redness"],
+                "symptom_assessments": (
+                    [{"symptom": "headache", "confidence": 0.91}, {"symptom": "fever", "confidence": 0.89}]
+                    if is_telugu
+                    else [{"symptom": "itching", "confidence": 0.88}, {"symptom": "redness", "confidence": 0.85}]
+                ),
+                "body_location": ["head", "systemic"] if is_telugu else ["forearm"],
+                "duration": "2 days" if is_telugu else "unspecified",
+                "onset": "gradual",
+                "severity": "moderate",
+                "frequency": "constant",
+                "associated_symptoms": [],
+                "condition_category": "Infectious Disease / General Medicine" if is_telugu else "Dermatology",
+                "possible_conditions": ["Viral Fever", "Migraine"] if is_telugu else ["Contact Dermatitis", "Eczema"],
+                "urgency_level": "Routine",
+                "warning_signs": ["Seek urgent care if stiff neck, high persistent fever, or breathing trouble occurs."],
+                "uncertainty_notes": ["Verify duration and temperature clinically."],
+                "notes": "Topic 2 AGY CLI symptom analysis; unverified triage output.",
+            }
+        elif "Agent A3" in prompt_text:
+            payload = {
+                "explanation_summary": "Synthesized via real AGY A3 using Topic 2 REAL_MODEL A4 and DEMO_DATABASE A6.",
                 "additional_missing_information": [],
             }
         elif "Coordinator Agent" in prompt_text:
@@ -116,7 +140,7 @@ def test_orchestrator_agy_modes_and_honest_mock_separation(tmp_path: Path, monke
         logs_dir=tmp_path / "logs",
     )
 
-    # Symptoms-only with Real AGY enabled: A5 is skipped, A4 stays honest MOCK_AGENT without fake scores, A3 is REAL_MODEL
+    # Symptoms-only with Real AGY enabled: A5 is skipped, A4 runs Topic 2 REAL_MODEL via AGY CLI, A3 is REAL_MODEL
     analysis = orch.run_analysis(
         symptoms_text="itching and redness on forearm",
         use_real_llm=True,
@@ -125,11 +149,28 @@ def test_orchestrator_agy_modes_and_honest_mock_separation(tmp_path: Path, monke
     assert analysis["execution_mode"] == "REAL_MODEL"
     assert analysis["real_agy_succeeded"] is True
     assert analysis["agents"]["a5_plant_identification"] is None
-    assert analysis["agents"]["a4_symptom_identification"]["execution_mode"] == "MOCK_AGENT"
-    assert analysis["agents"]["a4_symptom_identification"]["confidence_scores"] == {}
+    a4_res = analysis["agents"]["a4_symptom_identification"]
+    assert a4_res["execution_mode"] == "REAL_MODEL"
+    assert a4_res["is_mock"] is False
+    assert a4_res["adapter_source"] == "external_a4_agy_topic2"
+    assert a4_res["condition_category"] == "Dermatology"
+    assert a4_res["urgency_level"] == "Routine"
+    assert a4_res["confidence_scores"]["itching"] == 0.88
     assert analysis["agents"]["a6_symptom_plant_mapping"]["execution_mode"] == "DEMO_DATABASE"
     assert analysis["agents"]["a3_explainable_ai"]["execution_mode"] == "REAL_MODEL"
     assert analysis["agents"]["a3_explainable_ai"]["selected_model"] == "gemini-4-hydrogen-medium"
+
+    # Telugu multilingual Topic 2 check
+    telugu_analysis = orch.run_analysis(
+        symptoms_text="తలనొప్పి మరియు జ్వరం రెండు రోజులుగా ఉంది",
+        use_real_llm=True,
+        model="gemini-4-hydrogen-medium",
+    )
+    a4_te = telugu_analysis["agents"]["a4_symptom_identification"]
+    assert a4_te["execution_mode"] == "REAL_MODEL"
+    assert a4_te["language"] == "te"
+    assert "headache" in a4_te["identified_symptoms"]
+    assert a4_te["condition_category"] == "Infectious Disease / General Medicine"
 
     multi = orch.run_agy_orchestration(
         prompt="Evaluate Neem vs Turmeric demo safety records",

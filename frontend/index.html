@@ -655,8 +655,33 @@
     `;
   }
 
+  function renderSymptomDetailsHtml(a4) {
+    if (!a4) return '';
+    const syms = (a4.identified_symptoms || []).join(', ') || '—';
+    const locs = (a4.body_location || []).join(', ') || 'unspecified';
+    const conds = (a4.possible_conditions || []).join(', ') || '—';
+    const warns = (a4.warning_signs || []).join('; ') || 'None reported';
+    const modeBadge = a4.is_mock
+      ? `<span class="badge badge-mock">${escapeHtml(a4.execution_mode || 'MOCK_AGENT')}</span>`
+      : `<span class="badge badge-real">${escapeHtml(a4.execution_mode || 'REAL_MODEL')} (${escapeHtml(a4.llm_provider || 'agy')})</span>`;
+    return `
+      <div class="leaf-card">
+        <div><strong>A4 Symptom Analysis (Topic 2: Symptom Text Dataset)</strong> ${modeBadge}</div>
+        <div class="leaf-grid">
+          <div><strong>Language / Category:</strong> ${escapeHtml(a4.language || 'en')} / ${escapeHtml(a4.condition_category || '—')}</div>
+          <div><strong>Urgency Level:</strong> <code>${escapeHtml(a4.urgency_level || 'Routine')}</code> (${escapeHtml(a4.severity || 'unspecified')})</div>
+          <div><strong>Extracted Symptoms:</strong> ${escapeHtml(syms)}</div>
+          <div><strong>Body Location / Duration:</strong> ${escapeHtml(locs)} / ${escapeHtml(a4.duration || 'unspecified')}</div>
+          <div><strong>Possible Conditions:</strong> ${escapeHtml(conds)}</div>
+          <div><strong>Warning Signs:</strong> ${escapeHtml(warns)}</div>
+        </div>
+      </div>
+    `;
+  }
+
   function appendAnalysisBubble(data) {
     const a3 = data.agents.a3_explainable_ai;
+    const a4 = data.agents.a4_symptom_identification;
     const a5 = data.agents.a5_plant_identification;
     const a6 = data.agents.a6_symptom_plant_mapping;
     const flowHtml = data.execution_flow
@@ -689,6 +714,7 @@
       </div>
       <div class="flow-bar">${flowHtml}</div>
       <div>${escapeHtml(a3.explanation_summary)}</div>
+      ${renderSymptomDetailsHtml(a4)}
       ${renderLeafDetailsHtml(a5)}
       <div style="margin-top:8px;"><strong>Dataset 4 Demo Matches (DEMO_DATABASE):</strong>${matchesHtml}</div>
       <div style="margin-top:6px;"><strong>Safety Notices:</strong>

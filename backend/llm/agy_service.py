@@ -89,6 +89,7 @@ def _default_runner(cmd: list[str], cwd: Path, timeout_seconds: int) -> subproce
     return subprocess.run(
         cmd,
         cwd=str(cwd),
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",

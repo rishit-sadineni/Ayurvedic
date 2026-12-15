@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 
 class A4AdapterResult(BaseModel):
-    """Output contract for A4 Symptom Identification."""
+    """Output contract for A4 Symptom Identification (Topic 2: Symptom Text Dataset)."""
 
     agent: str = "A4_SymptomIdentification"
     execution_mode: str = "MOCK_AGENT"
@@ -35,10 +35,30 @@ class A4AdapterResult(BaseModel):
     real_model_available: bool = False
     adapter_source: str = "MOCK_ADAPTER_NO_EXISTING_A4_FOUND"
     missing_files: list[str] = Field(
-        default_factory=lambda: ["backend/agents/external_a4.py (not found in workspace)"]
+        default_factory=lambda: ["backend/agents/external_a4.py (not invoked in mock mode)"]
     )
+    original_user_input: str | None = None
+    language: str | None = None
+    normalized_text: str | None = None
     identified_symptoms: list[str] = Field(default_factory=list)
     confidence_scores: dict[str, float] = Field(default_factory=dict)
+    body_location: list[str] = Field(default_factory=list)
+    duration: str | None = None
+    onset: str | None = None
+    severity: str | None = None
+    frequency: str | None = None
+    associated_symptoms: list[str] = Field(default_factory=list)
+    condition_category: str | None = None
+    possible_conditions: list[str] = Field(default_factory=list)
+    urgency_level: str | None = None
+    warning_signs: list[str] = Field(default_factory=list)
+    uncertainty_notes: list[str] = Field(default_factory=list)
+    matched_dataset_records: list[str] = Field(default_factory=list)
+    verification_status: str | None = None
+    llm_provider: str | None = None
+    selected_model: str | None = None
+    agy_conversation_id: str | None = None
+    llm_metadata: dict[str, Any] | None = None
     notes: str = ""
 
 
@@ -83,70 +103,103 @@ def run_a4_adapter(
     a4_payload: dict[str, Any],
     *,
     fabricate_demo_scores: bool = True,
+    use_real_llm: bool = False,
+    strict_real_llm: bool = True,
+    llm_service: Any = None,
+    model: str | None = None,
+    conversation_id: str | None = None,
+    request_id: str | None = None,
     tracker: ExecutionTracker | None = None,
 ) -> A4AdapterResult:
-    """Run external A4 if installed, otherwise execute labelled MOCK_AGENT keyword extractor."""
+    """Run Topic 2 AGY CLI A4 when `use_real_llm=True`, otherwise labelled MOCK_AGENT keyword mapper."""
+    initial_mode = "REAL_MODEL" if use_real_llm else "MOCK_AGENT"
     if tracker:
         tracker.record_agent_stage(
             "A4",
             "STARTED",
-            execution_mode="MOCK_AGENT",
-            summary="Checking for external A4 Symptom Identification implementation",
+            execution_mode=initial_mode,
+            summary=f"Starting A4 Topic 2 Symptom Identification ({initial_mode})",
         )
         tracker.record_agent_stage(
             "A4",
             "INPUT_RECEIVED",
-            execution_mode="MOCK_AGENT",
+            execution_mode=initial_mode,
             summary=f"token_count={len(a4_payload.get('symptom_tokens') or [])}",
         )
 
+    fallback_error: str | None = None
     try:
-        try:
-            from . import external_a4  # type: ignore[attr-defined]
+        if use_real_llm:
+            try:
+                from . import external_a4  # type: ignore[attr-defined]
+                from ..llm.agy_service import AgyExecutionError
 
-            if hasattr(external_a4, "identify_symptoms"):
-                if tracker:
-                    tracker.record_agent_stage(
-                        "A4",
-                        "PROCESSING",
-                        execution_mode="REAL_MODEL",
-                        summary="Invoking connected external_a4.identify_symptoms",
-                    )
-                raw = external_a4.identify_symptoms(a4_payload)
-                result = A4AdapterResult(
-                    execution_mode="REAL_MODEL",
-                    is_mock=False,
-                    real_model_available=True,
-                    adapter_source="external_a4",
-                    missing_files=[],
-                    **raw,
-                )
-                if tracker:
-                    tracker.record_agent_stage(
-                        "A4",
-                        "COMPLETED",
-                        execution_mode="REAL_MODEL",
-                        output_status="REAL_MODEL_OUTPUT",
-                        summary=f"External A4 identified {len(result.identified_symptoms)} symptom(s)",
-                    )
-                    tracker.record_agent_stage(
-                        "A4",
-                        "OUTPUT_RETURNED",
-                        execution_mode="REAL_MODEL",
-                        output_status="REAL_MODEL_OUTPUT",
-                        summary="Returned external A4 result",
-                    )
-                return result
-        except ImportError:
-            pass
+                if hasattr(external_a4, "identify_symptoms"):
+                    if tracker:
+                        tracker.record_agent_stage(
+                            "A4",
+                            "PROCESSING",
+                            execution_mode="REAL_MODEL",
+                            summary="Invoking Topic 2 AGY CLI proxy (external_a4.identify_symptoms)",
+                        )
+                    try:
+                        raw = external_a4.identify_symptoms(
+                            a4_payload,
+                            llm_service=llm_service,
+                            model=model,
+                            conversation_id=conversation_id,
+                            request_id=request_id or (tracker.request_id if tracker else None),
+                        )
+                        result = A4AdapterResult(
+                            execution_mode="REAL_MODEL",
+                            is_mock=False,
+                            real_model_available=True,
+                            adapter_source="external_a4_agy_topic2",
+                            missing_files=[],
+                            **raw,
+                        )
+                        if tracker:
+                            llm_meta = result.llm_metadata or {}
+                            tracker.record_agent_stage(
+                                "A4",
+                                "COMPLETED",
+                                execution_mode="REAL_MODEL",
+                                retry_count=int(llm_meta.get("retry_count", 0)),
+                                output_status="REAL_AGY_RESPONSE",
+                                summary=(
+                                    f"AGY Topic 2 ({result.language or 'en'}, {result.urgency_level or 'Routine'}) "
+                                    f"identified {len(result.identified_symptoms)} symptom(s)"
+                                ),
+                            )
+                            tracker.record_agent_stage(
+                                "A4",
+                                "OUTPUT_RETURNED",
+                                execution_mode="REAL_MODEL",
+                                retry_count=int(llm_meta.get("retry_count", 0)),
+                                output_status="REAL_AGY_RESPONSE",
+                                summary="Returned Topic 2 A4AdapterResult (REAL_MODEL)",
+                            )
+                        return result
+                    except AgyExecutionError as exc:
+                        if strict_real_llm:
+                            raise
+                        fallback_error = str(exc)
+            except ImportError:
+                pass
 
+        mode_label = "FALLBACK_RESPONSE" if fallback_error else "MOCK_AGENT"
         if tracker:
             tracker.record_agent_stage(
                 "A4",
                 "PROCESSING",
-                execution_mode="MOCK_AGENT",
+                execution_mode=mode_label,
                 fallback_used=True,
-                summary="external_a4.py missing; running labelled MOCK_AGENT keyword mapper",
+                error_message=fallback_error,
+                summary=(
+                    f"A4 AGY failed ({fallback_error}); running labelled fallback keyword mapper"
+                    if fallback_error
+                    else "Real AGY disabled; running labelled MOCK_AGENT keyword mapper"
+                ),
             )
 
         tokens: list[str] = list(a4_payload.get("symptom_tokens") or [])
@@ -165,18 +218,23 @@ def run_a4_adapter(
             else {}
         )
         result = A4AdapterResult(
-            execution_mode="MOCK_AGENT",
+            execution_mode=mode_label,
             is_mock=True,
-            real_model_available=False,
-            adapter_source="MOCK_ADAPTER_NO_EXISTING_A4_FOUND",
+            real_model_available=use_real_llm and fallback_error is None,
+            adapter_source="FALLBACK_AFTER_AGY_ERROR" if fallback_error else "MOCK_ADAPTER_AGY_DISABLED",
+            original_user_input=a4_payload.get("symptoms_text"),
             identified_symptoms=identified,
             confidence_scores=scores,
             notes=(
-                "MOCK_AGENT: Real A4 Symptom Identification model (external_a4.py) was not found in workspace. "
-                + (
-                    "Confidence scores are deterministic demo placeholders."
-                    if fabricate_demo_scores
-                    else "Normalized keywords extracted deterministically; no ML confidence scores fabricated."
+                f"FALLBACK_RESPONSE after AGY CLI error: {fallback_error}"
+                if fallback_error
+                else (
+                    "MOCK_AGENT: Real AGY CLI Topic 2 mode is disabled (`use_real_llm=False`). "
+                    + (
+                        "Confidence scores are deterministic demo placeholders."
+                        if fabricate_demo_scores
+                        else "Normalized keywords extracted deterministically; no ML confidence scores fabricated."
+                    )
                 )
             ),
         )
@@ -184,18 +242,19 @@ def run_a4_adapter(
             tracker.record_agent_stage(
                 "A4",
                 "COMPLETED",
-                execution_mode="MOCK_AGENT",
+                execution_mode=mode_label,
                 fallback_used=True,
-                output_status="MOCK_OUTPUT",
-                summary=f"MOCK_AGENT extracted keywords: {identified}",
+                error_message=fallback_error,
+                output_status="FALLBACK_OUTPUT" if fallback_error else "MOCK_OUTPUT",
+                summary=f"{mode_label} extracted keywords: {identified}",
             )
             tracker.record_agent_stage(
                 "A4",
                 "OUTPUT_RETURNED",
-                execution_mode="MOCK_AGENT",
+                execution_mode=mode_label,
                 fallback_used=True,
-                output_status="MOCK_OUTPUT",
-                summary="Returned A4AdapterResult (MOCK_AGENT)",
+                output_status="FALLBACK_OUTPUT" if fallback_error else "MOCK_OUTPUT",
+                summary=f"Returned A4AdapterResult ({mode_label})",
             )
         return result
     except Exception as exc:
@@ -203,7 +262,7 @@ def run_a4_adapter(
             tracker.record_agent_stage(
                 "A4",
                 "FAILED",
-                execution_mode="MOCK_AGENT",
+                execution_mode=initial_mode,
                 error_message=str(exc),
                 summary=f"A4 failed: {exc}",
             )
