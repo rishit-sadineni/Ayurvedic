@@ -17,7 +17,9 @@ use crate::agents::a5::{apply_gemini_vision_fallback, run_a5, A5Result};
 use crate::agents::a6::{run_a6, A6Output};
 use crate::api::schemas::{ChatAnalysisResponse, ResearchResponse, SourceLink};
 use crate::config::AppConfig;
-use crate::context::{resolve_conversation_references, FollowUpFocus, ResolvedContext};
+use crate::context::{
+    classify_plant_question_focus, resolve_conversation_references, FollowUpFocus, ResolvedContext,
+};
 use crate::db::{Database, SessionAnalysisContext, UploadedImageRef};
 use crate::knowledge::{tokenize_text, KnowledgeBase};
 use crate::logging::ExecutionTracker;
@@ -321,14 +323,7 @@ impl Orchestrator {
             let a6_out = run_a6(None, None, &named_plants, &self.kb, Some(&mut tracker));
             let need_ext_for_plant = use_web_search
                 || a1_out.needs_web_search
-                || (matches!(
-                    resolved.focus,
-                    FollowUpFocus::PlantMedicinalUses | FollowUpFocus::PlantPart
-                ) && a6_out
-                    .matched_records
-                    .first()
-                    .map(|r| r.medicinal_uses.len() < 80)
-                    .unwrap_or(true));
+                || (resolved.is_followup && !named_plants.is_empty());
 
             let (search_items, fetched_pages, ext_sources, _) = if need_ext_for_plant && !named_plants.is_empty() {
                 let primary_sci = &named_plants[0];
@@ -337,11 +332,11 @@ impl Orchestrator {
                     .first()
                     .map(|r| r.common_name.as_str())
                     .unwrap_or("");
-                let clean_bot_q = format!("{primary_sci} {common} medicinal uses scientific evidence NIH");
-                self.collect_external_context(&a1_out.detected_urls, Some(&clean_bot_q), &mut tracker, false)
+                let clean_bot_q = build_plant_external_query(primary_sci, common, resolved.focus, &user_q);
+                self.collect_external_context(&a1_out.detected_urls, Some(&clean_bot_q), &mut tracker, true)
                     .await
             } else if use_web_search || a1_out.needs_web_search {
-                self.collect_external_context(&a1_out.detected_urls, Some(&user_q), &mut tracker, false)
+                self.collect_external_context(&a1_out.detected_urls, Some(&user_q), &mut tracker, true)
                     .await
             } else {
                 (Vec::new(), Vec::new(), Vec::new(), Vec::new())
@@ -354,7 +349,9 @@ impl Orchestrator {
                 &a6_out,
                 &self.kb,
                 last_ctx.as_ref(),
+                None,
                 &search_items,
+                &fetched_pages,
                 &a3_out.explanation_summary,
             );
             let mut sources: Vec<SourceLink> = a6_out
@@ -596,14 +593,42 @@ impl Orchestrator {
 
         let a6_out = run_a6(a4_res.as_ref(), a5_res.as_ref(), &[], &self.kb, Some(&mut tracker));
 
+        let mut flow = flow;
+        let user_question_opt = a1_out
+            .symptoms_text
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let valid_plant_name = a5_res
+            .as_ref()
+            .filter(|p| !p.is_unsupported_image)
+            .and_then(|p| p.predicted_botanical_name.as_ref());
+
         let mut search_items = Vec::new();
         let mut fetched_pages = Vec::new();
         let mut ext_sources = Vec::new();
-        if use_web_search || a1_out.needs_web_search {
-            let safe_q = if let Some(ref p5) = a5_res {
-                p5.predicted_botanical_name
+        let auto_research_for_question = user_question_opt.is_some()
+            && (valid_plant_name.is_some()
+                || (a4_res
                     .as_ref()
-                    .map(|n| format!("{n} medicinal plant"))
+                    .and_then(|r| r.skin_analysis.as_ref())
+                    .is_some()
+                    && user_question_opt
+                        .map(|q| q.contains('?') || q.to_ascii_lowercase().contains("what ") || q.to_ascii_lowercase().contains("how "))
+                        .unwrap_or(false)));
+
+        if use_web_search || a1_out.needs_web_search || auto_research_for_question {
+            let safe_q = if let Some(sci) = valid_plant_name {
+                let common = a5_res
+                    .as_ref()
+                    .and_then(|p| p.predicted_common_name.as_deref())
+                    .unwrap_or("");
+                if let Some(uq) = user_question_opt {
+                    let q_focus = classify_plant_question_focus(uq);
+                    Some(build_plant_external_query(sci, common, q_focus, uq))
+                } else {
+                    Some(format!("{sci} {common} medicinal plant"))
+                }
             } else if let Some(ref p4) = a4_res {
                 p4.skin_analysis
                     .as_ref()
@@ -614,8 +639,15 @@ impl Orchestrator {
             };
             if safe_q.is_some() || !a1_out.detected_urls.is_empty() {
                 let (si, fp, es, _) = self
-                    .collect_external_context(&a1_out.detected_urls, safe_q.as_deref(), &mut tracker, false)
+                    .collect_external_context(&a1_out.detected_urls, safe_q.as_deref(), &mut tracker, auto_research_for_question)
                     .await;
+                if !si.is_empty() {
+                    if let Some(pos) = flow.iter().position(|s| s == "A3") {
+                        flow.insert(pos, "WebSearch".into());
+                    } else {
+                        flow.push("WebSearch".into());
+                    }
+                }
                 search_items = si;
                 fetched_pages = fp;
                 ext_sources = es;
@@ -632,6 +664,36 @@ impl Orchestrator {
             Some(&mut tracker),
         );
 
+        let final_answer = if a1_out.routing_mode == "plant_only" {
+            if let (Some(uq), Some(sci), Some(ref p5)) = (user_question_opt, valid_plant_name, a5_res.as_ref()) {
+                let same_turn_resolved = ResolvedContext {
+                    is_followup: false,
+                    resolved_entity: Some(sci.clone()),
+                    resolved_entity_kind: Some("plant".into()),
+                    focus: classify_plant_question_focus(uq),
+                    expanded_query: format!("{uq} [identified plant: {sci}]"),
+                    override_routing_mode: None,
+                    target_plants: vec![sci.clone()],
+                    ..Default::default()
+                };
+                build_context_aware_botanical_answer(
+                    uq,
+                    &same_turn_resolved,
+                    &a6_out,
+                    &self.kb,
+                    None,
+                    Some(p5),
+                    &search_items,
+                    &fetched_pages,
+                    &a3_out.explanation_summary,
+                )
+            } else {
+                a3_out.explanation_summary.clone()
+            }
+        } else {
+            a3_out.explanation_summary.clone()
+        };
+
         let mut sources: Vec<SourceLink> = a6_out
             .source_references
             .iter()
@@ -642,7 +704,7 @@ impl Orchestrator {
                 snippet: None,
             })
             .collect();
-        sources.extend(ext_sources);
+        sources.extend(ext_sources.into_iter().take(3));
 
         let user_summary = a1_out.symptoms_text.clone().unwrap_or_else(|| {
             a1_out
@@ -652,7 +714,7 @@ impl Orchestrator {
                 .unwrap_or_else(|| "Uploaded skin image".into())
         });
         let _ = self.db.append_turn(&cid, "user", &user_summary).await;
-        let _ = self.db.append_turn(&cid, "assistant", &a3_out.explanation_summary).await;
+        let _ = self.db.append_turn(&cid, "assistant", &final_answer).await;
         let mut next_ctx = last_ctx.clone().unwrap_or_default();
         next_ctx.routing_mode = Some(a1_out.routing_mode.clone());
         next_ctx.previous_intent = Some(a1_out.routing_mode.clone());
@@ -713,7 +775,7 @@ impl Orchestrator {
         if !new_urls.is_empty() {
             next_ctx.last_sources = new_urls;
         }
-        next_ctx.last_assistant_answer = Some(a3_out.explanation_summary.clone());
+        next_ctx.last_assistant_answer = Some(final_answer.clone());
         let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
         let overall_mode = if a5_res.is_some() || a4_res.as_ref().and_then(|r| r.skin_analysis.as_ref()).is_some() {
@@ -730,7 +792,7 @@ impl Orchestrator {
             conversation_id: cid,
             created_at: Utc::now().to_rfc3339(),
             routing_mode: a1_out.routing_mode.clone(),
-            answer: a3_out.explanation_summary.clone(),
+            answer: final_answer,
             plant_identification: a5_res.as_ref().map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
             symptom_analysis: a4_res.as_ref().map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
             knowledge_mapping: Some(serde_json::to_value(&a6_out).unwrap_or(Value::Null)),
@@ -1015,13 +1077,65 @@ fn find_explicit_species(text: &str, kb: &KnowledgeBase) -> Vec<String> {
     named_plants
 }
 
+fn build_plant_external_query(
+    sci: &str,
+    common: &str,
+    focus: FollowUpFocus,
+    user_q: &str,
+) -> String {
+    match focus {
+        FollowUpFocus::PlantMedicinalUses => {
+            let stop_re = Regex::new(
+                r"(?i)\b(?:what|which|when|how|does|can|i|you|we|the|a|an|for|this|that|it|its|use|used|benefits?|benifits?|beficts?|advantages?|medicinal|diseases?|dieseses?|diseses?|ailments?|cure|treat|remedy|remedies|help|with|good|tell|me|of|are|is|about|any)\b",
+            )
+            .expect("valid");
+            let specific_terms = stop_re
+                .replace_all(user_q, " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if specific_terms.len() >= 3 {
+                format!("{sci} {common} {specific_terms} medicinal uses scientific evidence NIH")
+            } else {
+                format!("{sci} {common} medicinal uses benefits health conditions scientific evidence NIH")
+            }
+        }
+        FollowUpFocus::PlantPart => {
+            format!("{sci} {common} plant parts leaves bark fruit traditional uses")
+        }
+        FollowUpFocus::PlantLeaves => {
+            format!("{sci} {common} leaf morphology botanical characteristics")
+        }
+        FollowUpFocus::PlantGeneral => {
+            let deictic_re = Regex::new(
+                r"(?i)\b(?:this|that|it|its|these|those|the\s+plant|this\s+plant|that\s+plant|tell\s+me\s+more|about)\b",
+            )
+            .expect("valid");
+            let cleaned = deictic_re
+                .replace_all(user_q, " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if cleaned.len() >= 4 {
+                format!("{sci} {common} {cleaned}")
+            } else {
+                format!("{sci} {common} botanical overview traditional uses")
+            }
+        }
+        _ => format!("{sci} {common} botanical overview"),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_context_aware_botanical_answer(
     _user_q: &str,
     resolved: &ResolvedContext,
     a6: &A6Output,
     kb: &KnowledgeBase,
     last_ctx: Option<&SessionAnalysisContext>,
+    live_a5: Option<&A5Result>,
     search_items: &[SearchResultItem],
+    fetched_pages: &[PageExtractionOutput],
     fallback_summary: &str,
 ) -> String {
     let Some(rec) = a6.matched_records.first() else {
@@ -1035,18 +1149,24 @@ fn build_context_aware_botanical_answer(
     };
 
     let mut sections: Vec<String> = Vec::new();
-    let conf_note = last_ctx
-        .and_then(|c| c.plant_identification.as_ref())
-        .and_then(|v| {
-            let b = v.get("predicted_botanical_name").and_then(|x| x.as_str())?;
-            if b.eq_ignore_ascii_case(&rec.scientific_name) {
-                let s = v.get("confidence_score").and_then(|x| x.as_f64())?;
-                Some(format!(" [from prior BioCLIP identification at {:.1}% confidence]", s * 100.0))
-            } else {
-                None
-            }
-        })
-        .unwrap_or_default();
+    let conf_note = if let Some(p5) = live_a5 {
+        p5.confidence_score
+            .map(|s| format!(" [identified at {:.1}% confidence]", s * 100.0))
+            .unwrap_or_default()
+    } else {
+        last_ctx
+            .and_then(|c| c.plant_identification.as_ref())
+            .and_then(|v| {
+                let b = v.get("predicted_botanical_name").and_then(|x| x.as_str())?;
+                if b.eq_ignore_ascii_case(&rec.scientific_name) {
+                    let s = v.get("confidence_score").and_then(|x| x.as_f64())?;
+                    Some(format!(" [from prior BioCLIP identification at {:.1}% confidence]", s * 100.0))
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default()
+    };
 
     sections.push(format!(
         "Plant Context: {plant_label} — Family: {}.{conf_note}",
@@ -1099,7 +1219,15 @@ fn build_context_aware_botanical_answer(
         }
     }
 
-    if let Some(first_ext) = search_items.first() {
+    if let Some(page0) = fetched_pages.first() {
+        let page_txt = summarize_concise(&page0.extracted_text, 400);
+        if !page_txt.is_empty() {
+            sections.push(format!(
+                "External Public Source Context ({}):\n{}",
+                page0.title, page_txt
+            ));
+        }
+    } else if let Some(first_ext) = search_items.first() {
         let ext_snip = summarize_concise(&first_ext.snippet, 260);
         if !ext_snip.is_empty() {
             sections.push(format!(

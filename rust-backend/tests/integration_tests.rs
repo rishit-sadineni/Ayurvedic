@@ -382,7 +382,26 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     )
     .unwrap();
 
-    // TEST 1: Mango upload -> "What are its medicinal uses?" + "What diseases can I use it for?"
+    // TEST 1: Same-turn question with typos + Mango follow-up
+    let m_same_turn = state
+        .run_analysis(
+            Some(mango_bytes.clone()),
+            Some("mango_ss.png".into()),
+            None,
+            None,
+            None,
+            None,
+            Some("what beficts or diesese can i use this for".into()),
+            false,
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(m_same_turn.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+    assert!(m_same_turn.answer.contains("Traditional Medicinal Uses & Documented Associations"));
+    assert!(m_same_turn.answer.contains("Antioxidant (mangiferin)"));
+
+    // Mango upload -> "What are its medicinal uses?" + "What diseases can I use it for?"
     let m1 = state
         .run_analysis(Some(mango_bytes.clone()), Some("mango.jpg".into()), None, None, None, None, None, false, None)
         .await

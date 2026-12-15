@@ -103,17 +103,9 @@ pub fn resolve_conversation_references(
     let has_sym = !ctx.identified_symptoms.is_empty() || ctx.symptom_analysis.is_some();
     let has_general = ctx.last_general_topic.is_some() || ctx.last_assistant_answer.is_some();
 
-    let mentions_leaf = Regex::new(r"(?i)\b(?:leaf|leaves|foliage|shape|margin|texture|color)\b")
-        .expect("valid")
-        .is_match(&low);
-    let mentions_part = Regex::new(r"(?i)\b(?:which\s+part|what\s+part|plant\s+part|part\s+of|bark|root|stem|seed|flower|fruit)\b")
-        .expect("valid")
-        .is_match(&low);
-    let mentions_plant_use = Regex::new(
-        r"(?i)\b(?:use\s+it\s+for|used\s+for|medicinal|uses|remedy|remedies|benefits|ailments|illnesses|diseases?\s+can\s+i\s+use|herbal)\b",
-    )
-    .expect("valid")
-        .is_match(&low);
+    let mentions_leaf = is_leaf_query(&low);
+    let mentions_part = is_part_query(&low);
+    let mentions_plant_use = is_plant_use_query(&low);
     let explicit_plant_word = Regex::new(r"(?i)\b(?:plant|herb|species|botanical|leaf|leaves)\b")
         .expect("valid")
         .is_match(&low);
@@ -167,15 +159,7 @@ pub fn resolve_conversation_references(
             || (prev_was_plant && !mentions_red_flags && !mentions_skin_meaning))
     {
         let sci = latest_plant.unwrap();
-        let focus = if mentions_part {
-            FollowUpFocus::PlantPart
-        } else if mentions_leaf {
-            FollowUpFocus::PlantLeaves
-        } else if mentions_plant_use {
-            FollowUpFocus::PlantMedicinalUses
-        } else {
-            FollowUpFocus::PlantGeneral
-        };
+        let focus = classify_plant_question_focus(trimmed);
         return ResolvedContext {
             is_followup: true,
             resolved_entity: Some(sci.clone()),
@@ -294,4 +278,37 @@ pub fn resolve_conversation_references(
     }
 
     ResolvedContext::default()
+}
+
+pub fn classify_plant_question_focus(text: &str) -> FollowUpFocus {
+    let low = text.trim().to_ascii_lowercase();
+    if is_part_query(&low) {
+        FollowUpFocus::PlantPart
+    } else if is_leaf_query(&low) {
+        FollowUpFocus::PlantLeaves
+    } else if is_plant_use_query(&low) {
+        FollowUpFocus::PlantMedicinalUses
+    } else {
+        FollowUpFocus::PlantGeneral
+    }
+}
+
+fn is_leaf_query(low: &str) -> bool {
+    Regex::new(r"(?i)\b(?:leaf|leaves|foliage|shape|margin|texture|color)\b")
+        .expect("valid")
+        .is_match(low)
+}
+
+fn is_part_query(low: &str) -> bool {
+    Regex::new(r"(?i)\b(?:which\s+part|what\s+part|plant\s+part|part\s+of|bark|root|stem|seed|flower|fruit)\b")
+        .expect("valid")
+        .is_match(low)
+}
+
+fn is_plant_use_query(low: &str) -> bool {
+    Regex::new(
+        r"(?i)\b(?:use\s+(?:it|this|that)?\s*for|used\s+for|medicinal|medicin\w*|uses?|remed\w*|benefi\w*|benif\w*|befic\w*|advantag\w*|ailment\w*|illness\w*|diseas\w*|dieses\w*|dises\w*|cure\w*|treat\w*|health\s+support|good\s+for|help\s+with|herbal)\b",
+    )
+    .expect("valid")
+    .is_match(low)
 }
