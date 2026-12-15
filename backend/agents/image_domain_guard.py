@@ -46,6 +46,33 @@ _UI_IMAGENET_CLASSES = frozenset({
     "rule",
 })
 
+_NON_BIOLOGICAL_IMAGENET_CLASSES = frozenset({
+    "sports car", "convertible", "minivan", "pickup", "jeep", "racer",
+    "limousine", "cab", "police van", "ambulance", "fire engine",
+    "moving van", "trailer truck", "tow truck", "school bus", "trolleybus",
+    "passenger car", "freight car", "bullet train", "steam locomotive",
+    "airliner", "warplane", "helicopter", "space shuttle", "bicycle-built-for-two",
+    "mountain bike", "moped", "motor scooter", "tricycle", "speedboat",
+    "container ship", "liner", "aircraft carrier", "car wheel", "parking meter",
+    "computer keyboard", "typewriter keyboard", "mouse", "joystick", "printer",
+    "photocopier", "modem", "hard disc", "cassette player", "CD player",
+    "tape player", "radio", "loudspeaker", "microphone", "headphones",
+    "remote control", "polaroid camera", "reflex camera", "tripod",
+    "wall clock", "stopwatch", "digital watch", "scale",
+    "studio couch", "sofa", "rocking chair", "folding chair", "barber chair",
+    "throne", "dining table", "desk", "bookcase", "wardrobe", "chiffonier",
+    "china cabinet", "medicine chest", "refrigerator", "microwave", "toaster",
+    "oven", "washer", "dishwasher", "vacuum", "electric fan", "space heater",
+    "table lamp", "iron", "sewing machine", "power drill", "chainsaw",
+    "hammer", "screwdriver", "wrench", "hatchet", "forklift", "crane",
+    "sunglasses", "sunglass", "backpack", "mailbag", "wallet", "purse",
+    "umbrella", "soccer ball", "basketball", "tennis ball", "baseball",
+    "golf ball", "rugby ball", "guitar", "electric guitar", "acoustic guitar",
+    "grand piano", "upright", "violin", "cello", "trumpet", "saxophone",
+    "drum", "barbell", "dumbbell", "water bottle", "wine bottle",
+    "beer bottle", "coffee mug", "teapot",
+})
+
 _MODEL_LOCK = threading.Lock()
 
 
@@ -116,8 +143,9 @@ def inspect_image_domain(image_bytes: bytes, *, expected_role: str = "unknown") 
     skin_mask = (ycrcb[:, :, 1] >= 133) & (ycrcb[:, :, 1] <= 180) & (ycrcb[:, :, 2] >= 75) & (ycrcb[:, :, 2] <= 135)
     skin_ratio = round(float(np.mean(skin_mask)), 4)
 
-    # 5. Cached local ImageNet ResNet50 UI/screen likelihood
+    # 5. Cached local ImageNet ResNet50 UI/screen & non-biological object likelihood
     ui_prob = 0.0
+    non_bio_prob = 0.0
     top_imagenet: list[dict[str, Any]] = []
     loaded = None
     with _MODEL_LOCK:
@@ -135,18 +163,29 @@ def inspect_image_domain(image_bytes: bytes, *, expected_role: str = "unknown") 
             sum(float(probs[i]) for i, name in enumerate(categories) if name in _UI_IMAGENET_CLASSES),
             4,
         )
+        non_bio_prob = round(
+            sum(float(probs[i]) for i, name in enumerate(categories) if name in _NON_BIOLOGICAL_IMAGENET_CLASSES),
+            4,
+        )
         top_vals, top_idxs = torch.topk(probs, 3)
         top_imagenet = [
             {"label": categories[int(idx)], "prob": round(float(val), 4)}
             for val, idx in zip(top_vals.tolist(), top_idxs.tolist())
         ]
 
-    # Calibrated screenshot / UI / graphic decision (verified against dataset leaf & skin photos)
+    # Calibrated screenshot / UI / graphic / non-biological object decisions
+    # Audited across 613 real leaf & skin photos (0 false rejections) + UI/desktop screenshots
     is_screenshot_or_ui = (
-        (uniform_rows >= 0.08 and flat_hv >= 0.30)
-        or (ui_prob >= 0.22 and flat_hv >= 0.30)
-        or (ui_prob >= 0.35)
+        (flat_hv >= 0.72 and uniform_rows >= 0.25)
+        or (uniform_rows >= 0.12 and flat_hv >= 0.30 and ui_prob >= 0.08)
+        or (ui_prob >= 0.50)
     )
+    top_non_bio = bool(
+        top_imagenet
+        and top_imagenet[0]["label"] in _NON_BIOLOGICAL_IMAGENET_CLASSES
+        and top_imagenet[0]["prob"] >= 0.38
+    )
+    is_non_biological_object = (not is_screenshot_or_ui) and (non_bio_prob >= 0.45 or top_non_bio)
 
     metrics = {
         "image_size": f"{w}x{h}",
@@ -156,6 +195,7 @@ def inspect_image_domain(image_bytes: bytes, *, expected_role: str = "unknown") 
         "green_ratio": green_ratio,
         "skin_ratio": skin_ratio,
         "ui_prob": ui_prob,
+        "non_bio_prob": non_bio_prob,
         "top_imagenet": top_imagenet,
     }
 
@@ -171,14 +211,15 @@ def inspect_image_domain(image_bytes: bytes, *, expected_role: str = "unknown") 
             "metrics": metrics,
         }
 
-    # Secondary check: clearly green plant leaf wrongly uploaded into Skin slot
-    if expected_role == "skin" and green_ratio >= 0.22 and skin_ratio < 0.08:
+    if is_non_biological_object:
+        top_lbl = top_imagenet[0]["label"] if top_imagenet else "object"
         return {
             "is_valid_biological": False,
-            "detected_kind": "likely_plant_not_skin",
+            "detected_kind": "non_biological_object",
             "reason": (
-                "This image contains predominantly green foliage/plant tones rather than human skin; "
-                "it does not appear to be a visible skin condition."
+                f"This uploaded image does not look like a plant leaf or a visible skin condition "
+                f"— it appears to be a non-biological object or scene "
+                f"(detected '{top_lbl}', non_bio_prob={non_bio_prob})."
             ),
             "metrics": metrics,
         }

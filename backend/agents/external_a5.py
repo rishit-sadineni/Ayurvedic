@@ -56,7 +56,7 @@ def _get_live_bioclip_engine():
 
     engine = BioCLIP25Engine()
     engine.ensure_loaded()
-    engine.load_ayurvedic_adapter(BIOCLIP_CKPT)
+    engine.ensure_ayurvedic_loaded(BIOCLIP_CKPT)
     _BIOCLIP_ENGINE_SINGLETON = engine
     return engine
 
@@ -87,10 +87,7 @@ def identify_plant_honest(
                 "confidence_score": None,
                 "candidate_plants": [],
                 "leaf_details": None,
-                "notes": (
-                    "This image is not a plant leaf or visible skin condition "
-                    "(detected a digital screenshot, chat/UI screen, or graphic)."
-                ),
+                "notes": domain_info["reason"],
             }
 
     # 1. Try real live BioCLIP 2.5 Huge neural inference if installed & cached locally
@@ -105,20 +102,90 @@ def identify_plant_honest(
                     tmp_path = fh.name
                 out = engine.classify_ayurvedic(tmp_path, top_k=5)
                 preds = out.get("predictions") or []
+                total_ms = float(out.get("inference_ms") or 0.0)
                 top = preds[0] if preds else {}
+                top_prob = float(top.get("probability") or 0.0)
+
+                # Conditional 2-view horizontal-flip TTA on uncertain field shots (< 0.70)
+                if preds and top_prob < 0.70:
+                    from PIL import Image
+
+                    flip_path: str | None = None
+                    try:
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as fflip:
+                            flip_path = fflip.name
+                        with Image.open(tmp_path) as im:
+                            im.convert("RGB").transpose(Image.FLIP_LEFT_RIGHT).save(
+                                flip_path, format="JPEG", quality=95
+                            )
+                        out2 = engine.classify_ayurvedic(flip_path, top_k=10)
+                        total_ms += float(out2.get("inference_ms") or 0.0)
+                        by_sp: dict[str, dict[str, Any]] = {}
+                        p1_map = {p["scientific_name"]: p for p in preds if p.get("scientific_name")}
+                        p2_map = {
+                            p["scientific_name"]: p
+                            for p in (out2.get("predictions") or [])
+                            if p.get("scientific_name")
+                        }
+                        for sp in set(p1_map) | set(p2_map):
+                            base_item = dict(p1_map.get(sp) or p2_map[sp])
+                            prob_avg = 0.5 * (
+                                float((p1_map.get(sp) or {}).get("probability") or 0.0)
+                                + float((p2_map.get(sp) or {}).get("probability") or 0.0)
+                            )
+                            base_item["probability"] = prob_avg
+                            by_sp[sp] = base_item
+                        preds = sorted(
+                            by_sp.values(),
+                            key=lambda item: float(item.get("probability") or 0.0),
+                            reverse=True,
+                        )[:5]
+                        top = preds[0] if preds else top
+                        top_prob = float(top.get("probability") or 0.0)
+                    finally:
+                        if flip_path and os.path.exists(flip_path):
+                            try:
+                                os.remove(flip_path)
+                            except OSError:
+                                pass
+
                 botanical = top.get("scientific_name")
-                species_hits = lookup_species_details(botanical) if botanical else []
+                metrics = (domain_info or {}).get("metrics") or {}
+                skin_heavy_no_green = (
+                    float(metrics.get("skin_ratio") or 0.0) >= 0.48
+                    and float(metrics.get("green_ratio") or 0.0) < 0.03
+                )
+                low_confidence = top_prob < 0.18 or (skin_heavy_no_green and top_prob < 0.40)
+                species_hits = lookup_species_details(botanical) if (botanical and not low_confidence) else []
+                notes = f"Identified visually using fine-tuned BioCLIP 2.5 Huge ({round(total_ms, 1)} ms)."
+                if low_confidence:
+                    alt_names = ", ".join(
+                        f"{p.get('scientific_name')} ({float(p.get('probability') or 0.0):.0%})"
+                        for p in preds[:3]
+                        if p.get("scientific_name")
+                    )
+                    if skin_heavy_no_green:
+                        notes = (
+                            f"Low botanical confidence ({top_prob:.0%}); image shows mostly skin tones "
+                            f"with minimal foliage and may not be a plant leaf. Closest candidates: {alt_names}."
+                        )
+                    else:
+                        notes = (
+                            f"Low botanical confidence ({top_prob:.0%}) — species may be outside the 391-species "
+                            f"trained catalog or shot at an unclear angle. Closest matches: {alt_names}."
+                        )
                 return {
-                    "execution_mode": "REAL_MODEL",
+                    "execution_mode": "UNKNOWN_LOW_CONFIDENCE" if low_confidence else "REAL_MODEL",
                     "is_mock": False,
                     "real_model_available": True,
+                    "low_confidence": low_confidence,
                     "adapter_source": "bioclip_2_5_ayurvedic_391",
-                    "predicted_botanical_name": botanical,
-                    "predicted_common_name": top.get("common_name"),
+                    "predicted_botanical_name": None if low_confidence else botanical,
+                    "predicted_common_name": None if low_confidence else top.get("common_name"),
                     "confidence_score": top.get("probability"),
                     "candidate_plants": preds,
-                    "leaf_details": species_hits[0] if species_hits else top,
-                    "notes": f"Identified visually using fine-tuned BioCLIP 2.5 Huge ({out.get('inference_ms')} ms).",
+                    "leaf_details": None if low_confidence else (species_hits[0] if species_hits else top),
+                    "notes": notes,
                 }
             finally:
                 if tmp_path and os.path.exists(tmp_path):

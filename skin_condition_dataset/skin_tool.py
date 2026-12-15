@@ -69,9 +69,15 @@ def _load_pipeline(checkpoint_path: str = DEFAULT_CKPT, catalog_path: str = DEFA
     model.load_state_dict(state)
     model.eval()
 
+    img_size = int(ckpt.get("img_size", 288))
     tf = transforms.Compose([
         transforms.Resize(int(img_size * 1.12), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.CenterCrop(img_size),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ])
+    full_tf = transforms.Compose([
+        transforms.Resize((img_size, img_size), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
     ])
@@ -81,7 +87,7 @@ def _load_pipeline(checkpoint_path: str = DEFAULT_CKPT, catalog_path: str = DEFA
         df = pd.read_csv(catalog_path)
         cat_map = df.set_index("condition_id").to_dict(orient="index")
 
-    return model, tf, idx_to_class, cat_map, device, model_name, bool(ckpt.get("tta", True))
+    return model, (tf, full_tf), idx_to_class, cat_map, device, model_name, bool(ckpt.get("tta", True))
 
 
 def analyze_skin_condition(
@@ -104,17 +110,25 @@ def analyze_skin_condition(
     if not os.path.exists(image_path):
         return {"error": f"Image file not found: {image_path}"}
 
-    model, tf, idx_to_class, cat_map, device, model_name, use_tta = _load_pipeline(checkpoint_path, catalog_path)
+    model, tfs, idx_to_class, cat_map, device, model_name, use_tta = _load_pipeline(checkpoint_path, catalog_path)
+    tf, full_tf = tfs
     with Image.open(image_path) as im:
         rgb = im.convert("RGB")
         w, h = rgb.size
-        tensor = tf(rgb).unsqueeze(0).to(device)
-
-    with torch.no_grad():
-        logits = model(tensor)
+        base_t = tf(rgb)
         if use_tta:
-            logits = 0.5 * (logits + model(torch.flip(tensor, dims=[3])))
-        probs = torch.softmax(logits, dim=-1)[0].cpu()
+            full_t = full_tf(rgb)
+            batch = torch.stack([
+                base_t,
+                torch.flip(base_t, dims=[2]),
+                full_t,
+                torch.flip(full_t, dims=[2]),
+            ]).to(device)
+        else:
+            batch = base_t.unsqueeze(0).to(device)
+
+    with torch.inference_mode():
+        probs = torch.softmax(model(batch), dim=-1).mean(dim=0).cpu()
 
     top_probs, top_idxs = torch.topk(probs, k=min(top_k, len(idx_to_class)))
     predictions = []

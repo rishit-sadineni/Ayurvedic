@@ -433,3 +433,88 @@ def test_samples_endpoints_and_4agent_coordination(tmp_path: Path, monkeypatch):
     assert payload["tool_calls"][1]["result"]["available"] is True
     senders = {m["from"] for m in payload["agent_messages"]}
     assert {"Topic1_PlantVision", "Topic3_SkinVision", "Topic2_SymptomLLM", "Topic4_AyurvedicKB", "Coordinator"} <= senders
+
+
+def test_unseen_ashoka_photo_live_visual_generalization(tmp_path: Path, monkeypatch):
+    """Ensure Topic 1 visually classifies an unseen plant photo regardless of filename."""
+    from backend.agents.external_a5 import BIOCLIP_CKPT, _get_live_bioclip_engine
+    from backend.chat_service import UnifiedChatService
+
+    ashoka_path = Path(
+        r"C:\Users\Home\.gemini\antigravity\brain\a0208c82-1bf8-4fec-9eb1-cf8bc4ab6708\.user_uploaded\media_1797318175684_f54cdf4a.webp"
+    )
+    if not (ashoka_path.is_file() and BIOCLIP_CKPT.is_file() and _get_live_bioclip_engine() is not None):
+        pytest.skip("BioCLIP 2.5 weights or Ashoka test photo unavailable locally")
+
+    monkeypatch.setenv("LOGS_DIR", str(tmp_path / "logs"))
+    chat_svc = UnifiedChatService(
+        llm_service=AgyLLMService(workspace_root=tmp_path),
+        db_path=str(tmp_path / "chat_ashoka.sqlite"),
+    )
+    monkeypatch.setattr(routes, "get_chat_service", lambda: chat_svc)
+    client = TestClient(app)
+
+    res = client.post(
+        "/api/v1/chat",
+        data={"message": "which medicinal plant is this?", "session_id": "ash1", "use_real_llm": "false"},
+        files={"plant_image": ("random_unseen_upload.webp", ashoka_path.read_bytes(), "image/webp")},
+    )
+    assert res.status_code == 200
+    payload = res.json()
+    p_res = payload["tool_calls"][0]["result"]
+    assert p_res["execution_mode"] == "REAL_MODEL"
+    assert p_res["predicted_botanical_name"] == "Saraca asoca"
+    assert float(p_res["confidence_score"]) >= 0.90
+    assert "Saraca asoca" in payload["reply"]
+
+
+def test_external_unclean_skin_photo_live_tta():
+    """Verify Topic 3 4-view TTA runs cleanly on unseen external smartphone/DermNet photos."""
+    import json
+    from backend.agents.skin_vision import SKIN_DS_DIR, run_skin_vision_model
+
+    manifest_path = SKIN_DS_DIR / "_external_unclean_eval" / "manifest.json"
+    if not (manifest_path.is_file() and (SKIN_DS_DIR / "checkpoints" / "best_densenet201.pt").is_file()):
+        pytest.skip("External unclean skin set or DenseNet201 checkpoint unavailable")
+
+    items = json.loads(manifest_path.read_text(encoding="utf-8"))
+    sample_path = Path(items[0]["local_path"])
+    if not sample_path.exists():
+        sample_path = SKIN_DS_DIR / items[0]["local_path"]
+
+    out = run_skin_vision_model(sample_path.read_bytes(), filename="random_skin_upload.jpg", top_k=3)
+    assert out["available"] is True
+    assert out["domain_valid"] is True
+    assert out["execution_mode"] == "REAL_MODEL"
+    assert len(out["differential_predictions"]) == 3
+
+
+def test_non_biological_object_rejected_cleanly(monkeypatch):
+    """Ensure non-biological ImageNet hits are rejected cleanly instead of misclassified."""
+    from io import BytesIO
+    import torch
+    from PIL import Image
+    import backend.agents.image_domain_guard as guard
+
+    class _FakeModel:
+        def __call__(self, tensor):
+            logits = torch.full((1, len(guard._UI_IMAGENET_CLASSES) + 2), -10.0)
+            logits[0, 1] = 10.0  # 'sports car'
+            return logits
+
+    fake_cats = ["tench", "sports car"] + sorted(guard._UI_IMAGENET_CLASSES)
+    monkeypatch.setattr(guard, "_load_local_resnet50", lambda: (_FakeModel(), lambda im: torch.zeros(3, 224, 224), fake_cats))
+
+    img = Image.new("RGB", (256, 256))
+    pix = img.load()
+    for y in range(256):
+        for x in range(256):
+            pix[x, y] = ((x * 5 + y * 3) % 255, (x * 7 + y * 11) % 255, (x * 13 + y * 2) % 255)
+    buf = BytesIO()
+    img.save(buf, format="JPEG", quality=90)
+
+    out = guard.inspect_image_domain(buf.getvalue(), expected_role="plant")
+    assert out["is_valid_biological"] is False
+    assert out["detected_kind"] == "non_biological_object"
+    assert "not look like a plant leaf or a visible skin condition" in out["reason"]
+
