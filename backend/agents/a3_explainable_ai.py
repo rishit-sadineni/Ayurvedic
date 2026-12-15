@@ -1,13 +1,12 @@
-"""A3 - Explainable AI Agent (PLACEHOLDER or real `agy` LLM synthesis)."""
+"""A3 - Explainable AI Agent synthesizing grounded explanations from real A4, A5, and A6 outputs."""
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 
-from ..llm.agy_service import DEFAULT_AGY_MODEL, AgyLLMService
+from ..llm.llm_service import LocalLLMService
 from .a1_input_processing import A1Output
 from .a4_a5_adapters import A4AdapterResult, A5AdapterResult
 from .a6_symptom_plant_mapping import A6Output
@@ -15,47 +14,87 @@ from .a6_symptom_plant_mapping import A6Output
 if TYPE_CHECKING:
     from ..logging_system.execution_tracker import ExecutionTracker
 
-A3_JSON_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "explanation_summary": {
-            "type": "string",
-            "description": (
-                "The actual 2-4 sentence user-facing explanation summarizing the findings, "
-                "which components are MOCK_AGENT or DEMO_DATABASE, and safety reminders. "
-                "Do NOT write meta-commentary like 'Synthesized the findings'."
-            ),
-        },
-        "additional_missing_information": {
-            "type": "array",
-            "items": {"type": "string"},
-        },
-    },
-    "required": ["explanation_summary", "additional_missing_information"],
-}
-
 
 class A3Output(BaseModel):
-    """Structured explanation summarizing A4, A5, and A6 outputs."""
+    """Structured explanation combining A1, A4, A5, A6, and optional external sources."""
 
     agent: str = "A3_ExplainableAI"
-    execution_mode: str = "MOCK_AGENT"
-    is_placeholder: bool = True
-    llm_provider: str = "placeholder"
+    execution_mode: str = "REAL_AGENT"
+    is_placeholder: bool = False
+    llm_provider: str = "none"
     selected_model: str | None = None
-    agy_conversation_id: str | None = None
-    demo_mode_banner: str = "DEMO MODE ONLY: Test environment explanation. Not validated medical or botanical advice."
+    llm_configured: bool = False
+    llm_error: str | None = None
     routing_mode: str
     explanation_summary: str
     available_confidence_scores: dict[str, Any] = Field(default_factory=dict)
     missing_information: list[str] = Field(default_factory=list)
     safety_notices: list[str] = Field(default_factory=list)
     source_references: list[str] = Field(default_factory=list)
+    external_sources: list[dict[str, str]] = Field(default_factory=list)
     llm_metadata: dict[str, Any] | None = None
 
 
+def _build_factual_summary(
+    a1_output: A1Output,
+    a4_result: A4AdapterResult | None,
+    a5_result: A5AdapterResult | None,
+    a6_output: A6Output,
+    external_sources: list[dict[str, str]],
+) -> str:
+    """Compose a clear, strictly factual explanation directly from real model and dataset outputs."""
+    lines: list[str] = []
+
+    if a5_result is not None:
+        if a5_result.is_unsupported_image:
+            lines.append(
+                f"Could not confirm a plant specimen in the uploaded image: {a5_result.uncertainty_note}"
+            )
+        else:
+            lines.append(
+                f"Plant Identification: Best visual match is {a5_result.predicted_botanical_name} "
+                f"({a5_result.predicted_common_name or 'N/A'}) at {float(a5_result.confidence_score or 0.0):.1%} confidence. "
+                f"{a5_result.uncertainty_note}"
+            )
+
+    if a4_result is not None:
+        if a4_result.skin_analysis:
+            sa = a4_result.skin_analysis
+            lines.append(
+                f"Skin Condition Analysis: Top visual match is {sa['top_prediction']} "
+                f"({float(sa['top_confidence']):.1%} confidence; clinical group: {sa['clinical_group']}). "
+                f"{sa['uncertainty_note']}"
+            )
+            qs = sa.get("clarifying_symptom_questions") or []
+            if qs:
+                lines.append("Clarifying follow-up questions:\n- " + "\n- ".join(qs[:3]))
+        if a4_result.symptom_text_analysis:
+            sta = a4_result.symptom_text_analysis
+            syms = ", ".join(sta.get("extracted_symptoms") or []) or "none matched"
+            cats = ", ".join(sta.get("candidate_categories") or []) or "unspecified"
+            urg = ", ".join(sta.get("urgency_levels") or []) or "unspecified"
+            lines.append(
+                f"Symptom Assessment: Extracted symptoms [{syms}]; "
+                f"clinical categories [{cats}]; urgency indicators [{urg}]."
+            )
+
+    if a6_output.matched_records:
+        details = []
+        for r in a6_output.matched_records[:3]:
+            uses = r.get("medicinal_uses") or ""
+            details.append(f"{r.get('scientific_name')} ({r.get('common_name')}): {uses}")
+        lines.append("Traditional Botanical References:\n- " + "\n- ".join(details))
+    elif a4_result is not None or a5_result is not None or a1_output.routing_mode == "botanical_query":
+        lines.append("No matching traditional botanical entries were found in the plant catalog for this query.")
+
+    if external_sources:
+        lines.append(f"Retrieved {len(external_sources)} public web reference link(s) shown in Sources below.")
+
+    return "\n\n".join(lines).strip()
+
+
 class A3ExplainableAI:
-    """Produces transparent explanations using either placeholder rules or real `agy` LLM."""
+    """Produces grounded, uncertainty-aware explanations directly from real A4, A5, and A6 outputs."""
 
     def explain(
         self,
@@ -63,185 +102,115 @@ class A3ExplainableAI:
         a4_result: A4AdapterResult | None,
         a5_result: A5AdapterResult | None,
         a6_output: A6Output,
-        llm_service: AgyLLMService | None = None,
+        llm_service: LocalLLMService | None = None,
+        history_messages: list[dict[str, str]] | None = None,
+        external_research_context: dict[str, Any] | None = None,
         model: str | None = None,
         conversation_id: str | None = None,
         tracker: ExecutionTracker | None = None,
     ) -> A3Output:
-        target_mode = "REAL_MODEL" if llm_service is not None else "MOCK_AGENT"
+        service = llm_service or LocalLLMService()
+        status = service.get_status()
+
         if tracker:
             tracker.record_agent_stage(
                 "A3",
                 "STARTED",
-                execution_mode=target_mode,
-                summary=f"Starting A3 explanation ({target_mode})",
+                execution_mode="REAL_AGENT",
+                summary="Starting A3 grounded explanation synthesis",
             )
             tracker.record_agent_stage(
                 "A3",
                 "INPUT_RECEIVED",
-                execution_mode=target_mode,
+                execution_mode="REAL_AGENT",
                 summary=f"Received A4={a4_result is not None}, A5={a5_result is not None}, A6_matches={len(a6_output.matched_records)}",
             )
 
         try:
             missing: list[str] = []
-            if a1_output.plant_image is None:
-                missing.append("Plant image was not provided.")
-            if a1_output.skin_image is None:
-                missing.append("Skin image was not provided.")
+            if a1_output.plant_image is None and a5_result is None:
+                missing.append("No plant image provided.")
+            if a1_output.skin_image is None and (a4_result is None or a4_result.skin_analysis is None):
+                missing.append("No skin photograph provided.")
             if not a1_output.symptoms_text:
-                missing.append("Symptom text description was not provided.")
-            if a4_result is not None and a4_result.is_mock:
-                missing.append("Real A4 Symptom Identification model unavailable (MOCK_AGENT used).")
-            if a5_result is not None and a5_result.is_mock:
-                missing.append("Real A5 Plant Identification model unavailable (MOCK_AGENT used).")
-            if not a6_output.matched_records:
-                missing.append("No matching Dataset 4 demo records were found for the provided inputs.")
+                missing.append("No written symptom description provided.")
+            if a5_result is not None and a5_result.is_uncertain:
+                missing.append(a5_result.uncertainty_note)
+            if a4_result is not None and a4_result.skin_analysis and a4_result.skin_analysis.get("clarifying_symptom_questions"):
+                missing.extend(a4_result.skin_analysis["clarifying_symptom_questions"][:2])
 
             confidence_scores: dict[str, Any] = {}
             if a5_result is not None and a5_result.confidence_score is not None:
                 confidence_scores["a5_plant_confidence"] = {
                     "botanical_name": a5_result.predicted_botanical_name,
+                    "common_name": a5_result.predicted_common_name,
                     "score": a5_result.confidence_score,
-                    "is_mock": a5_result.is_mock,
+                    "botanical_domain_score": a5_result.botanical_domain_score,
+                    "is_uncertain": a5_result.is_uncertain,
+                    "is_unsupported_image": a5_result.is_unsupported_image,
                 }
             if a4_result is not None and a4_result.confidence_scores:
                 confidence_scores["a4_symptom_confidences"] = {
                     "scores": a4_result.confidence_scores,
-                    "is_mock": a4_result.is_mock,
+                    "top_prediction": (a4_result.skin_analysis or {}).get("top_prediction"),
+                    "top_confidence": (a4_result.skin_analysis or {}).get("top_confidence"),
                 }
 
-            if llm_service is not None:
-                chosen_model = model or DEFAULT_AGY_MODEL
-                if tracker:
-                    tracker.record_agent_stage(
-                        "A3",
-                        "PROCESSING",
-                        execution_mode="REAL_MODEL",
-                        summary=f"Calling real AGY CLI ({chosen_model}) for A3 explanation synthesis",
-                    )
-
-                context_payload = {
-                    "routing_mode": a1_output.routing_mode,
-                    "a4_result": a4_result.model_dump() if a4_result else None,
-                    "a5_result": a5_result.model_dump() if a5_result else None,
-                    "a6_matched_records": [r.model_dump() for r in a6_output.matched_records],
-                    "known_missing_info": missing,
-                }
-                prompt = (
-                    "You are Agent A3 (Explainable AI Synthesizer in a DEMO TEST ENVIRONMENT) continuing one single chat session. "
-                    "Do NOT read or scan any files in the workspace. Base your answer ONLY on the JSON payload below and prior turns in this chat.\n"
-                    "Write `explanation_summary` as the direct 2-4 sentence user-facing explanation itself "
-                    "(never meta-text like 'Synthesized the payload'). Include:\n"
-                    "- The symptoms/plant identified, any real leaf details from medicinal_plant_dataset (`leaf_details`), and any matched Dataset 4 demo records (`DEMO_DATABASE`).\n"
-                    "- A clear note on which upstream steps are `MOCK_AGENT` (missing ML models) vs `DEMO_DATABASE`.\n"
-                    "- No fabricated plant identities, medical evidence, clinical advice, or missing confidence scores.\n\n"
-                    f"PAYLOAD:\n{json.dumps(context_payload, ensure_ascii=False)}"
-                )
-                res = llm_service.invoke(
-                    prompt,
-                    json_schema=A3_JSON_SCHEMA,
-                    model=chosen_model,
-                    conversation_id=conversation_id,
-                    request_id=tracker.request_id if tracker else None,
-                    agent_name="A3_ExplainableAI",
-                )
-                parsed = res.structured_output if isinstance(res.structured_output, dict) else {}
-                extra_missing = [
-                    str(item) for item in parsed.get("additional_missing_information", []) if str(item).strip()
-                ]
-                for item in extra_missing:
-                    if item not in missing:
-                        missing.append(item)
-                summary_text = str(parsed.get("explanation_summary") or res.response).strip()
-                output = A3Output(
-                    execution_mode="REAL_MODEL",
-                    is_placeholder=False,
-                    llm_provider="agy_cli_headless",
-                    selected_model=res.model or chosen_model,
-                    agy_conversation_id=res.conversation_id,
-                    routing_mode=a1_output.routing_mode,
-                    explanation_summary=summary_text,
-                    available_confidence_scores=confidence_scores,
-                    missing_information=missing,
-                    safety_notices=a6_output.safety_notices,
-                    source_references=a6_output.source_references,
-                    llm_metadata={
-                        "conversation_id": res.conversation_id,
-                        "status": res.status,
-                        "exit_code": res.exit_code,
-                        "retry_count": res.retry_count,
-                        "duration_seconds": res.duration_seconds,
-                        "duration_ms": res.duration_ms,
-                        "usage": res.usage,
-                    },
-                )
-                if tracker:
-                    tracker.record_agent_stage(
-                        "A3",
-                        "COMPLETED",
-                        execution_mode="REAL_MODEL",
-                        retry_count=res.retry_count,
-                        output_status="REAL_AGY_RESPONSE",
-                        summary=f"AGY ({output.selected_model}) returned {len(summary_text)} chars",
-                    )
-                    tracker.record_agent_stage(
-                        "A3",
-                        "OUTPUT_RETURNED",
-                        execution_mode="REAL_MODEL",
-                        retry_count=res.retry_count,
-                        output_status="REAL_AGY_RESPONSE",
-                        summary="Returned A3Output (REAL_MODEL)",
-                    )
-                return output
+            external_sources: list[dict[str, str]] = []
+            if external_research_context:
+                for item in (external_research_context.get("search_results") or []):
+                    if item.get("url"):
+                        external_sources.append({
+                            "title": str(item.get("title") or item["url"]),
+                            "url": str(item["url"]),
+                            "snippet": str(item.get("snippet") or ""),
+                        })
+                for page in (external_research_context.get("fetched_pages") or []):
+                    if page.get("final_url"):
+                        external_sources.append({
+                            "title": str(page.get("title") or page["final_url"]),
+                            "url": str(page["final_url"]),
+                            "snippet": str(page.get("extracted_text") or "")[:300],
+                        })
 
             if tracker:
                 tracker.record_agent_stage(
                     "A3",
                     "PROCESSING",
-                    execution_mode="MOCK_AGENT",
-                    summary="Generating deterministic placeholder explanation (Real AGY disabled)",
+                    execution_mode="REAL_AGENT",
+                    summary="Composing grounded factual summary from real A4/A5/A6 outputs",
                 )
 
-            parts: list[str] = [f"Executed '{a1_output.routing_mode}' demo workflow."]
-            if a5_result is not None:
-                parts.append(
-                    f"A5 ({a5_result.execution_mode}) returned candidate plant "
-                    f"'{a5_result.predicted_botanical_name}' ({a5_result.predicted_common_name})."
-                )
-            if a4_result is not None:
-                syms = ", ".join(a4_result.identified_symptoms) or "none extracted"
-                parts.append(f"A4 ({a4_result.execution_mode}) extracted symptoms: {syms}.")
-            parts.append(
-                f"A6 (DEMO_DATABASE) retrieved {len(a6_output.matched_records)} Dataset 4 demo record(s)."
-            )
-
+            factual = _build_factual_summary(a1_output, a4_result, a5_result, a6_output, external_sources)
             output = A3Output(
-                execution_mode="MOCK_AGENT",
-                is_placeholder=True,
-                llm_provider="placeholder",
-                selected_model=None,
+                execution_mode="REAL_AGENT",
+                is_placeholder=False,
+                llm_provider=status.provider,
+                selected_model=status.model,
+                llm_configured=False,
+                llm_error=None,
                 routing_mode=a1_output.routing_mode,
-                explanation_summary=" ".join(parts),
+                explanation_summary=factual,
                 available_confidence_scores=confidence_scores,
                 missing_information=missing,
                 safety_notices=a6_output.safety_notices,
                 source_references=a6_output.source_references,
+                external_sources=external_sources,
             )
             if tracker:
                 tracker.record_agent_stage(
                     "A3",
                     "COMPLETED",
-                    execution_mode="MOCK_AGENT",
-                    output_status="PLACEHOLDER_OUTPUT",
-                    summary="Placeholder A3 summary generated",
+                    execution_mode="REAL_AGENT",
+                    output_status="FACTUAL_MODEL_SUMMARY",
+                    summary="Returned grounded A3 summary",
                 )
                 tracker.record_agent_stage(
                     "A3",
                     "OUTPUT_RETURNED",
-                    execution_mode="MOCK_AGENT",
-                    output_status="PLACEHOLDER_OUTPUT",
-                    summary="Returned A3Output (MOCK_AGENT)",
+                    execution_mode="REAL_AGENT",
+                    output_status="FACTUAL_MODEL_SUMMARY",
+                    summary="Returned A3Output",
                 )
             return output
         except Exception as exc:
@@ -249,7 +218,7 @@ class A3ExplainableAI:
                 tracker.record_agent_stage(
                     "A3",
                     "FAILED",
-                    execution_mode=target_mode,
+                    execution_mode="REAL_AGENT",
                     error_message=str(exc),
                     summary=f"A3 failed: {exc}",
                 )

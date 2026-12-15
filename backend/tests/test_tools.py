@@ -1,4 +1,4 @@
-"""Tests for DSH-aligned tool adapters in backend/tools/."""
+"""Tests for tool adapters including real WebSearchToolAdapter and WebsiteReaderToolAdapter."""
 
 from __future__ import annotations
 
@@ -7,9 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.tools.browser_tool import BrowserToolAdapter
 from backend.tools.filesystem_tool import FilesystemToolAdapter, WorkspacePathError
-from backend.tools.mcp_tool import McpToolAdapter
 from backend.tools.terminal_tool import CommandPolicyError, TerminalToolAdapter
 from backend.tools.tool_registry import ToolRegistry
 from backend.tools.web_search_tool import WebSearchToolAdapter
@@ -18,10 +16,10 @@ from backend.tools.website_reader_tool import UnsafeUrlError, WebsiteReaderToolA
 
 def test_filesystem_adapter_confines_to_workspace(tmp_path: Path):
     fs = FilesystemToolAdapter(workspace_root=tmp_path)
-    written = fs.write_text("sub/hello.txt", "neem demo")
+    written = fs.write_text("sub/hello.txt", "neem note")
     assert written["created_or_updated"] is True
     read_back = fs.read_text("sub/hello.txt")
-    assert read_back["content"] == "neem demo"
+    assert read_back["content"] == "neem note"
 
     with pytest.raises(WorkspacePathError):
         fs.resolve_safe_path("../outside_secret.txt")
@@ -59,21 +57,29 @@ def test_website_reader_extracts_html_and_blocks_loopback():
         reader.fetch_page("http://127.0.0.1:8000/private")
 
 
-def test_unavailable_dsh_tools_report_honest_mock_flags():
-    browser = BrowserToolAdapter()
-    search = WebSearchToolAdapter()
-    mcp = McpToolAdapter()
+def test_real_web_search_adapter_parses_results_and_sanitizes_pii():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "duckduckgo.com" in str(request.url):
+            html = """
+            <html><body>
+              <div class="result">
+                <a class="result__a" href="https://duckduckgo.com/l/?uddg=https%3A%2F%2Fnccih.nih.gov%2Fhealth%2Fturmeric">Turmeric - NCCIH</a>
+                <a class="result__snippet">Public clinical and botanical overview of Curcuma longa.</a>
+              </div>
+            </body></html>
+            """
+            return httpx.Response(200, text=html)
+        return httpx.Response(404)
 
-    assert browser.status().is_mock is True
-    assert browser.inspect_local_page_mock("http://127.0.0.1:8000")["is_mock"] is True
+    search = WebSearchToolAdapter(transport=httpx.MockTransport(handler))
+    assert search.status().is_mock is False
+    assert search.status().python_accessible is True
 
-    assert search.status().available_in_dsh_only is True
-    search_res = search.search("Curcuma longa")
-    assert search_res["is_mock"] is True
-    assert search_res["verified"] is False
-
-    mcp_res = mcp.mock_invoke("none", "ping")
-    assert mcp_res["is_mock"] is True
+    res = search.search("patient medical record Curcuma longa benefits")
+    assert res["is_mock"] is False
+    assert "patient" not in res["query"].lower()
+    assert len(res["results"]) == 1
+    assert res["results"][0]["url"] == "https://nccih.nih.gov/health/turmeric"
 
 
 def test_tool_registry_statuses():
@@ -82,4 +88,5 @@ def test_tool_registry_statuses():
     assert set(statuses.keys()) == {"filesystem", "terminal", "browser", "web_search", "website_reader", "mcp"}
     assert statuses["filesystem"].is_mock is False
     assert statuses["terminal"].is_mock is False
+    assert statuses["web_search"].is_mock is False
     assert statuses["website_reader"].is_mock is False

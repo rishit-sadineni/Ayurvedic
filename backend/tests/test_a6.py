@@ -1,36 +1,28 @@
-"""Unit tests for A6 Symptom-Plant Mapping and Dataset 4 SQLite retrieval."""
+"""Unit tests for A6 Symptom-Plant Mapping using real repository catalogs."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from backend.agents.a4_a5_adapters import A4AdapterResult, A5AdapterResult
 from backend.agents.a6_symptom_plant_mapping import A6SymptomPlantMapper
-from backend.knowledge.retrieval import list_demo_plants
-from backend.knowledge.sample_data import ensure_demo_data_seeded
 
 
-def test_dataset4_seeding_and_listing(tmp_path: Path):
-    db = tmp_path / "demo.sqlite"
-    counts = ensure_demo_data_seeded(db)
-    assert counts["plants"] >= 5
-    assert counts["mappings"] >= 8
-    plants = list_demo_plants(db)
-    assert all(p.is_demo and p.record_label == "DEMO_PLACEHOLDER_RECORD" for p in plants)
-
-
-def test_a6_queries_sqlite_by_plant_and_symptoms(tmp_path: Path):
-    db = tmp_path / "demo.sqlite"
-    mapper = A6SymptomPlantMapper(db_path=db)
-    a4 = A4AdapterResult(identified_symptoms=["itching"], confidence_scores={"itching": 0.7})
+def test_a6_maps_real_species_catalog_and_safety_checks():
+    mapper = A6SymptomPlantMapper()
+    a4 = A4AdapterResult(
+        identified_symptoms=["Acne", "itching"],
+        confidence_scores={"Acne": 0.91},
+        skin_condition_ids=["COND_ACNE", "COND_HERPES"],
+        urgency_levels=["Urgent"],
+        red_flags=["Rapidly spreading vesicles"],
+    )
     a5 = A5AdapterResult(
         predicted_botanical_name="Azadirachta indica",
         predicted_common_name="Neem",
-        confidence_score=0.74,
+        confidence_score=0.93,
     )
     out = mapper.map_records(a4_result=a4, a5_result=a5)
-    assert out.is_placeholder is True
-    assert len(out.matched_records) >= 1
-    assert any(r.botanical_name == "Azadirachta indica" for r in out.matched_records)
-    assert out.safety_notices
-    assert out.source_references
+    assert out.is_placeholder is False
+    assert any(r["scientific_name"] == "Azadirachta indica" for r in out.matched_records)
+    assert any("Urgent" in n or "SAFETY ALERT" in n for n in out.safety_notices)
+    assert any("herpes" in n.lower() for n in out.safety_notices)
+    assert any("species_catalog.csv" in ref for ref in out.source_references)

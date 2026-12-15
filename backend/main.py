@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint with Swagger docs, CORS, and test UI serving."""
+"""FastAPI application entrypoint with Swagger docs, CORS, and frontend serving."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router as v1_router
-from .knowledge.sample_data import ensure_demo_data_seeded
+from .knowledge.ayurvedic_knowledge import load_skin_condition_catalog, load_symptom_records
+from .knowledge.leaf_catalog import load_species_catalog
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -19,18 +20,19 @@ FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    ensure_demo_data_seeded()
+    load_species_catalog()
+    load_skin_condition_catalog()
+    load_symptom_records()
     yield
 
 
 app = FastAPI(
-    title="Ayurvedic Medicinal Plant Identification System (DEMO MODE)",
+    title="Ayurvedic AI & General Assistant",
     description=(
-        "Functional test environment with placeholder agents (A1, A2, A3, A6), "
-        "mock A4/A5 adapters, Dataset 4 SQLite demo records, and DSH tool status reporting. "
-        "DEMO MODE ONLY — not a production AI or medical system."
+        "Multimodal Ayurvedic plant identification (BioCLIP 2.5 Huge), dermatology skin analysis "
+        "(DenseNet201), symptom triage retrieval, sourced botanical mapping, web research, and general AI chat."
     ),
-    version="0.1.0-demo",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -49,11 +51,11 @@ if FRONTEND_DIR.is_dir():
 
 
 @app.get("/", include_in_schema=False)
-def serve_test_ui():
+def serve_ui():
     index_file = FRONTEND_DIR / "index.html"
     if index_file.is_file():
         return FileResponse(index_file)
     return {
-        "demo_mode": True,
+        "status": "ok",
         "message": "Frontend not found. Visit /docs for Swagger UI.",
     }

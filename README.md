@@ -1,61 +1,96 @@
-# Ayurvedic Multi-Modal Datasets & Fine-Tuning Templates
+# Ayurvedic AI & Multi-Modal Botanical / Clinical System
 
-This repository contains **three self-contained, GitHub-ready ML datasets** with PyTorch / HuggingFace fine-tuning starter code:
+This repository combines **four ML datasets**, **two pre-trained neural models** (**BioCLIP 2.5 Huge** for 391-species plant identification and **DenseNet201** for 12-class skin condition classification), a **Rust Axum backend (`rust-backend/`)** implementing all six agents (`A1`–`A6`), deterministic local Q&A, SQLite session persistence, ONNX Runtime inference, and SSRF-protected web search — alongside the preserved **FastAPI Python backend (`backend/`)** and single-session chat frontend (`frontend/`).
 
 ```text
 Ayurvedic/
-├── medicinal_plant_dataset/   # Topic 1: 4,993 leaf & plant photos across 391 botanical species
-├── symptom_text_dataset/      # Topic 2: 1,700 structured symptom-to-triage NLP records
-├── skin_condition_dataset/    # Topic 3: 2,957 skin condition photos across 12 clinical categories
-└── bioclip_2_5_ayurvedic/     # Topic 4: BioCLIP 2.5 Huge fine-tuned model, Web UI, benchmarks & Rust DSH tools
+├── rust-backend/              # Rust Axum server, A1–A6, BioCLIP 2.5 + DenseNet201 ONNX, SQLite & Reqwest web search
+├── backend/                   # Preserved FastAPI Python server (kept alongside Rust until removal approved)
+├── frontend/                  # Clean single-session chat UI (http://127.0.0.1:8000/)
+├── medicinal_plant_dataset/   # 4,993 leaf & plant photos across 391 botanical species
+├── symptom_text_dataset/      # 1,700 structured symptom-to-triage NLP records
+├── skin_condition_dataset/    # 7,951 skin condition photos across 12 clinical categories + DenseNet201 (.pt & .onnx)
+├── bioclip_2_5_ayurvedic/     # BioCLIP 2.5 Huge fine-tuned 391-species checkpoint, ONNX exports, Web UI & benchmarks
+├── docs/                      # Architecture and Python-to-Rust migration documentation
+└── requirements.txt           # Backend + inference Python dependencies
 ```
 
 ---
 
-## 1. [`medicinal_plant_dataset/`](medicinal_plant_dataset/README.md) — Plant Identification Agent
+## Quick Start — Rust Backend (Recommended / Active on Port 8000)
+
+```powershell
+# 1. Install Rust (GNU toolchain) + MinGW-w64 on Windows (if not already installed)
+winget install --id Rustlang.Rust.GNU --accept-package-agreements --accept-source-agreements
+winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT --accept-package-agreements --accept-source-agreements
+
+# 2. Ensure Rust & MinGW-w64 binaries are on PATH
+$winlibs = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs*" -Directory | Select-Object -First 1 -ExpandProperty FullName
+$env:PATH = "C:\Program Files\Rust stable GNU 1.100\bin;$winlibs\mingw64\bin;$env:PATH"
+
+# 3. Run unit & integration tests (offline after crates cached)
+cd rust-backend
+cargo test --offline -- --nocapture
+
+# 4. Build release binary & run server (from repository root)
+cargo build --release --offline
+cd ..
+$env:AYURVEDIC_PROJECT_ROOT = (Get-Location).Path
+.\rust-backend\target\release\ayurvedic-rust-backend.exe
+```
+
+Open **http://127.0.0.1:8000/** in your browser (API endpoint summary: **http://127.0.0.1:8000/docs**, Health: **http://127.0.0.1:8000/api/v1/health**).
+
+---
+
+## Quick Start — Preserved Python Backend
+
+```powershell
+# Create & activate virtual environment (Python 3.12+)
+uv venv --python 3.12 .venv
+.\.venv\Scripts\activate
+
+# Install backend + inference dependencies
+uv pip install -r requirements.txt
+
+# Start the FastAPI backend
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+### Run Python Automated Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -v
+```
+
+---
+
+## Existing Datasets & Pre-Trained Models
+
+### 1. [`medicinal_plant_dataset/`](medicinal_plant_dataset/README.md) — Plant Identification Dataset
 - **4,993 RGB JPEGs** (`train`: 3,934 | `val`: 553 | `test`: 506) across **391 species**
 - **Sources:** Pl@ntNet-300K (`50.1%`), Indian Medicinal Leaves DIMPSAR-40 (`36.1%`), AI-MedLeafX Raw (`13.9%`)
-- **Fine-tune:**
-  ```bash
-  cd medicinal_plant_dataset
-  pip install -r requirements.txt
-  python finetune.py --model convnext_tiny --epochs 10 --batch-size 32
-  ```
+- **Catalog:** `species_catalog.csv` provides botanical family, leaf morphology (`leaf_shape`, `leaf_margin`, `leaf_texture`), and traditional medicinal uses.
 
----
-
-## 2. [`symptom_text_dataset/`](symptom_text_dataset/README.md) — Symptom Identification Agent (Text)
+### 2. [`symptom_text_dataset/`](symptom_text_dataset/README.md) — Symptom Triage Dataset (Text)
 - **1,700 deduplicated symptom descriptions** (`train`: 1,354 | `val`: 173 | `test`: 173) across **309 conditions** and **15 clinical categories**
 - **Sources:** `sweatSmile/medical-symptom-triage-structured` (`80.0%`), `gretelai/symptom_to_diagnosis` (`10.0%`), `NeuronZero/Symptom2Disease` (`10.0%`)
-- **Fine-tune:**
-  ```bash
-  cd symptom_text_dataset
-  pip install -r requirements.txt
-  python finetune.py --target condition_category --epochs 5 --batch-size 16
-  ```
 
----
-
-## 3. [`skin_condition_dataset/`](skin_condition_dataset/README.md) — Symptom Identification Agent (Skin Vision)
+### 3. [`skin_condition_dataset/`](skin_condition_dataset/README.md) — Skin Vision Dataset & DenseNet201
 - **7,951 RGB JPEGs** (`train`: 7,357 | `val`: 297 | `test`: 297) across **12 clinical skin-condition categories** (*Eczema, Contact Dermatitis, Psoriasis, Acne, Vitiligo, Urticaria, Fungal/Tinea, Folliculitis, Impetigo, Herpes, Drug Rash, Insect Bite*)
-- **Sources:** Google **SCIN** + **Fitzpatrick17k** + **DermNet** (`train`) + **Neperl Acne** (`train`/`val`)
-- **Pre-trained Weights & Tool:** `skin_condition_dataset/checkpoints/best_densenet201.pt` (35.37 MB, `49.49%` Test Top-1 / `78.79%` Top-3; `53.44%` Top-1 / `81.48%` Top-3 on 189 external unclean shots) + [`skin_tool.py`](skin_condition_dataset/skin_tool.py)
-- **Fine-tune:**
-  ```bash
-  cd skin_condition_dataset
-  pip install -r requirements.txt
-  python finetune.py --model densenet201 --img-size 288 --warmup-epochs 1 --epochs 18 --patience 6 --batch-size 32
-  ```
+- **Pre-trained Models:** `skin_condition_dataset/checkpoints/best_densenet201.pt` (`35.37 MB`) and ONNX export `skin_condition_dataset/models/onnx/skin_densenet201.onnx` (`70.12 MB`, `288×288` with 2-view TTA)
+
+### 4. [`bioclip_2_5_ayurvedic/`](bioclip_2_5_ayurvedic/README.md) — BioCLIP 2.5 Huge Fine-Tuned Plant Model
+- **Model:** **BioCLIP 2.5 Huge** (`imageomics/bioclip-2.5-vith14`, ViT-H/14) fine-tuned on `medicinal_plant_dataset/` (391 species) with WiSE-FT (`alpha=0.80`)
+- **Included Checkpoint:** `bioclip_2_5_ayurvedic/models/bioclip25_ayurvedic_391.pt` (`79.19 MB` — `85.18%` Top-1 / `98.02%` Top-5 on the 506-image test set)
 
 ---
 
-## 4. [`bioclip_2_5_ayurvedic/`](bioclip_2_5_ayurvedic/README.md) — BioCLIP 2.5 Huge Inference, Fine-Tuned Model & Rust DSH Tools
-- **Model:** **BioCLIP 2.5 Huge** (`imageomics/bioclip-2.5-vith14`, ViT-H/14) fine-tuned on `medicinal_plant_dataset/` (391 botanical & medicinal species) using regularized balanced sampling + WiSE-FT (`alpha=0.80`)
-- **Included Checkpoint:** `bioclip_2_5_ayurvedic/models/bioclip25_ayurvedic_391.pt` (`79.19 MB` — `85.18%` Top-1 / `98.02%` Top-5 on the 506-image 391-species test set, `95.0%` on fresh online iNaturalist photos)
-- **Web Interface & CLI:** Zero-shot classification, 391-species fine-tuned Ayurvedic classifier with botanical profile cards, few-shot reference library, image similarity & 1024-d embeddings, batch CSV export, and interactive benchmark viewer (`python app.py`)
-- **Benchmarks:** Detailed reports for 6-species (`96.89%` zero-shot / `100.0%` 5-shot), 100-species (`Plant100-CLS`: `68.60%` zero-shot / `98.20%` 5-shot), and 391-species evaluations (`BENCHMARK_REPORT.md`, `BENCHMARK_100_REPORT.md`)
-- **Rust + DSH Harness ToolRegistry:** Native Rust ONNX inference + `dsh-rs` (`0.2.0`) `ToolRegistry` & `dsh-plugin-contract` (`0.2.0`) dynamic plugin crate (`bioclip_2_5_ayurvedic/bioclip-dsh-rust/`)
+## Architecture & Zero-API-Key Note
 
----
+- **Rust Backend (`rust-backend/`) Active Capabilities (Zero External LLM API Keys):**
+  - **A1** Input Validation & Routing, **A2** Model-Exact Image Preprocessing, **A4** Skin Condition Classification (`DenseNet201` ONNX) + Symptom Triage Retrieval (`symptom_text_dataset`, 1,700 records), **A5** Medicinal Plant Identification (`BioCLIP 2.5 Huge` ONNX + 391-species adapter + zero-shot non-plant check), **A6** Botanical Knowledge & Safety Mapping (`species_catalog.csv`), **A3** Grounded Factual Explanation Assembly, **SQLite Session History (`data/rust_backend.sqlite`)**, and **SSRF-Protected Public Web Search / Webpage Reader**.
+- **Deterministic Local Q&A (`general_chat`):**
+  - Arithmetic (`1 + 1`), greetings, assistant identity, predefined FAQs, programming fundamentals (e.g., Java constructors), follow-up session queries, and botanical lookups are handled locally via rule/dataset matching without external LLM API keys or Ollama, falling back transparently to live public web search/page extraction (`Reqwest` + `Scraper`) for open-ended queries. This deterministic engine does not imitate general-purpose generative AI reasoning.
 
-> **Medical & Research Disclaimer:** All datasets are provided strictly for academic, botanical, and machine-learning research purposes. Predictions and clinical labels do **not** constitute confirmed medical diagnoses and must be reviewed by qualified medical/botanical professionals before any real-world deployment.
+> **Medical & Research Disclaimer:** All datasets, predictions, and botanical notes are provided for educational, botanical, and decision-support research only. They do **not** constitute confirmed medical diagnoses or prescriptions; always consult qualified healthcare and botanical professionals.

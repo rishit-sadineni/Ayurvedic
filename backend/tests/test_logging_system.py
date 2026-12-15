@@ -113,8 +113,8 @@ def test_log_viewer_api_endpoints(tmp_path: Path, monkeypatch):
     assert r_exec.status_code == 200
     trace = r_exec.json()
     assert trace["agents"]["A5"]["status"] == "Skipped"
-    assert trace["agents"]["A4"]["execution_mode"] == "MOCK_AGENT"
-    assert trace["agents"]["A6"]["execution_mode"] == "DEMO_DATABASE"
+    assert trace["agents"]["A4"]["execution_mode"] == "REAL_AGENT"
+    assert trace["agents"]["A6"]["execution_mode"] == "REAL_AGENT"
 
     r_err = client.get("/api/v1/logs/errors")
     assert r_err.status_code == 200

@@ -23,5 +23,9 @@ bioclip_2_5_ayurvedic/reference_library/
 .pytest_cache/
 data/logs/
 data/*.db
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
 data/artifacts/
+rust-backend/target/
 external/

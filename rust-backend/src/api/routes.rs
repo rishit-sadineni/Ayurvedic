@@ -1,0 +1,363 @@
+//! Axum HTTP handlers for chat, analysis, research, health, catalog, artifacts, and logs.
+
+use std::sync::Arc;
+
+use axum::extract::{Multipart, Path as AxumPath, Query, State};
+use axum::http::StatusCode;
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use crate::api::schemas::{
+    ChatAnalysisResponse, ChatJsonRequest, HealthResponse, ResearchRequest, ResearchResponse,
+};
+use crate::logging::{read_logs_for_request, read_recent_logs};
+use crate::orchestrator::{Orchestrator, OrchestratorError};
+
+pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
+    Router::new()
+        .route("/", get(serve_ui))
+        .route("/docs", get(serve_docs_info))
+        .route("/api/v1/health", get(health_check))
+        .route("/api/v1/llm/status", get(llm_status))
+        .route("/api/v1/tools/status", get(tools_status))
+        .route("/api/v1/chat", post(chat_multipart))
+        .route("/api/v1/chat/json", post(chat_json))
+        .route("/api/v1/chat/reset", post(chat_reset))
+        .route("/api/v1/analyze", post(analyze_multipart))
+        .route("/api/v1/research", post(external_research))
+        .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
+        .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
+        .route("/api/v1/artifacts/{artifact_id}", get(get_artifact))
+        .route("/api/v1/logs/recent", get(logs_recent))
+        .route("/api/v1/logs/errors", get(logs_errors))
+        .route("/api/v1/logs/{request_id}", get(logs_by_request))
+        .with_state(state)
+}
+
+async fn serve_ui(State(orch): State<Arc<Orchestrator>>) -> Response {
+    let index_path = orch.config.frontend_dir.join("index.html");
+    match tokio::fs::read_to_string(&index_path).await {
+        Ok(html) => Html(html).into_response(),
+        Err(_) => (
+            StatusCode::OK,
+            Json(json!({"status": "ok", "message": "Frontend not found. API endpoints are under /api/v1/."})),
+        )
+            .into_response(),
+    }
+}
+
+async fn serve_docs_info() -> Json<Value> {
+    Json(json!({
+        "service": "Ayurvedic AI & Botanical Assistant (Rust Axum)",
+        "endpoints": [
+            "GET  /api/v1/health",
+            "GET  /api/v1/llm/status",
+            "GET  /api/v1/tools/status",
+            "POST /api/v1/chat (multipart/form-data)",
+            "POST /api/v1/chat/json (application/json)",
+            "POST /api/v1/chat/reset?conversation_id=...",
+            "POST /api/v1/analyze (multipart/form-data)",
+            "POST /api/v1/research (application/json)",
+            "GET  /api/v1/knowledge/leaf-catalog",
+            "GET  /api/v1/knowledge/sample-leaf/{filename}",
+            "GET  /api/v1/artifacts/{artifact_id}",
+            "GET  /api/v1/logs/recent",
+            "GET  /api/v1/logs/errors",
+            "GET  /api/v1/logs/{request_id}"
+        ]
+    }))
+}
+
+async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthResponse> {
+    Json(HealthResponse {
+        status: "ok".into(),
+        backend: "rust-axum".into(),
+        service: "Ayurvedic AI & Botanical Decision-Support Assistant (Rust)".into(),
+        models_ready: json!({
+            "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
+            "skin_densenet201_onnx": orch.skin_engine.is_some(),
+        }),
+        datasets_ready: json!({
+            "plant_species": orch.kb.species.len(),
+            "skin_conditions": orch.kb.skin_condition_names.len(),
+            "symptom_records": orch.kb.symptoms.len(),
+        }),
+        llm_status: json!({
+            "configured": true,
+            "provider": "deterministic_local_qa + web_search",
+            "model": Value::Null,
+            "message": "Deterministic local Q&A, BioCLIP 2.5 ONNX, DenseNet201 ONNX, and public web search are active."
+        }),
+    })
+}
+
+async fn llm_status() -> Json<Value> {
+    Json(json!({
+        "configured": true,
+        "provider": "deterministic_local_qa + web_search",
+        "model": Value::Null,
+        "message": "Local arithmetic, greetings, identity, predefined FAQs, programming KB, botanical catalog QA, and web search fallback are active without external LLM APIs."
+    }))
+}
+
+async fn tools_status() -> Json<Value> {
+    Json(json!({
+        "tools": [
+            {
+                "name": "web_search",
+                "category": "web_search",
+                "python_accessible": false,
+                "rust_native": true,
+                "execution_mode": "real_local",
+                "is_mock": false,
+                "purpose": "Public DuckDuckGo HTML & Wikipedia API search via Reqwest."
+            },
+            {
+                "name": "website_reader",
+                "category": "website_extraction",
+                "python_accessible": false,
+                "rust_native": true,
+                "execution_mode": "real_local",
+                "is_mock": false,
+                "purpose": "SSRF-protected public webpage retrieval and HTML text extraction via Reqwest & Scraper."
+            }
+        ],
+        "summary": {
+            "total": 2,
+            "real_local": 2,
+            "unavailable_or_mock": 0
+        }
+    }))
+}
+
+fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
+    match err {
+        OrchestratorError::Validation(msg) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"detail": {"error": "validation_error", "message": msg}})),
+        ),
+        OrchestratorError::ModelUnavailable(msg) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"detail": {"error": "service_unavailable", "message": msg}})),
+        ),
+        OrchestratorError::Internal(msg) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"detail": {"error": "internal_error", "message": msg}})),
+        ),
+    }
+}
+
+async fn parse_multipart_and_run(
+    orch: Arc<Orchestrator>,
+    mut multipart: Multipart,
+) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
+    let mut plant_bytes: Option<Vec<u8>> = None;
+    let mut plant_filename: Option<String> = None;
+    let mut plant_ct: Option<String> = None;
+
+    let mut skin_bytes: Option<Vec<u8>> = None;
+    let mut skin_filename: Option<String> = None;
+    let mut skin_ct: Option<String> = None;
+
+    let mut text: Option<String> = None;
+    let mut conversation_id: Option<String> = None;
+    let mut use_web_search = false;
+
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let name = field.name().unwrap_or("").to_string();
+        match name.as_str() {
+            "plant_image" => {
+                plant_filename = field.file_name().map(|s| s.to_string());
+                plant_ct = field.content_type().map(|s| s.to_string());
+                let bytes = field.bytes().await.map_err(|e| {
+                    (StatusCode::BAD_REQUEST, Json(json!({"detail": {"message": format!("Invalid plant_image upload: {e}")}})))
+                })?;
+                if !bytes.is_empty() {
+                    plant_bytes = Some(bytes.to_vec());
+                }
+            }
+            "skin_image" => {
+                skin_filename = field.file_name().map(|s| s.to_string());
+                skin_ct = field.content_type().map(|s| s.to_string());
+                let bytes = field.bytes().await.map_err(|e| {
+                    (StatusCode::BAD_REQUEST, Json(json!({"detail": {"message": format!("Invalid skin_image upload: {e}")}})))
+                })?;
+                if !bytes.is_empty() {
+                    skin_bytes = Some(bytes.to_vec());
+                }
+            }
+            "message" | "symptoms_text" => {
+                if let Ok(val) = field.text().await {
+                    if !val.trim().is_empty() {
+                        text = Some(val);
+                    }
+                }
+            }
+            "conversation_id" => {
+                if let Ok(val) = field.text().await {
+                    if !val.trim().is_empty() {
+                        conversation_id = Some(val);
+                    }
+                }
+            }
+            "use_web_search" => {
+                if let Ok(val) = field.text().await {
+                    use_web_search = val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
+                }
+            }
+            _ => {}
+        }
+    }
+
+    orch.run_analysis(
+        plant_bytes,
+        plant_filename,
+        plant_ct,
+        skin_bytes,
+        skin_filename,
+        skin_ct,
+        text,
+        use_web_search,
+        conversation_id,
+    )
+    .await
+    .map(Json)
+    .map_err(map_orch_error)
+}
+
+async fn chat_multipart(
+    State(orch): State<Arc<Orchestrator>>,
+    multipart: Multipart,
+) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
+    parse_multipart_and_run(orch, multipart).await
+}
+
+async fn analyze_multipart(
+    State(orch): State<Arc<Orchestrator>>,
+    multipart: Multipart,
+) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
+    parse_multipart_and_run(orch, multipart).await
+}
+
+async fn chat_json(
+    State(orch): State<Arc<Orchestrator>>,
+    Json(payload): Json<ChatJsonRequest>,
+) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
+    orch.run_analysis(
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(payload.message),
+        payload.use_web_search,
+        payload.conversation_id,
+    )
+    .await
+    .map(Json)
+    .map_err(map_orch_error)
+}
+
+#[derive(Deserialize)]
+struct ResetQuery {
+    conversation_id: String,
+}
+
+async fn chat_reset(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(q): Query<ResetQuery>,
+) -> Json<Value> {
+    let _ = orch.db.clear_session(&q.conversation_id).await;
+    Json(json!({"cleared": true, "conversation_id": q.conversation_id}))
+}
+
+async fn external_research(
+    State(orch): State<Arc<Orchestrator>>,
+    Json(payload): Json<ResearchRequest>,
+) -> Result<Json<ResearchResponse>, (StatusCode, Json<Value>)> {
+    orch.run_external_research(payload.url.as_deref(), payload.query.as_deref())
+        .await
+        .map(Json)
+        .map_err(map_orch_error)
+}
+
+#[derive(Deserialize)]
+struct LeafQuery {
+    q: Option<String>,
+    image_id: Option<String>,
+}
+
+async fn leaf_catalog(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<LeafQuery>,
+) -> Json<Value> {
+    let image_match = params.image_id.as_deref().and_then(|id| orch.kb.lookup_leaf_image(id));
+    let species_matches = params.q.as_deref().map(|q| orch.kb.lookup_species(q)).unwrap_or_default();
+    Json(json!({
+        "status": {
+            "dataset_pulled": !orch.kb.species.is_empty(),
+            "species_count": orch.kb.species.len(),
+            "leaf_image_metadata_count": orch.kb.unique_leaf_count,
+            "bioclip_live_inference_ready": orch.bioclip_engine.is_some(),
+        },
+        "image_match": image_match,
+        "species_matches": species_matches,
+    }))
+}
+
+async fn sample_leaf(
+    State(orch): State<Arc<Orchestrator>>,
+    AxumPath(filename): AxumPath<String>,
+) -> Response {
+    let Some(path) = orch.kb.find_sample_leaf_file(&filename) else {
+        return (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample leaf '{filename}' not found.")}))).into_response();
+    };
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => ([("content-type", "image/jpeg")], bytes).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, Json(json!({"detail": "Unable to read image file."}))).into_response(),
+    }
+}
+
+async fn get_artifact(
+    State(orch): State<Arc<Orchestrator>>,
+    AxumPath(artifact_id): AxumPath<String>,
+) -> Response {
+    match orch.get_artifact(&artifact_id) {
+        Ok(v) => (StatusCode::OK, Json(v)).into_response(),
+        Err(e) if e.contains("Invalid") => (StatusCode::BAD_REQUEST, Json(json!({"detail": e}))).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({"detail": e}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct LogLimitQuery {
+    limit: Option<usize>,
+}
+
+async fn logs_recent(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(q): Query<LogLimitQuery>,
+) -> Json<Value> {
+    let entries = read_recent_logs(&orch.config.logs_dir, q.limit.unwrap_or(50).min(500), None);
+    Json(json!({"count": entries.len(), "entries": entries}))
+}
+
+async fn logs_errors(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(q): Query<LogLimitQuery>,
+) -> Json<Value> {
+    let entries = read_recent_logs(&orch.config.logs_dir, q.limit.unwrap_or(50).min(500), Some("errors.log"));
+    Json(json!({"count": entries.len(), "entries": entries}))
+}
+
+async fn logs_by_request(
+    State(orch): State<Arc<Orchestrator>>,
+    AxumPath(request_id): AxumPath<String>,
+) -> Json<Value> {
+    let entries = read_logs_for_request(&orch.config.logs_dir, &request_id);
+    Json(json!({"request_id": request_id, "count": entries.len(), "entries": entries}))
+}
