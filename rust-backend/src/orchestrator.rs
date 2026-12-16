@@ -333,7 +333,7 @@ impl Orchestrator {
                     .map(|r| r.common_name.as_str())
                     .unwrap_or("");
                 let clean_bot_q = build_plant_external_query(primary_sci, common, resolved.focus, &user_q);
-                self.collect_external_context(&a1_out.detected_urls, Some(&clean_bot_q), &mut tracker, true)
+                self.collect_species_external_context(&a1_out.detected_urls, primary_sci, common, &clean_bot_q, &mut tracker)
                     .await
             } else if use_web_search || a1_out.needs_web_search {
                 self.collect_external_context(&a1_out.detected_urls, Some(&user_q), &mut tracker, true)
@@ -618,28 +618,19 @@ impl Orchestrator {
                         .unwrap_or(false)));
 
         if use_web_search || a1_out.needs_web_search || auto_research_for_question {
-            let safe_q = if let Some(sci) = valid_plant_name {
+            if let Some(sci) = valid_plant_name {
                 let common = a5_res
                     .as_ref()
                     .and_then(|p| p.predicted_common_name.as_deref())
                     .unwrap_or("");
-                if let Some(uq) = user_question_opt {
+                let plant_q = if let Some(uq) = user_question_opt {
                     let q_focus = classify_plant_question_focus(uq);
-                    Some(build_plant_external_query(sci, common, q_focus, uq))
+                    build_plant_external_query(sci, common, q_focus, uq)
                 } else {
-                    Some(format!("{sci} {common} medicinal plant"))
-                }
-            } else if let Some(ref p4) = a4_res {
-                p4.skin_analysis
-                    .as_ref()
-                    .and_then(|s| s.top_prediction.as_ref())
-                    .map(|n| format!("{n} dermatology overview"))
-            } else {
-                None
-            };
-            if safe_q.is_some() || !a1_out.detected_urls.is_empty() {
+                    format!("{sci} {common} medicinal plant")
+                };
                 let (si, fp, es, _) = self
-                    .collect_external_context(&a1_out.detected_urls, safe_q.as_deref(), &mut tracker, auto_research_for_question)
+                    .collect_species_external_context(&a1_out.detected_urls, sci, common, &plant_q, &mut tracker)
                     .await;
                 if !si.is_empty() {
                     if let Some(pos) = flow.iter().position(|s| s == "A3") {
@@ -651,6 +642,27 @@ impl Orchestrator {
                 search_items = si;
                 fetched_pages = fp;
                 ext_sources = es;
+            } else {
+                let safe_q = a4_res
+                    .as_ref()
+                    .and_then(|p4| p4.skin_analysis.as_ref())
+                    .and_then(|s| s.top_prediction.as_ref())
+                    .map(|n| format!("{n} dermatology overview"));
+                if safe_q.is_some() || !a1_out.detected_urls.is_empty() {
+                    let (si, fp, es, _) = self
+                        .collect_external_context(&a1_out.detected_urls, safe_q.as_deref(), &mut tracker, auto_research_for_question)
+                        .await;
+                    if !si.is_empty() {
+                        if let Some(pos) = flow.iter().position(|s| s == "A3") {
+                            flow.insert(pos, "WebSearch".into());
+                        } else {
+                            flow.push("WebSearch".into());
+                        }
+                    }
+                    search_items = si;
+                    fetched_pages = fp;
+                    ext_sources = es;
+                }
             }
         }
 
@@ -853,8 +865,8 @@ impl Orchestrator {
 
         let mut target_urls = urls.to_vec();
         if fetch_top_search_page && target_urls.is_empty() {
-            if let Some(first) = search_items.first() {
-                target_urls.push(first.url.clone());
+            for item in search_items.iter().take(2) {
+                target_urls.push(item.url.clone());
             }
         }
 
@@ -862,6 +874,16 @@ impl Orchestrator {
             tracker.record_agent_stage("WebsiteReader", "STARTED", "REAL_AGENT", &format!("Fetching {u}"), None);
             match self.web_tools.fetch_page(&u).await {
                 Ok(page) => {
+                    if is_bot_challenge_text(&page.title, &page.extracted_text) {
+                        tracker.record_agent_stage(
+                            "WebsiteReader",
+                            "COMPLETED",
+                            "SKIPPED",
+                            "Skipped anti-bot interstitial webpage",
+                            None,
+                        );
+                        continue;
+                    }
                     if !sources.iter().any(|s| s.url.as_deref() == Some(page.final_url.as_str())) {
                         sources.push(SourceLink {
                             title: page.title.clone(),
@@ -882,6 +904,45 @@ impl Orchestrator {
         }
 
         (search_items, fetched_pages, sources, errors)
+    }
+
+    async fn collect_species_external_context(
+        &self,
+        urls: &[String],
+        sci: &str,
+        common: &str,
+        primary_q: &str,
+        tracker: &mut ExecutionTracker,
+    ) -> (Vec<SearchResultItem>, Vec<PageExtractionOutput>, Vec<SourceLink>, Vec<String>) {
+        let (mut si, mut fp, mut es, mut errs) = self
+            .collect_external_context(urls, Some(primary_q), tracker, true)
+            .await;
+
+        si.retain(|s| is_relevant_to_species(&s.title, &s.snippet, sci, common));
+        fp.retain(|p| is_relevant_to_species(&p.title, &p.extracted_text, sci, common));
+        es.retain(|s| is_relevant_to_species(&s.title, s.snippet.as_deref().unwrap_or(""), sci, common));
+
+        // If targeted query hit throttling/irrelevant results, fall back to clean species-name lookup.
+        if si.is_empty() && fp.is_empty() {
+            let (si2, fp2, es2, errs2) = self
+                .collect_external_context(urls, Some(sci), tracker, true)
+                .await;
+            si = si2
+                .into_iter()
+                .filter(|s| is_relevant_to_species(&s.title, &s.snippet, sci, common))
+                .collect();
+            fp = fp2
+                .into_iter()
+                .filter(|p| is_relevant_to_species(&p.title, &p.extracted_text, sci, common))
+                .collect();
+            es = es2
+                .into_iter()
+                .filter(|s| is_relevant_to_species(&s.title, s.snippet.as_deref().unwrap_or(""), sci, common))
+                .collect();
+            errs.extend(errs2);
+        }
+
+        (si, fp, es, errs)
     }
 
     pub async fn run_external_research(
@@ -1127,6 +1188,41 @@ fn build_plant_external_query(
 }
 
 #[allow(clippy::too_many_arguments)]
+fn is_bot_challenge_text(title: &str, text: &str) -> bool {
+    let hay = format!("{title} {text}").to_ascii_lowercase();
+    [
+        "checking your browser",
+        "recaptcha",
+        "verify you are human",
+        "just a moment",
+        "enable javascript and cookies",
+        "cloudflare",
+        "access denied",
+        "attention required",
+    ]
+    .iter()
+    .any(|p| hay.contains(p))
+}
+
+fn is_relevant_to_species(title: &str, text: &str, sci: &str, common: &str) -> bool {
+    if is_bot_challenge_text(title, text) {
+        return false;
+    }
+    let hay = format!("{title} {text}").to_ascii_lowercase();
+    let sci_low = sci.to_ascii_lowercase();
+    let genus = sci_low.split_whitespace().next().unwrap_or("");
+    let common_word = common
+        .to_ascii_lowercase()
+        .replace(['(', ')', ','], " ")
+        .split_whitespace()
+        .find(|w| w.len() >= 4)
+        .unwrap_or("")
+        .to_string();
+    hay.contains(&sci_low)
+        || (!genus.is_empty() && hay.contains(genus))
+        || (!common_word.is_empty() && hay.contains(&common_word))
+}
+
 fn build_context_aware_botanical_answer(
     _user_q: &str,
     resolved: &ResolvedContext,
@@ -1219,7 +1315,10 @@ fn build_context_aware_botanical_answer(
         }
     }
 
-    if let Some(page0) = fetched_pages.first() {
+    let clean_page = fetched_pages
+        .iter()
+        .find(|p| is_relevant_to_species(&p.title, &p.extracted_text, &rec.scientific_name, &rec.common_name));
+    if let Some(page0) = clean_page {
         let page_txt = summarize_concise(&page0.extracted_text, 400);
         if !page_txt.is_empty() {
             sections.push(format!(
@@ -1227,8 +1326,11 @@ fn build_context_aware_botanical_answer(
                 page0.title, page_txt
             ));
         }
-    } else if let Some(first_ext) = search_items.first() {
-        let ext_snip = summarize_concise(&first_ext.snippet, 260);
+    } else if let Some(first_ext) = search_items
+        .iter()
+        .find(|s| is_relevant_to_species(&s.title, &s.snippet, &rec.scientific_name, &rec.common_name))
+    {
+        let ext_snip = summarize_concise(&first_ext.snippet, 280);
         if !ext_snip.is_empty() {
             sections.push(format!(
                 "External Public Source Context ({}):\n{}",
