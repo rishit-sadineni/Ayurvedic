@@ -2,38 +2,31 @@
 
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
-use axum::extract::State as AxumState;
-use axum::http::{HeaderMap, Request, StatusCode};
-use axum::routing::post;
-use axum::{Json, Router};
-use base64::engine::general_purpose::STANDARD;
-use base64::Engine;
+use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use image::{DynamicImage, ImageFormat, RgbImage};
-use serde_json::{json, Value};
+use serde_json::Value;
 use tower::ServiceExt;
 
 use ayurvedic_rust_backend::agents::a1::run_a1;
 use ayurvedic_rust_backend::agents::a2::run_a2;
 use ayurvedic_rust_backend::agents::a3::run_a3;
 use ayurvedic_rust_backend::agents::a4::run_a4;
-use ayurvedic_rust_backend::agents::a5::{apply_gemini_vision_fallback, run_a5, A5Result};
+use ayurvedic_rust_backend::agents::a5::run_a5;
 use ayurvedic_rust_backend::agents::a6::run_a6;
 use ayurvedic_rust_backend::config::AppConfig;
 use ayurvedic_rust_backend::context::{resolve_conversation_references, FollowUpFocus};
 use ayurvedic_rust_backend::db::{ChatMessage, Database, SessionAnalysisContext};
 use ayurvedic_rust_backend::knowledge::KnowledgeBase;
-use ayurvedic_rust_backend::orchestrator::Orchestrator;
+use ayurvedic_rust_backend::models::bioclip::{ImageDomainObservation, ZeroShotScore};
+use ayurvedic_rust_backend::ood_local::{
+    classify_image_domain, evaluate_plant_ood, evaluate_skin_ood, ImageDomain,
+};
 use ayurvedic_rust_backend::qa::answer_deterministic;
 use ayurvedic_rust_backend::tools::{
     extract_html_content, parse_ddg_html, sanitize_search_query, validate_public_url,
-};
-use ayurvedic_rust_backend::vision_fallback::{
-    match_gemini_to_catalog, parse_gemini_generate_content_response, VisionFallbackError,
 };
 use ayurvedic_rust_backend::{build_app_state, build_router};
 
@@ -155,7 +148,7 @@ fn test_agents_a1_a2_a4_text_a6_a3_and_invalid_uploads() {
     assert!(bundle.output.a4_payload.as_ref().unwrap().skin_image_path.is_some());
 
     let bundle_txt = run_a2(&a1, None, None, false, None).unwrap();
-    let a4 = run_a4(bundle_txt.output.a4_payload.as_ref().unwrap(), None, None, &kb, None).unwrap();
+    let a4 = run_a4(bundle_txt.output.a4_payload.as_ref().unwrap(), None, None, None, &kb, None).unwrap();
     assert!(!a4.identified_symptoms.is_empty());
 
     let a6 = run_a6(Some(&a4), None, &[], &kb, None);
@@ -543,7 +536,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     assert_eq!(sw1.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
 
     let sw2 = state
-        .run_analysis(Some(mango_bytes), Some("mango.jpg".into()), None, None, None, None, None, false, Some(sw_cid.clone()))
+        .run_analysis(Some(mango_bytes.clone()), Some("mango.jpg".into()), None, None, None, None, None, false, Some(sw_cid.clone()))
         .await
         .unwrap();
     assert_eq!(sw2.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
@@ -555,81 +548,13 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     assert!(t9_fu.answer.contains("Mangifera indica"));
     assert!(!t9_fu.answer.contains("Azadirachta indica"));
 
-    // 7. Gemini Vision Fallback Integration Scenarios (Curry leaf, Neem, Unrelated, Blurry, Low-conf, Unavailable)
-    #[derive(Clone)]
-    struct StubState {
-        calls: Arc<AtomicUsize>,
-        last_b64: Arc<Mutex<String>>,
-        next_json: Arc<Mutex<String>>,
-    }
-    let stub_state = StubState {
-        calls: Arc::new(AtomicUsize::new(0)),
-        last_b64: Arc::new(Mutex::new(String::new())),
-        next_json: Arc::new(Mutex::new(String::new())),
-    };
-    let stub_router = Router::new()
-        .route(
-            "/v1beta/models/gemini-2.5-flash:generateContent",
-            post(|AxumState(st): AxumState<StubState>, headers: HeaderMap, Json(body): Json<Value>| async move {
-                assert_eq!(
-                    headers.get("x-goog-api-key").and_then(|v| v.to_str().ok()),
-                    Some("test-secret-key-never-leak")
-                );
-                let b64 = body
-                    .pointer("/contents/0/parts/1/inline_data/data")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                *st.last_b64.lock().unwrap() = b64;
-                st.calls.fetch_add(1, Ordering::SeqCst);
-                let txt = st.next_json.lock().unwrap().clone();
-                Json(json!({
-                    "candidates": [{
-                        "content": {
-                            "parts": [{ "text": txt }]
-                        }
-                    }]
-                }))
-            }),
-        )
-        .with_state(stub_state.clone());
-
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let stub_addr = listener.local_addr().unwrap();
-    let server_handle = tokio::spawn(async move {
-        let _ = axum::serve(listener, stub_router).await;
-    });
-
-    let mut fallback_cfg = cfg.clone();
-    fallback_cfg.gemini_api_key = Some("test-secret-key-never-leak".into());
-    fallback_cfg.gemini_vision_model = "gemini-2.5-flash".into();
-    fallback_cfg.gemini_api_base_url = format!("http://{stub_addr}");
-    let orch_fb = Orchestrator::new(
-        fallback_cfg,
-        state.db.clone(),
-        state.kb.clone(),
-        state.skin_engine.clone(),
-        state.bioclip_engine.clone(),
-    );
-
-    // 7a. Neem leaf (high confidence BioCLIP) -> Gemini Vision MUST NOT be called
-    let neem_bytes_2 = std::fs::read(
-        project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
-    )
-    .unwrap();
-    let neem_res = orch_fb
-        .run_analysis(Some(neem_bytes_2), Some("neem.jpg".into()), None, None, None, None, None, false, None)
-        .await
-        .unwrap();
-    assert_eq!(neem_res.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
-    assert_eq!(stub_state.calls.load(Ordering::SeqCst), 0, "High-confidence BioCLIP must stay primary without calling Gemini");
-
-    // 7b. Curry leaf photo (real dataset sample check + low-domain curry leaf upload) + "Tell me the advantages of this."
+    // 7. Real ONNX OOD verification (Zero external API key):
+    // 7a. Real in-dataset curry leaf stays high confidence in 391-species catalog
     let real_curry_bytes = std::fs::read(
         project_root().join("medicinal_plant_dataset/images/test/Murraya_koenigii/LEAF_03098.jpg"),
     )
     .unwrap();
-    let real_curry_res = orch_fb
+    let real_curry_res = state
         .run_analysis(
             Some(real_curry_bytes),
             Some("curry_dataset.jpg".into()),
@@ -644,161 +569,213 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .await
         .unwrap();
     assert_eq!(real_curry_res.routing_mode, "plant_only");
+    let curry_pi = real_curry_res.plant_identification.as_ref().unwrap();
+    assert_eq!(curry_pi["ood_assessment"]["image_domain"], "Plant");
 
-    // Simulated low-domain kitchen curry-leaf image (synthetic dark/non-isolated PNG triggers BioCLIP domain warning -> calls Gemini Vision with exact bytes)
-    let kitchen_curry_png = make_png(160, 160);
-    *stub_state.next_json.lock().unwrap() = json!({
-        "contains_plant_or_leaf": true,
-        "is_blurry_or_unclear": false,
-        "common_name": "Curry leaves",
-        "scientific_name": "Murraya koenigii",
-        "confidence": 0.91,
-        "visual_characteristics": "Glossy dark-green pinnately compound aromatic leaflets",
-        "uncertainty_reason": null
-    })
-    .to_string();
-    let calls_before_curry = stub_state.calls.load(Ordering::SeqCst);
-    let curry_fb_res = orch_fb
-        .run_analysis(
-            Some(kitchen_curry_png.clone()),
-            Some("curry_bowl.png".into()),
-            Some("image/png".into()),
-            None,
-            None,
-            None,
-            Some("Tell me the advantages of this.".into()),
-            false,
-            None,
-        )
-        .await
+    // 7b. Real leaf degraded by extreme defocus blur -> blurry / unclear handling
+    let leaf_img = image::load_from_memory(&mango_bytes).unwrap();
+    let tiny = leaf_img.resize_exact(8, 8, image::imageops::FilterType::Triangle);
+    let blurred_img = tiny.resize_exact(240, 240, image::imageops::FilterType::Triangle);
+    let mut blur_buf = Cursor::new(Vec::new());
+    blurred_img.write_to(&mut blur_buf, ImageFormat::Png).unwrap();
+    let blurry_bytes = blur_buf.into_inner();
+    let blur_obs = state
+        .bioclip_engine
+        .as_ref()
+        .unwrap()
+        .observe_domain_bytes(&blurry_bytes)
         .unwrap();
-    assert_eq!(stub_state.calls.load(Ordering::SeqCst), calls_before_curry + 1);
-    assert_eq!(*stub_state.last_b64.lock().unwrap(), STANDARD.encode(&kitchen_curry_png), "Must pass exact original image bytes");
-    let curry_pi = curry_fb_res.plant_identification.as_ref().unwrap();
-    assert_eq!(curry_pi["predicted_botanical_name"], "Murraya koenigii");
-    assert_eq!(curry_pi["adapter_source"], "bioclip25_onnx_with_gemini_vision_fallback");
-    assert!(curry_fb_res.answer.contains("Murraya koenigii"));
-    assert!(curry_fb_res.answer.contains("Antidiabetic, antioxidant, digestive"));
-    assert!(!serde_json::to_string(&curry_fb_res).unwrap().contains("test-secret-key-never-leak"));
-
-    // Context-aware follow-up after Gemini Vision identification
-    let curry_cid = curry_fb_res.conversation_id.clone();
-    let curry_fu = orch_fb
-        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(curry_cid))
-        .await
-        .unwrap();
-    assert!(curry_fu.answer.contains("Murraya koenigii"));
-
-    // 7c. Unrelated object image -> non-plant explanation, no forced classification
-    let unrelated_img = DynamicImage::ImageRgb8(RgbImage::from_pixel(160, 160, image::Rgb([30, 80, 210])));
-    let mut u_buf = Cursor::new(Vec::new());
-    unrelated_img.write_to(&mut u_buf, ImageFormat::Png).unwrap();
-    let unrelated_bytes = u_buf.into_inner();
-    *stub_state.next_json.lock().unwrap() = json!({
-        "contains_plant_or_leaf": false,
-        "is_blurry_or_unclear": false,
-        "common_name": null,
-        "scientific_name": null,
-        "confidence": 0.95,
-        "visual_characteristics": "A solid blue manufactured object / mug, not a plant or leaf",
-        "uncertainty_reason": "No botanical specimen present"
-    })
-    .to_string();
-    let unrelated_res = orch_fb
-        .run_analysis(Some(unrelated_bytes), Some("mug.png".into()), None, None, None, None, None, false, None)
-        .await
-        .unwrap();
-    let unrelated_pi = unrelated_res.plant_identification.as_ref().unwrap();
-    assert_eq!(unrelated_pi["is_unsupported_image"], true);
-    assert!(unrelated_pi["predicted_botanical_name"].is_null());
-    assert!(unrelated_res.answer.contains("does not appear to contain a supported plant or leaf specimen"));
-
-    // 7d. Blurry plant image -> asks for clearer photo, does not invent species
-    *stub_state.next_json.lock().unwrap() = json!({
-        "contains_plant_or_leaf": true,
-        "is_blurry_or_unclear": true,
-        "common_name": null,
-        "scientific_name": null,
-        "confidence": 0.30,
-        "visual_characteristics": "Blurry out-of-focus green foliage without visible margins or venation",
-        "uncertainty_reason": "Motion blur obscures leaflet margins and surface details"
-    })
-    .to_string();
-    let blurry_res = orch_fb
-        .run_analysis(Some(kitchen_curry_png.clone()), Some("blurry_leaf.png".into()), None, None, None, None, None, false, None)
+    println!(
+        "Blurred Mango Leaf Telemetry: sharpness={:.2}, unclear={:.3}, plant={:.3}, skin={:.3}, other={:.3}",
+        blur_obs.sharpness_score,
+        blur_obs.unclear_score,
+        blur_obs.plant_score,
+        blur_obs.skin_score,
+        blur_obs.other_score
+    );
+    let blurry_res = state
+        .run_analysis(Some(blurry_bytes.clone()), Some("blurry_leaf.png".into()), None, None, None, None, None, false, None)
         .await
         .unwrap();
     let blurry_pi = blurry_res.plant_identification.as_ref().unwrap();
     assert!(blurry_pi["predicted_botanical_name"].is_null());
     assert_eq!(blurry_pi["is_uncertain"], true);
-    assert!(blurry_res.answer.contains("clearer"));
 
-    // 7e. Gemini Vision unavailable (state without GEMINI_API_KEY) -> clean unavailable notice, safe BioCLIP fallback retained
-    let unavail_res = state
-        .run_analysis(Some(kitchen_curry_png), Some("unknown.png".into()), None, None, None, None, None, false, None)
+    // 7c. Blurry / flat image in skin module -> never forces a DenseNet201 disease label
+    let skin_blur_res = state
+        .run_analysis(None, None, None, Some(blurry_bytes), Some("blurry_skin.png".into()), None, None, false, None)
         .await
         .unwrap();
-    let unavail_pi = unavail_res.plant_identification.as_ref().unwrap();
-    assert_eq!(unavail_pi["gemini_vision_fallback"]["available"], false);
-    assert!(unavail_res.answer.contains("Secondary Gemini Vision fallback is unavailable"));
+    let skin_blur_sa = skin_blur_res.symptom_analysis.as_ref().unwrap();
+    assert!(
+        skin_blur_sa["skin_analysis"]["top_prediction"].is_null(),
+        "Blurry/unclear image in skin slot must not force a DenseNet201 disease class"
+    );
 
-    server_handle.abort();
+    // 7d. Uniform solid blue image in skin slot -> never forces a skin disease label
+    let flat_blue_img = DynamicImage::ImageRgb8(RgbImage::from_pixel(224, 224, image::Rgb([30, 80, 210])));
+    let mut u_buf = Cursor::new(Vec::new());
+    flat_blue_img.write_to(&mut u_buf, ImageFormat::Png).unwrap();
+    let flat_blue_bytes = u_buf.into_inner();
+    let skin_flat_res = state
+        .run_analysis(None, None, None, Some(flat_blue_bytes), Some("solid_obj.png".into()), None, None, false, None)
+        .await
+        .unwrap();
+    let skin_flat_sa = skin_flat_res.symptom_analysis.as_ref().unwrap();
+    assert!(skin_flat_sa["skin_analysis"]["top_prediction"].is_null());
+}
+
+fn make_obs(
+    plant: f32,
+    skin: f32,
+    other: f32,
+    unclear: f32,
+    sharpness: f32,
+    contrast: f32,
+    broad_taxon: Option<(&str, f32)>,
+    skin_features: Vec<(&str, &str, f32, bool)>,
+) -> ImageDomainObservation {
+    ImageDomainObservation {
+        plant_score: plant,
+        skin_score: skin,
+        other_score: other,
+        unclear_score: unclear,
+        mean_brightness: 0.48,
+        contrast_std: contrast,
+        sharpness_score: sharpness,
+        broad_plant_taxa: broad_taxon
+            .map(|(l, s)| {
+                vec![ZeroShotScore {
+                    label: l.into(),
+                    group: "broad_plant".into(),
+                    score: s,
+                    urgent_hint: false,
+                }]
+            })
+            .unwrap_or_default(),
+        skin_visual_features: skin_features
+            .into_iter()
+            .map(|(l, g, s, u)| ZeroShotScore {
+                label: l.into(),
+                group: g.into(),
+                score: s,
+                urgent_hint: u,
+            })
+            .collect(),
+    }
 }
 
 #[test]
-fn test_gemini_vision_catalog_cross_check_and_parse() {
-    let cfg = AppConfig::from_root(project_root());
-    let kb = KnowledgeBase::load(&cfg);
+fn test_ood_unit_domain_plant_and_skin_cases() {
+    // PLANT CASE 1: Present in 391-species dataset
+    let p1_obs = make_obs(0.82, 0.05, 0.08, 0.05, 18.0, 42.0, Some(("Broadleaf Herb / Foliage", 0.72)), vec![]);
+    let p1 = evaluate_plant_ood(Some("Azadirachta indica"), Some("Neem"), 0.96, 0.78, &p1_obs);
+    assert_eq!(p1.domain, ImageDomain::Plant);
+    assert!(p1.allow_catalog_match);
+    assert!(!p1.is_unsupported_image);
+    assert!(!p1.is_uncertain);
+    assert_eq!(p1.assessment.dataset_status, "in_391_species_catalog");
 
-    let raw_gemini = json!({
-        "candidates": [{
-            "content": {
-                "parts": [{
-                    "text": "```json\n{\"contains_plant_or_leaf\":true,\"is_blurry_or_unclear\":false,\"common_name\":\"Curry leaves\",\"scientific_name\":null,\"confidence\":0.88,\"visual_characteristics\":\"Dark green aromatic pinnate leaflets\",\"uncertainty_reason\":null}\n```"
-                }]
-            }
-        }]
-    })
-    .to_string();
+    // PLANT CASE 2: Cactus absent from 391-species dataset -> NOT rejected, keeps Plant domain + open-set taxon
+    let p2_obs = make_obs(0.84, 0.03, 0.09, 0.04, 21.0, 46.0, Some(("Cactus / Succulent (spiny stem)", 0.69)), vec![]);
+    let p2 = evaluate_plant_ood(Some("Aloe vera"), Some("Aloe Vera"), 0.42, 0.12, &p2_obs);
+    assert_eq!(p2.domain, ImageDomain::Plant);
+    assert!(!p2.allow_catalog_match, "Must not treat cactus as verified 391-species match");
+    assert!(!p2.is_unsupported_image, "Cactus must NOT be rejected merely because absent from 391 species");
+    assert!(p2.is_uncertain);
+    assert_eq!(p2.assessment.dataset_status, "outside_or_uncertain_391_species_catalog");
+    assert!(p2.assessment.identification_result.contains("Cactus"));
 
-    let parsed = parse_gemini_generate_content_response(&raw_gemini).unwrap();
-    let sp = match_gemini_to_catalog(&parsed, &kb).expect("should match Curry Leaf in 391-species catalog");
-    assert_eq!(sp.scientific_name, "Murraya koenigii");
+    // PLANT CASE 3: Unfamiliar fern/plant absent from dataset -> NOT rejected, reports broad taxon cleanly
+    let p3_obs = make_obs(0.76, 0.04, 0.14, 0.06, 16.0, 38.0, Some(("Fern / Frond", 0.54)), vec![]);
+    let p3 = evaluate_plant_ood(Some("Dryopteris"), Some("Fern"), 0.28, 0.09, &p3_obs);
+    assert_eq!(p3.domain, ImageDomain::Plant);
+    assert!(!p3.allow_catalog_match);
+    assert!(!p3.is_unsupported_image);
+    assert_eq!(p3.assessment.dataset_status, "outside_or_uncertain_391_species_catalog");
 
-    let base_a5 = A5Result {
-        agent: "A5_PlantIdentification".into(),
-        execution_mode: "REAL_MODEL".into(),
-        is_mock: false,
-        real_model_available: true,
-        adapter_source: "rust_ort_bioclip25_onnx".into(),
-        predicted_botanical_name: None,
-        predicted_common_name: None,
-        confidence_score: Some(0.02),
-        botanical_domain_score: Some(0.019),
-        is_uncertain: true,
-        is_unsupported_image: true,
-        uncertainty_note: "Low domain score (1.9%)".into(),
-        inference_ms: Some(120.0),
-        candidate_plants: Vec::new(),
-        leaf_details: None,
-        gemini_vision_fallback: None,
-        notes: "Low domain score".into(),
-    };
+    // PLANT CASE 4: Non-plant object (car / mug) -> rejected cleanly
+    let p4_obs = make_obs(0.06, 0.07, 0.81, 0.06, 20.0, 50.0, None, vec![]);
+    assert_eq!(classify_image_domain(&p4_obs), ImageDomain::OtherObject);
+    let p4 = evaluate_plant_ood(Some("Mangifera indica"), Some("Mango"), 0.51, 0.06, &p4_obs);
+    assert!(p4.is_unsupported_image);
+    assert!(p4.assessment.scientific_name.is_none());
 
-    let upgraded = apply_gemini_vision_fallback(base_a5.clone(), Ok(parsed), "gemini-2.5-flash", &kb);
-    assert_eq!(upgraded.predicted_botanical_name.as_deref(), Some("Murraya koenigii"));
-    assert!(!upgraded.is_unsupported_image);
-    assert_eq!(upgraded.gemini_vision_fallback.as_ref().unwrap().catalog_verified, true);
+    // PLANT CASE 5: Blurry plant image -> UnclearImage, asks for clearer photo
+    let p5_obs = make_obs(0.32, 0.08, 0.16, 0.44, 1.4, 12.0, None, vec![]);
+    assert_eq!(classify_image_domain(&p5_obs), ImageDomain::UnclearImage);
+    let p5 = evaluate_plant_ood(Some("Azadirachta indica"), Some("Neem"), 0.40, 0.15, &p5_obs);
+    assert!(p5.is_unsupported_image);
+    assert_eq!(p5.assessment.dataset_status, "unclear_image");
+    assert!(p5.note.contains("blurry"));
 
-    let unavail = apply_gemini_vision_fallback(
-        base_a5,
-        Err(VisionFallbackError::NotConfigured),
-        "gemini-2.5-flash",
-        &kb,
+    // SKIN CASE 1: In-dataset skin condition (Acne) -> preserved
+    let s1_obs = make_obs(
+        0.04,
+        0.84,
+        0.07,
+        0.05,
+        15.0,
+        34.0,
+        None,
+        vec![("raised bumps, papules, or pustules", "lesion", 0.62, false)],
     );
-    assert!(unavail.is_unsupported_image);
-    assert_eq!(unavail.gemini_vision_fallback.as_ref().unwrap().available, false);
-    assert!(unavail.uncertainty_note.contains("GEMINI_API_KEY is not configured"));
+    let s1 = evaluate_skin_ood(Some("Acne"), 0.91, Some(&s1_obs));
+    assert_eq!(s1.domain, ImageDomain::HumanSkin);
+    assert!(!s1.suppress_class_diagnosis);
+    assert_eq!(s1.assessment.dataset_status, "in_12_skin_classes");
+
+    // SKIN CASE 2: Skin condition outside the 12 classes -> suppresses forced label, reports visual descriptors + urgent warning if blistering/swelling
+    let s2_obs = make_obs(
+        0.04,
+        0.82,
+        0.09,
+        0.05,
+        16.0,
+        36.0,
+        None,
+        vec![
+            ("visible redness or erythema", "lesion", 0.42, false),
+            ("blisters, vesicles, or crusting", "lesion", 0.34, true),
+        ],
+    );
+    let s2 = evaluate_skin_ood(Some("Eczema"), 0.34, Some(&s2_obs));
+    assert_eq!(s2.domain, ImageDomain::HumanSkin);
+    assert!(s2.suppress_class_diagnosis);
+    assert!(s2.urgent_warning);
+    assert_eq!(s2.assessment.dataset_status, "outside_or_ambiguous_12_classes");
+
+    // SKIN CASE 3: Normal-looking skin -> suppresses disease diagnosis
+    let s3_obs = make_obs(
+        0.03,
+        0.85,
+        0.08,
+        0.04,
+        12.0,
+        24.0,
+        None,
+        vec![
+            ("normal or largely unblemished human skin", "normal_skin", 0.72, false),
+            ("visible redness or erythema", "lesion", 0.12, false),
+        ],
+    );
+    let s3 = evaluate_skin_ood(Some("Tinea"), 0.61, Some(&s3_obs));
+    assert!(s3.suppress_class_diagnosis);
+    assert_eq!(s3.assessment.dataset_status, "normal_appearing_or_minimal_lesion");
+
+    // SKIN CASE 4: Non-skin object (car) -> NEVER interpreted as a skin disease
+    let s4_obs = make_obs(0.05, 0.04, 0.85, 0.06, 22.0, 52.0, None, vec![]);
+    let s4 = evaluate_skin_ood(Some("Psoriasis"), 0.77, Some(&s4_obs));
+    assert_eq!(s4.domain, ImageDomain::OtherObject);
+    assert!(s4.suppress_class_diagnosis);
+    assert_eq!(s4.assessment.dataset_status, "non_skin_domain");
+
+    // SKIN CASE 5: Blurry / unclear skin photo -> UnclearImage, requests clearer image
+    let s5_obs = make_obs(0.05, 0.30, 0.15, 0.50, 1.1, 8.0, None, vec![]);
+    let s5 = evaluate_skin_ood(Some("Melanoma"), 0.68, Some(&s5_obs));
+    assert_eq!(s5.domain, ImageDomain::UnclearImage);
+    assert!(s5.suppress_class_diagnosis);
+    assert_eq!(s5.assessment.dataset_status, "unclear_image");
 }
 
 #[test]

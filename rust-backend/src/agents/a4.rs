@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::agents::a2::A4PayloadMeta;
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::logging::ExecutionTracker;
+use crate::models::bioclip::ImageDomainObservation;
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
+use crate::ood_local::{evaluate_skin_ood, UnifiedOodAssessment};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A4Result {
@@ -20,6 +22,8 @@ pub struct A4Result {
     pub identified_symptoms: Vec<String>,
     pub confidence_scores: HashMap<String, f32>,
     pub skin_analysis: Option<SkinAnalysisResult>,
+    #[serde(default)]
+    pub ood_assessment: Option<UnifiedOodAssessment>,
     pub symptom_text_analysis: Option<SymptomRetrievalResult>,
     pub skin_condition_ids: Vec<String>,
     pub urgency_levels: Vec<String>,
@@ -32,6 +36,7 @@ pub fn run_a4(
     payload: &A4PayloadMeta,
     skin_bytes: Option<&[u8]>,
     skin_engine: Option<&SkinEngine>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
@@ -43,7 +48,7 @@ pub fn run_a4(
         t.record_agent_stage("A4", "STARTED", mode, "Starting A4 Symptom Identification", None);
     }
 
-    let skin_analysis = if has_skin {
+    let mut skin_analysis = if has_skin {
         let engine = skin_engine.ok_or_else(|| {
             let err = "Skin DenseNet201 ONNX engine is not loaded or skin_densenet201.onnx is missing.".to_string();
             if let Some(t) = tracker_opt.as_deref_mut() {
@@ -72,6 +77,29 @@ pub fn run_a4(
         None
     };
 
+    let ood_decision = skin_analysis.as_ref().map(|sa| {
+        evaluate_skin_ood(
+            sa.top_prediction.as_deref(),
+            sa.top_confidence,
+            skin_domain_obs,
+        )
+    });
+
+    if let (Some(ref mut sa), Some(ref dec)) = (&mut skin_analysis, &ood_decision) {
+        if dec.suppress_class_diagnosis {
+            sa.top_condition_id = None;
+            sa.top_prediction = None;
+            sa.clinical_group = Some(
+                dec.assessment
+                    .taxonomic_or_clinical_group
+                    .clone()
+                    .unwrap_or_else(|| dec.domain.as_str().to_string()),
+            );
+            sa.differential_predictions.clear();
+        }
+        sa.uncertainty_note = dec.note.clone();
+    }
+
     let symptom_text_analysis = payload
         .symptoms_text
         .as_deref()
@@ -88,26 +116,40 @@ pub fn run_a4(
     let mut notes_parts = Vec::new();
 
     if let Some(ref sa) = skin_analysis {
-        for pred in &sa.differential_predictions {
-            if !identified_symptoms.contains(&pred.condition_name) {
-                identified_symptoms.push(pred.condition_name.clone());
+        let suppressed = ood_decision
+            .as_ref()
+            .map(|d| d.suppress_class_diagnosis)
+            .unwrap_or(false);
+        if !suppressed {
+            for pred in &sa.differential_predictions {
+                if !identified_symptoms.contains(&pred.condition_name) {
+                    identified_symptoms.push(pred.condition_name.clone());
+                }
+                confidence_scores.insert(pred.condition_name.clone(), pred.confidence);
+                if !skin_condition_ids.contains(&pred.condition_id) && pred.confidence >= 0.15 {
+                    skin_condition_ids.push(pred.condition_id.clone());
+                }
             }
-            confidence_scores.insert(pred.condition_name.clone(), pred.confidence);
-            if !skin_condition_ids.contains(&pred.condition_id) && pred.confidence >= 0.15 {
-                skin_condition_ids.push(pred.condition_id.clone());
+            if skin_condition_ids.is_empty() {
+                if let Some(ref top_cid) = sa.top_condition_id {
+                    skin_condition_ids.push(top_cid.clone());
+                }
             }
+            notes_parts.push(format!(
+                "DenseNet201 ({}) top skin match: {} ({:.1}%).",
+                sa.runtime,
+                sa.top_prediction.as_deref().unwrap_or("Unknown"),
+                sa.top_confidence * 100.0
+            ));
+        } else if let Some(ref dec) = ood_decision {
+            if dec.urgent_warning {
+                red_flags.push(
+                    "Visual skin feature check flagged possible blistering, crusting, or swelling; seek medical assessment promptly if severe or worsening."
+                        .into(),
+                );
+            }
+            notes_parts.push(dec.note.clone());
         }
-        if skin_condition_ids.is_empty() {
-            if let Some(ref top_cid) = sa.top_condition_id {
-                skin_condition_ids.push(top_cid.clone());
-            }
-        }
-        notes_parts.push(format!(
-            "DenseNet201 ({}) top skin match: {} ({:.1}%).",
-            sa.runtime,
-            sa.top_prediction.as_deref().unwrap_or("Unknown"),
-            sa.top_confidence * 100.0
-        ));
     }
 
     if let Some(ref tr) = symptom_text_analysis {
@@ -136,6 +178,15 @@ pub fn run_a4(
         } else {
             notes_parts.push("No close match found in symptom_text_dataset; extracted query terms only.".into());
         }
+        if let Some(ref dec) = ood_decision {
+            if dec.urgent_warning && !urgency_levels.iter().any(|u| u.eq_ignore_ascii_case("High")) {
+                urgency_levels.push("Prompt Clinical Review Advised".into());
+            }
+        }
+    } else if let Some(ref dec) = ood_decision {
+        if dec.urgent_warning {
+            urgency_levels.push("Prompt Clinical Review Advised".into());
+        }
     }
 
     if let Some(t) = tracker_opt.as_deref_mut() {
@@ -148,15 +199,18 @@ pub fn run_a4(
         );
     }
 
+    let ood_assessment = ood_decision.map(|d| d.assessment);
+
     Ok(A4Result {
         agent: "A4_SymptomIdentification".into(),
         execution_mode: mode.into(),
         is_mock: false,
         real_model_available: true,
-        adapter_source: "rust_ort_densenet201 + symptom_text_dataset".into(),
+        adapter_source: "rust_ort_densenet201 + bioclip_ood_observer + symptom_text_dataset".into(),
         identified_symptoms,
         confidence_scores,
         skin_analysis,
+        ood_assessment,
         symptom_text_analysis,
         skin_condition_ids,
         urgency_levels,

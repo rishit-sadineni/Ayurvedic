@@ -13,7 +13,7 @@ use crate::agents::a1::run_a1;
 use crate::agents::a2::run_a2;
 use crate::agents::a3::run_a3;
 use crate::agents::a4::{run_a4, A4Result};
-use crate::agents::a5::{apply_gemini_vision_fallback, run_a5, A5Result};
+use crate::agents::a5::{run_a5, A5Result};
 use crate::agents::a6::{run_a6, A6Output};
 use crate::api::schemas::{ChatAnalysisResponse, ResearchResponse, SourceLink};
 use crate::config::AppConfig;
@@ -27,7 +27,6 @@ use crate::models::bioclip::BioClipEngine;
 use crate::models::skin::SkinEngine;
 use crate::qa::answer_deterministic;
 use crate::tools::{PageExtractionOutput, SearchResultItem, WebTools};
-use crate::vision_fallback::GeminiVisionClient;
 
 #[derive(Debug, thiserror::Error)]
 pub enum OrchestratorError {
@@ -47,7 +46,6 @@ pub struct Orchestrator {
     pub skin_engine: Option<Arc<SkinEngine>>,
     pub bioclip_engine: Option<Arc<BioClipEngine>>,
     pub web_tools: WebTools,
-    pub vision_client: GeminiVisionClient,
 }
 
 impl Orchestrator {
@@ -58,7 +56,6 @@ impl Orchestrator {
         skin_engine: Option<Arc<SkinEngine>>,
         bioclip_engine: Option<Arc<BioClipEngine>>,
     ) -> Self {
-        let vision_client = GeminiVisionClient::from_config(&config);
         Self {
             config,
             db,
@@ -66,7 +63,6 @@ impl Orchestrator {
             skin_engine,
             bioclip_engine,
             web_tools: WebTools::new(),
-            vision_client,
         }
     }
 
@@ -436,6 +432,7 @@ impl Orchestrator {
                 identified_symptoms: c.identified_symptoms.clone(),
                 confidence_scores: Default::default(),
                 skin_analysis: None,
+                ood_assessment: None,
                 symptom_text_analysis: None,
                 skin_condition_ids: c
                     .skin_top_condition_id
@@ -525,25 +522,19 @@ impl Orchestrator {
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
                 .map_err(OrchestratorError::ModelUnavailable)?;
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
-                let mut f = vec!["A1".into(), "A2".into(), "A5".into(), "A6".into(), "A3".into()];
-                let r5_checked = self
-                    .maybe_run_gemini_vision_fallback(
-                        r5,
-                        a2_bundle.plant_image_bytes.as_deref(),
-                        plant_content_type.as_deref(),
-                        a1_out.symptoms_text.as_deref(),
-                        &mut tracker,
-                        &mut f,
-                    )
-                    .await;
-                (None, Some(r5_checked), f)
+                (None, Some(r5), vec!["A1".into(), "A2".into(), "A5".into(), "A6".into(), "A3".into()])
             } else if a1_out.routing_mode == "symptoms_only" {
                 let payload = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let bytes = a2_bundle.skin_image_bytes.clone();
                 let engine = self.skin_engine.clone();
+                let bio = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
                 let r4 = tokio::task::spawn_blocking(move || {
-                    run_a4(&payload, bytes.as_deref(), engine.as_deref(), &kb, None)
+                    let skin_obs = bytes
+                        .as_deref()
+                        .zip(bio.as_deref())
+                        .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
+                    run_a4(&payload, bytes.as_deref(), engine.as_deref(), skin_obs.as_ref(), &kb, None)
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
@@ -555,6 +546,7 @@ impl Orchestrator {
                 let p4 = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let b4 = a2_bundle.skin_image_bytes.clone();
                 let e4 = self.skin_engine.clone();
+                let bio4 = self.bioclip_engine.clone();
                 let kb4 = self.kb.clone();
 
                 let p5 = a2_bundle.output.a5_payload.clone().expect("a5 payload");
@@ -563,7 +555,11 @@ impl Orchestrator {
                 let kb5 = self.kb.clone();
 
                 let h4 = tokio::task::spawn_blocking(move || {
-                    run_a4(&p4, b4.as_deref(), e4.as_deref(), &kb4, None)
+                    let skin_obs = b4
+                        .as_deref()
+                        .zip(bio4.as_deref())
+                        .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
+                    run_a4(&p4, b4.as_deref(), e4.as_deref(), skin_obs.as_ref(), &kb4, None)
                 });
                 let h5 = tokio::task::spawn_blocking(move || {
                     run_a5(&p5, b5.as_deref(), e5.as_deref(), &kb5, None)
@@ -577,18 +573,7 @@ impl Orchestrator {
                     .map_err(OrchestratorError::ModelUnavailable)?;
                 tracker.record_agent_stage("A4", "COMPLETED", &r4.execution_mode, &r4.notes, None);
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
-                let mut f = vec!["A1".into(), "A2".into(), "A4 + A5".into(), "A6".into(), "A3".into()];
-                let r5_checked = self
-                    .maybe_run_gemini_vision_fallback(
-                        r5,
-                        a2_bundle.plant_image_bytes.as_deref(),
-                        plant_content_type.as_deref(),
-                        a1_out.symptoms_text.as_deref(),
-                        &mut tracker,
-                        &mut f,
-                    )
-                    .await;
-                (Some(r4), Some(r5_checked), f)
+                (Some(r4), Some(r5), vec!["A1".into(), "A2".into(), "A4 + A5".into(), "A6".into(), "A3".into()])
             };
 
         let a6_out = run_a6(a4_res.as_ref(), a5_res.as_ref(), &[], &self.kb, Some(&mut tracker));
@@ -1035,59 +1020,6 @@ impl Orchestrator {
         }
         let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
         serde_json::from_str(&text).map_err(|e| e.to_string())
-    }
-
-    async fn maybe_run_gemini_vision_fallback(
-        &self,
-        r5: A5Result,
-        plant_bytes: Option<&[u8]>,
-        plant_ct: Option<&str>,
-        user_q: Option<&str>,
-        tracker: &mut ExecutionTracker,
-        flow: &mut Vec<String>,
-    ) -> A5Result {
-        let low_conf = r5.confidence_score.unwrap_or(0.0) < 0.55;
-        if !(r5.is_unsupported_image || r5.is_uncertain || low_conf) {
-            return r5;
-        }
-        let Some(bytes) = plant_bytes.filter(|b| !b.is_empty()) else {
-            return r5;
-        };
-
-        tracker.record_agent_stage(
-            "GeminiVisionFallback",
-            "STARTED",
-            "REAL_AGENT",
-            "BioCLIP low confidence/domain; invoking secondary Gemini Vision analysis with original image bytes",
-            None,
-        );
-        let vis_res = self
-            .vision_client
-            .analyze_plant_image(bytes, plant_ct, user_q)
-            .await;
-        let updated = apply_gemini_vision_fallback(
-            r5,
-            vis_res,
-            self.vision_client.model_name(),
-            &self.kb,
-        );
-        if let Some(ref meta) = updated.gemini_vision_fallback {
-            let status_label = if meta.available { "COMPLETED" } else { "FAILED" };
-            let err_opt = if meta.available { None } else { Some(meta.note.as_str()) };
-            tracker.record_agent_stage(
-                "GeminiVisionFallback",
-                status_label,
-                if meta.available { "REAL_MODEL" } else { "UNAVAILABLE" },
-                &meta.note,
-                err_opt,
-            );
-            if let Some(pos) = flow.iter().position(|s| s == "A6") {
-                flow.insert(pos, "GeminiVisionFallback".into());
-            } else {
-                flow.push("GeminiVisionFallback".into());
-            }
-        }
-        updated
     }
 }
 

@@ -1,0 +1,572 @@
+//! Shared local Out-of-Domain (OOD) image intelligence layer.
+//!
+//! Uses only existing local ONNX models (`BioCLIP 2.5` visual/text encoders and
+//! `DenseNet201`) plus deterministic visual-quality metrics to:
+//! 1. Classify image domain (`Plant`, `Human skin`, `Other object`, `Unclear image`).
+//! 2. Handle plants outside the 391-species catalog cleanly without rejecting them
+//!    or inventing medicinal uses.
+//! 3. Prevent forcing non-skin objects, normal skin, unclear photos, or unknown skin
+//!    conditions into DenseNet201's 12 disease classes, while surfacing observable
+//!    visual descriptors and clear medical safety limitations.
+
+use crate::models::bioclip::{ImageDomainObservation, ZeroShotScore};
+use serde::{Deserialize, Serialize};
+
+/// Supported top-level image domains routed by the shared OOD layer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ImageDomain {
+    Plant,
+    HumanSkin,
+    OtherObject,
+    UnclearImage,
+}
+
+impl ImageDomain {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ImageDomain::Plant => "Plant",
+            ImageDomain::HumanSkin => "Human skin",
+            ImageDomain::OtherObject => "Other object",
+            ImageDomain::UnclearImage => "Unclear image",
+        }
+    }
+}
+
+/// Unified structured OOD assessment returned by both Plant (A5) and Skin (A4) agents.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnifiedOodAssessment {
+    pub image_domain: String,
+    pub identification_result: String,
+    pub scientific_name: Option<String>,
+    pub taxonomic_or_clinical_group: Option<String>,
+    pub identification_method: String,
+    pub dataset_status: String,
+    pub confidence_or_uncertainty: String,
+    pub visible_characteristics: Vec<String>,
+    pub additional_information: String,
+    pub limitations: String,
+    pub urgent_medical_warning: bool,
+}
+
+/// Decision returned after evaluating a BioCLIP 2.5 prediction with local OOD cues.
+#[derive(Debug, Clone)]
+pub struct PlantOodDecision {
+    pub domain: ImageDomain,
+    pub allow_catalog_match: bool,
+    pub is_uncertain: bool,
+    pub is_unsupported_image: bool,
+    pub broad_taxon_label: Option<String>,
+    pub broad_taxon_score: Option<f32>,
+    pub note: String,
+    pub assessment: UnifiedOodAssessment,
+}
+
+/// Decision returned after evaluating a DenseNet201 prediction with local OOD cues.
+#[derive(Debug, Clone)]
+pub struct SkinOodDecision {
+    pub domain: ImageDomain,
+    pub suppress_class_diagnosis: bool,
+    pub urgent_warning: bool,
+    pub visible_features: Vec<String>,
+    pub note: String,
+    pub assessment: UnifiedOodAssessment,
+}
+
+const PLANT_ACCEPT_CONF: f32 = 0.55;
+const PLANT_DOMAIN_FLOOR: f32 = 0.40;
+const SKIN_ACCEPT_CONF: f32 = 0.55;
+
+/// Determine image domain (`Plant`, `Human skin`, `Other object`, `Unclear image`)
+/// from BioCLIP domain probabilities + image sharpness/contrast telemetry.
+pub fn classify_image_domain(obs: &ImageDomainObservation) -> ImageDomain {
+    // Severe technical blur/exposure loss when CLIP also flags unclear or lacks domain strength.
+    let extreme_exposure = obs.mean_brightness < 0.04 || obs.mean_brightness > 0.97;
+    let flat_uniform = obs.contrast_std < 3.0;
+    let very_blurry = obs.sharpness_score < 2.2;
+    let top_semantic = obs
+        .plant_score
+        .max(obs.skin_score)
+        .max(obs.other_score);
+
+    if flat_uniform
+        || extreme_exposure
+        || (very_blurry && obs.unclear_score >= 0.25)
+        || (obs.unclear_score >= 0.48 && top_semantic < 0.45)
+        || (very_blurry && top_semantic < 0.52)
+    {
+        return ImageDomain::UnclearImage;
+    }
+
+    if obs.plant_score >= obs.skin_score
+        && obs.plant_score >= obs.other_score
+        && obs.plant_score >= 0.30
+    {
+        ImageDomain::Plant
+    } else if obs.skin_score > obs.plant_score
+        && obs.skin_score >= obs.other_score
+        && obs.skin_score >= 0.30
+    {
+        ImageDomain::HumanSkin
+    } else if obs.other_score > obs.plant_score && obs.other_score > obs.skin_score {
+        ImageDomain::OtherObject
+    } else if obs.plant_score >= obs.skin_score && obs.plant_score >= 0.22 {
+        ImageDomain::Plant
+    } else if obs.skin_score > obs.plant_score && obs.skin_score >= 0.22 {
+        ImageDomain::HumanSkin
+    } else {
+        ImageDomain::UnclearImage
+    }
+}
+
+fn quality_observations(obs: &ImageDomainObservation) -> Vec<String> {
+    let mut notes = Vec::new();
+    notes.push(format!(
+        "Domain likelihoods (BioCLIP zero-shot): Plant {:.1}%, Human skin {:.1}%, Other object {:.1}%, Unclear {:.1}%",
+        obs.plant_score * 100.0,
+        obs.skin_score * 100.0,
+        obs.other_score * 100.0,
+        obs.unclear_score * 100.0
+    ));
+    notes.push(format!(
+        "Image quality metrics: mean brightness {:.2}, contrast std {:.1}, edge sharpness {:.1}",
+        obs.mean_brightness, obs.contrast_std, obs.sharpness_score
+    ));
+    notes
+}
+
+fn top_broad_taxon(obs: &ImageDomainObservation) -> Option<&ZeroShotScore> {
+    obs.broad_plant_taxa.first()
+}
+
+/// Evaluate BioCLIP 2.5 plant classification alongside open-set domain & broad-taxon scores.
+pub fn evaluate_plant_ood(
+    top_botanical: Option<&str>,
+    top_common: Option<&str>,
+    top_conf: f32,
+    botanical_domain_score: f32,
+    obs: &ImageDomainObservation,
+) -> PlantOodDecision {
+    let domain = classify_image_domain(obs);
+    let mut characteristics = quality_observations(obs);
+    let top_taxon = top_broad_taxon(obs);
+    if let Some(t) = top_taxon {
+        characteristics.push(format!(
+            "Top broad botanical group (BioCLIP zero-shot): {} ({:.1}%)",
+            t.label,
+            t.score * 100.0
+        ));
+    }
+
+    let limitation_msg = "Zero-API local mode uses BioCLIP 2.5 (391 trained Ayurvedic species + zero-shot broad botanical prompts). Without a local or external generative vision-language model, specimens outside the 391 species are identified at broad morphological/taxonomic level rather than exact species, and no medicinal uses are inferred beyond the verified catalog.";
+
+    // 1. Unclear / severely blurry or flat images
+    if domain == ImageDomain::UnclearImage {
+        return PlantOodDecision {
+            domain,
+            allow_catalog_match: false,
+            is_uncertain: true,
+            is_unsupported_image: true,
+            broad_taxon_label: None,
+            broad_taxon_score: None,
+            note: "Image quality appears too blurry, dark, overexposed, or low-detail for reliable botanical identification. Please upload a clearer, well-lit, focused photo of the plant.".into(),
+            assessment: UnifiedOodAssessment {
+                image_domain: domain.as_str().into(),
+                identification_result: "Unclear image — cannot confirm plant specimen".into(),
+                scientific_name: None,
+                taxonomic_or_clinical_group: None,
+                identification_method: "BioCLIP 2.5 domain & quality check (local, no API key)".into(),
+                dataset_status: "unclear_image".into(),
+                confidence_or_uncertainty: format!(
+                    "Uncertain / low visual clarity (sharpness {:.1}, unclear score {:.1}%)",
+                    obs.sharpness_score,
+                    obs.unclear_score * 100.0
+                ),
+                visible_characteristics: characteristics,
+                additional_information: "Capture a sharp, evenly lit close-up against a plain background before interpreting botanical traits.".into(),
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    // 2. Clearly non-plant object or human skin uploaded in plant slot
+    if domain == ImageDomain::OtherObject || domain == ImageDomain::HumanSkin {
+        let label = if domain == ImageDomain::HumanSkin {
+            "Human skin (not a medicinal plant specimen)"
+        } else {
+            "Non-plant object (outside botanical domain)"
+        };
+        return PlantOodDecision {
+            domain,
+            allow_catalog_match: false,
+            is_uncertain: false,
+            is_unsupported_image: true,
+            broad_taxon_label: None,
+            broad_taxon_score: None,
+            note: format!(
+                "Image domain checks indicate '{}' rather than a plant specimen (Plant {:.1}%, Other {:.1}%, Skin {:.1}%). Refusing to force a 391-species plant label.",
+                domain.as_str(),
+                obs.plant_score * 100.0,
+                obs.other_score * 100.0,
+                obs.skin_score * 100.0
+            ),
+            assessment: UnifiedOodAssessment {
+                image_domain: domain.as_str().into(),
+                identification_result: label.into(),
+                scientific_name: None,
+                taxonomic_or_clinical_group: None,
+                identification_method: "BioCLIP 2.5 shared domain check (local, no API key)".into(),
+                dataset_status: "non_plant_domain".into(),
+                confidence_or_uncertainty: format!(
+                    "Non-plant domain detected ({:.1}% plant vs {:.1}% other / {:.1}% skin)",
+                    obs.plant_score * 100.0,
+                    obs.other_score * 100.0,
+                    obs.skin_score * 100.0
+                ),
+                visible_characteristics: characteristics,
+                additional_information: if domain == ImageDomain::HumanSkin {
+                    "If this image shows a skin concern, please submit it under Skin Analysis.".into()
+                } else {
+                    "Upload a clear photograph of plant leaves, stems, flowers, or whole botanical specimens.".into()
+                },
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    // 3. Domain is Plant — check if strong in-catalog 391-species match vs outside-catalog plant (e.g. cactus/unfamiliar plant)
+    let in_catalog_confident =
+        top_conf >= PLANT_ACCEPT_CONF && botanical_domain_score >= PLANT_DOMAIN_FLOOR;
+
+    // Also inspect whether top broad taxon strongly points to non-leaf-catalog morphology (e.g. Cactus, Fern, Conifer, Palm, Grass)
+    let taxon_label = top_taxon.map(|t| t.label.clone());
+    let taxon_score = top_taxon.map(|t| t.score);
+    let morph_outside_catalog = top_conf < 0.78
+        && top_taxon
+            .map(|t| {
+                t.score >= 0.45
+                    && (t.label.contains("Cactus")
+                        || t.label.contains("Succulent")
+                        || t.label.contains("Fern")
+                        || t.label.contains("Conifer")
+                        || t.label.contains("Palm"))
+            })
+            .unwrap_or(false);
+
+    if in_catalog_confident && !morph_outside_catalog {
+        let sci = top_botanical.unwrap_or("Unknown").to_string();
+        let display = match top_common {
+            Some(c) if !c.is_empty() => format!("{} ({})", sci, c),
+            _ => sci.clone(),
+        };
+        return PlantOodDecision {
+            domain: ImageDomain::Plant,
+            allow_catalog_match: true,
+            is_uncertain: false,
+            is_unsupported_image: false,
+            broad_taxon_label: taxon_label,
+            broad_taxon_score: taxon_score,
+            note: format!(
+                "High-confidence BioCLIP 2.5 match ({:.1}%) within the 391-species Ayurvedic classifier.",
+                top_conf * 100.0
+            ),
+            assessment: UnifiedOodAssessment {
+                image_domain: ImageDomain::Plant.as_str().into(),
+                identification_result: display,
+                scientific_name: Some(sci),
+                taxonomic_or_clinical_group: top_taxon.map(|t| t.label.clone()),
+                identification_method: "BioCLIP 2.5 391-species Ayurvedic classifier (local ONNX)".into(),
+                dataset_status: "in_391_species_catalog".into(),
+                confidence_or_uncertainty: format!("{:.1}% species confidence", top_conf * 100.0),
+                visible_characteristics: characteristics,
+                additional_information: "Matched against the verified 391-species botanical catalog.".into(),
+                limitations: "Automated visual classification cannot confirm safety for ingestion or replace botanical/clinical verification.".into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    // Plant detected, but absent from or uncertain within the 391-species dataset (e.g., Cactus or unfamiliar plant)
+    let broad_desc = top_taxon
+        .map(|t| format!("{} ({:.1}%)", t.label, t.score * 100.0))
+        .unwrap_or_else(|| "Unclassified plant specimen".into());
+    let ref_candidate = top_botanical
+        .map(|b| format!("Nearest 391-species reference (low certainty / not confirmed): {} ({:.1}%)", b, top_conf * 100.0))
+        .unwrap_or_default();
+    if !ref_candidate.is_empty() {
+        characteristics.push(ref_candidate);
+    }
+
+    PlantOodDecision {
+        domain: ImageDomain::Plant,
+        allow_catalog_match: false,
+        is_uncertain: true,
+        is_unsupported_image: false,
+        broad_taxon_label: taxon_label,
+        broad_taxon_score: taxon_score,
+        note: format!(
+            "Plant specimen recognized locally ({:.1}% plant likelihood), but it is outside or ambiguous within the 391-species Ayurvedic catalog (best 391-species score {:.1}%, domain margin {:.1}%). Broad group: {}. No unverified species or medicinal claims fabricated.",
+            obs.plant_score * 100.0,
+            top_conf * 100.0,
+            botanical_domain_score * 100.0,
+            broad_desc
+        ),
+        assessment: UnifiedOodAssessment {
+            image_domain: ImageDomain::Plant.as_str().into(),
+            identification_result: format!("Recognized plant outside 391-species catalog — {}", broad_desc),
+            scientific_name: None,
+            taxonomic_or_clinical_group: top_taxon.map(|t| t.label.clone()),
+            identification_method: "BioCLIP 2.5 open-set domain + broad taxonomic scoring (local ONNX, no API key)".into(),
+            dataset_status: "outside_or_uncertain_391_species_catalog".into(),
+            confidence_or_uncertainty: format!(
+                "Plant domain confirmed ({:.1}%), exact 391-species match uncertain ({:.1}%)",
+                obs.plant_score * 100.0,
+                top_conf * 100.0
+            ),
+            visible_characteristics: characteristics,
+            additional_information: "This specimen appears to be a genuine plant that is not represented cleanly in the 391-species Ayurvedic leaf dataset, so exact species and medicinal catalog entries are intentionally withheld.".into(),
+            limitations: limitation_msg.into(),
+            urgent_medical_warning: false,
+        },
+    }
+}
+
+/// Evaluate DenseNet201 skin classification alongside BioCLIP zero-shot domain and skin-feature scores.
+pub fn evaluate_skin_ood(
+    top_label: Option<&str>,
+    top_conf: f32,
+    obs_opt: Option<&ImageDomainObservation>,
+) -> SkinOodDecision {
+    let limitation_msg = "Skin analysis is strictly educational/screening support, not a medical diagnosis. In zero-API local mode, visual skin descriptors come from BioCLIP zero-shot visual prompts alongside the 12-class DenseNet201 model; an image alone cannot diagnose dermatological disease.";
+
+    let Some(obs) = obs_opt else {
+        // Fallback when BioCLIP encoder is unavailable — rely conservatively on DenseNet201 threshold.
+        let suppress = top_conf < SKIN_ACCEPT_CONF || top_label.is_none();
+        let ident = if suppress {
+            "Uncertain skin appearance (within 12 trained classes threshold not met)".to_string()
+        } else {
+            top_label.unwrap_or("Unknown").to_string()
+        };
+        return SkinOodDecision {
+            domain: ImageDomain::HumanSkin,
+            suppress_class_diagnosis: suppress,
+            urgent_warning: false,
+            visible_features: Vec::new(),
+            note: if suppress {
+                "DenseNet201 confidence was below threshold; refusing to force a 12-class skin diagnosis.".into()
+            } else {
+                format!("DenseNet201 prediction ({:.1}% confidence); BioCLIP OOD observer unavailable.", top_conf * 100.0)
+            },
+            assessment: UnifiedOodAssessment {
+                image_domain: ImageDomain::HumanSkin.as_str().into(),
+                identification_result: ident,
+                scientific_name: None,
+                taxonomic_or_clinical_group: top_label.filter(|_| !suppress).map(|s| s.to_string()),
+                identification_method: "DenseNet201 12-class ONNX classifier".into(),
+                dataset_status: if suppress { "outside_or_ambiguous_12_classes" } else { "in_12_skin_classes" }.into(),
+                confidence_or_uncertainty: format!("{:.1}% DenseNet201 top score", top_conf * 100.0),
+                visible_characteristics: Vec::new(),
+                additional_information: "Consult a licensed dermatologist or physician for evaluation.".into(),
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    };
+
+    let domain = classify_image_domain(obs);
+    let mut visible_features: Vec<String> = Vec::new();
+    let mut urgent_warning = false;
+    let mut top_normal_score = 0.0_f32;
+    let mut top_lesion_score = 0.0_f32;
+
+    for feat in &obs.skin_visual_features {
+        if feat.group == "normal_skin" {
+            top_normal_score = top_normal_score.max(feat.score);
+        } else {
+            top_lesion_score = top_lesion_score.max(feat.score);
+        }
+        if feat.score >= 0.14 {
+            visible_features.push(format!("{} ({:.1}%)", feat.label, feat.score * 100.0));
+            if feat.urgent_hint && feat.score >= 0.25 {
+                urgent_warning = true;
+            }
+        }
+    }
+    if visible_features.is_empty() {
+        visible_features = quality_observations(obs);
+    } else {
+        visible_features.push(format!(
+            "Image clarity: brightness {:.2}, sharpness {:.1}",
+            obs.mean_brightness, obs.sharpness_score
+        ));
+    }
+
+    // 1. Blurry / dark / flat image -> Unclear image
+    if domain == ImageDomain::UnclearImage {
+        return SkinOodDecision {
+            domain,
+            suppress_class_diagnosis: true,
+            urgent_warning: false,
+            visible_features,
+            note: "Uploaded skin image is too blurry, dark, overexposed, or lacking focus for reliable visual assessment. Please provide a well-lit, focused photo.".into(),
+            assessment: UnifiedOodAssessment {
+                image_domain: domain.as_str().into(),
+                identification_result: "Unclear image — unable to assess skin features reliably".into(),
+                scientific_name: None,
+                taxonomic_or_clinical_group: None,
+                identification_method: "Shared BioCLIP OOD domain & clarity check (local, no API key)".into(),
+                dataset_status: "unclear_image".into(),
+                confidence_or_uncertainty: format!(
+                    "Low clarity (sharpness {:.1}, unclear score {:.1}%)",
+                    obs.sharpness_score,
+                    obs.unclear_score * 100.0
+                ),
+                visible_characteristics: vec![format!(
+                    "Brightness {:.2}, contrast std {:.1}, sharpness {:.1}",
+                    obs.mean_brightness, obs.contrast_std, obs.sharpness_score
+                )],
+                additional_information: "If you are experiencing acute pain, fever, rapid spreading redness, bleeding, or swelling, seek in-person medical care promptly.".into(),
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    // 2. Non-skin object (e.g., car, plant, furniture) uploaded into skin module
+    if domain == ImageDomain::OtherObject || domain == ImageDomain::Plant {
+        return SkinOodDecision {
+            domain,
+            suppress_class_diagnosis: true,
+            urgent_warning: false,
+            visible_features: quality_observations(obs),
+            note: format!(
+                "Image domain check indicates '{}' rather than visible human skin (Skin {:.1}%, Plant {:.1}%, Other {:.1}%). Suppressing DenseNet201 disease classes so an unrelated object is never mislabeled as a skin condition.",
+                domain.as_str(),
+                obs.skin_score * 100.0,
+                obs.plant_score * 100.0,
+                obs.other_score * 100.0
+            ),
+            assessment: UnifiedOodAssessment {
+                image_domain: domain.as_str().into(),
+                identification_result: format!("Not recognized as human skin ({})", domain.as_str()),
+                scientific_name: None,
+                taxonomic_or_clinical_group: None,
+                identification_method: "Shared BioCLIP OOD domain check (local, no API key)".into(),
+                dataset_status: "non_skin_domain".into(),
+                confidence_or_uncertainty: format!(
+                    "Human skin likelihood low ({:.1}%)",
+                    obs.skin_score * 100.0
+                ),
+                visible_characteristics: quality_observations(obs),
+                additional_information: if domain == ImageDomain::Plant {
+                    "This image looks like plant material; use Plant Identification if inspecting a botanical specimen.".into()
+                } else {
+                    "Please upload a focused photograph of the affected skin area.".into()
+                },
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    // 3. Domain is Human Skin: check normal-looking skin vs ambiguous/outside-12-class condition vs in-dataset class
+    let normal_skin_leads = top_normal_score > 0.28 && top_normal_score >= top_lesion_score * 1.15;
+
+    if normal_skin_leads && top_conf < 0.85 {
+        return SkinOodDecision {
+            domain: ImageDomain::HumanSkin,
+            suppress_class_diagnosis: true,
+            urgent_warning: false,
+            visible_features: visible_features.clone(),
+            note: format!(
+                "Visible skin appears largely normal / unremarkable in local visual feature scoring ({:.1}% normal-skin cue vs {:.1}% lesion cues). DenseNet201 12-disease label is withheld so healthy skin is not forced into a disease class.",
+                top_normal_score * 100.0,
+                top_lesion_score * 100.0
+            ),
+            assessment: UnifiedOodAssessment {
+                image_domain: ImageDomain::HumanSkin.as_str().into(),
+                identification_result: "Visible human skin — no strong lesion signature detected".into(),
+                scientific_name: None,
+                taxonomic_or_clinical_group: Some("Normal-appearing skin / non-diagnostic".into()),
+                identification_method: "DenseNet201 + BioCLIP OOD skin-feature observer (local ONNX)".into(),
+                dataset_status: "normal_appearing_or_minimal_lesion".into(),
+                confidence_or_uncertainty: format!(
+                    "Human skin confirmed ({:.1}%), no confident 12-class disease pattern",
+                    obs.skin_score * 100.0
+                ),
+                visible_characteristics: visible_features,
+                additional_information: "If you have localized itching, pain, or subtle changes not captured clearly in this photo, consult a clinician.".into(),
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: false,
+            },
+        };
+    }
+
+    if top_conf < SKIN_ACCEPT_CONF || top_label.is_none() {
+        return SkinOodDecision {
+            domain: ImageDomain::HumanSkin,
+            suppress_class_diagnosis: true,
+            urgent_warning,
+            visible_features: visible_features.clone(),
+            note: format!(
+                "Human skin is visible ({:.1}% skin likelihood), but DenseNet201 top score ({:.1}%) is below the {:.0}% confidence threshold. This appearance may belong to a skin condition outside the 12 trained classes. Observable features are reported without forcing an unverified diagnosis.",
+                obs.skin_score * 100.0,
+                top_conf * 100.0,
+                SKIN_ACCEPT_CONF * 100.0
+            ),
+            assessment: UnifiedOodAssessment {
+                image_domain: ImageDomain::HumanSkin.as_str().into(),
+                identification_result: "Visible skin pattern outside / uncertain within the 12 trained classes".into(),
+                scientific_name: None,
+                taxonomic_or_clinical_group: Some("Outside or uncertain within DenseNet201 12 classes".into()),
+                identification_method: "DenseNet201 12-class ONNX + BioCLIP visual feature descriptors".into(),
+                dataset_status: "outside_or_ambiguous_12_classes".into(),
+                confidence_or_uncertainty: format!(
+                    "Uncertain 12-class match ({:.1}% top score; condition may be outside training set)",
+                    top_conf * 100.0
+                ),
+                visible_characteristics: visible_features,
+                additional_information: if urgent_warning {
+                    "Observable blistering, crusting, or swelling was flagged visually. Seek prompt evaluation from a dermatologist or healthcare clinician, especially if painful, warm, spreading, or accompanied by fever.".into()
+                } else {
+                    "Please consult a qualified dermatologist or primary clinician for an accurate examination.".into()
+                },
+                limitations: limitation_msg.into(),
+                urgent_medical_warning: urgent_warning,
+            },
+        };
+    }
+
+    // 4. Confident DenseNet201 prediction on confirmed Human skin
+    let label = top_label.unwrap_or("Unknown").to_string();
+    SkinOodDecision {
+        domain: ImageDomain::HumanSkin,
+        suppress_class_diagnosis: false,
+        urgent_warning,
+        visible_features: visible_features.clone(),
+        note: format!(
+            "DenseNet201 12-class screening signal: {} ({:.1}% confidence) on verified human skin ({:.1}%). Educational visual pattern match only — not a medical diagnosis.",
+            label,
+            top_conf * 100.0,
+            obs.skin_score * 100.0
+        ),
+        assessment: UnifiedOodAssessment {
+            image_domain: ImageDomain::HumanSkin.as_str().into(),
+            identification_result: format!("Possible {} pattern (12-class classifier signal)", label),
+            scientific_name: None,
+            taxonomic_or_clinical_group: Some(label),
+            identification_method: "DenseNet201 12-class ONNX + BioCLIP OOD domain/feature verification".into(),
+            dataset_status: "in_12_skin_classes".into(),
+            confidence_or_uncertainty: format!("{:.1}% 12-class screening score", top_conf * 100.0),
+            visible_characteristics: visible_features,
+            additional_information: if urgent_warning {
+                "Observable blistering, crusting, or swelling was also noted; seek timely medical assessment if symptoms are severe or worsening.".into()
+            } else {
+                "Discuss these visual findings with a dermatologist or healthcare provider before starting any treatment.".into()
+            },
+            limitations: limitation_msg.into(),
+            urgent_medical_warning: urgent_warning,
+        },
+    }
+}

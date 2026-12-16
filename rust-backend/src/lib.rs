@@ -11,7 +11,7 @@ pub mod models;
 pub mod orchestrator;
 pub mod qa;
 pub mod tools;
-pub mod vision_fallback;
+pub mod ood_local;
 
 use std::sync::Arc;
 

@@ -768,43 +768,79 @@
       function renderMarkdown(md) { return md ? parseBlocks(String(md).replace(/\r\n?/g, '\n').split('\n')) : ''; }
 
       /* Grounded Result Cards (preserving live Rust backend schemas cleanly) */
+      function renderOodSummary(ood) {
+        if (!ood) return '';
+        const traits = Array.isArray(ood.visible_characteristics) && ood.visible_characteristics.length
+          ? '<div style="margin-top:6px;"><strong>Visible Characteristics:</strong><ul class="clean-list">' +
+            ood.visible_characteristics.slice(0, 5).map(v => '<li>' + escapeHtml(v) + '</li>').join('') +
+            '</ul></div>'
+          : '';
+        return '<div class="kv-grid">' +
+          (ood.image_domain ? '<div><strong>Domain:</strong> ' + escapeHtml(ood.image_domain) + '</div>' : '') +
+          (ood.dataset_status ? '<div><strong>Dataset Status:</strong> ' + escapeHtml(ood.dataset_status) + '</div>' : '') +
+          (ood.identification_method ? '<div><strong>Method:</strong> ' + escapeHtml(ood.identification_method) + '</div>' : '') +
+          '</div>' + traits +
+          (ood.limitations ? '<div class="muted" style="margin-top:6px;">' + escapeHtml(ood.limitations) + '</div>' : '');
+      }
+
       function renderPlantCard(plant) {
         if (!plant) return '';
+        const ood = plant.ood_assessment || null;
         if (plant.is_unsupported_image) {
-          return '<div class="result-card plant"><div class="result-card-title"><span>Plant Identification</span><span class="conf-pill warn">Uncertain / Non-Plant</span></div><div>' +
-            escapeHtml(plant.uncertainty_note || 'Could not confirm a botanical specimen in this image.') + '</div></div>';
+          const titleLabel = ood ? (ood.image_domain + ': ' + ood.identification_result) : 'Uncertain / Non-Plant';
+          return '<div class="result-card plant"><div class="result-card-title"><span>Plant Identification</span><span class="conf-pill warn">' +
+            escapeHtml(titleLabel) + '</span></div><div>' +
+            escapeHtml(plant.uncertainty_note || 'Could not confirm a botanical specimen in this image.') + '</div>' +
+            renderOodSummary(ood) + '</div>';
         }
         const ld = plant.leaf_details || {};
         const confPct = plant.confidence_score != null ? (plant.confidence_score * 100).toFixed(1) + '%' : '—';
         const topCands = (plant.candidate_plants || []).slice(0, 3)
           .map(c => '<li><strong>' + escapeHtml(c.botanical_name) + '</strong>' + (c.common_name ? ' (' + escapeHtml(c.common_name) + ')' : '') + ' — ' + (Number(c.confidence || 0) * 100).toFixed(1) + '%</li>')
           .join('');
+        const heading = plant.predicted_botanical_name
+          ? (plant.predicted_botanical_name + (plant.predicted_common_name ? ' (' + plant.predicted_common_name + ')' : ''))
+          : ((ood && ood.identification_result) || plant.predicted_common_name || 'Plant Outside 391-Species Catalog');
         return '<div class="result-card plant"><div class="result-card-title"><span>Plant Identification: ' +
-          escapeHtml(plant.predicted_botanical_name || 'Unknown') + (plant.predicted_common_name ? ' (' + escapeHtml(plant.predicted_common_name) + ')' : '') +
-          '</span><span class="conf-pill ' + (plant.is_uncertain ? 'warn' : '') + '">' + escapeHtml(confPct) + ' confidence</span></div>' +
+          escapeHtml(heading) +
+          '</span><span class="conf-pill ' + (plant.is_uncertain ? 'warn' : '') + '">' +
+          escapeHtml(ood && ood.dataset_status === 'outside_or_uncertain_391_species_catalog' ? 'Open-set Plant' : (confPct + ' confidence')) +
+          '</span></div>' +
           '<div class="kv-grid">' +
           (ld.botanical_family ? '<div><strong>Family:</strong> ' + escapeHtml(ld.botanical_family) + '</div>' : '') +
+          (ld.taxonomic_group ? '<div><strong>Broad Group:</strong> ' + escapeHtml(ld.taxonomic_group) + '</div>' : '') +
           (ld.leaf_shape ? '<div><strong>Leaf Shape:</strong> ' + escapeHtml(ld.leaf_shape) + '</div>' : '') +
           (ld.leaf_margin ? '<div><strong>Leaf Margin:</strong> ' + escapeHtml(ld.leaf_margin) + '</div>' : '') +
           (ld.leaf_texture ? '<div><strong>Leaf Texture:</strong> ' + escapeHtml(ld.leaf_texture) + '</div>' : '') +
           (ld.medicinal_uses ? '<div><strong>Traditional Uses:</strong> ' + escapeHtml(ld.medicinal_uses) + '</div>' : '') +
-          (ld.gemini_visual_characteristics ? '<div><strong>Visual Traits:</strong> ' + escapeHtml(ld.gemini_visual_characteristics) + '</div>' : '') +
-          '</div>' + (topCands ? '<div style="margin-top:6px;"><strong>Top Candidates:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
+          '</div>' + renderOodSummary(ood) +
+          (topCands ? '<div style="margin-top:6px;"><strong>Top 391-Species Candidates:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
       }
 
       function renderSymptomCard(sym, knowledge) {
         if (!sym) return '';
         let html = '<div class="result-card skin"><div class="result-card-title"><span>Symptom &amp; Skin Analysis</span>';
         const sa = sym.skin_analysis;
+        const ood = sym.ood_assessment || null;
         if (sa) {
-          const confPct = (Number(sa.top_confidence || 0) * 100).toFixed(1) + '%';
-          html += '<span class="conf-pill ' + (Number(sa.top_confidence || 0) < 0.55 ? 'warn' : '') + '">' + escapeHtml(sa.top_prediction) + ' (' + escapeHtml(confPct) + ')</span>';
+          if (sa.top_prediction) {
+            const confPct = (Number(sa.top_confidence || 0) * 100).toFixed(1) + '%';
+            html += '<span class="conf-pill ' + (Number(sa.top_confidence || 0) < 0.55 ? 'warn' : '') + '">' + escapeHtml(sa.top_prediction) + ' (' + escapeHtml(confPct) + ')</span>';
+          } else {
+            const pillText = ood ? (ood.image_domain + ' — No Diagnosis Forced') : 'Uncertain / Out-of-Domain';
+            html += '<span class="conf-pill warn">' + escapeHtml(pillText) + '</span>';
+          }
         }
         html += '</div>';
         if (sa) {
-          html += '<div><strong>Clinical Group:</strong> ' + escapeHtml(sa.clinical_group || '—') + '</div>';
+          if (sa.top_prediction) {
+            html += '<div><strong>Clinical Group:</strong> ' + escapeHtml(sa.clinical_group || '—') + '</div>';
+          } else if (ood) {
+            html += '<div><strong>Observation:</strong> ' + escapeHtml(ood.identification_result || sa.uncertainty_note || '') + '</div>';
+          }
           const diffs = (sa.differential_predictions || []).map(d => '<li><strong>' + escapeHtml(d.condition_name) + '</strong> — ' + (Number(d.confidence || 0) * 100).toFixed(1) + '% <span class="muted">(' + escapeHtml(d.typical_visible_features || '') + ')</span></li>').join('');
           if (diffs) html += '<ul class="clean-list">' + diffs + '</ul>';
+          if (ood) html += renderOodSummary(ood);
         }
         const sta = sym.symptom_text_analysis;
         if (sta) {

@@ -45,7 +45,12 @@ pub fn run_a6(
         }
     }
     if let Some(a5_res) = a5 {
-        if !a5_res.is_unsupported_image {
+        let in_catalog = a5_res
+            .ood_assessment
+            .as_ref()
+            .map(|o| o.dataset_status == "in_391_species_catalog")
+            .unwrap_or(!a5_res.is_unsupported_image);
+        if in_catalog {
             if let Some(ref b) = a5_res.predicted_botanical_name {
                 if !plants.contains(b) {
                     plants.push(b.clone());

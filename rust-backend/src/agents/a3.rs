@@ -69,17 +69,33 @@ pub fn run_a3(
     if let Some(a5_res) = a5 {
         if a5_res.is_unsupported_image {
             lines.push(format!(
-                "Could not confirm a plant identification: {}",
+                "Plant image check: {}",
                 a5_res.uncertainty_note
             ));
-        } else {
-            let source_label = if a5_res.adapter_source == "bioclip25_onnx_with_gemini_vision_fallback" {
-                "BioCLIP 2.5 + Gemini Vision"
-            } else if a5_res.adapter_source == "gemini_vision_outside_catalog" {
-                "Gemini Vision (Outside Catalog)"
+        } else if let Some(ref ood) = a5_res.ood_assessment {
+            if ood.dataset_status == "in_391_species_catalog" {
+                let uses_brief = a6
+                    .matched_records
+                    .first()
+                    .map(|r| r.medicinal_uses.as_str())
+                    .filter(|s| !s.is_empty())
+                    .map(|u| format!(" Traditional uses: {u}."))
+                    .unwrap_or_default();
+                lines.push(format!(
+                    "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
+                    a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
+                    a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
+                    a5_res.confidence_score.unwrap_or(0.0) * 100.0,
+                ));
             } else {
-                "BioCLIP 2.5"
-            };
+                lines.push(format!(
+                    "{}\nObservable traits: {}\nNote: {}",
+                    ood.identification_result,
+                    ood.visible_characteristics.join("; "),
+                    ood.additional_information
+                ));
+            }
+        } else {
             let uses_brief = a6
                 .matched_records
                 .first()
@@ -88,14 +104,11 @@ pub fn run_a3(
                 .map(|u| format!(" Traditional uses: {u}."))
                 .unwrap_or_default();
             lines.push(format!(
-                "Identified ({source_label}): {} ({}) at {:.1}% confidence.{uses_brief}",
+                "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
                 a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
                 a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,
             ));
-            if a5_res.is_uncertain {
-                lines.push(a5_res.uncertainty_note.clone());
-            }
         }
         if a5_res.is_uncertain {
             missing.push(a5_res.uncertainty_note.clone());
@@ -104,13 +117,39 @@ pub fn run_a3(
 
     if let Some(a4_res) = a4 {
         if let Some(ref sa) = a4_res.skin_analysis {
-            lines.push(format!(
-                "Skin visual match: {} ({:.1}% confidence; {}). Decision-support only — consult a clinician for diagnosis.",
-                sa.top_prediction.as_deref().unwrap_or("Unknown"),
-                sa.top_confidence * 100.0,
-                sa.clinical_group.as_deref().unwrap_or("Other"),
-            ));
-            if !sa.clarifying_symptom_questions.is_empty() {
+            if let Some(ref ood) = a4_res.ood_assessment {
+                if sa.top_prediction.is_none() {
+                    let features = if ood.visible_characteristics.is_empty() {
+                        String::new()
+                    } else {
+                        format!("\nVisible characteristics: {}", ood.visible_characteristics.join("; "))
+                    };
+                    lines.push(format!(
+                        "Skin assessment [{}]: {}.{}\n{}",
+                        ood.image_domain,
+                        ood.identification_result,
+                        features,
+                        ood.additional_information
+                    ));
+                    missing.push(ood.limitations.clone());
+                } else {
+                    lines.push(format!(
+                        "Skin visual match: {} ({:.1}% confidence; {}). {}\nDecision-support only — not a medical diagnosis; consult a clinician.",
+                        sa.top_prediction.as_deref().unwrap_or("Unknown"),
+                        sa.top_confidence * 100.0,
+                        sa.clinical_group.as_deref().unwrap_or("Other"),
+                        ood.additional_information,
+                    ));
+                }
+            } else {
+                lines.push(format!(
+                    "Skin visual match: {} ({:.1}% confidence; {}). Decision-support only — consult a clinician for diagnosis.",
+                    sa.top_prediction.as_deref().unwrap_or("Unknown"),
+                    sa.top_confidence * 100.0,
+                    sa.clinical_group.as_deref().unwrap_or("Other"),
+                ));
+            }
+            if !sa.clarifying_symptom_questions.is_empty() && sa.top_prediction.is_some() {
                 lines.push(format!(
                     "Check next:\n- {}",
                     sa.clarifying_symptom_questions.iter().take(2).cloned().collect::<Vec<_>>().join("\n- ")

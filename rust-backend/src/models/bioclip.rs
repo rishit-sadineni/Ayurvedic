@@ -85,12 +85,34 @@ pub struct PlantPrediction {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ZeroShotScore {
+    pub label: String,
+    pub group: String,
+    pub score: f32,
+    pub urgent_hint: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImageDomainObservation {
+    pub plant_score: f32,
+    pub skin_score: f32,
+    pub other_score: f32,
+    pub unclear_score: f32,
+    pub mean_brightness: f32,
+    pub contrast_std: f32,
+    pub sharpness_score: f32,
+    pub broad_plant_taxa: Vec<ZeroShotScore>,
+    pub skin_visual_features: Vec<ZeroShotScore>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BioClipClassificationResult {
     pub model: String,
     pub num_species: usize,
     pub inference_ms: f64,
     pub botanical_domain_score: f32,
     pub predictions: Vec<PlantPrediction>,
+    pub domain_observation: ImageDomainObservation,
 }
 
 fn bytes_to_unicode() -> HashMap<u8, char> {
@@ -262,11 +284,71 @@ pub fn preprocess_bioclip_dynamic(img: &DynamicImage) -> Result<Array4<f32>, Bio
     Ok(tensor)
 }
 
+struct LabeledPromptEmb {
+    label: String,
+    group: String,
+    urgent_hint: bool,
+    embedding: Vec<f32>,
+}
+
 pub struct BioClipEngine {
     pub model_dir: PathBuf,
     visual_session: Mutex<Session>,
     domain_text_embeddings: Vec<Vec<f32>>,
+    four_domain_embeddings: Vec<Vec<f32>>,
+    broad_taxon_embeddings: Vec<LabeledPromptEmb>,
+    skin_feature_embeddings: Vec<LabeledPromptEmb>,
     pub metadata: BioClipMetadata,
+}
+
+fn encode_prompts_batch(
+    text_session: &mut Session,
+    tokenizer: &ClipTokenizer,
+    prompts: &[&str],
+) -> Result<Vec<Vec<f32>>, BioClipError> {
+    let mut arr = Array2::<i64>::zeros((prompts.len(), CONTEXT_LENGTH));
+    for (row_idx, p) in prompts.iter().enumerate() {
+        let ids = tokenizer.encode(p);
+        for (col_idx, &id) in ids.iter().enumerate() {
+            arr[[row_idx, col_idx]] = id;
+        }
+    }
+    let outputs = text_session.run(ort::inputs![TensorRef::from_array_view(&arr)?])?;
+    let flat = outputs[0].try_extract_array::<f32>()?;
+    let dim = flat.shape()[1];
+    let data: Vec<f32> = flat.iter().copied().collect();
+    Ok(data.chunks_exact(dim).map(|c| c.to_vec()).collect())
+}
+
+pub fn compute_visual_quality_metrics(img: &DynamicImage) -> (f32, f32, f32) {
+    let thumb = img.resize_exact(128, 128, FilterType::Triangle).to_rgb8();
+    let w = thumb.width() as usize;
+    let h = thumb.height() as usize;
+    let n = (w * h).max(1) as f64;
+    let mut lums = vec![0.0_f64; w * h];
+    let mut sum = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    for (idx, px) in thumb.pixels().enumerate() {
+        let lum = 0.299 * (px[0] as f64) + 0.587 * (px[1] as f64) + 0.114 * (px[2] as f64);
+        lums[idx] = lum;
+        sum += lum;
+        sum_sq += lum * lum;
+    }
+    let mean_b = sum / n;
+    let contrast_std = (sum_sq / n - mean_b * mean_b).max(0.0).sqrt();
+
+    let mut grad_sum = 0.0_f64;
+    let mut grad_cnt = 0usize;
+    for y in 1..(h - 1) {
+        for x in 1..(w - 1) {
+            let gx = (lums[y * w + (x + 1)] - lums[y * w + (x - 1)]).abs();
+            let gy = (lums[(y + 1) * w + x] - lums[(y - 1) * w + x]).abs();
+            grad_sum += gx + gy;
+            grad_cnt += 1;
+        }
+    }
+    let sharpness = (grad_sum / (grad_cnt.max(1) as f64)) as f32;
+    ((mean_b / 255.0) as f32, contrast_std as f32, sharpness)
 }
 
 impl BioClipEngine {
@@ -292,27 +374,76 @@ impl BioClipEngine {
         let tokenizer = ClipTokenizer::from_files(&vocab_path, &merges_path)?;
         let env = get_or_init_ort_env(&model_dir).map_err(BioClipError::Ort)?;
 
-        // Precompute the 2 domain-check text embeddings using bioclip25_text.onnx, then drop text_session to keep RAM lean.
+        // Precompute domain-check, 4-class OOD domain, open-set taxon, and descriptive skin-feature text embeddings,
+        // then drop text_session to keep RAM lean.
         let domain_prompts = [
             "a botanical photograph of a plant, leaf, flower, herb, fruit, seed, bark, or tree",
             "a non-plant photograph of human skin, a person, face, animal, building, text, or manufactured object",
         ];
-        let mut arr = Array2::<i64>::zeros((domain_prompts.len(), CONTEXT_LENGTH));
-        for (row_idx, p) in domain_prompts.iter().enumerate() {
-            let ids = tokenizer.encode(p);
-            for (col_idx, &id) in ids.iter().enumerate() {
-                arr[[row_idx, col_idx]] = id;
-            }
-        }
-        let domain_text_embeddings = {
+        let four_domain_prompts = [
+            "a botanical photograph of a plant, leaf, herb, flower, cactus, succulent, tree, or foliage",
+            "a close-up photograph of human skin, arm, hand, face, rash, redness, acne, or skin texture",
+            "a photograph of a car, vehicle, coffee mug, furniture, laptop, building, or manufactured object",
+            "an unreadable severely blurry, solid blank, pitch black, or overexposed photograph",
+        ];
+        let taxon_specs: &[(&str, &str, &str)] = &[
+            ("Cactus / Succulent", "Family: Cactaceae / Succulent (outside 391-species catalog)", "a photograph of a cactus or desert succulent with thick fleshy stems or spines"),
+            ("Succulent Rosette", "Family: Crassulaceae / Asphodelaceae", "a succulent plant with thick fleshy rosette leaves"),
+            ("Fern", "Class: Polypodiopsida (outside 391-species catalog)", "a fern plant with divided feathery green fronds"),
+            ("Conifer / Pine", "Division: Pinophyta (outside 391-species catalog)", "a conifer pine or fir branch with needle-like leaves"),
+            ("Palm / Cycad", "Family: Arecaceae (outside 391-species catalog)", "a palm plant with large fan-shaped or feather fronds"),
+            ("Grass / Bamboo", "Family: Poaceae (outside 391-species catalog)", "a grass, bamboo, or narrow blade-leaved monocot plant"),
+            ("Flowering Plant", "Clade: Angiospermae (flowering plant)", "a close-up of colorful garden flowers and petals"),
+            ("Broadleaf Herb / Foliage", "Clade: Eudicots / Medicinal Broadleaf Flora", "a green broadleaf herb, shrub leaf, or tree foliage specimen"),
+        ];
+        let skin_specs: &[(&str, bool, &str)] = &[
+            ("visible redness / erythema", false, "close-up human skin showing visible redness, pink flushing, or erythema"),
+            ("raised bumps / papules or pustules", false, "close-up human skin with small raised bumps, papules, pimples, or pustules"),
+            ("dryness / scaling or flaking", false, "close-up human skin with dry, rough, cracked, scaly, or flaky patches"),
+            ("discoloration / pigment variation", false, "close-up human skin showing dark spots, pale patches, or uneven pigmentation"),
+            ("blisters / vesicles or crusting", true, "close-up human skin showing fluid-filled blisters, vesicles, sores, or crusting"),
+            ("localized swelling / edema", true, "close-up human skin showing swollen, puffy, or raised inflamed tissue"),
+            ("normal / largely unblemished skin", false, "close-up photograph of healthy smooth normal human skin without rash or lesion"),
+        ];
+
+        let (domain_text_embeddings, four_domain_embeddings, broad_taxon_embeddings, skin_feature_embeddings) = {
             let mut text_session = Session::builder(&env)?
                 .with_optimization_level(GraphOptimizationLevel::Level3)?
                 .commit_from_file(&text_path)?;
-            let outputs = text_session.run(ort::inputs![TensorRef::from_array_view(&arr)?])?;
-            let flat = outputs[0].try_extract_array::<f32>()?;
-            let dim = flat.shape()[1];
-            let data: Vec<f32> = flat.iter().copied().collect();
-            data.chunks_exact(dim).map(|c| c.to_vec()).collect()
+            let bin_embs = encode_prompts_batch(&mut text_session, &tokenizer, &domain_prompts)?;
+            let four_embs = encode_prompts_batch(&mut text_session, &tokenizer, &four_domain_prompts)?;
+
+            let t_prompts: Vec<&str> = taxon_specs.iter().map(|s| s.2).collect();
+            let t_embs = encode_prompts_batch(&mut text_session, &tokenizer, &t_prompts)?;
+            let taxa = taxon_specs
+                .iter()
+                .zip(t_embs.into_iter())
+                .map(|((lbl, grp, _), emb)| LabeledPromptEmb {
+                    label: (*lbl).to_string(),
+                    group: (*grp).to_string(),
+                    urgent_hint: false,
+                    embedding: emb,
+                })
+                .collect();
+
+            let s_prompts: Vec<&str> = skin_specs.iter().map(|s| s.2).collect();
+            let s_embs = encode_prompts_batch(&mut text_session, &tokenizer, &s_prompts)?;
+            let skins = skin_specs
+                .iter()
+                .zip(s_embs.into_iter())
+                .map(|((lbl, urg, _), emb)| LabeledPromptEmb {
+                    label: (*lbl).to_string(),
+                    group: if lbl.contains("normal") {
+                        "normal_skin".to_string()
+                    } else {
+                        "Observable Skin Visual Feature".to_string()
+                    },
+                    urgent_hint: *urg,
+                    embedding: emb,
+                })
+                .collect();
+
+            (bin_embs, four_embs, taxa, skins)
         };
 
         let visual_session = Session::builder(&env)?
@@ -323,6 +454,9 @@ impl BioClipEngine {
             model_dir,
             visual_session: Mutex::new(visual_session),
             domain_text_embeddings,
+            four_domain_embeddings,
+            broad_taxon_embeddings,
+            skin_feature_embeddings,
             metadata,
         })
     }
@@ -345,6 +479,94 @@ impl BioClipEngine {
         let img = image::open(path)
             .map_err(|e| BioClipError::Image(format!("Failed to open {}: {e}", path.display())))?;
         self.predict_image(&img, top_k)
+    }
+
+    /// Shared zero-shot domain + botanical group + observable skin-feature assessment using BioCLIP 2.5 base encoder.
+    pub fn observe_domain_bytes(&self, image_bytes: &[u8]) -> Result<ImageDomainObservation, BioClipError> {
+        let img = image::load_from_memory(image_bytes)
+            .map_err(|e| BioClipError::Image(format!("Failed to decode image bytes: {e}")))?;
+        let pixel_values = preprocess_bioclip_dynamic(&img)?;
+        let base_emb = {
+            let mut sess = self
+                .visual_session
+                .lock()
+                .map_err(|_| BioClipError::Ort("visual session mutex poisoned".into()))?;
+            let outputs = sess.run(ort::inputs![TensorRef::from_array_view(&pixel_values)?])?;
+            let base: Vec<f32> = outputs[0].try_extract_array::<f32>()?.iter().copied().collect();
+            base
+        };
+        Ok(self.score_base_embedding(&img, &base_emb))
+    }
+
+    fn score_base_embedding(&self, img: &DynamicImage, base_emb: &[f32]) -> ImageDomainObservation {
+        let scale = self.metadata.base_logit_scale;
+        let four_scaled: Vec<f32> = self
+            .four_domain_embeddings
+            .iter()
+            .map(|t| {
+                let sim: f32 = base_emb.iter().zip(t.iter()).map(|(a, b)| a * b).sum();
+                sim * scale
+            })
+            .collect();
+        let four_probs = softmax(&four_scaled);
+
+        let taxon_scaled: Vec<f32> = self
+            .broad_taxon_embeddings
+            .iter()
+            .map(|item| {
+                let sim: f32 = base_emb.iter().zip(item.embedding.iter()).map(|(a, b)| a * b).sum();
+                sim * scale
+            })
+            .collect();
+        let taxon_probs = softmax(&taxon_scaled);
+        let mut broad_plant_taxa: Vec<ZeroShotScore> = self
+            .broad_taxon_embeddings
+            .iter()
+            .zip(taxon_probs.into_iter())
+            .map(|(item, p)| ZeroShotScore {
+                label: item.label.clone(),
+                group: item.group.clone(),
+                score: round4(p),
+                urgent_hint: item.urgent_hint,
+            })
+            .collect();
+        broad_plant_taxa.sort_by(|a, b| b.score.total_cmp(&a.score));
+
+        let skin_scaled: Vec<f32> = self
+            .skin_feature_embeddings
+            .iter()
+            .map(|item| {
+                let sim: f32 = base_emb.iter().zip(item.embedding.iter()).map(|(a, b)| a * b).sum();
+                sim * scale
+            })
+            .collect();
+        let skin_probs = softmax(&skin_scaled);
+        let mut skin_visual_features: Vec<ZeroShotScore> = self
+            .skin_feature_embeddings
+            .iter()
+            .zip(skin_probs.into_iter())
+            .map(|(item, p)| ZeroShotScore {
+                label: item.label.clone(),
+                group: item.group.clone(),
+                score: round4(p),
+                urgent_hint: item.urgent_hint,
+            })
+            .collect();
+        skin_visual_features.sort_by(|a, b| b.score.total_cmp(&a.score));
+
+        let (mean_brightness, contrast_std, sharpness_score) = compute_visual_quality_metrics(img);
+
+        ImageDomainObservation {
+            plant_score: round4(four_probs.first().copied().unwrap_or(0.0)),
+            skin_score: round4(four_probs.get(1).copied().unwrap_or(0.0)),
+            other_score: round4(four_probs.get(2).copied().unwrap_or(0.0)),
+            unclear_score: round4(four_probs.get(3).copied().unwrap_or(0.0)),
+            mean_brightness,
+            contrast_std,
+            sharpness_score,
+            broad_plant_taxa,
+            skin_visual_features,
+        }
     }
 
     pub fn predict_image(
@@ -378,6 +600,7 @@ impl BioClipEngine {
             .collect();
         let domain_probs = softmax(&domain_scaled);
         let botanical_domain_score = round4(domain_probs.first().copied().unwrap_or(1.0));
+        let domain_observation = self.score_base_embedding(img, &base_emb);
 
         let probs = softmax(&ayur_logits);
         let mut indexed: Vec<(usize, f32)> = probs.into_iter().enumerate().collect();
@@ -409,6 +632,7 @@ impl BioClipEngine {
             inference_ms: (t0.elapsed().as_secs_f64() * 100.0).round() / 100.0,
             botanical_domain_score,
             predictions,
+            domain_observation,
         })
     }
 }
