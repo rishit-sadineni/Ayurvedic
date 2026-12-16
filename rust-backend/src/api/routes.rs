@@ -31,6 +31,8 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/research", post(external_research))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
+        .route("/api/v1/samples", get(list_samples))
+        .route("/api/v1/samples/{sample_id}/{role}", get(get_sample_image))
         .route("/api/v1/artifacts/{artifact_id}", get(get_artifact))
         .route("/api/v1/logs/recent", get(logs_recent))
         .route("/api/v1/logs/errors", get(logs_errors))
@@ -347,6 +349,73 @@ async fn sample_leaf(
     match tokio::fs::read(&path).await {
         Ok(bytes) => ([("content-type", "image/jpeg")], bytes).into_response(),
         Err(_) => (StatusCode::NOT_FOUND, Json(json!({"detail": "Unable to read image file."}))).into_response(),
+    }
+}
+
+struct SampleSpec {
+    id: &'static str,
+    title: &'static str,
+    plant_filename: &'static str,
+    skin_filename: &'static str,
+    description: &'static str,
+}
+
+const SAMPLE_CASES: &[SampleSpec] = &[
+    SampleSpec {
+        id: "neem_eczema",
+        title: "Sample 1: Neem Leaf + Eczema Rash",
+        plant_filename: "neem_leaf_LEAF_03829.jpg",
+        skin_filename: "eczema_skin_SKIN_00007.jpg",
+        description: "I have an itchy red scaly rash on my elbow crease for 5 days. I attached the skin photo and a Neem leaf photo — can Azadirachta indica be used safely?",
+    },
+    SampleSpec {
+        id: "aloe_acne_te_en",
+        title: "Sample 2: Aloe Vera + Facial Acne",
+        plant_filename: "aloe_leaf_LEAF_02501.jpg",
+        skin_filename: "acne_skin_SKIN_00527.jpg",
+        description: "Painful pimples and redness on my face for 1 week. I attached the skin photo and Aloe vera leaf photo — is it safe to apply?",
+    },
+    SampleSpec {
+        id: "ricinus_toxicity_safety",
+        title: "Sample 3: Ricinus + Psoriasis Safety Check",
+        plant_filename: "ricinus_leaf_LEAF_03051.jpg",
+        skin_filename: "psoriasis_skin_SKIN_00343.jpg",
+        description: "Painful spreading lesions with burning and fever for 2 days. Can I use Ricinus communis leaves or seeds for this?",
+    },
+];
+
+async fn list_samples() -> Json<Value> {
+    let list: Vec<Value> = SAMPLE_CASES
+        .iter()
+        .map(|s| {
+            json!({
+                "id": s.id,
+                "title": s.title,
+                "plant_filename": s.plant_filename,
+                "skin_filename": s.skin_filename,
+                "description": s.description,
+            })
+        })
+        .collect();
+    Json(json!({"samples": list}))
+}
+
+async fn get_sample_image(
+    State(orch): State<Arc<Orchestrator>>,
+    AxumPath((sample_id, role)): AxumPath<(String, String)>,
+) -> Response {
+    let Some(spec) = SAMPLE_CASES.iter().find(|s| s.id == sample_id) else {
+        return (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample '{sample_id}' not found.")}))).into_response();
+    };
+    let filename = match role.as_str() {
+        "plant" => spec.plant_filename,
+        "skin" => spec.skin_filename,
+        _ => return (StatusCode::BAD_REQUEST, Json(json!({"detail": "Role must be 'plant' or 'skin'."}))).into_response(),
+    };
+    let path = orch.config.samples_dir.join(filename);
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => ([("content-type", "image/jpeg")], bytes).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample file '{filename}' missing on disk.")}))).into_response(),
     }
 }
 

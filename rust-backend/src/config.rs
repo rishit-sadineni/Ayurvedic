@@ -11,6 +11,7 @@ pub struct AppConfig {
     pub symptom_dataset_dir: PathBuf,
     pub bioclip_onnx_dir: PathBuf,
     pub skin_onnx_dir: PathBuf,
+    pub samples_dir: PathBuf,
     pub data_dir: PathBuf,
     pub sqlite_path: PathBuf,
     pub artifacts_dir: PathBuf,
@@ -24,13 +25,14 @@ pub struct AppConfig {
 
 impl std::fmt::Debug for AppConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("AppConfig")
+        let _ = f.debug_struct("AppConfig")
             .field("project_root", &self.project_root)
             .field("host", &self.host)
             .field("port", &self.port)
             .field("gemini_vision_model", &self.gemini_vision_model)
             .field("gemini_api_key_configured", &self.gemini_api_key.is_some())
-            .finish()
+            .finish();
+        Ok(())
     }
 }
 
@@ -81,6 +83,7 @@ impl AppConfig {
             symptom_dataset_dir: root.join("symptom_text_dataset"),
             bioclip_onnx_dir: root.join("bioclip_2_5_ayurvedic").join("models").join("onnx"),
             skin_onnx_dir: root.join("skin_condition_dataset").join("models").join("onnx"),
+            samples_dir: root.join("samples"),
             data_dir,
             sqlite_path,
             artifacts_dir,

@@ -267,6 +267,7 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
 
     // Research endpoint SSRF validation check
     let r_ssrf = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -281,6 +282,23 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
     let ssrf_bytes = r_ssrf.into_body().collect().await.unwrap().to_bytes();
     let ssrf_val: Value = serde_json::from_slice(&ssrf_bytes).unwrap();
     assert!(!ssrf_val["errors"].as_array().unwrap().is_empty());
+
+    // DSH Sample Cases API checks
+    let r_samples = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/samples").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(r_samples.status(), StatusCode::OK);
+    let smp_val: Value = serde_json::from_slice(&r_samples.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(smp_val["samples"].as_array().unwrap().len(), 3);
+
+    let r_sample_img = app
+        .oneshot(Request::builder().uri("/api/v1/samples/neem_eczema/plant").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(r_sample_img.status(), StatusCode::OK);
+    assert!(!r_sample_img.into_body().collect().await.unwrap().to_bytes().is_empty());
 }
 
 #[tokio::test]
