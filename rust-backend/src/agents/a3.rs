@@ -74,19 +74,28 @@ pub fn run_a3(
             ));
         } else {
             let source_label = if a5_res.adapter_source == "bioclip25_onnx_with_gemini_vision_fallback" {
-                "BioCLIP 2.5 + Gemini Vision Fallback"
+                "BioCLIP 2.5 + Gemini Vision"
             } else if a5_res.adapter_source == "gemini_vision_outside_catalog" {
-                "Gemini Vision Secondary (Outside 391-Species Catalog)"
+                "Gemini Vision (Outside Catalog)"
             } else {
                 "BioCLIP 2.5"
             };
+            let uses_brief = a6
+                .matched_records
+                .first()
+                .map(|r| r.medicinal_uses.as_str())
+                .filter(|s| !s.is_empty())
+                .map(|u| format!(" Traditional uses: {u}."))
+                .unwrap_or_default();
             lines.push(format!(
-                "Plant Identification ({source_label}): Best match is {} ({}) at {:.1}% confidence. {}",
+                "Identified ({source_label}): {} ({}) at {:.1}% confidence.{uses_brief}",
                 a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
                 a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,
-                a5_res.uncertainty_note
             ));
+            if a5_res.is_uncertain {
+                lines.push(a5_res.uncertainty_note.clone());
+            }
         }
         if a5_res.is_uncertain {
             missing.push(a5_res.uncertainty_note.clone());
@@ -96,16 +105,15 @@ pub fn run_a3(
     if let Some(a4_res) = a4 {
         if let Some(ref sa) = a4_res.skin_analysis {
             lines.push(format!(
-                "Skin Condition Analysis (DenseNet201): Top visual match is {} ({:.1}% confidence; clinical group: {}). {}",
+                "Skin visual match: {} ({:.1}% confidence; {}). Decision-support only — consult a clinician for diagnosis.",
                 sa.top_prediction.as_deref().unwrap_or("Unknown"),
                 sa.top_confidence * 100.0,
                 sa.clinical_group.as_deref().unwrap_or("Other"),
-                sa.uncertainty_note
             ));
             if !sa.clarifying_symptom_questions.is_empty() {
                 lines.push(format!(
-                    "Clarifying questions:\n- {}",
-                    sa.clarifying_symptom_questions.iter().take(3).cloned().collect::<Vec<_>>().join("\n- ")
+                    "Check next:\n- {}",
+                    sa.clarifying_symptom_questions.iter().take(2).cloned().collect::<Vec<_>>().join("\n- ")
                 ));
                 for q in sa.clarifying_symptom_questions.iter().take(2) {
                     missing.push(q.clone());
@@ -129,22 +137,22 @@ pub fn run_a3(
                 tr.urgency_levels.join(", ")
             };
             lines.push(format!(
-                "Symptom Triage Retrieval (1,700-record dataset): Extracted symptoms [{syms}]; clinical categories [{cats}]; urgency indicators [{urgs}]."
+                "Symptom triage: {syms} (category: {cats}; urgency: {urgs}). If symptoms are severe or worsening rapidly, seek urgent medical care."
             ));
         }
     }
 
-    if !a6.matched_records.is_empty() {
+    if !a6.matched_records.is_empty() && a5.is_none() {
         let mut refs = Vec::new();
-        for rec in a6.matched_records.iter().take(3) {
+        for rec in a6.matched_records.iter().take(2) {
             refs.push(format!(
                 "{} ({}): {}",
                 rec.scientific_name, rec.common_name, rec.medicinal_uses
             ));
         }
-        lines.push(format!("Traditional Botanical References:\n- {}", refs.join("\n- ")));
-    } else if a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query" {
-        lines.push("No matching traditional botanical entries were found in the plant catalog for this query.".into());
+        lines.push(format!("Related botanical entries:\n- {}", refs.join("\n- ")));
+    } else if a6.matched_records.is_empty() && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query") {
+        lines.push("No matching traditional entries found in the 391-species catalog.".into());
     }
 
     let mut ext_sources = Vec::new();
@@ -161,12 +169,6 @@ pub fn run_a3(
             url: page.final_url.clone(),
             snippet: page.extracted_text.chars().take(280).collect(),
         });
-    }
-    if !ext_sources.is_empty() {
-        lines.push(format!(
-            "Retrieved {} public web source(s) listed in Sources below.",
-            ext_sources.len()
-        ));
     }
 
     let mut conf_map = serde_json::Map::new();

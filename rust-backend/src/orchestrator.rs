@@ -1247,7 +1247,7 @@ fn build_context_aware_botanical_answer(
     let mut sections: Vec<String> = Vec::new();
     let conf_note = if let Some(p5) = live_a5 {
         p5.confidence_score
-            .map(|s| format!(" [identified at {:.1}% confidence]", s * 100.0))
+            .map(|s| format!(" ({:.1}%)", s * 100.0))
             .unwrap_or_default()
     } else {
         last_ctx
@@ -1256,7 +1256,7 @@ fn build_context_aware_botanical_answer(
                 let b = v.get("predicted_botanical_name").and_then(|x| x.as_str())?;
                 if b.eq_ignore_ascii_case(&rec.scientific_name) {
                     let s = v.get("confidence_score").and_then(|x| x.as_f64())?;
-                    Some(format!(" [from prior BioCLIP identification at {:.1}% confidence]", s * 100.0))
+                    Some(format!(" ({:.1}%)", s * 100.0))
                 } else {
                     None
                 }
@@ -1264,19 +1264,20 @@ fn build_context_aware_botanical_answer(
             .unwrap_or_default()
     };
 
-    sections.push(format!(
-        "Plant Context: {plant_label} — Family: {}.{conf_note}",
-        if rec.botanical_family.is_empty() { "Unlisted" } else { &rec.botanical_family }
-    ));
+    let uses = if rec.medicinal_uses.is_empty() {
+        "No medicinal uses recorded locally"
+    } else {
+        rec.medicinal_uses.as_str()
+    };
 
     match resolved.focus {
         FollowUpFocus::PlantLeaves => {
             let color = leaf_meta
                 .map(|m| m.leaf_color.as_str())
                 .filter(|s| !s.is_empty())
-                .unwrap_or("Not recorded in leaf metadata");
+                .unwrap_or("Not listed");
             sections.push(format!(
-                "Leaf Characteristics (species_catalog.csv & metadata.csv):\n- Leaf shape: {}\n- Leaf margin: {}\n- Leaf texture: {}\n- Leaf color/notes: {}",
+                "{plant_label}{conf_note} — Leaves: shape: {}; margin: {}; texture: {}; color: {}.",
                 if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
                 if rec.leaf_margin.is_empty() { "Unlisted" } else { &rec.leaf_margin },
                 if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
@@ -1287,29 +1288,22 @@ fn build_context_aware_botanical_answer(
             let part = leaf_meta
                 .map(|m| m.plant_part.as_str())
                 .filter(|s| !s.is_empty())
-                .unwrap_or("Leaf / botanical specimen (documented in image dataset)");
+                .unwrap_or("Leaves");
             sections.push(format!(
-                "Documented Plant Part in Catalog:\n- Recorded dataset part: {part}\n- Cataloged traditional properties: {}\n- Note on parts & usage: Our local dataset verifies leaf specimens and high-level traditional associations; specific preparation methods (bark, root, fruit, or extract) are outside local catalog scope and do not constitute dosing or ingestion advice.",
-                if rec.medicinal_uses.is_empty() { "None listed" } else { &rec.medicinal_uses },
+                "{plant_label}{conf_note} — Documented part: {part}.\nTraditional uses: {uses} (educational reference only, no dosing/ingestion advice)."
             ));
         }
         FollowUpFocus::PlantMedicinalUses => {
-            sections.push(format!(
-                "Traditional Medicinal Uses & Documented Associations:\n- Traditional catalog entry: {}\n- Catalog condition tag: {}",
-                if rec.medicinal_uses.is_empty() { "No medicinal-use summary recorded locally" } else { &rec.medicinal_uses },
-                if rec.health_conditions.is_empty() { "General specimen" } else { &rec.health_conditions },
-            ));
+            sections.push(format!("{plant_label}{conf_note} — Traditional uses: {uses}."));
             sections.push(
-                "Evidence & Safety Distinction:\n- Scientific evidence vs. claims: Brief catalog tags reflect traditional literature and phytochemical notes (e.g., documented antioxidant or supportive properties) and do NOT prove that the plant cures, treats, or prevents any disease.\n- Clinical caution: Do not ingest or apply herbal preparations based solely on automated plant identification; consult a qualified healthcare or Ayurvedic practitioner."
+                "• Disease cure note: It is NOT a proven medical cure; studies look only at supportive/traditional roles.\n• Emergency warning: For severe or urgent symptoms (chest pain, breathing trouble, high fever, rapid worsening), seek immediate medical care rather than herbal remedies."
                     .into(),
             );
         }
         _ => {
             sections.push(format!(
-                "Botanical Summary:\n- Traditional uses: {}\n- Leaf traits: shape={}, margin={}, texture={}",
-                if rec.medicinal_uses.is_empty() { "Unlisted" } else { &rec.medicinal_uses },
+                "{plant_label}{conf_note} — Traditional uses: {uses}. Leaves: {}, {}.",
                 if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
-                if rec.leaf_margin.is_empty() { "Unlisted" } else { &rec.leaf_margin },
                 if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
             ));
         }
@@ -1319,27 +1313,21 @@ fn build_context_aware_botanical_answer(
         .iter()
         .find(|p| is_relevant_to_species(&p.title, &p.extracted_text, &rec.scientific_name, &rec.common_name));
     if let Some(page0) = clean_page {
-        let page_txt = summarize_concise(&page0.extracted_text, 400);
+        let page_txt = summarize_concise(&page0.extracted_text, 220);
         if !page_txt.is_empty() {
-            sections.push(format!(
-                "External Public Source Context ({}):\n{}",
-                page0.title, page_txt
-            ));
+            sections.push(format!("• Research note ({}): {page_txt}", page0.title));
         }
     } else if let Some(first_ext) = search_items
         .iter()
         .find(|s| is_relevant_to_species(&s.title, &s.snippet, &rec.scientific_name, &rec.common_name))
     {
-        let ext_snip = summarize_concise(&first_ext.snippet, 280);
+        let ext_snip = summarize_concise(&first_ext.snippet, 200);
         if !ext_snip.is_empty() {
-            sections.push(format!(
-                "External Public Source Context ({}):\n{}",
-                first_ext.title, ext_snip
-            ));
+            sections.push(format!("• Research note ({}): {ext_snip}", first_ext.title));
         }
     }
 
-    sections.join("\n\n")
+    sections.join("\n")
 }
 
 fn build_context_aware_symptom_answer(

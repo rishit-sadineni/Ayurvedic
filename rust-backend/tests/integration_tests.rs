@@ -163,7 +163,7 @@ fn test_agents_a1_a2_a4_text_a6_a3_and_invalid_uploads() {
     assert!(!a6.safety_notices.is_empty());
 
     let a3 = run_a3(&a1, Some(&a4), None, &a6, &[], &[], None);
-    assert!(a3.explanation_summary.contains("Symptom Triage Retrieval"));
+    assert!(a3.explanation_summary.contains("Symptom triage:"));
 }
 
 #[tokio::test]
@@ -398,7 +398,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .await
         .unwrap();
     assert_eq!(m_same_turn.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
-    assert!(m_same_turn.answer.contains("Traditional Medicinal Uses & Documented Associations"));
+    assert!(m_same_turn.answer.contains("Traditional uses:"));
     assert!(m_same_turn.answer.contains("Antioxidant (mangiferin)"));
 
     // Mango upload -> "What are its medicinal uses?" + "What diseases can I use it for?"
@@ -415,8 +415,8 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .unwrap();
     assert_eq!(t1_diseases.routing_mode, "botanical_query");
     assert!(t1_diseases.answer.contains("Mangifera indica"));
-    assert!(t1_diseases.answer.contains("Traditional Medicinal Uses"));
-    assert!(t1_diseases.answer.contains("do NOT prove that the plant cures"));
+    assert!(t1_diseases.answer.contains("Traditional uses:"));
+    assert!(t1_diseases.answer.contains("NOT a proven medical cure"));
 
     let t1_uses = state
         .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(m_cid.clone()))
@@ -442,7 +442,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .unwrap();
     assert_eq!(t3_part.routing_mode, "botanical_query");
     assert!(t3_part.answer.contains("Mangifera indica"));
-    assert!(t3_part.answer.contains("Documented Plant Part"));
+    assert!(t3_part.answer.contains("Documented part:"));
 
     // Print backend trace & conversation history for verification (Phase 7)
     let m_history = state.db.get_messages(&m_cid).await.unwrap();
