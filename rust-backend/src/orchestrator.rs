@@ -1095,9 +1095,9 @@ fn build_plant_external_query(
                 .collect::<Vec<_>>()
                 .join(" ");
             if specific_terms.len() >= 3 {
-                format!("{sci} {common} {specific_terms} medicinal uses scientific evidence NIH")
+                format!("{sci} {specific_terms} medicinal properties")
             } else {
-                format!("{sci} {common} medicinal uses benefits health conditions scientific evidence NIH")
+                format!("{sci} {common} medicinal uses benefits NIH")
             }
         }
         FollowUpFocus::PlantPart => {

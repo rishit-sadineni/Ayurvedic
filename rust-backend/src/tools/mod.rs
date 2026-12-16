@@ -230,6 +230,8 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
                 || cls_low.contains("mw-jump-link")
                 || cls_low.contains("sidebar")
                 || cls_low.contains("metadata")
+                || cls_low.contains("usa-banner")
+                || cls_low.contains("gov-banner")
             {
                 return true;
             }
@@ -237,11 +239,14 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
         false
     };
 
-    // Prefer clean prose <p> paragraphs inside main/article/Wikipedia content first.
-    let container_sel = Selector::parse("#mw-content-text .mw-parser-output, main, article, body").ok();
-    let container = container_sel
-        .as_ref()
-        .and_then(|s| doc.select(s).next())
+    // Prefer clean prose <p> paragraphs inside specific article/main containers BEFORE falling back to <body>.
+    let container = ["#mw-content-text .mw-parser-output", "article", "main", "body"]
+        .iter()
+        .find_map(|sel| {
+            Selector::parse(sel)
+                .ok()
+                .and_then(|s| doc.select(&s).next())
+        })
         .unwrap_or_else(|| doc.root_element());
 
     let mut paragraphs: Vec<String> = Vec::new();
@@ -266,7 +271,13 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ");
-            if !text.is_empty() {
+            let t_low = text.to_ascii_lowercase();
+            if !text.is_empty()
+                && !t_low.starts_with("official websites use .gov")
+                && !t_low.starts_with("secure .gov websites")
+                && !t_low.starts_with("address for correspondence")
+                && !t_low.starts_with("conflict of interest")
+            {
                 paragraphs.push(text);
             }
         }
