@@ -1,0 +1,87 @@
+{
+  "extraction": {
+    "ayurvedic_kb": {
+      "archive": "C:\\Users\\Admin\\Downloads\\Ayurvedic_Knowledge_Base.zip",
+      "dest": "C:\\Users\\Admin\\OneDrive\\Desktop\\aurvedha\\datasets\\raw\\ayurvedic_kb",
+      "newly_extracted_files": 0
+    },
+    "symptom_text": {
+      "archive": "C:\\Users\\Admin\\Downloads\\Symptom_Text_Dataset.zip",
+      "dest": "C:\\Users\\Admin\\OneDrive\\Desktop\\aurvedha\\datasets\\raw\\symptom_text",
+      "newly_extracted_files": 0
+    },
+    "skin_images": {
+      "archive": "C:\\Users\\Admin\\Downloads\\Skin_Condition_Image_Dataset.zip",
+      "dest": "C:\\Users\\Admin\\OneDrive\\Desktop\\aurvedha\\datasets\\raw\\skin_images",
+      "newly_extracted_files": 0
+    },
+    "plant_images": {
+      "archive": "C:\\Users\\Admin\\Downloads\\Medicinal_Plant_Leaf_Image_Dataset.zip",
+      "dest": "C:\\Users\\Admin\\OneDrive\\Desktop\\aurvedha\\datasets\\raw\\plant_images",
+      "newly_extracted_files": 0
+    }
+  },
+  "validation": {
+    "ayurvedic_kb": {
+      "status": "valid",
+      "template_data_rows": {
+        "plant_records_template.csv": 0,
+        "symptom_plant_mapping_template.csv": 0,
+        "safety_review_template.csv": 0,
+        "source_registry_template.csv": 0
+      },
+      "condition_classes_count": 74,
+      "symptom_condition_index_count": 1468,
+      "sources_count": 5
+    },
+    "symptom_text": {
+      "status": "valid",
+      "total_records": 6604,
+      "conditions": 74,
+      "languages": {
+        "en": 5592,
+        "te": 1012
+      },
+      "splits": {
+        "Test": 975,
+        "Train": 4634,
+        "Validation": 995
+      },
+      "group_split_leaks": 0,
+      "sha256_cross_split_duplicates": 1,
+      "sha256_note": "1 cross-split SHA256 duplicate (SYM_05183 Validation vs SYM_05190 Train) flagged for preprocessing exclusion."
+    },
+    "skin_images": {
+      "status": "valid",
+      "total_images": 5240,
+      "classes": 6,
+      "class_distribution": {
+        "Eczema": 928,
+        "Contact Dermatitis": 930,
+        "Psoriasis": 1173,
+        "Acne": 773,
+        "Normal Skin": 723,
+        "Vitiligo": 713
+      },
+      "splits": {
+        "Train": 3708,
+        "Test": 706,
+        "Validation": 826
+      },
+      "missing_files": 0,
+      "patient_group_leaks": 0,
+      "sha256_split_leaks": 0
+    },
+    "plant_images": {
+      "status": "valid",
+      "total_images": 5787,
+      "classes": 40,
+      "splits": {
+        "Train": 4047,
+        "Validation": 869,
+        "Test": 871
+      },
+      "missing_files": 0
+    }
+  }
+}

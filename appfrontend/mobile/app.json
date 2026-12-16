@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "AyurVeda AI",
+    "slug": "aurvedha-mobile",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E1F15",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "AyurVeda AI uses the camera to capture medicinal plant leaves and skin condition images for AI analysis.",
+        "NSPhotoLibraryUsageDescription": "AyurVeda AI accesses your photo library so you can select plant leaf or skin images for analysis."
+      }
+    },
+    "android": {
+      "package": "com.aurvedha.mobile",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#101C14",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow AyurVeda AI to access your camera to scan plant leaves and skin conditions."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow AyurVeda AI to pick plant leaf or skin photos from your gallery."
+        }
+      ],
+      "expo-font"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

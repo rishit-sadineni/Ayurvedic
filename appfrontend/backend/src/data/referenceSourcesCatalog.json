@@ -1,0 +1,74 @@
+[
+  {
+    "Source_ID": "S001",
+    "Source_Name": "DDXPlus (Mila / CHU Sainte-Justine)",
+    "Collection_Type": "Physician-Curated Clinical Symptom & Differential Diagnosis Dataset",
+    "License": "CC BY 4.0",
+    "Source_URL": "https://huggingface.co/datasets/aai530-group6/ddxplus",
+    "Notes": "49 physician-curated medical pathologies with ICD-10 codes, clinical severity (1-5), structured symptoms/antecedents, body locations, pain intensity/onset, and probabilistic differential diagnoses."
+  },
+  {
+    "Source_ID": "S002",
+    "Source_Name": "Gretel Symptom-to-Diagnosis",
+    "Collection_Type": "Natural-Language Patient Symptom Narratives",
+    "License": "Apache 2.0",
+    "Source_URL": "https://huggingface.co/datasets/gretelai/symptom_to_diagnosis",
+    "Notes": "Free-text patient symptom descriptions across 22 common health conditions with varied phrasing and multi-symptom complaints."
+  },
+  {
+    "Source_ID": "S003",
+    "Source_Name": "Symptom2Disease (NeuronZero)",
+    "Collection_Type": "Natural-Language Patient Symptom Narratives",
+    "License": "Apache 2.0",
+    "Source_URL": "https://huggingface.co/datasets/NeuronZero/Symptom2Disease",
+    "Notes": "Free-text patient symptom descriptions across 24 common conditions (deduplicated against S002)."
+  },
+  {
+    "Source_ID": "S004",
+    "Source_Name": "ChatDoctor-5k (LinhDuong)",
+    "Collection_Type": "Real-World Patient-Doctor Consultation Queries",
+    "License": "Apache 2.0",
+    "Source_URL": "https://huggingface.co/datasets/LinhDuong/chatdoctor-5k",
+    "Notes": "Real informal patient symptom descriptions mapped from physician response diagnoses and filtered for symptom content."
+  },
+  {
+    "Source_ID": "S005",
+    "Source_Name": "BI55/MedText Clinical Vignettes",
+    "Collection_Type": "Clinical Case Presentations & Physician Differential Responses",
+    "License": "CC BY 4.0",
+    "Source_URL": "https://huggingface.co/datasets/BI55/MedText",
+    "Notes": "Structured real-world clinical presentations with age, onset, duration, and differential reasoning."
+  },
+  {
+    "Source_ID": "S001",
+    "Source_Name": "Google SCIN (Skin Condition Image Network)",
+    "Collection_Type": "Crowdsourced Clinical Smartphone Photographs with Board-Certified Dermatologist Multi-Grader Labels",
+    "License": "SCIN Data Use License",
+    "Source_URL": "https://github.com/google-research-datasets/scin",
+    "Notes": "Includes case_id grouping, dermatologist gradability, weighted differential labels, age_group, Fitzpatrick/Monk skin tone, body location, texture/symptom annotations, and shot type. Normal Skin sourced from dermatologist-rated YES_IMAGE_QUALITY_SUFFICIENT_NO_DISCERNIBLE_PATHOLOGY cases with empty pathology label."
+  },
+  {
+    "Source_ID": "S002",
+    "Source_Name": "SkinDis-India Version 2 (Mendeley Data)",
+    "Collection_Type": "Clinical Smartphone Video Frames (Psoriasis & Vitiligo)",
+    "License": "CC BY 4.0",
+    "Source_URL": "https://data.mendeley.com/datasets/r7kdbj2wym/2",
+    "Notes": "600x600 clinical smartphone frames grouped by IMG_* sequence identifier so frames from the same sequence never cross Train/Validation/Test splits; exact and near-duplicate consecutive frames removed."
+  },
+  {
+    "Source_ID": "S003",
+    "Source_Name": "Hugging Face: sillamainproject/Normal_Skin",
+    "Collection_Type": "Healthy / Normal Skin Close-Up Photographs",
+    "License": "CC BY-ND 4.0",
+    "Source_URL": "https://huggingface.co/datasets/sillamainproject/Normal_Skin",
+    "Notes": "Original unmodified JPEG files preserved per CC BY-ND 4.0; exact and perceptual duplicates removed."
+  },
+  {
+    "Source_ID": "S004",
+    "Source_Name": "Hugging Face: Neperl/skin-disease-acne-rosacea-normal",
+    "Collection_Type": "Curated Clinical & Healthy Skin Photographs (Acne & Normal subsets)",
+    "License": "Source dataset terms (verify attribution before commercial use)",
+    "Source_URL": "https://huggingface.co/datasets/Neperl/skin-disease-acne-rosacea-normal",
+    "Notes": "Supplements Acne (DermNet-sourced) and Normal Skin classes; tiny (<64px), exact, and perceptual duplicates removed and grouped by source filename stem."
+  }
+]

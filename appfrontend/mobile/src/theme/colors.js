@@ -1,0 +1,28 @@
+export const COLORS = {
+  // Deep Botanical Frosted Glass Palette (#183D28, #247A42, #B5F43B, #70C9F5, #F5C94E, #F5F2DF)
+  bg: '#0E1F15',
+  dark: '#183D28',
+  ink: '#F5F2DF',
+  forest: '#247A42',
+  emerald: '#247A42',
+  lime: '#B5F43B',
+  water: '#70C9F5',
+  sun: '#F5C94E',
+  sage: '#DCE9C5',
+  ivory: '#F5F2DF',
+  white: '#FFFFFF',
+  muted: '#B6C9AC',
+  gold: '#F5C94E',
+  glass: 'rgba(24, 61, 40, 0.62)',
+  glassSurface: 'rgba(24, 61, 40, 0.72)',
+  glassSurfaceStrong: 'rgba(14, 31, 21, 0.90)',
+  glassBorder: 'rgba(220, 233, 197, 0.24)',
+  glassBorderStrong: 'rgba(181, 244, 59, 0.55)',
+
+  amberBg: 'rgba(245, 201, 78, 0.14)',
+  amberBorder: 'rgba(245, 201, 78, 0.42)',
+  amberText: '#F5C94E',
+  redBg: 'rgba(239, 68, 68, 0.16)',
+  redBorder: 'rgba(248, 113, 113, 0.45)',
+  redText: '#FECACA',
+};

@@ -1,0 +1,38 @@
+[
+  {
+    "Condition_ID": "P01",
+    "Condition_Name": "Acne",
+    "Class_Label": "acne",
+    "Description": "Inflammatory and comedonal pilosebaceous lesions (papules, pustules, comedones, nodules)"
+  },
+  {
+    "Condition_ID": "P02",
+    "Condition_Name": "Eczema",
+    "Class_Label": "eczema",
+    "Description": "Eczematous dermatitis presenting with erythematous, dry, scaly, pruritic, or oozing plaques"
+  },
+  {
+    "Condition_ID": "P03",
+    "Condition_Name": "Psoriasis",
+    "Class_Label": "psoriasis",
+    "Description": "Well-demarcated erythematous plaques with silvery-white scaling"
+  },
+  {
+    "Condition_ID": "P04",
+    "Condition_Name": "Vitiligo",
+    "Class_Label": "vitiligo",
+    "Description": "Well-demarcated depigmented or hypopigmented macules and patches"
+  },
+  {
+    "Condition_ID": "P05",
+    "Condition_Name": "Contact Dermatitis",
+    "Class_Label": "contact_dermatitis",
+    "Description": "Localized inflammatory skin reaction (erythema, vesicles, scaling) from irritant or allergen contact"
+  },
+  {
+    "Condition_ID": "P06",
+    "Condition_Name": "Normal Skin",
+    "Class_Label": "normal_skin",
+    "Description": "Healthy skin without discernible active dermatologic lesions"
+  }
+]

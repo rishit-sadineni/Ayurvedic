@@ -1,0 +1,10 @@
+{
+  "name": "AyurVeda AI — Botanical Intelligence",
+  "short_name": "AyurVeda AI",
+  "description": "Where Ancient Ayurvedic Wisdom Meets Modern Artificial Intelligence.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5ED",
+  "theme_color": "#183D32",
+  "orientation": "portrait-primary"
+}

@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+**/.env
+*.pem
+*.key
+
+# Build outputs
+dist/
+frontend/dist/
+build/
+coverage/
+
+# Python / FastAPI ML service
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# Runtime uploads & logs
+backend/uploads/
+uploads/
+logs/
+*.log
+
+# Large Datasets & Trained Model Weights (DO NOT COMMIT)
+datasets/*
+!datasets/README.md
+!datasets/DATASET_DOCUMENTATION.md
+*.zip
+*.tar.gz
+*.csv
+*.jsonl
+*.xlsx
+!datasets/README.md
+!backend/src/data/*.json
+ml-service/weights/
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+*.pkl
+*.joblib
+*.safetensors
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
