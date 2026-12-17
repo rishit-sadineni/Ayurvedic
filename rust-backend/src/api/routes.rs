@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Multipart, Path as AxumPath, Query, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -37,6 +37,7 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/logs/recent", get(logs_recent))
         .route("/api/v1/logs/errors", get(logs_errors))
         .route("/api/v1/logs/{request_id}", get(logs_by_request))
+        .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
         .with_state(state)
 }
 
@@ -143,6 +144,10 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
             StatusCode::BAD_REQUEST,
             Json(json!({"detail": {"error": "validation_error", "message": msg}})),
         ),
+        OrchestratorError::PayloadTooLarge(msg) => (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Json(json!({"detail": {"error": "payload_too_large", "message": msg}})),
+        ),
         OrchestratorError::ModelUnavailable(msg) => (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(json!({"detail": {"error": "service_unavailable", "message": msg}})),
@@ -167,17 +172,35 @@ async fn parse_multipart_and_run(
     let mut skin_ct: Option<String> = None;
 
     let mut text: Option<String> = None;
+    let mut context_json: Option<Value> = None;
     let mut conversation_id: Option<String> = None;
     let mut use_web_search = false;
 
-    while let Ok(Some(field)) = multipart.next_field().await {
+    loop {
+        let field = match multipart.next_field().await {
+            Ok(Some(f)) => f,
+            Ok(None) => break,
+            Err(e) => {
+                let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                    StatusCode::PAYLOAD_TOO_LARGE
+                } else {
+                    StatusCode::BAD_REQUEST
+                };
+                return Err((code, Json(json!({"detail": {"message": format!("Invalid multipart upload: {e}")}}))));
+            }
+        };
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
             "plant_image" => {
                 plant_filename = field.file_name().map(|s| s.to_string());
                 plant_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
-                    (StatusCode::BAD_REQUEST, Json(json!({"detail": {"message": format!("Invalid plant_image upload: {e}")}})))
+                    let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                        StatusCode::PAYLOAD_TOO_LARGE
+                    } else {
+                        StatusCode::BAD_REQUEST
+                    };
+                    (code, Json(json!({"detail": {"message": format!("Invalid plant_image upload: {e}")}})))
                 })?;
                 if !bytes.is_empty() {
                     plant_bytes = Some(bytes.to_vec());
@@ -187,16 +210,35 @@ async fn parse_multipart_and_run(
                 skin_filename = field.file_name().map(|s| s.to_string());
                 skin_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
-                    (StatusCode::BAD_REQUEST, Json(json!({"detail": {"message": format!("Invalid skin_image upload: {e}")}})))
+                    let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                        StatusCode::PAYLOAD_TOO_LARGE
+                    } else {
+                        StatusCode::BAD_REQUEST
+                    };
+                    (code, Json(json!({"detail": {"message": format!("Invalid skin_image upload: {e}")}})))
                 })?;
                 if !bytes.is_empty() {
                     skin_bytes = Some(bytes.to_vec());
                 }
             }
-            "message" | "symptoms_text" => {
+            "message" | "symptoms_text" | "symptom_text" => {
                 if let Ok(val) = field.text().await {
                     if !val.trim().is_empty() {
                         text = Some(val);
+                    }
+                }
+            }
+            "context_json" => {
+                if let Ok(val) = field.text().await {
+                    let trimmed = val.trim();
+                    if !trimmed.is_empty() {
+                        let parsed: Value = serde_json::from_str(trimmed).map_err(|e| {
+                            (
+                                StatusCode::BAD_REQUEST,
+                                Json(json!({"detail": {"error": "validation_error", "message": format!("Invalid context_json payload: {e}")}})),
+                            )
+                        })?;
+                        context_json = Some(parsed);
                     }
                 }
             }
@@ -216,7 +258,7 @@ async fn parse_multipart_and_run(
         }
     }
 
-    orch.run_analysis(
+    orch.run_analysis_with_context(
         plant_bytes,
         plant_filename,
         plant_ct,
@@ -224,6 +266,7 @@ async fn parse_multipart_and_run(
         skin_filename,
         skin_ct,
         text,
+        context_json,
         use_web_search,
         conversation_id,
     )
