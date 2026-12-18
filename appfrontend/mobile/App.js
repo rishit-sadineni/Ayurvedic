@@ -1,0 +1,103 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+
+import { COLORS } from './src/theme/colors';
+import { SettingsProvider } from './src/context/SettingsContext';
+import GlassBottomNav from './src/components/GlassBottomNav';
+import HomeScreen from './src/screens/HomeScreen';
+import CameraScreen from './src/screens/CameraScreen';
+import ChatScreen from './src/screens/ChatScreen';
+import ExploreScreen from './src/screens/ExploreScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+
+const Tab = createBottomTabNavigator();
+
+const DEEP_BOTANICAL_THEME = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: COLORS.bg,
+    card: COLORS.dark,
+    text: COLORS.ivory,
+    primary: COLORS.lime,
+    border: COLORS.glassBorder,
+  },
+};
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(err) {
+    return { hasError: true, message: err?.message || 'Unexpected render error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={errStyles.wrap}>
+          <Text style={errStyles.title}>Screen Reload Required</Text>
+          <Text style={errStyles.msg}>{this.state.message}</Text>
+          <Pressable
+            onPress={() => this.setState({ hasError: false, message: '' })}
+            style={errStyles.btn}
+          >
+            <Text style={errStyles.btnText}>Try Again</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const errStyles = StyleSheet.create({
+  wrap: {
+    flex: 1,
+    backgroundColor: '#0E1F15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 12,
+  },
+  title: { color: '#F5F2DF', fontSize: 18, fontWeight: '700' },
+  msg: { color: '#DCE9C5', fontSize: 13, textAlign: 'center' },
+  btn: {
+    backgroundColor: '#B5F43B',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  btnText: { color: '#0E1F15', fontWeight: '700' },
+});
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+      <SettingsProvider>
+        <NavigationContainer theme={DEEP_BOTANICAL_THEME}>
+          <StatusBar style="light" backgroundColor={COLORS.bg} />
+          <Tab.Navigator
+            initialRouteName="Home"
+            screenOptions={{ headerShown: false }}
+            tabBar={(props) => <GlassBottomNav {...props} />}
+          >
+            <Tab.Screen name="Home" component={HomeScreen} />
+            <Tab.Screen name="Identify" component={CameraScreen} />
+            <Tab.Screen name="AI" component={ChatScreen} />
+            <Tab.Screen name="Explore" component={ExploreScreen} />
+            <Tab.Screen name="Profile" component={ProfileScreen} />
+          </Tab.Navigator>
+        </NavigationContainer>
+      </SettingsProvider>
+    </SafeAreaProvider>
+    </AppErrorBoundary>
+  );
+}

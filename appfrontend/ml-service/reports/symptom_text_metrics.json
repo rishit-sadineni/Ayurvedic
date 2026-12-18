@@ -1,0 +1,46 @@
+{
+  "model_name": "aurvedha-bilingual-symptom-tfidf-logreg-v1",
+  "artifact_path": "C:\\Users\\Admin\\OneDrive\\Desktop\\aurvedha\\ml-service\\weights\\symptom_text_model.joblib",
+  "num_classes": 74,
+  "train_count": 4634,
+  "validation": {
+    "split": "Validation",
+    "count": 994,
+    "accuracy": 0.9054,
+    "top3_accuracy": 0.9628,
+    "macro_f1": 0.9059,
+    "weighted_f1": 0.906,
+    "per_language": {
+      "en": {
+        "count": 852,
+        "accuracy": 0.9225,
+        "macro_f1": 0.9183
+      },
+      "te": {
+        "count": 142,
+        "accuracy": 0.8028,
+        "macro_f1": 0.7898
+      }
+    }
+  },
+  "test": {
+    "split": "Test",
+    "count": 975,
+    "accuracy": 0.8913,
+    "top3_accuracy": 0.9477,
+    "macro_f1": 0.8865,
+    "weighted_f1": 0.8914,
+    "per_language": {
+      "en": {
+        "count": 826,
+        "accuracy": 0.9056,
+        "macro_f1": 0.8983
+      },
+      "te": {
+        "count": 149,
+        "accuracy": 0.8121,
+        "macro_f1": 0.7941
+      }
+    }
+  }
+}
