@@ -63,11 +63,27 @@ pub fn run_a5(
     })?;
 
     let decoded_img = if let Some(bytes) = plant_bytes {
-        image::load_from_memory(bytes)
-            .map_err(|e| format!("Failed to decode plant image bytes: {e}"))?
+        match image::load_from_memory(bytes) {
+            Ok(img) => img,
+            Err(e) => {
+                let err = format!("Failed to decode plant image bytes: {e}");
+                if let Some(t) = tracker_opt.as_deref_mut() {
+                    t.record_agent_stage("A5", "FAILED", "REAL_MODEL", &err, Some(&err));
+                }
+                return Err(err);
+            }
+        }
     } else if let Some(path_str) = &payload.plant_image_path {
-        image::open(Path::new(path_str))
-            .map_err(|e| format!("Failed to open {}: {e}", path_str))?
+        match image::open(Path::new(path_str)) {
+            Ok(img) => img,
+            Err(e) => {
+                let err = format!("Failed to open {}: {e}", path_str);
+                if let Some(t) = tracker_opt.as_deref_mut() {
+                    t.record_agent_stage("A5", "FAILED", "REAL_MODEL", &err, Some(&err));
+                }
+                return Err(err);
+            }
+        }
     } else {
         let err = "No plant image bytes or valid path provided to A5.".to_string();
         if let Some(t) = tracker_opt.as_deref_mut() {
@@ -102,14 +118,9 @@ pub fn run_a5(
         &cls.domain_observation,
     );
 
-    let detected_plants = detect_multi_plant_regions(
-        &decoded_img,
-        engine,
-        top_prob,
-        second_prob,
-        decision.domain,
-    )
-    .unwrap_or_default();
+    let detected_plants =
+        detect_multi_plant_regions(&decoded_img, engine, top_prob, second_prob, decision.domain)
+            .unwrap_or_default();
 
     let (adapter_source, pred_botanical, pred_common, leaf_details, final_conf, is_uncertain_final) =
         if detected_plants.len() >= 2 {
@@ -126,27 +137,29 @@ pub fn run_a5(
 
             let confirmed_labels: Vec<String> = detected_plants
                 .iter()
-                .map(|p| match (&p.predicted_botanical_name, &p.predicted_common_name) {
-                    (Some(s), Some(c)) if !c.is_empty() => format!(
-                        "Plant {}: {} ({}) at {:.1}% [{}]",
-                        p.plant_index,
-                        c,
-                        s,
-                        p.confidence_score.unwrap_or(0.0) * 100.0,
-                        p.region_label
-                    ),
-                    (Some(s), _) => format!(
-                        "Plant {}: {} at {:.1}% [{}]",
-                        p.plant_index,
-                        s,
-                        p.confidence_score.unwrap_or(0.0) * 100.0,
-                        p.region_label
-                    ),
-                    _ => format!(
-                        "Plant {}: Uncertain / Unidentified [{}]",
-                        p.plant_index, p.region_label
-                    ),
-                })
+                .map(
+                    |p| match (&p.predicted_botanical_name, &p.predicted_common_name) {
+                        (Some(s), Some(c)) if !c.is_empty() => format!(
+                            "Plant {}: {} ({}) at {:.1}% [{}]",
+                            p.plant_index,
+                            c,
+                            s,
+                            p.confidence_score.unwrap_or(0.0) * 100.0,
+                            p.region_label
+                        ),
+                        (Some(s), _) => format!(
+                            "Plant {}: {} at {:.1}% [{}]",
+                            p.plant_index,
+                            s,
+                            p.confidence_score.unwrap_or(0.0) * 100.0,
+                            p.region_label
+                        ),
+                        _ => format!(
+                            "Plant {}: Uncertain / Unidentified [{}]",
+                            p.plant_index, p.region_label
+                        ),
+                    },
+                )
                 .collect();
 
             decision.is_unsupported_image = false;
@@ -301,4 +314,35 @@ pub fn run_a5(
         ood_assessment: Some(decision.assessment),
         notes: decision.note,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    #[test]
+    fn test_a5_unavailable_engine_records_failure_in_tracker() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = AppConfig::from_root(tmp.path());
+        let kb = KnowledgeBase::load(&cfg);
+        let mut tracker = ExecutionTracker::new("plant_only", tmp.path());
+        let payload = A5PayloadMeta {
+            plant_image_meta: None,
+            plant_image_path: None,
+            has_plant_bytes: true,
+            preprocessing: json!({}),
+        };
+
+        let err = run_a5(&payload, Some(b"bytes"), None, &kb, Some(&mut tracker)).unwrap_err();
+        assert!(err.contains("BioCLIP 2.5 ONNX engine is not loaded"));
+
+        let trace = tracker.to_value();
+        assert_eq!(trace["agents"]["A5"]["status"], "Failed");
+        assert_eq!(trace["agents"]["A5"]["execution_mode"], "REAL_MODEL");
+        assert!(trace["agents"]["A5"]["error_message"]
+            .as_str()
+            .unwrap()
+            .contains("BioCLIP 2.5 ONNX engine is not loaded"));
+    }
 }

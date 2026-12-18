@@ -1,0 +1,93 @@
+name: Rust Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-backend:
+    name: Format, Build & Test (rust-backend)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-backend
+
+      - name: Check formatting on changed Rust files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
+            CHANGED_RS="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- 'rust-backend/**/*.rs' 'rust-backend/*.rs')"
+          else
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              CHANGED_RS="$(git diff --name-only --diff-filter=ACMR "$BEFORE_SHA" "$HEAD_SHA" -- 'rust-backend/**/*.rs' 'rust-backend/*.rs')"
+            elif git rev-parse "${HEAD_SHA}~1" >/dev/null 2>&1; then
+              CHANGED_RS="$(git diff --name-only --diff-filter=ACMR "${HEAD_SHA}~1" "$HEAD_SHA" -- 'rust-backend/**/*.rs' 'rust-backend/*.rs')"
+            else
+              CHANGED_RS=""
+            fi
+          fi
+
+          if [ -z "$CHANGED_RS" ]; then
+            echo "No Rust files changed in this diff; skipping per-file rustfmt check."
+            exit 0
+          fi
+
+          FAILED=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            echo "Checking rustfmt on $file"
+            # Read via stdin so rustfmt checks only this file without recursing into untouched child modules.
+            if ! rustfmt --edition 2021 --check < "$file"; then
+              echo "::error file=$file::Rust formatting check failed for $file"
+              FAILED=1
+            fi
+          done <<< "$CHANGED_RS"
+
+          if [ "$FAILED" -ne 0 ]; then
+            echo "One or more changed Rust files failed rustfmt --edition 2021 --check."
+            exit 1
+          fi
+
+      - name: Check compilation (locked)
+        working-directory: rust-backend
+        run: cargo check --locked --all-targets
+
+      - name: Run library tests (locked)
+        working-directory: rust-backend
+        run: cargo test --locked --lib
+
+      - name: Run agent pipeline tests (locked)
+        working-directory: rust-backend
+        run: cargo test --locked --test agent_pipeline_tests
+
+      - name: Run integration tests (excluding real ONNX artifact test)
+        working-directory: rust-backend
+        run: |
+          echo "::notice::Skipping test_full_real_onnx_models_plant_skin_combined_and_followup in CI because gitignored ONNX model artifacts (bioclip_2_5_ayurvedic/models/onnx/*) and ONNX Runtime shared libraries are unavailable. Run locally with real assets via: cargo test --locked --test integration_tests test_full_real_onnx_models_plant_skin_combined_and_followup"
+          cargo test --locked --test integration_tests -- --skip test_full_real_onnx_models_plant_skin_combined_and_followup
