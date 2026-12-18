@@ -3,34 +3,19 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronsRight, Sparkles } from 'lucide-react';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../theme/mobileMotion';
+import { useMobileApp } from '../../context/MobileAppContext';
 
-const SLIDES = [
-  {
-    titlePrefix: 'Nurture Your Plants with ',
-    titleAccent: 'Ease',
-    subtitle: 'Smart AI botanical tools to keep every medicinal and home plant healthy and thriving.',
-    image: '/images/hero/tulsi-pot.jpg',
-    badge: '40 Ayurvedic Species',
-  },
-  {
-    titlePrefix: 'Intelligent Plant ',
-    titleAccent: 'Scanner',
-    subtitle: 'Capture medicinal leaves or skin areas with laser precision for classifications and Grad-CAM visual heatmaps.',
-    image: '/images/hero/neem-pot.jpg',
-    badge: 'Leaf & Skin Scanner',
-  },
-  {
-    titlePrefix: 'Ancient Wisdom, ',
-    titleAccent: 'Modern AI',
-    subtitle: 'Explore source-backed medicinal classifications, skin condition scans, and bilingual EN/TE guidance.',
-    image: '/images/hero/ashwagandha-pot.jpg',
-    badge: '6 Collaborative Agents',
-  },
+const SLIDE_IMAGES = [
+  '/images/hero/tulsi-pot.jpg',
+  '/images/hero/neem-pot.jpg',
+  '/images/hero/ashwagandha-pot.jpg',
 ];
 
 export default function WelcomeOnboarding({ open, onDismiss }) {
+  const { t } = useMobileApp();
   const [step, setStep] = useState(0);
-  const current = SLIDES[step];
+  const slides = t.onboarding.slides;
+  const current = { ...slides[step], image: SLIDE_IMAGES[step] };
 
   const content = (
     <AnimatePresence>
@@ -63,7 +48,7 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
               onClick={onDismiss}
               className="min-h-[40px] rounded-full px-3 text-xs font-semibold text-[#DCE9C5] hover:text-white"
             >
-              Skip
+              {t.onboarding.skip}
             </button>
           </div>
 
@@ -103,7 +88,7 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
 
             {/* Onboarding Indicator Dots */}
             <div className="mt-5 flex items-center gap-2">
-              {SLIDES.map((s, idx) => (
+              {slides.map((s, idx) => (
                 <button
                   key={s.badge}
                   type="button"
@@ -124,7 +109,7 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
               whileTap={{ scale: 0.96 }}
               transition={BOUNCE_SPRING}
               onClick={() => {
-                if (step < SLIDES.length - 1) setStep((s) => s + 1);
+                if (step < slides.length - 1) setStep((s) => s + 1);
                 else onDismiss();
               }}
               className="glass-level-2 flex min-h-[60px] w-full items-center justify-between rounded-full border-[#B5F43B]/40 p-2 pr-5 text-[#F5F2DF] shadow-[0_14px_38px_rgba(4,12,7,0.65)]"
@@ -133,7 +118,7 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="text-sm font-bold tracking-wide">
-                {step < SLIDES.length - 1 ? 'Next Feature' : 'Get Started'}
+                {step < slides.length - 1 ? t.onboarding.next : t.onboarding.getStarted}
               </span>
               <ChevronsRight className="h-5 w-5 text-[#DCE9C5]/80" aria-hidden="true" />
             </motion.button>

@@ -1,0 +1,559 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  Bell,
+  Bot,
+  Camera,
+  CheckCircle2,
+  HelpCircle,
+  Info,
+  KeyRound,
+  LogOut,
+  Save,
+  Shield,
+  SlidersHorizontal,
+  User,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import type { UserProfile } from '../types/ayurveda';
+import { getLocalizedStrings } from '../utils/i18n';
+
+export const SettingsPage: React.FC = () => {
+  const { userProfile, updateUserProfile, handleLogout, backendStatus, refreshBackendHealth } =
+    useApp();
+
+  const [draft, setDraft] = useState<UserProfile>(userProfile);
+  const strings = getLocalizedStrings(draft.preferences.language);
+
+  useEffect(() => {
+    setDraft((prev) => ({
+      ...prev,
+      preferences: { ...prev.preferences, language: userProfile.preferences.language },
+    }));
+  }, [userProfile.preferences.language]);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [saveBanner, setSaveBanner] = useState<string | null>(null);
+  const [passwordForm, setPasswordForm] = useState({
+    current: '',
+    next: '',
+    confirm: '',
+  });
+  const [passwordNote, setPasswordNote] = useState<string | null>(null);
+  const [activeInfoModal, setActiveInfoModal] = useState<
+    'about' | 'privacy' | 'terms' | 'help' | null
+  >(null);
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSaveChanges = async () => {
+    const res = await updateUserProfile(draft);
+    setIsEditingProfile(false);
+    setSaveBanner(
+      res.syncedToBackend
+        ? 'Profile and preferences saved to Java backend.'
+        : 'Saved locally in browser. Backend sync endpoint PUT /api/user/profile is currently offline.'
+    );
+    window.setTimeout(() => setSaveBanner(null), 4000);
+  };
+
+  const handleAvatarChange = (file: File | undefined) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setDraft((prev) => ({ ...prev, avatarUrl: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const initials = draft.fullName
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <div className="space-y-6 animate-fade-slide">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {strings.settingsBadge}
+          </span>
+          <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
+            {strings.settingsTitle}
+          </h1>
+          <p className="mt-1.5 text-sm text-[#77877C]">
+            {strings.settingsSubtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleSaveChanges()}
+          className="inline-flex items-center gap-2 rounded-full bg-[#183D32] px-6 py-3 text-xs font-medium text-white shadow-sm transition hover:bg-[#397A5B]"
+        >
+          <Save className="h-4 w-4 text-[#C2A36C]" />
+          {strings.saveChanges}
+        </button>
+      </div>
+
+      {saveBanner && (
+        <div className="flex items-center gap-2 rounded-2xl bg-[#E8EFE5] px-4 py-3 text-xs font-medium text-[#183D32] animate-fade-slide">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{saveBanner}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* PROFILE CARD */}
+        <section className="ayur-card bg-white p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <User className="h-4 w-4 text-[#397A5B]" />
+              <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+                {strings.profileSection}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile((prev) => !prev)}
+              className="rounded-full bg-[#F7F5ED] px-3.5 py-1.5 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
+            >
+              {isEditingProfile ? strings.doneEditing : strings.editProfile}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              {draft.avatarUrl ? (
+                <img
+                  src={draft.avatarUrl}
+                  alt={draft.fullName}
+                  className="h-16 w-16 rounded-full object-cover border-2 border-[#E8EFE5]"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#183D32] to-[#397A5B] text-lg font-semibold text-white">
+                  {initials}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Update profile picture"
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#183D32] shadow-md border border-[#183D32]/10 hover:bg-[#E8EFE5]"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleAvatarChange(e.target.files?.[0])}
+              />
+            </div>
+
+            <div>
+              <div className="text-sm font-semibold text-[#26332D]">{draft.fullName}</div>
+              <div className="text-xs text-[#77877C]">{draft.role}</div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.fullNameLabel}
+              </label>
+              <input
+                type="text"
+                disabled={!isEditingProfile}
+                value={draft.fullName}
+                onChange={(e) => setDraft({ ...draft, fullName: e.target.value })}
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-4 py-2.5 text-sm text-[#26332D] disabled:opacity-75 focus:outline-none focus:ring-2 focus:ring-[#397A5B]/25"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.emailLabel}
+              </label>
+              <input
+                type="email"
+                disabled={!isEditingProfile}
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-4 py-2.5 text-sm text-[#26332D] disabled:opacity-75 focus:outline-none focus:ring-2 focus:ring-[#397A5B]/25"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* PREFERENCES CARD */}
+        <section className="ayur-card bg-white p-6 space-y-5">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[#397A5B]" />
+            <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+              {strings.preferencesSection}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.themeLabel}
+              </label>
+              <select
+                value={draft.preferences.theme}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    preferences: {
+                      ...draft.preferences,
+                      theme: e.target.value as UserProfile['preferences']['theme'],
+                    },
+                  })
+                }
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3.5 py-2.5 text-xs text-[#26332D]"
+              >
+                <option>Soft Mint (Default)</option>
+                <option>Pure Botanical White</option>
+                <option>Warm Ayurvedic Beige</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.interfaceLanguageLabel}
+              </label>
+              <select
+                value={draft.preferences.language}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    preferences: {
+                      ...draft.preferences,
+                      language: e.target.value as UserProfile['preferences']['language'],
+                    },
+                  })
+                }
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3.5 py-2.5 text-xs text-[#26332D]"
+              >
+                <option>English</option>
+                <option>Hindi</option>
+                <option>Telugu</option>
+                <option>Sanskrit &amp; English</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <label className="flex items-center justify-between rounded-2xl bg-[#F7F5ED] px-4 py-3 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-[#26332D]">{strings.notificationsPref}</div>
+                <div className="text-[11px] text-[#77877C]">
+                  {strings.notificationsPrefDesc}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={draft.preferences.notifications}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    preferences: {
+                      ...draft.preferences,
+                      notifications: e.target.checked,
+                    },
+                  })
+                }
+                className="h-4 w-4 accent-[#183D32]"
+              />
+            </label>
+
+            <label className="flex items-center justify-between rounded-2xl bg-[#F7F5ED] px-4 py-3 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-[#26332D]">
+                  {strings.compactTelemetry}
+                </div>
+                <div className="text-[11px] text-[#77877C]">
+                  {strings.compactTelemetryDesc}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={draft.preferences.compactDashboard}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    preferences: {
+                      ...draft.preferences,
+                      compactDashboard: e.target.checked,
+                    },
+                  })
+                }
+                className="h-4 w-4 accent-[#183D32]"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* AI PREFERENCES CARD */}
+        <section className="ayur-card bg-white p-6 space-y-5">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-[#397A5B]" />
+            <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+              {strings.aiPrefsSection}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.aiLangStyleLabel}
+              </label>
+              <select
+                value={draft.aiPreferences.preferredLanguage}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    aiPreferences: {
+                      ...draft.aiPreferences,
+                      preferredLanguage: e.target
+                        .value as UserProfile['aiPreferences']['preferredLanguage'],
+                    },
+                  })
+                }
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3.5 py-2.5 text-xs text-[#26332D]"
+              >
+                <option>English</option>
+                <option>Sanskrit Terminology</option>
+                <option>Simple Everyday</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#77877C]">
+                {strings.responseDetailLabel}
+              </label>
+              <select
+                value={draft.aiPreferences.responseDetail}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    aiPreferences: {
+                      ...draft.aiPreferences,
+                      responseDetail: e.target
+                        .value as UserProfile['aiPreferences']['responseDetail'],
+                    },
+                  })
+                }
+                className="w-full rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3.5 py-2.5 text-xs text-[#26332D]"
+              >
+                <option>Concise</option>
+                <option>Balanced</option>
+                <option>Comprehensive</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <label className="flex items-center justify-between rounded-2xl bg-[#F7F5ED] px-4 py-3 cursor-pointer">
+              <span className="text-xs font-medium text-[#26332D]">
+                {strings.includeRefsPref}
+              </span>
+              <input
+                type="checkbox"
+                checked={draft.aiPreferences.includeReferences}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    aiPreferences: {
+                      ...draft.aiPreferences,
+                      includeReferences: e.target.checked,
+                    },
+                  })
+                }
+                className="h-4 w-4 accent-[#183D32]"
+              />
+            </label>
+
+            <label className="flex items-center justify-between rounded-2xl bg-[#F7F5ED] px-4 py-3 cursor-pointer">
+              <span className="text-xs font-medium text-[#26332D]">
+                {strings.showDisclaimersPref}
+              </span>
+              <input
+                type="checkbox"
+                checked={draft.aiPreferences.educationalDisclaimers}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    aiPreferences: {
+                      ...draft.aiPreferences,
+                      educationalDisclaimers: e.target.checked,
+                    },
+                  })
+                }
+                className="h-4 w-4 accent-[#183D32]"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* SECURITY CARD */}
+        <section id="security" className="ayur-card bg-white p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-[#397A5B]" />
+              <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+                {strings.securitySection}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void refreshBackendHealth()}
+              className="rounded-full bg-[#F7F5ED] px-3 py-1 text-[11px] font-medium text-[#183D32]"
+            >
+              API: {backendStatus}
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="text-xs font-semibold text-[#26332D] flex items-center gap-1.5">
+              <KeyRound className="h-3.5 w-3.5 text-[#397A5B]" />
+              {strings.changePassword}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="password"
+                placeholder="Current"
+                value={passwordForm.current}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, current: e.target.value })
+                }
+                className="rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3 py-2 text-xs"
+              />
+              <input
+                type="password"
+                placeholder="New password"
+                value={passwordForm.next}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, next: e.target.value })
+                }
+                className="rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3 py-2 text-xs"
+              />
+              <input
+                type="password"
+                placeholder="Confirm"
+                value={passwordForm.confirm}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, confirm: e.target.value })
+                }
+                className="rounded-2xl border border-[#183D32]/12 bg-[#F7F5ED] px-3 py-2 text-xs"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!passwordForm.current || !passwordForm.next) {
+                  setPasswordNote('Enter your current and new password first.');
+                  return;
+                }
+                if (passwordForm.next !== passwordForm.confirm) {
+                  setPasswordNote('New password and confirmation do not match.');
+                  return;
+                }
+                setPasswordNote(
+                  'Password update requires active Java auth endpoint POST /api/auth/change-password.'
+                );
+              }}
+              className="rounded-full bg-[#F7F5ED] px-4 py-1.5 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
+            >
+              {strings.updatePassword}
+            </button>
+            {passwordNote && (
+              <p className="text-[11px] text-[#77877C]">{passwordNote}</p>
+            )}
+          </div>
+
+          <div className="rounded-2xl bg-[#F7F5ED] p-3.5 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-semibold text-[#26332D]">{strings.activeSession}</div>
+              <div className="text-[11px] text-[#77877C]">
+                macOS Browser · AyurVeda AI Web Client
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F5ED] px-4 py-2 text-xs font-medium text-[#183D32] hover:bg-[#183D32] hover:text-white transition"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {strings.logoutBtn}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* ADDITIONAL INFORMATION */}
+      <section className="ayur-card bg-white p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Info className="h-4 w-4 text-[#397A5B]" />
+          <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+            {strings.additionalInfoSection}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { key: 'about' as const, label: 'About AyurVeda AI' },
+            { key: 'privacy' as const, label: 'Privacy Policy' },
+            { key: 'terms' as const, label: 'Terms & Conditions' },
+            { key: 'help' as const, label: 'Help & Support' },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() =>
+                setActiveInfoModal(activeInfoModal === item.key ? null : item.key)
+              }
+              className={`rounded-2xl p-4 text-left text-xs font-semibold transition ${
+                activeInfoModal === item.key
+                  ? 'bg-[#E8EFE5] text-[#183D32]'
+                  : 'bg-[#F7F5ED] text-[#26332D] hover:bg-[#F7F5ED]'
+              }`}
+            >
+              <HelpCircle className="mb-2 h-4 w-4 text-[#397A5B]" />
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          {activeInfoModal && (
+            <motion.div
+              key={activeInfoModal}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+              className="mt-4 rounded-2xl bg-[#F7F5ED] p-4 text-xs leading-relaxed text-[#26332D]"
+            >
+              {activeInfoModal === 'about' &&
+                'AyurVeda AI combines classical Ayurvedic botanical monographs (Charaka Samhita, Bhavaprakasha Nighantu) with modern plant vision and natural-language AI endpoints.'}
+              {activeInfoModal === 'privacy' &&
+                'Uploaded plant photos and wellness queries are sent strictly to your configured backend API. Preferences and saved plants are stored locally in your browser when offline.'}
+              {activeInfoModal === 'terms' &&
+                'All plant monographs, symptom insights, and AI analyses are provided strictly for educational and research purposes and do not constitute medical diagnosis or clinical advice.'}
+              {activeInfoModal === 'help' &&
+                'Configure VITE_API_BASE_URL (default /api proxied to http://localhost:8080) to connect your Java Spring Boot backend services.'}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+    </div>
+  );
+};

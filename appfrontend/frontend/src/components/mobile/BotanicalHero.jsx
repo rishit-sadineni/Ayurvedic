@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, ChevronDown, ChevronUp, Info, Sparkles } from 'lucide-react';
 import { GlassButton, GlassCard } from './glass';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../theme/mobileMotion';
+import { useMobileApp } from '../../context/MobileAppContext';
 
 const FEATURED_PLANTS = [
   {
@@ -58,6 +59,7 @@ const FEATURED_PLANTS = [
 ];
 
 export default function BotanicalHero({ onOpenPlant, onStartScan }) {
+  const { t } = useMobileApp();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
@@ -77,7 +79,7 @@ export default function BotanicalHero({ onOpenPlant, onStartScan }) {
       <div className="flex items-center justify-between gap-2">
         <span className="glass-level-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-[#B5F43B]">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          {active.badge}
+          {t.home.heroBadges?.[active.id] || active.badge}
         </span>
         <span className="text-[11px] font-medium italic text-[#DCE9C5]">{active.family}</span>
       </div>
@@ -187,13 +189,13 @@ export default function BotanicalHero({ onOpenPlant, onStartScan }) {
           className="inline-flex min-h-[42px] items-center gap-1.5 text-xs font-semibold text-[#DCE9C5] hover:text-white"
         >
           <Info className="h-3.5 w-3.5 text-[#B5F43B]" aria-hidden="true" />
-          <span>Botanical Info</span>
+          <span>{t.home.botanicalInfo}</span>
           {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
 
         {onStartScan && (
           <GlassButton variant="emerald" onClick={onStartScan} className="min-h-[42px] px-4 py-2 text-xs">
-            Scan Leaf →
+            {t.home.scanLeafBtn}
           </GlassButton>
         )}
       </div>

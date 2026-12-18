@@ -20,29 +20,7 @@ import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
 import PlantDetailModal from '../components/PlantDetailModal';
 
-const ONBOARDING_SLIDES = [
-  {
-    titlePrefix: 'Nurture Your Plants with ',
-    accent: 'Ease',
-    sub: 'Smart AI botanical tools to keep every medicinal plant healthy and thriving.',
-    image: HERO_IMAGES.tulsi,
-    badge: '40 Ayurvedic Species',
-  },
-  {
-    titlePrefix: 'Intelligent Plant ',
-    accent: 'Scanner',
-    sub: 'Scan leaves or skin photos with laser precision for botanical classifications and Grad-CAM heatmaps.',
-    image: HERO_IMAGES.neem,
-    badge: 'Leaf & Skin Scanner',
-  },
-  {
-    titlePrefix: 'Ancient Wisdom, ',
-    accent: 'Modern AI',
-    sub: 'Explore verified morphology records, skin scans, and bilingual EN/TE guidance.',
-    image: HERO_IMAGES.ashwagandha,
-    badge: '6 AI Agents',
-  },
-];
+const ONBOARDING_IMAGES = [HERO_IMAGES.tulsi, HERO_IMAGES.neem, HERO_IMAGES.ashwagandha];
 
 export default function HomeScreen({ navigation }) {
   const {
@@ -98,7 +76,10 @@ export default function HomeScreen({ navigation }) {
   const activeHero = FEATURED_HERO_PLANTS[heroIdx];
   const initials = (settings.userName || 'EX').slice(0, 2).toUpperCase();
   const carePending = (settings.careSchedule || []).filter((c) => !c.doneToday).length;
-  const slide = ONBOARDING_SLIDES[onboardStep];
+  const slide = {
+    ...(t.onboarding?.slides?.[onboardStep] || {}),
+    image: ONBOARDING_IMAGES[onboardStep],
+  };
 
   const submitSearch = () => {
     navigation.navigate('Explore', { initialQuery: searchText.trim() });
@@ -123,7 +104,9 @@ export default function HomeScreen({ navigation }) {
         >
           {/* Welcome Headline + Screen 2 Multi-Color Metric Pills */}
           <View style={styles.heroCopy}>
-            <Text style={styles.kicker}>GOOD DAY, {(settings.userName || 'EXPLORER').toUpperCase()}</Text>
+            <Text style={styles.kicker}>
+              {t.home.goodDay}, {(settings.userName || 'EXPLORER').toUpperCase()}
+            </Text>
             <Text style={styles.headline}>{t.home.heroTitle}</Text>
             <Text style={styles.subheadline}>{t.home.heroSubtitle}</Text>
 
@@ -134,7 +117,7 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <View>
                   <Text style={styles.statValue}>40</Text>
-                  <Text style={styles.statLabel}>Plants</Text>
+                  <Text style={styles.statLabel}>{t.home.plantsLabel}</Text>
                 </View>
               </LiquidGlass>
 
@@ -144,7 +127,7 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <View>
                   <Text style={styles.statValue}>74</Text>
-                  <Text style={styles.statLabel}>Classes</Text>
+                  <Text style={styles.statLabel}>{t.home.classesLabel}</Text>
                 </View>
               </LiquidGlass>
 
@@ -154,7 +137,7 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <View>
                   <Text style={styles.statValue}>{carePending}</Text>
-                  <Text style={styles.statLabel}>Reminders</Text>
+                  <Text style={styles.statLabel}>{t.home.remindersLabel}</Text>
                 </View>
               </LiquidGlass>
             </View>
@@ -184,7 +167,9 @@ export default function HomeScreen({ navigation }) {
             <View style={styles.heroCardTop}>
               <View style={styles.heroBadge}>
                 <Ionicons name="sparkles" size={12} color={COLORS.lime} />
-                <Text style={styles.heroBadgeText}>{activeHero.badge}</Text>
+                <Text style={styles.heroBadgeText}>
+                  {t.home.heroBadges?.[activeHero.id] || activeHero.badge}
+                </Text>
               </View>
               <Text style={styles.heroFamily}>{activeHero.family}</Text>
             </View>
@@ -256,7 +241,7 @@ export default function HomeScreen({ navigation }) {
             <View style={styles.heroFooterRow}>
               <Pressable onPress={() => setHeroExpanded((v) => !v)} style={styles.expandLink}>
                 <Ionicons name="information-circle-outline" size={16} color={COLORS.lime} />
-                <Text style={styles.expandText}>Botanical Info</Text>
+                <Text style={styles.expandText}>{t.home.botanicalInfo}</Text>
                 <Ionicons
                   name={heroExpanded ? 'chevron-up' : 'chevron-down'}
                   size={14}
@@ -266,7 +251,7 @@ export default function HomeScreen({ navigation }) {
 
               <GlassPillButton
                 variant="emerald"
-                title="Scan Leaf →"
+                title={t.home.scanLeafBtn}
                 onPress={() => navigation.navigate('Identify', { mode: 'plant' })}
               />
             </View>
@@ -329,14 +314,15 @@ export default function HomeScreen({ navigation }) {
           {/* Smart Care Reminders Strip */}
           <View>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Smart Care Schedule</Text>
+              <Text style={styles.sectionTitle}>{t.home.careScheduleTitle}</Text>
               <Text style={{ color: COLORS.sun, fontSize: 12, fontWeight: '700' }}>
-                {settings.careStreak || 1}-Day Streak
+                {settings.careStreak || 1}-{t.home.dayStreak}
               </Text>
             </View>
             <View style={{ gap: 8 }}>
               {(settings.careSchedule || []).map((item) => {
                 const isWater = item.task.includes('Water');
+                const careCopy = t.home.careTasks?.[item.id];
                 return (
                   <LiquidGlass
                     key={item.id}
@@ -364,9 +350,9 @@ export default function HomeScreen({ navigation }) {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={styles.activityTitle}>
-                        {item.plantName} — {item.task}
+                        {careCopy ? `${careCopy.plant} — ${careCopy.task}` : `${item.plantName} — ${item.task}`}
                       </Text>
-                      <Text style={styles.activitySub}>{item.due}</Text>
+                      <Text style={styles.activitySub}>{careCopy?.due || item.due}</Text>
                     </View>
                     <View
                       style={[
@@ -392,9 +378,7 @@ export default function HomeScreen({ navigation }) {
               <Ionicons name="sparkles" size={14} color={COLORS.sun} />
               <Text style={styles.insightKicker}>{t.home.aiInsightsTitle}</Text>
             </View>
-            <Text style={styles.insightBody}>
-              Bilingual Symptom NLP model (74 classes, English & Telugu) is active alongside 40 DIMPSAR medicinal plants and Grad-CAM insights.
-            </Text>
+            <Text style={styles.insightBody}>{t.home.insightBody}</Text>
           </LiquidGlass>
 
           {/* Recent Activity */}
@@ -451,7 +435,7 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.onboardBadgeText}>{slide.badge}</Text>
                 </View>
                 <Pressable onPress={() => updateSettings({ hasSeenWelcome: true })}>
-                  <Text style={styles.skipText}>Skip</Text>
+                  <Text style={styles.skipText}>{t.onboarding.skip}</Text>
                 </Pressable>
               </View>
 
@@ -466,9 +450,9 @@ export default function HomeScreen({ navigation }) {
                 <Text style={styles.onboardSub}>{slide.sub}</Text>
 
                 <View style={styles.dotRow}>
-                  {ONBOARDING_SLIDES.map((s, idx) => (
+                  {ONBOARDING_IMAGES.map((_img, idx) => (
                     <Pressable
-                      key={s.badge}
+                      key={idx}
                       onPress={() => setOnboardStep(idx)}
                       style={[styles.dot, idx === onboardStep && styles.dotActive]}
                     />
@@ -479,7 +463,7 @@ export default function HomeScreen({ navigation }) {
               <Pressable
                 onPress={() => {
                   triggerHaptic('selection');
-                  if (onboardStep < ONBOARDING_SLIDES.length - 1) setOnboardStep((i) => i + 1);
+                  if (onboardStep < ONBOARDING_IMAGES.length - 1) setOnboardStep((i) => i + 1);
                   else updateSettings({ hasSeenWelcome: true });
                 }}
                 style={styles.getStartedCapsule}
@@ -488,7 +472,9 @@ export default function HomeScreen({ navigation }) {
                   <Ionicons name="arrow-forward" size={20} color="#0E1F15" />
                 </View>
                 <Text style={styles.getStartedText}>
-                  {onboardStep < ONBOARDING_SLIDES.length - 1 ? 'Next Feature' : 'Get Started'}
+                  {onboardStep < ONBOARDING_IMAGES.length - 1
+                    ? t.onboarding.next
+                    : t.onboarding.getStarted}
                 </Text>
                 <Text style={styles.getStartedChev}>›››</Text>
               </Pressable>

@@ -86,7 +86,7 @@ export default function ExploreScreen({ navigation, route }) {
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <GlassHeader
           title={t.explore.title}
-          subtitle={`${plants.length || 40} DIMPSAR Species`}
+          subtitle={`${plants.length || 40} ${t.explore.speciesSuffix}`}
           initials={initials}
           onBackPress={() => navigation.navigate('Home')}
           onProfilePress={() => navigation.navigate('Profile')}
@@ -241,12 +241,12 @@ export default function ExploreScreen({ navigation, route }) {
                     <Text style={styles.compareName}>{p.commonName}</Text>
                     <Text style={styles.compareSci}>{p.scientificName}</Text>
                     <Text style={styles.compareMeta}>
-                      <Text style={{ fontWeight: '700', color: COLORS.dark }}>Family: </Text>
+                      <Text style={{ fontWeight: '700', color: COLORS.ivory }}>{t.explore.family}: </Text>
                       {p.family}
                     </Text>
                     <Text style={styles.compareMeta}>
-                      <Text style={{ fontWeight: '700', color: COLORS.dark }}>Shape: </Text>
-                      {p.morphology?.shape || 'Pending'}
+                      <Text style={{ fontWeight: '700', color: COLORS.ivory }}>{t.explore.shape}: </Text>
+                      {p.morphology?.shape || '—'}
                     </Text>
                     <Text style={styles.compareMeta}>
                       <Text style={{ fontWeight: '700', color: COLORS.dark }}>Margin: </Text>

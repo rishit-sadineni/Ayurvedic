@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Compass, Home, ScanLine, Sparkles, User } from 'lucide-react';
+import { Compass, Home, ScanLine, User } from 'lucide-react';
+import AiSymbol from '../AiSymbol';
 import { useMobileApp } from '../../../context/MobileAppContext';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../../theme/mobileMotion';
 
@@ -10,7 +11,7 @@ export function GlassBottomNavigation({ scrolled = false, basePath = '/m' }) {
   const items = [
     { to: `${basePath}`, label: t.tabs.home, icon: Home, end: true },
     { to: `${basePath}/identify`, label: t.tabs.identify, icon: ScanLine },
-    { to: `${basePath}/ai`, label: t.tabs.ai, icon: Sparkles },
+    { to: `${basePath}/ai`, label: t.tabs.ai, icon: AiSymbol, isAi: true },
     { to: `${basePath}/explore`, label: t.tabs.explore, icon: Compass },
     { to: `${basePath}/profile`, label: t.tabs.profile, icon: User },
   ];
@@ -60,7 +61,11 @@ export function GlassBottomNavigation({ scrolled = false, basePath = '/m' }) {
                         }}
                         transition={BOUNCE_SPRING}
                       >
-                        <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+                        {item.isAi ? (
+                          <AiSymbol withBadge={isActive} className={isActive ? 'h-[22px] w-[22px]' : 'h-[19px] w-[19px]'} />
+                        ) : (
+                          <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+                        )}
                       </motion.span>
                       <motion.span
                         animate={{ opacity: isActive ? 1 : scrolled ? 0.72 : 0.9 }}

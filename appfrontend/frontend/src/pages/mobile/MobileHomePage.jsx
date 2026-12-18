@@ -66,7 +66,7 @@ export default function MobileHomePage({ basePath = '/m' }) {
         {/* Welcome Section + Screen 2 Deep Botanical Multi-Color Metric Pills */}
         <motion.section variants={STAGGER_ITEM} className="space-y-3 pt-1">
           <p className="text-xs font-bold uppercase tracking-wider text-[#B5F43B]">
-            Good Day, {prefs.userName || 'Explorer'}
+            {t.home.goodDay}, {prefs.userName || 'Explorer'}
           </p>
           <h1 className="font-editorial text-3xl font-bold leading-tight text-[#F5F2DF]">
             {t.home.heroTitle}
@@ -81,7 +81,7 @@ export default function MobileHomePage({ basePath = '/m' }) {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-none text-[#F5F2DF]">40</p>
-                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">Plants</p>
+                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">{t.home.plantsLabel}</p>
               </div>
             </div>
 
@@ -91,7 +91,7 @@ export default function MobileHomePage({ basePath = '/m' }) {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-none text-[#F5F2DF]">74</p>
-                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">Classes</p>
+                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">{t.home.classesLabel}</p>
               </div>
             </div>
 
@@ -101,7 +101,7 @@ export default function MobileHomePage({ basePath = '/m' }) {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-none text-[#F5F2DF]">{carePending}</p>
-                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">Reminders</p>
+                <p className="whitespace-nowrap text-[10px] font-medium text-[#DCE9C5]">{t.home.remindersLabel}</p>
               </div>
             </div>
           </div>
@@ -193,53 +193,56 @@ export default function MobileHomePage({ basePath = '/m' }) {
         <motion.section variants={STAGGER_ITEM} aria-labelledby="care-heading" className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 id="care-heading" className="font-editorial text-lg font-bold text-[#F5F2DF]">
-              Smart Care Schedule
+              {t.home.careScheduleTitle}
             </h2>
             <span className="text-[11px] font-semibold text-[#F5C94E]">
-              {prefs.careStreak || 1}-Day Streak
+              {prefs.careStreak || 1}-{t.home.dayStreak}
             </span>
           </div>
           <div className="space-y-2">
-            {(prefs.careSchedule || []).map((item) => (
-              <GlassCard
-                key={item.id}
-                level={2}
-                interactive
-                onClick={() => toggleCareDone(item.id)}
-                className="flex cursor-pointer items-center justify-between gap-3 p-3.5"
-              >
-                <div className="flex min-w-0 items-center gap-3">
+            {(prefs.careSchedule || []).map((item) => {
+              const careCopy = t.home.careTasks?.[item.id];
+              return (
+                <GlassCard
+                  key={item.id}
+                  level={2}
+                  interactive
+                  onClick={() => toggleCareDone(item.id)}
+                  className="flex cursor-pointer items-center justify-between gap-3 p-3.5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                        item.task.includes('Water')
+                          ? 'bg-[#70C9F5]/20 text-[#70C9F5]'
+                          : 'bg-[#F5C94E]/20 text-[#F5C94E]'
+                      }`}
+                    >
+                      {item.task.includes('Water') ? (
+                        <Droplets className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Sun className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#F5F2DF]">
+                        {careCopy ? `${careCopy.plant} — ${careCopy.task}` : `${item.plantName} — ${item.task}`}
+                      </p>
+                      <p className="text-[11px] text-[#DCE9C5]">{careCopy?.due || item.due}</p>
+                    </div>
+                  </div>
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                      item.task.includes('Water')
-                        ? 'bg-[#70C9F5]/20 text-[#70C9F5]'
-                        : 'bg-[#F5C94E]/20 text-[#F5C94E]'
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
+                      item.doneToday
+                        ? 'border-[#B5F43B] bg-[#B5F43B] text-[#0E1F15]'
+                        : 'border-white/25 text-[#DCE9C5]'
                     }`}
                   >
-                    {item.task.includes('Water') ? (
-                      <Droplets className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Sun className="h-4 w-4" aria-hidden="true" />
-                    )}
+                    <Check className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#F5F2DF]">
-                      {item.plantName} — {item.task}
-                    </p>
-                    <p className="text-[11px] text-[#DCE9C5]">{item.due}</p>
-                  </div>
-                </div>
-                <span
-                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
-                    item.doneToday
-                      ? 'border-[#B5F43B] bg-[#B5F43B] text-[#0E1F15]'
-                      : 'border-white/25 text-[#DCE9C5]'
-                  }`}
-                >
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </GlassCard>
-            ))}
+                </GlassCard>
+              );
+            })}
           </div>
         </motion.section>
 
@@ -252,8 +255,8 @@ export default function MobileHomePage({ basePath = '/m' }) {
             </div>
             <p className="mt-2 text-sm leading-relaxed text-[#F5F2DF]">
               {systemHealth?.mlService?.models?.symptom_text_classification?.is_mock === false
-                ? 'Bilingual Symptom NLP model (74 classes, English & Telugu) is active alongside 40 DIMPSAR botanical species and Grad-CAM visual explanations.'
-                : 'Connected to AyurVeda AI multi-agent orchestrator with 40 DIMPSAR plant species and 74 symptom categories.'}
+                ? t.home.insightActive
+                : t.home.insightDefault}
             </p>
           </GlassCard>
         </motion.div>

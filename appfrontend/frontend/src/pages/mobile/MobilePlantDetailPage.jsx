@@ -25,7 +25,7 @@ const HERO_IMAGE_MAP = {
 export default function MobilePlantDetailPage({ basePath = '/m' }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { prefs, toggleFavorite, toggleSavedPlant, showToast, recordRecentPlant } = useMobileApp();
+  const { t, prefs, toggleFavorite, toggleSavedPlant, showToast, recordRecentPlant } = useMobileApp();
 
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,9 +54,9 @@ export default function MobilePlantDetailPage({ basePath = '/m' }) {
   if (!plant) {
     return (
       <GlassCard level={2} className="p-6 text-center">
-        <p className="text-sm text-botanical-ivory">Plant record "{id}" was not found.</p>
+        <p className="text-sm text-botanical-ivory">{t.explore.notFound}</p>
         <GlassButton variant="pill-white" className="mt-4" onClick={() => navigate(`${basePath}/explore`)}>
-          Back to Explore
+          {t.explore.backToExplore}
         </GlassButton>
       </GlassCard>
     );
@@ -152,21 +152,21 @@ export default function MobilePlantDetailPage({ basePath = '/m' }) {
       <div className="grid grid-cols-3 gap-2.5">
         <GlassButton variant="pill-white" onClick={() => toggleSavedPlant(plant.plantId)}>
           {isSaved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-          {isSaved ? 'Saved' : 'Save'}
+          {isSaved ? t.explore.saved : t.explore.save}
         </GlassButton>
         <GlassButton
           variant="glass"
           onClick={() => navigate(`${basePath}/explore?compare=${encodeURIComponent(plant.plantId)}`)}
         >
           <GitCompareArrows className="h-4 w-4" />
-          Compare
+          {t.explore.compareBtn}
         </GlassButton>
         <GlassButton
           variant="emerald"
           onClick={() => navigate(`${basePath}/ai?q=${encodeURIComponent(`Tell me about ${plant.commonName}`)}`)}
         >
           <Sparkles className="h-4 w-4" />
-          Ask AI
+          {t.explore.askAi}
         </GlassButton>
       </div>
 
@@ -174,18 +174,18 @@ export default function MobilePlantDetailPage({ basePath = '/m' }) {
       <div className="space-y-3 text-xs leading-relaxed">
         <details open className="glass-level-2 rounded-[1.5rem] p-4">
           <summary className="cursor-pointer font-editorial text-base font-bold text-[#F5F2DF]">
-            Botanical Classification &amp; Names
+            {t.explore.classificationTitle}
           </summary>
           <div className="mt-3 space-y-1.5 text-[#DCE9C5]">
-            <p><strong>Scientific Name:</strong> {plant.scientificName}</p>
-            <p><strong>Botanical Family:</strong> {plant.botanicalFamily}</p>
-            <p><strong>Parts Used:</strong> {(plant.plantPartsUsed || ['Leaf']).join(', ')}</p>
-            <p><strong>Ayurvedic Name:</strong> {plant.ayurvedicName || 'Pending Phase 3 citation entry'}</p>
-            <p><strong>Telugu / Sanskrit:</strong> {plant.teluguName || 'Pending'} / {plant.sanskritName || 'Pending'}</p>
+            <p><strong>{t.explore.scientificName}:</strong> {plant.scientificName}</p>
+            <p><strong>{t.explore.botanicalFamily}:</strong> {plant.botanicalFamily}</p>
+            <p><strong>{t.explore.partsUsed}:</strong> {(plant.plantPartsUsed || ['Leaf']).join(', ')}</p>
+            <p><strong>{t.explore.ayurvedicName}:</strong> {plant.ayurvedicName || t.explore.pendingCitation}</p>
+            <p><strong>{t.explore.teluguSanskrit}:</strong> {plant.teluguName || '—'} / {plant.sanskritName || '—'}</p>
             {plant.leafTraits?.shape && (
               <p>
-                <strong>Leaf Morphology:</strong> {plant.leafTraits.shape} shape, {plant.leafTraits.margin} margin,{' '}
-                {plant.leafTraits.color} color, {plant.leafTraits.texture} texture.
+                <strong>{t.explore.leafMorphology}:</strong> {plant.leafTraits.shape}, {plant.leafTraits.margin},{' '}
+                {plant.leafTraits.color}, {plant.leafTraits.texture}.
               </p>
             )}
           </div>
@@ -193,25 +193,24 @@ export default function MobilePlantDetailPage({ basePath = '/m' }) {
 
         <details open className="glass-level-2 rounded-[1.5rem] p-4">
           <summary className="cursor-pointer font-editorial text-base font-bold text-[#F5F2DF]">
-            Traditional Uses &amp; Preparation Methods
+            {t.explore.traditionalTitle}
           </summary>
           <p className="mt-3 text-[#DCE9C5]">
-            {plant.traditionalUses ||
-              'Therapeutic uses, medicinal properties, and preparation methods remain unpopulated until verified Ayurvedic classical/pharmacopoeia references are reviewed in Phase 3.'}
+            {plant.traditionalUses || t.explore.unpopulatedUses}
           </p>
         </details>
 
         <details open className="rounded-[1.5rem] border border-[#F5C94E]/40 bg-[#F5C94E]/15 p-4 text-[#F5F2DF]">
           <summary className="flex cursor-pointer items-center gap-2 font-editorial text-base font-bold text-[#F5C94E]">
             <ShieldAlert className="h-4 w-4 text-[#F5C94E]" aria-hidden="true" />
-            Precautions &amp; Contraindications
+            {t.explore.safetyTitle}
           </summary>
           <p className="mt-3">{plant.safetyWarnings}</p>
         </details>
 
         <details className="glass-level-2 rounded-[1.5rem] p-4">
           <summary className="cursor-pointer font-editorial text-base font-bold text-[#F5F2DF]">
-            Supporting References
+            {t.explore.referencesTitle}
           </summary>
           <p className="mt-3 text-botanical-sage">{plant.sourceTitle}</p>
           {plant.sourceUrlOrDoi && (

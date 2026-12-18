@@ -1,10 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useSettings } from '../context/SettingsContext';
+
+const AI_SYMBOL_ICON = require('../../assets/ai-symbol.png');
+const AI_SYMBOL_BADGE = require('../../assets/ai-symbol-badge.png');
 
 const ICONS = {
   Home: { active: 'home', inactive: 'home-outline' },
@@ -37,11 +40,19 @@ function CapsuleTabButton({ route, label, focused, onPress }) {
           { transform: [{ scale }] },
         ]}
       >
-        <Ionicons
-          name={focused ? iconDef.active : iconDef.inactive}
-          size={19}
-          color={focused ? '#0E1F15' : COLORS.sage}
-        />
+        {route.name === 'AI' ? (
+          focused ? (
+            <Image source={AI_SYMBOL_BADGE} style={{ width: 22, height: 22, borderRadius: 11 }} />
+          ) : (
+            <Image source={AI_SYMBOL_ICON} style={{ width: 20, height: 20, resizeMode: 'contain' }} />
+          )
+        ) : (
+          <Ionicons
+            name={focused ? iconDef.active : iconDef.inactive}
+            size={19}
+            color={focused ? '#0E1F15' : COLORS.sage}
+          />
+        )}
         <Text
           numberOfLines={1}
           style={[
@@ -87,7 +98,10 @@ export default function GlassBottomNav({ state, navigation }) {
           style={styles.fabAi}
           accessibilityLabel="Open AI Assistant"
         >
-          <Ionicons name="sparkles" size={19} color={COLORS.lime} />
+          <Image
+            source={AI_SYMBOL_BADGE}
+            style={{ width: 46, height: 46, borderRadius: 23 }}
+          />
         </Pressable>
       )}
 

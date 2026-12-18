@@ -90,7 +90,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
 
           <GlassButton variant="pill-white" onClick={() => setEditOpen(true)} className="px-4 py-2 text-xs">
             <UserCheck className="h-4 w-4" aria-hidden="true" />
-            Edit
+            {t.profile.editBtn}
           </GlassButton>
         </div>
         <p className="mt-3 text-[11px] text-botanical-muted">{t.profile.localAuthNote}</p>
@@ -114,7 +114,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           </h2>
           {myPlantsList.length === 0 ? (
             <GlassCard level={2} className="p-4 text-xs text-botanical-muted">
-              No saved plants yet. Tap the heart or Save icon on any plant in Explore.
+              {t.profile.noSavedPlants}
             </GlassCard>
           ) : (
             <div className="space-y-2.5">
@@ -151,25 +151,25 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           <GlassCard level={2} className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <h3 className="font-editorial text-base font-bold text-[#F5F2DF]">
-                Care Milestones
+                {t.profile.milestonesTitle}
               </h3>
               <span className="rounded-full bg-[#F5C94E]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#F5C94E]">
-                {prefs.careStreak || 1}-Day Streak
+                {prefs.careStreak || 1}-{t.profile.dayStreak}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#B5F43B]">Botanist</p>
-                <p className="text-[#DCE9C5]">{myPlantsList.length} Saved</p>
+                <p className="font-bold text-[#B5F43B]">{t.profile.botanist}</p>
+                <p className="text-[#DCE9C5]">{myPlantsList.length} {t.profile.savedCount}</p>
               </div>
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#70C9F5]">Guardian</p>
-                <p className="text-[#DCE9C5]">{allReports.length} Scans</p>
+                <p className="font-bold text-[#70C9F5]">{t.profile.guardian}</p>
+                <p className="text-[#DCE9C5]">{allReports.length} {t.profile.scansCount}</p>
               </div>
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#F5C94E]">Nurturer</p>
+                <p className="font-bold text-[#F5C94E]">{t.profile.nurturer}</p>
                 <p className="text-[#DCE9C5]">
-                  {(prefs.careSchedule || []).filter((c) => c.doneToday).length} Done
+                  {(prefs.careSchedule || []).filter((c) => c.doneToday).length} {t.profile.doneCount}
                 </p>
               </div>
             </div>
@@ -178,9 +178,9 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           <GlassCard level={2} className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <h3 className="font-editorial text-base font-bold text-[#F5F2DF]">
-                Growth Comparison Slider
+                {t.profile.growthSliderTitle}
               </h3>
-              <span className="text-[11px] text-[#DCE9C5]">Tulsi Stage ({growthSplit}%)</span>
+              <span className="text-[11px] text-[#DCE9C5]">{t.profile.tulsiStage} ({growthSplit}%)</span>
             </div>
             <div className="relative h-44 overflow-hidden rounded-2xl border border-white/15">
               <img
@@ -224,7 +224,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           </h2>
           {allReports.length === 0 ? (
             <GlassCard level={2} className="p-4 text-xs text-botanical-muted">
-              No analysis reports yet. Run a plant, symptom, or AI scan to generate your report timeline.
+              {t.profile.noReports}
             </GlassCard>
           ) : (
             <div className="space-y-3">
@@ -244,13 +244,13 @@ export default function MobileProfilePage({ basePath = '/m' }) {
                           : 'bg-[#B5F43B]/20 text-[#B5F43B]'
                       }`}
                     >
-                      {rep.isMock ? 'Mock ML' : 'Trained ML'}
+                      {rep.isMock ? t.profile.mockMl : t.profile.trainedMl}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
                     <GlassButton variant="glass" onClick={() => setPreviewReport(rep)} className="px-3.5 py-1.5 text-xs">
-                      Preview
+                      {t.profile.preview}
                     </GlassButton>
                     <GlassButton variant="glass" onClick={() => window.print()} className="px-3.5 py-1.5 text-xs">
                       <Printer className="h-3.5 w-3.5" aria-hidden="true" />
@@ -270,25 +270,25 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           <GlassCard level={2} className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <h3 className="font-editorial text-base font-bold text-[#F5F2DF]">
-                Care Milestones
+                {t.profile.milestonesTitle}
               </h3>
               <span className="rounded-full bg-[#F5C94E]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#F5C94E]">
-                {prefs.careStreak || 1}-Day Streak
+                {prefs.careStreak || 1}-{t.profile.dayStreak}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#B5F43B]">Botanist</p>
-                <p className="text-[#DCE9C5]">{myPlantsList.length} Saved</p>
+                <p className="font-bold text-[#B5F43B]">{t.profile.botanist}</p>
+                <p className="text-[#DCE9C5]">{myPlantsList.length} {t.profile.savedCount}</p>
               </div>
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#70C9F5]">Guardian</p>
-                <p className="text-[#DCE9C5]">{allReports.length} Scans</p>
+                <p className="font-bold text-[#70C9F5]">{t.profile.guardian}</p>
+                <p className="text-[#DCE9C5]">{allReports.length} {t.profile.scansCount}</p>
               </div>
               <div className="glass-level-1 rounded-2xl p-2.5">
-                <p className="font-bold text-[#F5C94E]">Nurturer</p>
+                <p className="font-bold text-[#F5C94E]">{t.profile.nurturer}</p>
                 <p className="text-[#DCE9C5]">
-                  {(prefs.careSchedule || []).filter((c) => c.doneToday).length} Done
+                  {(prefs.careSchedule || []).filter((c) => c.doneToday).length} {t.profile.doneCount}
                 </p>
               </div>
             </div>
@@ -297,9 +297,9 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           <GlassCard level={2} className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <h3 className="font-editorial text-base font-bold text-[#F5F2DF]">
-                Growth Comparison Slider
+                {t.profile.growthSliderTitle}
               </h3>
-              <span className="text-[11px] text-[#DCE9C5]">Tulsi Stage ({growthSplit}%)</span>
+              <span className="text-[11px] text-[#DCE9C5]">{t.profile.tulsiStage} ({growthSplit}%)</span>
             </div>
             <div className="relative h-44 overflow-hidden rounded-2xl border border-white/15">
               <img
@@ -396,21 +396,21 @@ export default function MobileProfilePage({ basePath = '/m' }) {
             }}
             className="w-full"
           >
-            Replay Welcome Onboarding
+            {t.profile.replayOnboarding}
           </GlassButton>
 
           <div className="grid grid-cols-3 gap-2">
             <GlassButton variant="glass" onClick={() => setInfoModal('privacy')} className="px-2 text-xs">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Privacy
+              {t.profile.privacy}
             </GlassButton>
             <GlassButton variant="glass" onClick={() => setInfoModal('security')} className="px-2 text-xs">
               <Lock className="h-4 w-4" aria-hidden="true" />
-              Security
+              {t.profile.security}
             </GlassButton>
             <GlassButton variant="glass" onClick={() => setInfoModal('help')} className="px-2 text-xs">
               <HelpCircle className="h-4 w-4" aria-hidden="true" />
-              Help
+              {t.profile.help}
             </GlassButton>
           </div>
 
@@ -441,7 +441,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
         >
           <div>
             <label htmlFor="prof-name" className="block text-xs font-semibold text-botanical-sage">
-              Display Name
+              {t.profile.displayName}
             </label>
             <input
               id="prof-name"
@@ -452,7 +452,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
           </div>
           <div>
             <label htmlFor="prof-email" className="block text-xs font-semibold text-botanical-sage">
-              Email
+              {t.profile.emailLabel}
             </label>
             <input
               id="prof-email"
@@ -463,7 +463,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
             />
           </div>
           <GlassButton type="submit" variant="pill-white" className="w-full">
-            Save Local Profile
+            {t.profile.saveLocalProfile}
           </GlassButton>
         </form>
       </GlassBottomSheet>
@@ -472,7 +472,7 @@ export default function MobileProfilePage({ basePath = '/m' }) {
       <GlassBottomSheet
         open={Boolean(previewReport)}
         onClose={() => setPreviewReport(null)}
-        title="Analysis Report Preview"
+        title={t.profile.reportPreviewTitle}
       >
         {previewReport && (
           <pre className="max-h-80 overflow-auto rounded-2xl bg-black/45 p-3 text-[11px] text-botanical-lime">
@@ -487,27 +487,23 @@ export default function MobileProfilePage({ basePath = '/m' }) {
         onClose={() => setInfoModal('')}
         title={
           infoModal === 'privacy'
-            ? t.profile.privacy
+            ? t.profile.privacyTitle
             : infoModal === 'security'
-              ? 'Security & Local Storage'
+              ? t.profile.securityTitle
               : t.profile.help
         }
       >
         {infoModal === 'privacy' ? (
           <p className="text-xs leading-relaxed text-botanical-ivory/90">
-            AyurVeda AI is an educational botanical &amp; symptom research platform. It does not
-            provide medical diagnoses, prescriptions, or personalized dosages. Profile preferences
-            and saved plants are stored locally on your device.
+            {t.profile.privacyBody}
           </p>
         ) : infoModal === 'security' ? (
           <p className="text-xs leading-relaxed text-botanical-ivory/90">
-            Uploaded leaf and skin photographs are processed transiently in memory by the Express +
-            FastAPI pipeline and are not shared externally.
+            {t.profile.securityBody}
           </p>
         ) : (
           <p className="text-xs leading-relaxed text-botanical-ivory/90">
-            Use Identify to scan leaves, screen skin photos, or select symptom chips. Use AI to ask
-            questions in English, Telugu, or Hindi, and Explore to compare 40 botanical species.
+            {t.profile.helpBody}
           </p>
         )}
       </GlassBottomSheet>

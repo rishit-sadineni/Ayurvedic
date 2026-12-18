@@ -135,14 +135,12 @@ export default function ProfileScreen({ navigation, route }) {
               </View>
               <GlassPillButton
                 variant="emerald"
-                title="Edit"
+                title={t.profile.editBtn}
                 onPress={() => setEditOpen(true)}
                 style={{ minHeight: 38, paddingHorizontal: 14, paddingVertical: 6 }}
               />
             </View>
-            <Text style={styles.localNote}>
-              Local Explorer Profile (No account login required; preferences, saved plants, and reports stay on your phone).
-            </Text>
+            <Text style={styles.localNote}>{t.profile.localNote}</Text>
           </LiquidGlass>
 
           {/* Subtabs: My Plants | Reports | Settings */}
@@ -203,9 +201,7 @@ export default function ProfileScreen({ navigation, route }) {
               <Text style={styles.secHeading}>{t.profile.reportsTitle}</Text>
               {reports.length === 0 ? (
                 <LiquidGlass level={1} borderRadius={22} contentStyle={{ padding: 16 }}>
-                  <Text style={{ color: COLORS.sage, fontSize: 13 }}>
-                    No saved analysis reports yet. Scan a leaf or run symptom analysis to record reports here.
-                  </Text>
+                  <Text style={{ color: COLORS.sage, fontSize: 13 }}>{t.profile.noReports}</Text>
                 </LiquidGlass>
               ) : (
                 reports.map((rep) => (
@@ -234,7 +230,7 @@ export default function ProfileScreen({ navigation, route }) {
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
                       <GlassPillButton
                         variant="glass"
-                        title="Share"
+                        title={t.profile.share}
                         onPress={() =>
                           Share.share({
                             message: `AyurVeda AI Report — ${rep.title} (${rep.type})\n${rep.summary || ''}`,
@@ -332,7 +328,7 @@ export default function ProfileScreen({ navigation, route }) {
               <LiquidGlass level={2} borderRadius={22} contentStyle={{ padding: 16, gap: 12 }}>
                 <Text style={styles.secHeading}>{t.profile.preferencesTitle}</Text>
                 <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>Show Grad-CAM Heatmaps</Text>
+                  <Text style={styles.switchLabel}>{t.profile.showGradCam}</Text>
                   <Switch
                     value={settings.showGradCam}
                     onValueChange={(v) => updateSettings({ showGradCam: v })}
@@ -341,7 +337,7 @@ export default function ProfileScreen({ navigation, route }) {
                   />
                 </View>
                 <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>Show Explainable AI Reasoning</Text>
+                  <Text style={styles.switchLabel}>{t.profile.showXai}</Text>
                   <Switch
                     value={settings.showXaiDetails}
                     onValueChange={(v) => updateSettings({ showXaiDetails: v })}
@@ -350,7 +346,7 @@ export default function ProfileScreen({ navigation, route }) {
                   />
                 </View>
                 <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>Tactile Haptic Feedback</Text>
+                  <Text style={styles.switchLabel}>{t.profile.haptics}</Text>
                   <Switch
                     value={settings.hapticsEnabled}
                     onValueChange={(v) => updateSettings({ hapticsEnabled: v })}
@@ -362,13 +358,13 @@ export default function ProfileScreen({ navigation, route }) {
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                   <GlassPillButton
                     variant="glass"
-                    title="Reset Defaults"
+                    title={t.profile.resetDefaults}
                     onPress={resetSettings}
                     style={{ flex: 1 }}
                   />
                   <GlassPillButton
                     variant="glass"
-                    title="Clear History"
+                    title={t.profile.clearHistory}
                     onPress={handleClearData}
                     style={{ flex: 1 }}
                   />
@@ -377,7 +373,7 @@ export default function ProfileScreen({ navigation, route }) {
 
               <GlassPillButton
                 variant="glass"
-                title="Replay Welcome Onboarding"
+                title={t.profile.replayOnboarding}
                 onPress={() => {
                   updateSettings({ hasSeenWelcome: false });
                   navigation.navigate('Home');
@@ -416,13 +412,13 @@ export default function ProfileScreen({ navigation, route }) {
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <GlassPillButton
                   variant="glass"
-                  title="Cancel"
+                  title={t.profile.cancel}
                   onPress={() => setEditOpen(false)}
                   style={{ flex: 1 }}
                 />
                 <GlassPillButton
                   variant="emerald"
-                  title="Save"
+                  title={t.profile.save}
                   onPress={() => {
                     updateSettings({
                       userName: nameDraft.trim() || 'Explorer',

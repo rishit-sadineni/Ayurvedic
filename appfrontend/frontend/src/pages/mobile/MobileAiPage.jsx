@@ -9,12 +9,12 @@ import {
   MicOff,
   RotateCcw,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { analyzeMultimodal, analyzeSymptoms, fetchPlants } from '../../services/api';
 import { useMobileApp } from '../../context/MobileAppContext';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../theme/mobileMotion';
+import AiSymbol from '../../components/mobile/AiSymbol';
 
 const SUGGESTED_PROMPTS = [
   'Identify a medicinal plant',
@@ -221,18 +221,18 @@ export default function MobileAiPage() {
             className="glass-level-4 rounded-[2rem] p-6"
           >
             <div className="glass-level-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-[#B5F43B]">
-              <Sparkles className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-              AyurVeda AI Assistant
+              <AiSymbol className="h-4 w-4 animate-pulse" />
+              {t.ai.badge}
             </div>
             <h1 className="mt-4 font-editorial text-3xl font-bold text-[#F5F2DF]">
               {t.ai.welcomeTitle}
             </h1>
             <p className="mt-1.5 text-sm text-[#DCE9C5]">
-              How can I help you discover the world of medicinal plants?
+              {t.ai.welcomeSubtitle}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              {SUGGESTED_PROMPTS.map((prompt) => (
+              {(t.ai.prompts || SUGGESTED_PROMPTS).map((prompt) => (
                 <motion.button
                   key={prompt}
                   type="button"
@@ -406,7 +406,7 @@ export default function MobileAiPage() {
                 sendQuery();
               }
             }}
-            placeholder={listening ? t.ai.voiceListening : 'Ask about plants or symptoms...'}
+            placeholder={listening ? t.ai.voiceListening : t.ai.placeholder}
             className="min-h-[44px] max-h-24 flex-1 resize-none overflow-hidden bg-transparent px-2 py-2.5 text-sm leading-tight text-[#F5F2DF] placeholder:text-[#B6C9AC] focus:outline-none"
           />
 

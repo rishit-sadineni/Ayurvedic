@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Bell, ChevronLeft, Monitor, Search, Sparkles } from 'lucide-react';
+import { Bell, ChevronLeft, Monitor, Search } from 'lucide-react';
+import AiSymbol from '../AiSymbol';
 import { useMobileApp } from '../../../context/MobileAppContext';
 import { APPLE_SPRING } from '../../../theme/mobileMotion';
 
@@ -14,6 +15,15 @@ export default function GlassHeader({
 }) {
   const navigate = useNavigate();
   const { t, prefs, notifications } = useMobileApp();
+
+  const headerMap = {
+    Scan: t.headers.identify,
+    'AyurVeda AI': t.headers.ai,
+    Explore: t.headers.explore,
+    'Plant Profile': t.headers.plant,
+    Profile: t.headers.profile,
+  };
+  const localizedTitle = headerMap[title] || title;
 
   return (
     <header
@@ -33,8 +43,8 @@ export default function GlassHeader({
         >
           {isHome ? (
             <div className="flex items-center gap-2.5">
-              <span className="glass-level-1 flex h-10 w-10 items-center justify-center rounded-full text-[#B5F43B] shadow-[0_0_16px_rgba(181,244,59,0.28)]">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-10 w-10 items-center justify-center rounded-full shadow-[0_0_16px_rgba(203,181,119,0.28)]">
+                <AiSymbol withBadge className="h-10 w-10" />
               </span>
               <div>
                 <span className="font-editorial text-base font-bold text-[#F5F2DF]">
@@ -42,7 +52,7 @@ export default function GlassHeader({
                 </span>
                 {!scrolled && (
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#DCE9C5]">
-                    Botanical Intelligence
+                    {t.subtitle}
                   </span>
                 )}
               </div>
@@ -58,7 +68,7 @@ export default function GlassHeader({
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <h1 className="truncate font-editorial text-lg font-bold text-[#F5F2DF]">
-                {title}
+                {localizedTitle}
               </h1>
             </div>
           )}
