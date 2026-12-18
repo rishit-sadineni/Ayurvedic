@@ -45,24 +45,42 @@ pub fn get_or_init_ort_env(preferred_model_dir: &Path) -> Result<Environment, St
         .join("onnx")
         .join(dll_name);
 
+    if let Ok(env_path) = std::env::var("ORT_DYLIB_PATH") {
+        let trimmed = env_path.trim();
+        if !trimmed.is_empty() {
+            let p = std::path::PathBuf::from(trimmed);
+            if !p.exists() {
+                return Err(format!(
+                    "ORT_DYLIB_PATH '{}' does not exist; ONNX Runtime is unavailable.",
+                    p.display()
+                ));
+            }
+            let builder = ort::init_from(&p).map_err(|e| e.to_string())?;
+            let env = builder
+                .with_name("ayurvedic-rust-backend")
+                .with_execution_providers([ep::CPU::default().build()])
+                .build()
+                .map_err(|e| e.to_string())?;
+            let _ = GLOBAL_ORT_ENV.set(env.clone());
+            return Ok(GLOBAL_ORT_ENV.get().cloned().unwrap_or(env));
+        }
+    }
+
     let resolved_dll = [
         Some(candidate_dll),
         sibling_bioclip_dll,
         Some(repo_bioclip_dll),
         Some(parent_repo_bioclip_dll),
-        std::env::var("ORT_DYLIB_PATH")
-            .ok()
-            .map(std::path::PathBuf::from),
     ]
     .into_iter()
     .flatten()
     .find(|p| p.exists());
 
-    let builder = if let Some(dll_path) = resolved_dll {
-        ort::init_from(&dll_path).map_err(|e| e.to_string())?
-    } else {
-        ort::init()
-    };
+    // Always use `ort::init_from` rather than `ort::init()` because `ort`'s deferred
+    // `setup_api()` panics if the dynamic library is missing from the system.
+    let dylib_target = resolved_dll.unwrap_or_else(|| std::path::PathBuf::from(dll_name));
+    let builder = ort::init_from(&dylib_target)
+        .map_err(|e| format!("ONNX Runtime shared library unavailable: {e}"))?;
 
     let env = builder
         .with_name("ayurvedic-rust-backend")

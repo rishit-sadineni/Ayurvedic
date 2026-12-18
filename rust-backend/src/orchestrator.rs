@@ -277,12 +277,20 @@ impl Orchestrator {
                 knowledge_mapping: None,
                 sources,
                 safety_notices: Vec::new(),
-                llm_provider: "deterministic_local_qa".into(),
-                llm_configured: true,
+                llm_provider: "none".into(),
+                llm_configured: false,
                 execution_mode: "REAL_AGENT".into(),
                 execution_flow: flow,
                 execution_trace: tracker.to_value(),
-                agents: json!({"a1_input_processing": a1_out}),
+                agents: json!({
+                    "a1_input_processing": a1_out,
+                    "deterministic_local_qa": {
+                        "active": true,
+                        "category": qa.category,
+                        "answered_locally": qa.answered_locally,
+                        "needs_web_search": qa.needs_web_search,
+                    }
+                }),
             };
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
