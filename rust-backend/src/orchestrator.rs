@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::agents::a1::run_a1;
-use crate::agents::a2::run_a2;
+use crate::agents::a2::run_a2_with_context;
 use crate::agents::a3::run_a3;
 use crate::agents::a4::{run_a4, A4Result};
 use crate::agents::a5::{run_a5, A5Result};
@@ -32,6 +32,8 @@ use crate::tools::{PageExtractionOutput, SearchResultItem, WebTools};
 pub enum OrchestratorError {
     #[error("{0}")]
     Validation(String),
+    #[error("{0}")]
+    PayloadTooLarge(String),
     #[error("{0}")]
     ModelUnavailable(String),
     #[error("{0}")]
@@ -78,6 +80,34 @@ impl Orchestrator {
         use_web_search: bool,
         conversation_id: Option<String>,
     ) -> Result<ChatAnalysisResponse, OrchestratorError> {
+        self.run_analysis_with_context(
+            plant_bytes,
+            plant_filename,
+            plant_content_type,
+            skin_bytes,
+            skin_filename,
+            skin_content_type,
+            text,
+            None,
+            use_web_search,
+            conversation_id,
+        )
+        .await
+    }
+
+    pub async fn run_analysis_with_context(
+        &self,
+        plant_bytes: Option<Vec<u8>>,
+        plant_filename: Option<String>,
+        plant_content_type: Option<String>,
+        skin_bytes: Option<Vec<u8>>,
+        skin_filename: Option<String>,
+        skin_content_type: Option<String>,
+        text: Option<String>,
+        context_json: Option<Value>,
+        use_web_search: bool,
+        conversation_id: Option<String>,
+    ) -> Result<ChatAnalysisResponse, OrchestratorError> {
         let cid = self
             .db
             .ensure_session(conversation_id.as_deref())
@@ -99,6 +129,9 @@ impl Orchestrator {
         if !a1_out.valid {
             let err_msg = a1_out.validation_errors.join("; ");
             tracker.finish("FAILED", "REAL_AGENT", &err_msg, Some(&err_msg));
+            if a1_out.has_oversized_input {
+                return Err(OrchestratorError::PayloadTooLarge(err_msg));
+            }
             return Err(OrchestratorError::Validation(err_msg));
         }
 
@@ -442,6 +475,7 @@ impl Orchestrator {
                 urgency_levels: c.urgency_levels.clone(),
                 red_flags: c.red_flags.clone(),
                 candidate_categories: Vec::new(),
+                fusion_report: None,
                 notes: "Resolved from stored session context".into(),
             });
             let a6_out = run_a6(dummy_a4.as_ref(), None, &[], &self.kb, Some(&mut tracker));
@@ -499,10 +533,11 @@ impl Orchestrator {
         }
 
         // 4. Multimodal Ayurvedic Pipeline: A1 -> A2 -> (A4 / A5 / A4+A5) -> A6 -> A3
-        let a2_bundle = run_a2(
+        let a2_bundle = run_a2_with_context(
             &a1_out,
             plant_bytes.as_deref(),
             skin_bytes.as_deref(),
+            context_json.as_ref(),
             true,
             Some(&mut tracker),
         )

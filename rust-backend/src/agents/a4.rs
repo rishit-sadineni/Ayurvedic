@@ -1,4 +1,5 @@
-//! A4 - Symptom Identification Agent (DenseNet201 ONNX skin classifier + 1,700-record symptom retrieval).
+//! A4 - Symptom & Skin Evidence Fusion Agent
+//! (DenseNet201 M3 skin classifier + optional M2 SymptomEvidenceProvider + A2 context fusion).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -6,6 +7,10 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::agents::a2::A4PayloadMeta;
+use crate::agents::a4_fusion::{
+    fuse_symptom_and_skin_evidence, A4FusionReport, DatasetSymptomFallbackProvider,
+    SkinClassifierProvider, SymptomEvidenceProvider,
+};
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::ImageDomainObservation;
@@ -29,6 +34,8 @@ pub struct A4Result {
     pub urgency_levels: Vec<String>,
     pub red_flags: Vec<String>,
     pub candidate_categories: Vec<String>,
+    #[serde(default)]
+    pub fusion_report: Option<A4FusionReport>,
     pub notes: String,
 }
 
@@ -40,16 +47,57 @@ pub fn run_a4(
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
+    let skin_provider = skin_engine.map(|e| e as &dyn SkinClassifierProvider);
+    let sym_fallback = DatasetSymptomFallbackProvider { kb };
+    run_a4_with_providers(
+        payload,
+        skin_bytes,
+        skin_provider,
+        skin_domain_obs,
+        Some(&sym_fallback),
+        tracker,
+    )
+}
+
+pub fn run_a4_with_providers(
+    payload: &A4PayloadMeta,
+    skin_bytes: Option<&[u8]>,
+    skin_provider: Option<&dyn SkinClassifierProvider>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
+    symptom_provider: Option<&dyn SymptomEvidenceProvider>,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A4Result, String> {
     let has_skin = skin_bytes.is_some() || payload.skin_image_path.is_some();
+    let clean_text = payload
+        .symptoms_text
+        .as_deref()
+        .map(|t| t.trim())
+        .filter(|t| !t.is_empty());
+    let has_text = clean_text.is_some();
+
     let mode = if has_skin { "REAL_MODEL" } else { "REAL_AGENT" };
 
     let mut tracker_opt = tracker;
     if let Some(t) = tracker_opt.as_deref_mut() {
-        t.record_agent_stage("A4", "STARTED", mode, "Starting A4 Symptom Identification", None);
+        t.record_agent_stage(
+            "A4",
+            "STARTED",
+            mode,
+            "Starting A4 Symptom & Skin Evidence Fusion",
+            None,
+        );
+    }
+
+    if !has_skin && !has_text {
+        let err = "A4 requires at least one available modality (skin image or symptom text).".to_string();
+        if let Some(t) = tracker_opt.as_deref_mut() {
+            t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
+        }
+        return Err(err);
     }
 
     let mut skin_analysis = if has_skin {
-        let engine = skin_engine.ok_or_else(|| {
+        let engine = skin_provider.ok_or_else(|| {
             let err = "Skin DenseNet201 ONNX engine is not loaded or skin_densenet201.onnx is missing.".to_string();
             if let Some(t) = tracker_opt.as_deref_mut() {
                 t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
@@ -57,9 +105,9 @@ pub fn run_a4(
             err
         })?;
         let res = if let Some(bytes) = skin_bytes {
-            engine.predict_bytes(bytes, 3)
+            engine.predict_skin_bytes(bytes, 3)
         } else if let Some(path_str) = &payload.skin_image_path {
-            engine.predict_file(Path::new(path_str), 3)
+            engine.predict_skin_file(Path::new(path_str), 3)
         } else {
             unreachable!()
         };
@@ -100,12 +148,27 @@ pub fn run_a4(
         sa.uncertainty_note = dec.note.clone();
     }
 
-    let symptom_text_analysis = payload
-        .symptoms_text
-        .as_deref()
-        .map(|t| t.trim())
-        .filter(|t| !t.is_empty())
-        .map(|txt| kb.search_symptom_records(txt, 5));
+    let symptom_evidence = match (clean_text, symptom_provider) {
+        (Some(txt), Some(provider)) => Some(provider.extract_symptoms(txt)?),
+        (Some(txt), None) => {
+            return Err(format!(
+                "Symptom text was provided ('{} chars'), but no SymptomEvidenceProvider is configured.",
+                txt.chars().count()
+            ));
+        }
+        (None, _) => None,
+    };
+
+    let symptom_text_analysis = symptom_evidence
+        .as_ref()
+        .and_then(|ev| ev.raw_retrieval.clone());
+
+    let fusion_report = fuse_symptom_and_skin_evidence(
+        symptom_evidence.as_ref(),
+        skin_analysis.as_ref(),
+        ood_decision.as_ref(),
+        &payload.extracted_context,
+    );
 
     let mut identified_symptoms = Vec::new();
     let mut confidence_scores = HashMap::new();
@@ -152,32 +215,40 @@ pub fn run_a4(
         }
     }
 
-    if let Some(ref tr) = symptom_text_analysis {
-        for sym in &tr.extracted_symptoms {
+    if let Some(ref ev) = symptom_evidence {
+        for sym in &ev.extracted_symptoms {
             if !identified_symptoms.contains(sym) {
                 identified_symptoms.push(sym.clone());
             }
         }
-        if identified_symptoms.is_empty() {
-            for tok in tr.query_tokens.iter().take(6) {
-                if !identified_symptoms.contains(tok) {
-                    identified_symptoms.push(tok.clone());
-                }
+        for cand in &ev.candidate_conditions {
+            confidence_scores
+                .entry(cand.condition_name.clone())
+                .or_insert(cand.confidence);
+        }
+        urgency_levels = ev.urgency_levels.clone();
+        for rf in &ev.red_flags {
+            if !red_flags.contains(rf) {
+                red_flags.push(rf.clone());
             }
         }
-        urgency_levels = tr.urgency_levels.clone();
-        red_flags = tr.red_flags.clone();
-        candidate_categories = tr.candidate_categories.clone();
-        if !tr.matched_records.is_empty() {
-            notes_parts.push(format!(
-                "Matched {} record(s) from symptom_text_dataset (top category: {}, urgency: {}).",
-                tr.matched_records.len(),
-                candidate_categories.first().map(|s| s.as_str()).unwrap_or("unspecified"),
-                urgency_levels.first().map(|s| s.as_str()).unwrap_or("unspecified"),
-            ));
+        candidate_categories = ev.candidate_categories.clone();
+
+        if let Some(ref tr) = symptom_text_analysis {
+            if !tr.matched_records.is_empty() {
+                notes_parts.push(format!(
+                    "Matched {} record(s) from symptom_text_dataset (top category: {}, urgency: {}).",
+                    tr.matched_records.len(),
+                    candidate_categories.first().map(|s| s.as_str()).unwrap_or("unspecified"),
+                    urgency_levels.first().map(|s| s.as_str()).unwrap_or("unspecified"),
+                ));
+            } else {
+                notes_parts.push("No close match found in symptom_text_dataset; extracted query terms only.".into());
+            }
         } else {
-            notes_parts.push("No close match found in symptom_text_dataset; extracted query terms only.".into());
+            notes_parts.push(format!("Symptom evidence extracted via {}.", ev.provider_name));
         }
+
         if let Some(ref dec) = ood_decision {
             if dec.urgent_warning && !urgency_levels.iter().any(|u| u.eq_ignore_ascii_case("High")) {
                 urgency_levels.push("Prompt Clinical Review Advised".into());
@@ -189,12 +260,28 @@ pub fn run_a4(
         }
     }
 
+    if !fusion_report.conflicting_evidence_warnings.is_empty() {
+        notes_parts.push(format!(
+            "Conflict warning(s): {}",
+            fusion_report.conflicting_evidence_warnings.join(" ")
+        ));
+    }
+    notes_parts.push(format!(
+        "Fusion status: {} (overall_confidence={:.1}%).",
+        fusion_report.status,
+        fusion_report.overall_confidence * 100.0
+    ));
+
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
             "A4",
             "COMPLETED",
             mode,
-            &format!("A4 identified {} finding(s)", identified_symptoms.len()),
+            &format!(
+                "A4 fused {} finding(s) [status={}]",
+                identified_symptoms.len(),
+                fusion_report.status
+            ),
             None,
         );
     }
@@ -206,7 +293,7 @@ pub fn run_a4(
         execution_mode: mode.into(),
         is_mock: false,
         real_model_available: true,
-        adapter_source: "rust_ort_densenet201 + bioclip_ood_observer + symptom_text_dataset".into(),
+        adapter_source: "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion".into(),
         identified_symptoms,
         confidence_scores,
         skin_analysis,
@@ -216,6 +303,276 @@ pub fn run_a4(
         urgency_levels,
         red_flags,
         candidate_categories,
+        fusion_report: Some(fusion_report),
         notes: notes_parts.join(" "),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agents::a2::ExtractedContext;
+    use crate::agents::a4_fusion::{
+        PreExtractedLlmSymptomProvider, SymptomConditionCandidate, SymptomEvidenceInput,
+    };
+    use crate::models::bioclip::ZeroShotScore;
+    use crate::models::skin::SkinPrediction;
+    use serde_json::json;
+
+    struct MockSkinClassifier {
+        result: Result<SkinAnalysisResult, String>,
+    }
+
+    impl SkinClassifierProvider for MockSkinClassifier {
+        fn predict_skin_bytes(&self, _bytes: &[u8], _top_k: usize) -> Result<SkinAnalysisResult, String> {
+            self.result.clone()
+        }
+
+        fn predict_skin_file(&self, _path: &Path, _top_k: usize) -> Result<SkinAnalysisResult, String> {
+            self.result.clone()
+        }
+    }
+
+    fn make_skin_res(top_name: &str, top_id: &str, conf: f32) -> SkinAnalysisResult {
+        SkinAnalysisResult {
+            model: "densenet201".into(),
+            runtime: "mock_test".into(),
+            image_size: "288x288".into(),
+            preprocessed_size: "288x288".into(),
+            top_condition_id: Some(top_id.into()),
+            top_prediction: Some(top_name.into()),
+            clinical_group: Some("Dermatology".into()),
+            top_confidence: conf,
+            uncertainty_note: String::new(),
+            clarifying_symptom_questions: vec![],
+            differential_predictions: vec![SkinPrediction {
+                condition_id: top_id.into(),
+                condition_name: top_name.into(),
+                confidence: conf,
+                clinical_group: "Dermatology".into(),
+                typical_visible_features: "visible rash".into(),
+                clarifying_symptom_question: String::new(),
+            }],
+            inference_ms: 1.0,
+        }
+    }
+
+    fn make_skin_obs(skin: f32, unclear: f32, lesion: f32, normal: f32) -> ImageDomainObservation {
+        ImageDomainObservation {
+            plant_score: 0.05,
+            skin_score: skin,
+            other_score: 0.05,
+            unclear_score: unclear,
+            mean_brightness: 0.5,
+            contrast_std: 35.0,
+            sharpness_score: 18.0,
+            broad_plant_taxa: vec![],
+            skin_visual_features: vec![
+                ZeroShotScore {
+                    label: "visible redness or erythema".into(),
+                    group: "lesion".into(),
+                    score: lesion,
+                    urgent_hint: false,
+                },
+                ZeroShotScore {
+                    label: "normal or largely unblemished human skin".into(),
+                    group: "normal_skin".into(),
+                    score: normal,
+                    urgent_hint: false,
+                },
+            ],
+        }
+    }
+
+    fn make_payload(text: Option<&str>, has_skin: bool) -> A4PayloadMeta {
+        A4PayloadMeta {
+            symptoms_text: text.map(|s| s.to_string()),
+            symptom_tokens: vec![],
+            extracted_context: ExtractedContext::default(),
+            skin_image_meta: None,
+            skin_image_path: None,
+            has_skin_bytes: has_skin,
+            preprocessing: json!({}),
+        }
+    }
+
+    fn make_sym_provider(
+        mode: &str,
+        symptoms: Vec<&str>,
+        cond: &str,
+        cat: &str,
+        conf: f32,
+        red_flags: Vec<&str>,
+    ) -> PreExtractedLlmSymptomProvider {
+        PreExtractedLlmSymptomProvider {
+            structured: SymptomEvidenceInput {
+                provider_name: "test_symptom_provider".into(),
+                provider_mode: mode.into(),
+                llm_configured: mode == "LLM_STRUCTURED",
+                extracted_symptoms: symptoms.into_iter().map(|s| s.to_string()).collect(),
+                candidate_conditions: vec![SymptomConditionCandidate {
+                    condition_name: cond.into(),
+                    category: cat.into(),
+                    confidence: conf,
+                }],
+                candidate_categories: vec![cat.into()],
+                urgency_levels: vec![if red_flags.is_empty() { "Routine".into() } else { "Urgent".into() }],
+                red_flags: red_flags.into_iter().map(|s| s.to_string()).collect(),
+                raw_retrieval: None,
+            },
+        }
+    }
+
+    #[test]
+    fn test_a4_symptom_evidence_only() {
+        let payload = make_payload(Some("itchy dry rash"), false);
+        let sym = make_sym_provider("LLM_STRUCTURED", vec!["itching", "dry rash"], "Eczema", "Dermatology", 0.65, vec![]);
+        let res = run_a4_with_providers(&payload, None, None, None, Some(&sym), None).unwrap();
+        let fusion = res.fusion_report.unwrap();
+        assert!(!fusion.modality_evidence.skin_image_used);
+        assert!(fusion.modality_evidence.symptom_text_used);
+        assert!(fusion.missing_modalities.contains(&"skin_image".to_string()));
+        assert_eq!(fusion.status, "COMPLETED_SINGLE_MODALITY");
+        assert!(fusion.disclaimer.contains("NOT a medical diagnosis"));
+    }
+
+    #[test]
+    fn test_a4_skin_evidence_only() {
+        let payload = make_payload(None, true);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Acne", "COND_ACNE", 0.82)),
+        };
+        let obs = make_skin_obs(0.85, 0.04, 0.60, 0.10);
+        let res = run_a4_with_providers(
+            &payload,
+            Some(b"fake-bytes"),
+            Some(&mock_skin),
+            Some(&obs),
+            None,
+            None,
+        )
+        .unwrap();
+        let fusion = res.fusion_report.unwrap();
+        assert!(fusion.modality_evidence.skin_image_used);
+        assert!(!fusion.modality_evidence.symptom_text_used);
+        assert!(fusion.missing_modalities.contains(&"symptom_text".to_string()));
+        assert_eq!(fusion.status, "COMPLETED_SINGLE_MODALITY");
+        assert_eq!(fusion.possible_conditions[0].condition_name, "Acne");
+    }
+
+    #[test]
+    fn test_a4_both_modalities_corroborated() {
+        let payload = make_payload(Some("itchy red scaly patches"), true);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Eczema", "COND_ECZEMA_ATOPIC_DERMATITIS", 0.78)),
+        };
+        let obs = make_skin_obs(0.86, 0.04, 0.64, 0.08);
+        let sym = make_sym_provider("DATASET_FALLBACK", vec!["itching", "scaly rash"], "Eczema", "Dermatology", 0.55, vec![]);
+        let res = run_a4_with_providers(
+            &payload,
+            Some(b"fake-bytes"),
+            Some(&mock_skin),
+            Some(&obs),
+            Some(&sym),
+            None,
+        )
+        .unwrap();
+        let fusion = res.fusion_report.unwrap();
+        assert_eq!(fusion.status, "COMPLETED_FUSED");
+        assert!(fusion.conflicting_evidence_warnings.is_empty());
+        assert_eq!(fusion.possible_conditions[0].support_level, "corroborated");
+        assert!(fusion.possible_conditions[0].fused_confidence > 0.78);
+    }
+
+    #[test]
+    fn test_a4_conflicting_predictions_and_severity() {
+        // Case 1: Skin predicts Acne while symptom text describes non-dermatologic respiratory issue
+        let payload = make_payload(Some("cough and shortness of breath"), true);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Acne", "COND_ACNE", 0.74)),
+        };
+        let obs = make_skin_obs(0.84, 0.04, 0.55, 0.12);
+        let sym = make_sym_provider("DATASET_FALLBACK", vec!["cough", "dyspnea"], "Acute Bronchitis", "Respiratory", 0.62, vec![]);
+        let res = run_a4_with_providers(
+            &payload,
+            Some(b"fake-bytes"),
+            Some(&mock_skin),
+            Some(&obs),
+            Some(&sym),
+            None,
+        )
+        .unwrap();
+        let fusion = res.fusion_report.unwrap();
+        assert_eq!(fusion.status, "COMPLETED_UNCERTAIN");
+        assert!(!fusion.conflicting_evidence_warnings.is_empty());
+        assert!(fusion.uncertainty_flags.contains(&"CONFLICTING_EVIDENCE".to_string()));
+
+        // Case 2: Skin predicts Acne while user explicitly describes psoriasis + fever
+        let payload2 = make_payload(Some("psoriasis with fever"), true);
+        let sym2 = make_sym_provider("DATASET_FALLBACK", vec!["psoriasis", "fever"], "Psoriasis", "Dermatology", 0.60, vec!["fever"]);
+        let res2 = run_a4_with_providers(
+            &payload2,
+            Some(b"fake-bytes"),
+            Some(&mock_skin),
+            Some(&obs),
+            Some(&sym2),
+            None,
+        )
+        .unwrap();
+        let fusion2 = res2.fusion_report.unwrap();
+        assert!(fusion2.conflicting_evidence_warnings.len() >= 2);
+    }
+
+    #[test]
+    fn test_a4_low_confidence_and_uncertain_results() {
+        let payload = make_payload(None, true);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Eczema", "COND_ECZEMA", 0.31)),
+        };
+        let obs = make_skin_obs(0.82, 0.05, 0.35, 0.15);
+        let res = run_a4_with_providers(
+            &payload,
+            Some(b"fake-bytes"),
+            Some(&mock_skin),
+            Some(&obs),
+            None,
+            None,
+        )
+        .unwrap();
+        let fusion = res.fusion_report.unwrap();
+        assert_eq!(fusion.status, "COMPLETED_UNCERTAIN");
+        assert!(res.skin_analysis.unwrap().top_prediction.is_none());
+        assert!(fusion
+            .uncertainty_flags
+            .iter()
+            .any(|f| f.contains("SKIN_DIAGNOSIS_SUPPRESSED")));
+    }
+
+    #[test]
+    fn test_a4_missing_classifier_and_model_unavailable() {
+        // 1. Neither modality supplied -> clear validation error
+        let empty_payload = make_payload(None, false);
+        let err_empty = run_a4_with_providers(&empty_payload, None, None, None, None, None).unwrap_err();
+        assert!(err_empty.contains("requires at least one available modality"));
+
+        // 2. Skin image supplied, SkinEngine missing -> explicit unavailable error (maps to 503)
+        let skin_payload = make_payload(None, true);
+        let err_unavail = run_a4_with_providers(&skin_payload, Some(b"bytes"), None, None, None, None).unwrap_err();
+        assert!(err_unavail.contains("DenseNet201 ONNX engine is not loaded"));
+
+        // 3. Skin classifier returns runtime error -> propagated cleanly, never fabricated
+        let failing_skin = MockSkinClassifier {
+            result: Err("ONNX session failed".into()),
+        };
+        let err_fail = run_a4_with_providers(
+            &skin_payload,
+            Some(b"bytes"),
+            Some(&failing_skin),
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert!(err_fail.contains("ONNX session failed"));
+    }
 }
