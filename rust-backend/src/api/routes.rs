@@ -103,22 +103,12 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
         }),
-        llm_status: json!({
-            "configured": true,
-            "provider": "deterministic_local_qa + web_search",
-            "model": Value::Null,
-            "message": "Deterministic local Q&A, BioCLIP 2.5 ONNX, DenseNet201 ONNX, and public web search are active."
-        }),
+        llm_status: serde_json::to_value(orch.gemini_client.status()).unwrap_or(Value::Null),
     })
 }
 
-async fn llm_status() -> Json<Value> {
-    Json(json!({
-        "configured": true,
-        "provider": "deterministic_local_qa + web_search",
-        "model": Value::Null,
-        "message": "Local arithmetic, greetings, identity, predefined FAQs, programming KB, botanical catalog QA, and web search fallback are active without external LLM APIs."
-    }))
+async fn llm_status(State(orch): State<Arc<Orchestrator>>) -> Json<Value> {
+    Json(serde_json::to_value(orch.gemini_client.status()).unwrap_or(Value::Null))
 }
 
 async fn tools_status() -> Json<Value> {

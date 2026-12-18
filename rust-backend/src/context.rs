@@ -71,6 +71,18 @@ pub fn resolve_conversation_references(
         return ResolvedContext::default();
     }
 
+    let standalone_code_math = Regex::new(
+        r"(?i)\b(?:java|python|rust|javascript|typescript|c\+\+|c|sql|html|css|code|program|script|constructor|inheritance|polymorphism|encapsulation|interface|function|method|loop|array|prime|compiler|syntax|algorithm|equation|integral|derivative|matrix|algebra|calculus|binary|recursion)\b",
+    )
+    .expect("valid");
+    let domain_words = Regex::new(
+        r"(?i)\b(?:plant|leaf|leaves|herb|herbal|botanical|species|skin|rash|itch|condition|symptom|disease|remedy|ayurved|neem|tulsi|mango)\b",
+    )
+    .expect("valid");
+    if standalone_code_math.is_match(&low) && !domain_words.is_match(&low) {
+        return ResolvedContext::default();
+    }
+
     let ref_re = Regex::new(
         r"(?i)\b(?:it|its|this|that|these|those|the\s+plant|this\s+plant|that\s+plant|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about)\b",
     )

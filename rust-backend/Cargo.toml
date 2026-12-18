@@ -27,6 +27,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 thiserror = "2"
 tempfile = "3"
 futures-core = "0.3"
+base64 = "0.22"
+dotenvy = "0.15"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

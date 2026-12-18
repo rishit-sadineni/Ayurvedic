@@ -1430,6 +1430,28 @@
 
           let finalData = null;
           let cancelledNotice = null;
+          let streamText = '';
+          let streamMdEl = null;
+          function appendStreamChunk(delta) {
+            if (!delta) return;
+            streamText += delta;
+            if (!streamMdEl) {
+              const runningEl = chatColumn.querySelector('.runningRow');
+              const respFlow = document.createElement('div');
+              respFlow.className = 'flowItem';
+              respFlow.setAttribute('data-chat-flow-kind', 'response');
+              const aRoot = document.createElement('div');
+              aRoot.className = 'assistantRoot';
+              streamMdEl = document.createElement('div');
+              streamMdEl.className = 'markdown';
+              aRoot.appendChild(streamMdEl);
+              respFlow.appendChild(aRoot);
+              if (runningEl) chatColumn.insertBefore(respFlow, runningEl);
+              else chatColumn.appendChild(respFlow);
+            }
+            streamMdEl.innerHTML = renderMarkdown(streamText);
+            requestAnimationFrame(() => { scrollBody.scrollTop = scrollBody.scrollHeight; });
+          }
           if (ct.includes('text/event-stream') && res.body) {
             const reader = res.body.getReader();
             const decoder = new TextDecoder();
@@ -1453,6 +1475,8 @@
                 const kind = (parsed && parsed.event) || evName;
                 if (kind === 'started' || kind === 'stage') {
                   if (parsed.message) updateRunningStatus(parsed.message);
+                } else if (kind === 'chunk' && parsed.data && typeof parsed.data.delta === 'string') {
+                  appendStreamChunk(parsed.data.delta);
                 } else if (kind === 'done' && parsed.data) {
                   finalData = parsed.data;
                 } else if (kind === 'cancelled') {

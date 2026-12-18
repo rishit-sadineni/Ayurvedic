@@ -347,7 +347,7 @@ pub fn classify_text_intent(
         r"(?i)\b(?:ayurved|ayurvedic|plant|leaf|leaves|herb|herbal|botanical|species|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|genus)\b",
     ).expect("valid");
     let code_math_re = Regex::new(
-        r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|sql|html|css|constructor|class|function|loop|array|algorithm|code|program|script|compile|syntax|equation|integral|derivative|matrix|algebra|calculus)\b|\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+)",
+        r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|c|sql|html|css|constructor|inheritance|polymorphism|class|function|method|loop|array|algorithm|code|program|script|compile|syntax|equation|integral|derivative|matrix|algebra|calculus|prime|snippet)\b|line\s+by\s+line|\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+)",
     ).expect("valid");
     let web_re = Regex::new(
         r"(?i)\b(?:search\s+the\s+web|web\s+search|look\s+up\s+online|latest|recent|current|news|today|2025|2026|website|webpage|pubmed|nccih|wikipedia|source\s+link)\b",

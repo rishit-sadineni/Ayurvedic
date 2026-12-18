@@ -178,7 +178,7 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 
-    // 1 + 1 via JSON chat
+    // Unconfigured GEMINI_API_KEY on general_chat -> 503 configuration error (never fake ChatGPT answers)
     let r_math = app
         .clone()
         .oneshot(
@@ -191,31 +191,17 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         )
         .await
         .unwrap();
-    assert_eq!(r_math.status(), StatusCode::OK);
+    assert_eq!(r_math.status(), StatusCode::SERVICE_UNAVAILABLE);
     let body_bytes = r_math.into_body().collect().await.unwrap().to_bytes();
     let v: Value = serde_json::from_slice(&body_bytes).unwrap();
-    assert_eq!(v["answer"], "1 + 1 = 2");
-    let cid = v["conversation_id"].as_str().unwrap().to_string();
+    let detail_msg = v["detail"]["message"].as_str().unwrap_or("");
+    assert!(detail_msg.contains("GEMINI_API_KEY"), "Must clearly report GEMINI_API_KEY requirement: {v}");
 
-    // Java question
-    let r_java = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/v1/chat/json")
-                .header("content-type", "application/json")
-                .body(Body::from(format!(
-                    r#"{{"message":"Explain Java constructors","conversation_id":"{cid}"}}"#
-                )))
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(r_java.status(), StatusCode::OK);
-    let j_bytes = r_java.into_body().collect().await.unwrap().to_bytes();
-    let j_val: Value = serde_json::from_slice(&j_bytes).unwrap();
-    assert!(j_val["answer"].as_str().unwrap().contains("constructor"));
+    // Deterministic QA unit helper remains verified directly
+    let qa_math = answer_deterministic("1 + 1", &[], None);
+    assert_eq!(qa_math.answer, "1 + 1 = 2");
+    let qa_java = answer_deterministic("Explain Java constructors", &[], None);
+    assert!(qa_java.answer.contains("constructor"));
 
     // Ayurvedic text query -> A1 -> A6 -> A3
     let r_ayur = app
@@ -491,19 +477,12 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     assert_eq!(t5_watch.routing_mode, "symptoms_followup");
     assert!(t5_watch.answer.contains("Warning Signs") || t5_watch.answer.contains("Red Flags") || t5_watch.answer.contains("Urgency"));
 
-    // TEST 6: General question -> "Explain that in more detail."
-    let g1 = state
+    // TEST 6: Without GEMINI_API_KEY, general_chat must report configuration error honestly (never fake ChatGPT answers)
+    let g1_err = state
         .run_analysis(None, None, None, None, None, None, Some("Explain Java constructors.".into()), false, None)
         .await
-        .unwrap();
-    let g_cid = g1.conversation_id.clone();
-    assert_eq!(g1.routing_mode, "general_chat");
-    let t6_detail = state
-        .run_analysis(None, None, None, None, None, None, Some("Explain that in more detail.".into()), false, Some(g_cid.clone()))
-        .await
-        .unwrap();
-    assert_eq!(t6_detail.routing_mode, "general_chat");
-    assert!(t6_detail.answer.contains("Constructor Overloading") && t6_detail.answer.contains("super("));
+        .expect_err("Expected configuration error when GEMINI_API_KEY is missing");
+    assert!(g1_err.to_string().contains("GEMINI_API_KEY"), "Unexpected error: {g1_err}");
 
     // TEST 7: New conversation does NOT inherit prior Mango or Acne context
     let t7_new = state
@@ -916,4 +895,274 @@ fn test_context_resolver_all_patterns() {
     let r6 = resolve_conversation_references("Explain that in more detail.", &[], Some(&gen_ctx), &[], false, false);
     assert_eq!(r6.resolved_entity.as_deref(), Some("java_constructors"));
     assert_eq!(r6.focus, FollowUpFocus::GeneralDetail);
+
+    // Ensure "this Java code" after plant image is NEVER hijacked into botanical_query
+    let r_code = resolve_conversation_references(
+        "Explain this Java code line by line: class Demo { int x = 1; }",
+        &[],
+        Some(&plant_ctx),
+        &[],
+        false,
+        false,
+    );
+    assert!(!r_code.is_followup, "Standalone Java code snippet must route to general_chat");
+    assert!(r_code.override_routing_mode.is_none());
+}
+
+#[tokio::test]
+async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
+    use std::sync::{Arc, Mutex};
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
+
+    #[derive(Default)]
+    struct StubLog {
+        requests: Vec<Value>,
+        transient_503_done: bool,
+    }
+
+    let root = project_root();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let log = Arc::new(Mutex::new(StubLog::default()));
+    let log_gen = log.clone();
+    let log_stream = log.clone();
+
+    let stub_app = AxumRouter::new()
+        .route(
+            "/v1beta/models/{model_and_action}",
+            post(move |headers: axum::http::HeaderMap, axum::extract::Path(path): axum::extract::Path<String>, AxumJson(body): AxumJson<Value>| {
+                let log_gen = log_gen.clone();
+                let log_stream = log_stream.clone();
+                async move {
+                    let api_key = headers
+                        .get("x-goog-api-key")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("");
+                    assert_eq!(api_key, "TEST_SECRET_DO_NOT_LEAK");
+
+                    let is_stream = path.contains("streamGenerateContent");
+                    let target_log = if is_stream { log_stream } else { log_gen };
+                    let mut guard = target_log.lock().unwrap();
+                    guard.requests.push(body.clone());
+                    let should_503 = !is_stream && !guard.transient_503_done;
+                    if should_503 {
+                        guard.transient_503_done = true;
+                        return axum::response::Response::builder()
+                            .status(StatusCode::SERVICE_UNAVAILABLE)
+                            .body(Body::from(r#"{"error":{"message":"transient overload"}}"#))
+                            .unwrap();
+                    }
+                    drop(guard);
+
+                    let sys = body
+                        .pointer("/systemInstruction/parts/0/text")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let turns = body["contents"].as_array().cloned().unwrap_or_default();
+                    let turn_count = turns.len();
+                    let last_text = turns
+                        .last()
+                        .and_then(|t| t["parts"].as_array())
+                        .and_then(|ps| ps.iter().find_map(|p| p.get("text").and_then(|v| v.as_str())))
+                        .unwrap_or("")
+                        .to_string();
+
+                    let reply = if sys.contains("Azadirachta indica") {
+                        format!(
+                            "Grounded Neem response (turns={turn_count}): Azadirachta indica traditional uses documented for '{last_text}'."
+                        )
+                    } else {
+                        format!("Gemini reply (turns={turn_count}): Answered '{last_text}'.")
+                    };
+
+                    if is_stream {
+                        let c1 = serde_json::json!({
+                            "candidates": [{"content": {"parts": [{"text": &reply[..reply.len()/2]}]}}]
+                        });
+                        let c2 = serde_json::json!({
+                            "candidates": [{"content": {"parts": [{"text": &reply[reply.len()/2..]}]}}]
+                        });
+                        let sse_body = format!("data: {c1}\n\ndata: {c2}\n\n");
+                        axum::response::Response::builder()
+                            .status(StatusCode::OK)
+                            .header("content-type", "text/event-stream")
+                            .body(Body::from(sse_body))
+                            .unwrap()
+                    } else {
+                        let json_body = serde_json::json!({
+                            "candidates": [{"content": {"parts": [{"text": reply}]}}]
+                        });
+                        axum::response::Response::builder()
+                            .status(StatusCode::OK)
+                            .header("content-type", "application/json")
+                            .body(Body::from(json_body.to_string()))
+                            .unwrap()
+                    }
+                }
+            }),
+        );
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_app).await;
+    });
+
+    let db_path = tmp.path().join("gemini_memory.sqlite3");
+    let mut cfg = AppConfig::from_root(root.clone());
+    cfg.data_dir = tmp.path().to_path_buf();
+    cfg.sqlite_path = db_path.clone();
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("TEST_SECRET_DO_NOT_LEAK".into());
+    cfg.gemini_model = "gemini-2.5-flash".into();
+    cfg.gemini_api_base_url = format!("http://{addr}");
+
+    let state = build_app_state(cfg.clone(), false, false).await;
+    let app = build_router(state);
+
+    // 0. /api/v1/llm/status confirms configured Gemini without leaking the secret key
+    let st_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/llm/status").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(st_res.status(), StatusCode::OK);
+    let st_txt = String::from_utf8(st_res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(st_txt.contains("google_gemini"));
+    assert!(!st_txt.contains("TEST_SECRET_DO_NOT_LEAK"));
+
+    // 1. General AI question (also exercises retry after transient 503)
+    let mut cid = String::new();
+    for (idx, q) in [
+        "What is artificial intelligence?",
+        "Explain Java inheritance with an example.",
+        "Explain this Java code line by line: class A { int x = 1; }",
+        "What is photosynthesis?",
+        "Write a C program to check whether a number is prime.",
+        "Explain that in more detail.",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let payload = if cid.is_empty() {
+            serde_json::json!({"message": q}).to_string()
+        } else {
+            serde_json::json!({"message": q, "conversation_id": cid}).to_string()
+        };
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat/json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(payload))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK, "Prompt failed: {q}");
+        let body_txt = String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+        assert!(!body_txt.contains("TEST_SECRET_DO_NOT_LEAK"), "API key leaked in JSON response!");
+        let v: Value = serde_json::from_str(&body_txt).unwrap();
+        assert_eq!(v["routing_mode"], "general_chat");
+        assert!(v["llm_configured"].as_bool().unwrap_or(false));
+        assert!(v["answer"].as_str().unwrap().contains(&format!("turns={}", idx * 2 + 1)));
+        cid = v["conversation_id"].as_str().unwrap().to_string();
+    }
+
+    // 2. Ayurvedic Neem -> benefits -> leaves follow-up -> unrelated coding follow-up
+    let r_neem = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({"message": "What is a neem plant?", "conversation_id": cid}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let v_neem: Value = serde_json::from_slice(&r_neem.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_neem["routing_mode"], "botanical_query");
+    assert!(v_neem["answer"].as_str().unwrap().contains("Azadirachta indica"));
+
+    let r_ben = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({"message": "What are its benefits?", "conversation_id": cid}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let v_ben: Value = serde_json::from_slice(&r_ben.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_ben["routing_mode"], "botanical_query");
+    assert!(v_ben["answer"].as_str().unwrap().contains("Azadirachta indica"));
+
+    let r_leaves = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({"message": "What about its leaves?", "conversation_id": cid}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let v_leaves: Value = serde_json::from_slice(&r_leaves.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_leaves["routing_mode"], "botanical_query");
+    assert!(v_leaves["answer"].as_str().unwrap().contains("Azadirachta indica"));
+
+    // Unrelated Java code question right after botanical turns must NOT stay trapped in botanical_query
+    let r_java_after = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({"message": "Explain this Java code line by line: class B {}", "conversation_id": cid}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let v_java_after: Value = serde_json::from_slice(&r_java_after.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_java_after["routing_mode"], "general_chat");
+
+    // 3. Simulated backend restart on the same SQLite database preserves conversation & plant context!
+    let state2 = build_app_state(cfg.clone(), false, false).await;
+    let app2 = build_router(state2);
+
+    let boundary = "----STREAMBOUNDARY";
+    let mut sb = Vec::new();
+    sb.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\nWhat about its leaves after restart?\r\n").as_bytes());
+    sb.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"conversation_id\"\r\n\r\n{cid}\r\n").as_bytes());
+    sb.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+
+    let r_stream = app2
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/stream")
+                .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+                .body(Body::from(sb))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_stream.status(), StatusCode::OK);
+    let sse_txt = String::from_utf8(r_stream.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(sse_txt.contains("event: chunk"), "Expected incremental SSE chunk events, got: {sse_txt}");
+    assert!(sse_txt.contains("event: done"));
+    assert!(sse_txt.contains("Azadirachta indica"), "Context lost across restart!");
 }

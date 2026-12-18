@@ -29,3 +29,8 @@ data/*.sqlite-shm
 data/artifacts/
 rust-backend/target/
 external/
+
+# Environment variables & API keys (never commit secrets)
+.env
+.env.*
+!.env.example
