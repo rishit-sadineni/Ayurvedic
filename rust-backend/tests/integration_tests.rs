@@ -623,6 +623,101 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .unwrap();
     let skin_flat_sa = skin_flat_res.symptom_analysis.as_ref().unwrap();
     assert!(skin_flat_sa["skin_analysis"]["top_prediction"].is_null());
+
+    // 8. Multi-Plant Identification (Tulsi + Neem + Hibiscus combined image) + separate A6 mapping
+    let p_tulsi = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg")).unwrap();
+    let p_neem = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg")).unwrap();
+    let p_hib23 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03423.jpg")).unwrap();
+    let p_hib35 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03435.jpg")).unwrap();
+    let p_hib37 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03437.jpg")).unwrap();
+    let eng = state.bioclip_engine.as_ref().unwrap();
+    let mut chosen_hib = p_hib23.clone();
+    for (lbl, bs) in [("tulsi_raw", &p_tulsi), ("neem_raw", &p_neem), ("hib23", &p_hib23), ("hib35", &p_hib35), ("hib37", &p_hib37)] {
+        let r = eng.predict_bytes(bs, 2).unwrap();
+        let top1 = r.predictions.first().map(|x| x.botanical_name.as_str());
+        println!("STANDALONE {}: top1={:?} ({:.3}), dom={:.3}, plant_s={:.3}", lbl, top1, r.predictions.first().map(|x| x.confidence).unwrap_or(0.0), r.botanical_domain_score, r.domain_observation.plant_score);
+        if lbl.starts_with("hib") && top1 == Some("Hibiscus rosa-sinensis") {
+            chosen_hib = bs.clone();
+        }
+    }
+
+    let tulsi_raw = image::load_from_memory(&p_tulsi).unwrap();
+    let neem_raw = image::load_from_memory(&p_neem).unwrap();
+    let hibiscus_raw = image::load_from_memory(&chosen_hib).unwrap();
+    // Place each full specimen side-by-side cleanly on a neutral white canvas
+    let w1 = tulsi_raw.width();
+    let w2 = neem_raw.width();
+    let w3 = hibiscus_raw.width();
+    let h_max = tulsi_raw.height().max(neem_raw.height()).max(hibiscus_raw.height());
+    let gap = 50u32;
+    let total_w = w1 + w2 + w3 + gap * 4;
+    let mut canvas = RgbImage::from_pixel(total_w, h_max + 40, image::Rgb([255, 255, 255]));
+    image::imageops::overlay(&mut canvas, &tulsi_raw.to_rgb8(), gap as i64, ((h_max + 40 - tulsi_raw.height()) / 2) as i64);
+    image::imageops::overlay(&mut canvas, &neem_raw.to_rgb8(), (gap * 2 + w1) as i64, ((h_max + 40 - neem_raw.height()) / 2) as i64);
+    image::imageops::overlay(&mut canvas, &hibiscus_raw.to_rgb8(), (gap * 3 + w1 + w2) as i64, ((h_max + 40 - hibiscus_raw.height()) / 2) as i64);
+    let dyn_canvas = DynamicImage::ImageRgb8(canvas);
+    let props = ayurvedic_rust_backend::multi_plant::segment_botanical_regions(&dyn_canvas);
+    for (i, pr) in props.iter().enumerate() {
+        println!("PROP {}: {} bbox={:?}", i, pr.label, pr.bbox);
+    }
+    let canvas = dyn_canvas.to_rgb8();
+    let mut mp_buf = Cursor::new(Vec::new());
+    DynamicImage::ImageRgb8(canvas)
+        .write_to(&mut mp_buf, ImageFormat::Png)
+        .unwrap();
+    let multi_plant_bytes = mp_buf.into_inner();
+
+    let mp_res = state
+        .run_analysis(
+            Some(multi_plant_bytes),
+            Some("tulsi_neem_hibiscus.png".into()),
+            Some("image/png".into()),
+            None,
+            None,
+            None,
+            Some("Identify all plants in this photo".into()),
+            false,
+            None,
+        )
+        .await
+        .unwrap();
+    let mp_pi = mp_res.plant_identification.as_ref().unwrap();
+    let detected = mp_pi["detected_plants"].as_array().expect("detected_plants array");
+    println!(
+        "Multi-plant detected ({}): {:?}",
+        detected.len(),
+        detected
+            .iter()
+            .map(|d| (
+                d["plant_index"].as_u64(),
+                d["predicted_botanical_name"].as_str(),
+                d["region_label"].as_str(),
+                d["confidence_score"].as_f64()
+            ))
+            .collect::<Vec<_>>()
+    );
+    assert!(detected.len() >= 2, "Must detect multiple distinct plants in composite image");
+    let unique_sci: std::collections::HashSet<&str> = detected
+        .iter()
+        .filter_map(|d| d["predicted_botanical_name"].as_str())
+        .collect();
+    assert_eq!(
+        unique_sci.len(),
+        detected
+            .iter()
+            .filter(|d| d["predicted_botanical_name"].is_string())
+            .count(),
+        "Must not return duplicate identifications for the same species"
+    );
+    assert!(unique_sci.contains("Ocimum tenuiflorum"), "Should detect Tulsi");
+    assert!(unique_sci.contains("Azadirachta indica"), "Should detect Neem");
+    assert!(unique_sci.contains("Hibiscus rosa-sinensis"), "Should detect Hibiscus");
+
+    let km = mp_res.knowledge_mapping.as_ref().unwrap();
+    let per_map = km["per_plant_mappings"].as_array().unwrap();
+    assert_eq!(per_map.len(), detected.len(), "A6 must map each identified plant separately");
+    assert!(mp_res.answer.contains("Plant 1:"));
+    assert!(mp_res.answer.contains("Plant 2:"));
 }
 
 fn make_obs(

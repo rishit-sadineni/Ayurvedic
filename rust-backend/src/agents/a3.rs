@@ -67,7 +67,59 @@ pub fn run_a3(
     }
 
     if let Some(a5_res) = a5 {
-        if a5_res.is_unsupported_image {
+        if a5_res.detected_plants.len() >= 2 {
+            let mut plant_blocks = Vec::new();
+            plant_blocks.push(format!(
+                "Detected **{}** plant regions in the uploaded image:",
+                a5_res.detected_plants.len()
+            ));
+            for dp in &a5_res.detected_plants {
+                let mapping = a6
+                    .per_plant_mappings
+                    .iter()
+                    .find(|m| m.plant_index == dp.plant_index);
+                if let Some(ref sci) = dp.predicted_botanical_name {
+                    let common = mapping
+                        .and_then(|m| m.common_name.clone())
+                        .or_else(|| dp.predicted_common_name.clone())
+                        .unwrap_or_else(|| sci.clone());
+                    let conf_str = format!("{:.1}%", dp.confidence_score.unwrap_or(0.0) * 100.0);
+                    let mut entry_lines = vec![format!(
+                        "**Plant {}: {}** (`{}`) — **{}** [{}]",
+                        dp.plant_index, common, sci, conf_str, dp.region_label
+                    )];
+                    if let Some(m) = mapping {
+                        entry_lines.push(format!("- Traditional uses: {}", m.traditional_uses));
+                        entry_lines.push(format!("- Evidence status: {} ({})", m.evidence_status, m.source_details));
+                        entry_lines.push(format!("- Contraindications: {}", m.contraindications));
+                        if let Some(prec) = m.precautions.first() {
+                            entry_lines.push(format!("- Precautions: {}", prec));
+                        }
+                    } else if let Some(ref u) = dp.medicinal_uses {
+                        entry_lines.push(format!("- Traditional uses: {u}"));
+                    }
+                    plant_blocks.push(entry_lines.join("\n"));
+                } else {
+                    let group_note = dp
+                        .taxonomic_group
+                        .as_deref()
+                        .map(|g| format!(" ({g})"))
+                        .unwrap_or_default();
+                    plant_blocks.push(format!(
+                        "**Plant {}: Uncertain / Unidentified Plant{}** — [{}]\n- Confidence was too low ({:.1}%) or outside the verified 391-species catalog; no species guessed.",
+                        dp.plant_index,
+                        group_note,
+                        dp.region_label,
+                        dp.confidence_score.unwrap_or(0.0) * 100.0
+                    ));
+                    missing.push(format!(
+                        "Plant {} ({}): uncertain identification.",
+                        dp.plant_index, dp.region_label
+                    ));
+                }
+            }
+            lines.push(plant_blocks.join("\n\n"));
+        } else if a5_res.is_unsupported_image {
             lines.push(format!(
                 "Plant image check: {}",
                 a5_res.uncertainty_note
@@ -110,7 +162,7 @@ pub fn run_a3(
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,
             ));
         }
-        if a5_res.is_uncertain {
+        if a5_res.is_uncertain && a5_res.detected_plants.len() < 2 {
             missing.push(a5_res.uncertainty_note.clone());
         }
     }

@@ -9,6 +9,7 @@ use crate::agents::a2::A5PayloadMeta;
 use crate::knowledge::KnowledgeBase;
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::{BioClipEngine, PlantPrediction};
+use crate::multi_plant::{detect_multi_plant_regions, DetectedPlantRegion};
 use crate::ood_local::{evaluate_plant_ood, ImageDomain, UnifiedOodAssessment};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -27,6 +28,8 @@ pub struct A5Result {
     pub uncertainty_note: String,
     pub inference_ms: Option<f64>,
     pub candidate_plants: Vec<PlantPrediction>,
+    #[serde(default)]
+    pub detected_plants: Vec<DetectedPlantRegion>,
     pub leaf_details: Option<Value>,
     #[serde(default)]
     pub ood_assessment: Option<UnifiedOodAssessment>,
@@ -59,10 +62,12 @@ pub fn run_a5(
         err
     })?;
 
-    let cls_res = if let Some(bytes) = plant_bytes {
-        engine.predict_bytes(bytes, 5)
+    let decoded_img = if let Some(bytes) = plant_bytes {
+        image::load_from_memory(bytes)
+            .map_err(|e| format!("Failed to decode plant image bytes: {e}"))?
     } else if let Some(path_str) = &payload.plant_image_path {
-        engine.predict_file(Path::new(path_str), 5)
+        image::open(Path::new(path_str))
+            .map_err(|e| format!("Failed to open {}: {e}", path_str))?
     } else {
         let err = "No plant image bytes or valid path provided to A5.".to_string();
         if let Some(t) = tracker_opt.as_deref_mut() {
@@ -71,7 +76,7 @@ pub fn run_a5(
         return Err(err);
     };
 
-    let cls = match cls_res {
+    let cls = match engine.predict_image(&decoded_img, 5) {
         Ok(c) => c,
         Err(e) => {
             let err = format!("BioCLIP 2.5 inference error: {e}");
@@ -83,12 +88,13 @@ pub fn run_a5(
     };
 
     let top = cls.predictions.first();
+    let second_prob = cls.predictions.get(1).map(|p| p.confidence).unwrap_or(0.0);
     let top_prob = top.map(|p| p.confidence).unwrap_or(0.0);
     let domain_score = cls.botanical_domain_score;
     let sci_name = top.map(|p| p.botanical_name.clone()).unwrap_or_default();
     let common_name = top.map(|p| p.common_name.clone()).unwrap_or_default();
 
-    let decision = evaluate_plant_ood(
+    let mut decision = evaluate_plant_ood(
         top.map(|p| p.botanical_name.as_str()),
         top.map(|p| p.common_name.as_str()),
         top_prob,
@@ -96,76 +102,164 @@ pub fn run_a5(
         &cls.domain_observation,
     );
 
-    let (adapter_source, pred_botanical, pred_common, leaf_details) = if decision.allow_catalog_match {
-        let sp_hits = if !sci_name.is_empty() {
-            kb.lookup_species(&sci_name)
-        } else {
-            Vec::new()
-        };
-        let sp = sp_hits.first();
-        let leaf_row = if !sci_name.is_empty() {
-            kb.lookup_leaf_by_species(&sci_name)
-        } else {
-            None
-        };
-        let details = top.map(|t| {
-            json!({
-                "matched_from": "bioclip_2_5_ayurvedic + medicinal_plant_dataset/species_catalog.csv",
-                "dataset_status": decision.assessment.dataset_status,
-                "image_domain": decision.assessment.image_domain,
-                "scientific_name": sci_name,
-                "common_name": if !common_name.is_empty() { common_name.clone() } else { sp.map(|s| s.common_name.clone()).unwrap_or_default() },
-                "botanical_family": if !t.botanical_family.is_empty() { t.botanical_family.clone() } else { sp.map(|s| s.botanical_family.clone()).unwrap_or_default() },
-                "genus": sp.map(|s| s.genus.clone()).unwrap_or_default(),
-                "leaf_shape": if !t.leaf_shape.is_empty() { t.leaf_shape.clone() } else { sp.map(|s| s.leaf_shape.clone()).unwrap_or_default() },
-                "leaf_margin": if !t.leaf_margin.is_empty() { t.leaf_margin.clone() } else { sp.map(|s| s.leaf_margin.clone()).unwrap_or_default() },
-                "leaf_texture": if !t.leaf_texture.is_empty() { t.leaf_texture.clone() } else { sp.map(|s| s.leaf_texture.clone()).unwrap_or_default() },
-                "leaf_color": leaf_row.map(|r| r.leaf_color.clone()).unwrap_or_default(),
-                "plant_part": leaf_row.map(|r| r.plant_part.clone()).unwrap_or_default(),
-                "health_conditions": sp.map(|s| s.health_conditions.clone()).unwrap_or_default(),
-                "medicinal_uses": if !t.medicinal_uses.is_empty() { t.medicinal_uses.clone() } else { sp.map(|s| s.medicinal_uses.clone()).unwrap_or_default() },
-                "species_image_count": sp.map(|s| s.image_count),
-                "dataset_sources": sp.map(|s| s.sources.clone()).unwrap_or_default(),
+    let detected_plants = detect_multi_plant_regions(
+        &decoded_img,
+        engine,
+        top_prob,
+        second_prob,
+        decision.domain,
+    )
+    .unwrap_or_default();
+
+    let (adapter_source, pred_botanical, pred_common, leaf_details, final_conf, is_uncertain_final) =
+        if detected_plants.len() >= 2 {
+            let primary = detected_plants
+                .iter()
+                .filter(|p| p.predicted_botanical_name.is_some())
+                .max_by(|a, b| {
+                    a.confidence_score
+                        .unwrap_or(0.0)
+                        .total_cmp(&b.confidence_score.unwrap_or(0.0))
+                })
+                .or_else(|| detected_plants.first())
+                .unwrap();
+
+            let confirmed_labels: Vec<String> = detected_plants
+                .iter()
+                .map(|p| match (&p.predicted_botanical_name, &p.predicted_common_name) {
+                    (Some(s), Some(c)) if !c.is_empty() => format!(
+                        "Plant {}: {} ({}) at {:.1}% [{}]",
+                        p.plant_index,
+                        c,
+                        s,
+                        p.confidence_score.unwrap_or(0.0) * 100.0,
+                        p.region_label
+                    ),
+                    (Some(s), _) => format!(
+                        "Plant {}: {} at {:.1}% [{}]",
+                        p.plant_index,
+                        s,
+                        p.confidence_score.unwrap_or(0.0) * 100.0,
+                        p.region_label
+                    ),
+                    _ => format!(
+                        "Plant {}: Uncertain / Unidentified [{}]",
+                        p.plant_index, p.region_label
+                    ),
+                })
+                .collect();
+
+            decision.is_unsupported_image = false;
+            decision.assessment.dataset_status = "multi_plant_regions".into();
+            decision.assessment.identification_method =
+                "Region segmentation + BioCLIP 2.5 multi-crop ONNX (local)".into();
+            decision.assessment.identification_result = format!(
+                "{} distinct plant regions evaluated: {}",
+                detected_plants.len(),
+                confirmed_labels.join("; ")
+            );
+            decision.note = format!(
+                "Detected {} distinguishable plant regions in this image: {}. Each identified species is mapped separately.",
+                detected_plants.len(),
+                confirmed_labels.join("; ")
+            );
+            let p_sci = primary.predicted_botanical_name.clone();
+            let p_comm = primary.predicted_common_name.clone();
+            let p_conf = primary.confidence_score.unwrap_or(top_prob);
+            let sp = p_sci
+                .as_deref()
+                .and_then(|s| kb.lookup_species(s).into_iter().next());
+            let details = Some(json!({
+                "matched_from": "multi_plant_region_segmentation + bioclip_2_5_ayurvedic",
+                "dataset_status": "multi_plant_regions",
+                "multi_plant_count": detected_plants.len(),
+                "botanical_family": primary.botanical_family.clone().or_else(|| sp.as_ref().map(|s| s.botanical_family.clone())).unwrap_or_default(),
+                "medicinal_uses": primary.medicinal_uses.clone().or_else(|| sp.as_ref().map(|s| s.medicinal_uses.clone())).unwrap_or_default(),
                 "visible_characteristics": decision.assessment.visible_characteristics,
                 "limitations": decision.assessment.limitations,
-            })
-        });
-        (
-            "rust_ort_bioclip25_onnx".to_string(),
-            Some(sci_name.clone()),
-            Some(common_name.clone()),
-            details,
-        )
-    } else if decision.domain == ImageDomain::Plant {
-        // Genuine plant outside/uncertain in the 391-species catalog (e.g., cactus or unfamiliar flora):
-        // keep identification open-set at broad group level, never invent species or medicinal uses.
-        let group_label = decision
-            .broad_taxon_label
-            .clone()
-            .unwrap_or_else(|| "Unlisted plant specimen".to_string());
-        let details = Some(json!({
-            "matched_from": "bioclip25_open_set_broad_taxonomy",
-            "dataset_status": decision.assessment.dataset_status,
-            "image_domain": decision.assessment.image_domain,
-            "taxonomic_group": group_label,
-            "visible_characteristics": decision.assessment.visible_characteristics,
-            "additional_information": decision.assessment.additional_information,
-            "limitations": decision.assessment.limitations,
-        }));
-        (
-            "rust_ort_bioclip25_ood_open_set".to_string(),
-            None,
-            Some(format!("Plant outside 391-species catalog ({group_label})")),
-            details,
-        )
-    } else {
-        (
-            "rust_ort_bioclip25_ood_domain_guard".to_string(),
-            None,
-            None,
-            None,
-        )
-    };
+            }));
+            (
+                "rust_ort_bioclip25_multi_plant_onnx".to_string(),
+                p_sci,
+                p_comm,
+                details,
+                p_conf,
+                detected_plants.iter().any(|p| p.is_uncertain),
+            )
+        } else if decision.allow_catalog_match {
+            let sp_hits = if !sci_name.is_empty() {
+                kb.lookup_species(&sci_name)
+            } else {
+                Vec::new()
+            };
+            let sp = sp_hits.first();
+            let leaf_row = if !sci_name.is_empty() {
+                kb.lookup_leaf_by_species(&sci_name)
+            } else {
+                None
+            };
+            let details = top.map(|t| {
+                json!({
+                    "matched_from": "bioclip_2_5_ayurvedic + medicinal_plant_dataset/species_catalog.csv",
+                    "dataset_status": decision.assessment.dataset_status,
+                    "image_domain": decision.assessment.image_domain,
+                    "scientific_name": sci_name,
+                    "common_name": if !common_name.is_empty() { common_name.clone() } else { sp.map(|s| s.common_name.clone()).unwrap_or_default() },
+                    "botanical_family": if !t.botanical_family.is_empty() { t.botanical_family.clone() } else { sp.map(|s| s.botanical_family.clone()).unwrap_or_default() },
+                    "genus": sp.map(|s| s.genus.clone()).unwrap_or_default(),
+                    "leaf_shape": if !t.leaf_shape.is_empty() { t.leaf_shape.clone() } else { sp.map(|s| s.leaf_shape.clone()).unwrap_or_default() },
+                    "leaf_margin": if !t.leaf_margin.is_empty() { t.leaf_margin.clone() } else { sp.map(|s| s.leaf_margin.clone()).unwrap_or_default() },
+                    "leaf_texture": if !t.leaf_texture.is_empty() { t.leaf_texture.clone() } else { sp.map(|s| s.leaf_texture.clone()).unwrap_or_default() },
+                    "leaf_color": leaf_row.map(|r| r.leaf_color.clone()).unwrap_or_default(),
+                    "plant_part": leaf_row.map(|r| r.plant_part.clone()).unwrap_or_default(),
+                    "health_conditions": sp.map(|s| s.health_conditions.clone()).unwrap_or_default(),
+                    "medicinal_uses": if !t.medicinal_uses.is_empty() { t.medicinal_uses.clone() } else { sp.map(|s| s.medicinal_uses.clone()).unwrap_or_default() },
+                    "species_image_count": sp.map(|s| s.image_count),
+                    "dataset_sources": sp.map(|s| s.sources.clone()).unwrap_or_default(),
+                    "visible_characteristics": decision.assessment.visible_characteristics,
+                    "limitations": decision.assessment.limitations,
+                })
+            });
+            (
+                "rust_ort_bioclip25_onnx".to_string(),
+                Some(sci_name.clone()),
+                Some(common_name.clone()),
+                details,
+                top_prob,
+                decision.is_uncertain,
+            )
+        } else if decision.domain == ImageDomain::Plant {
+            let group_label = decision
+                .broad_taxon_label
+                .clone()
+                .unwrap_or_else(|| "Unlisted plant specimen".to_string());
+            let details = Some(json!({
+                "matched_from": "bioclip25_open_set_broad_taxonomy",
+                "dataset_status": decision.assessment.dataset_status,
+                "image_domain": decision.assessment.image_domain,
+                "taxonomic_group": group_label,
+                "visible_characteristics": decision.assessment.visible_characteristics,
+                "additional_information": decision.assessment.additional_information,
+                "limitations": decision.assessment.limitations,
+            }));
+            (
+                "rust_ort_bioclip25_ood_open_set".to_string(),
+                None,
+                Some(format!("Plant outside 391-species catalog ({group_label})")),
+                details,
+                top_prob,
+                decision.is_uncertain,
+            )
+        } else {
+            (
+                "rust_ort_bioclip25_ood_domain_guard".to_string(),
+                None,
+                None,
+                None,
+                top_prob,
+                decision.is_uncertain,
+            )
+        };
 
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
@@ -173,10 +267,11 @@ pub fn run_a5(
             "COMPLETED",
             "REAL_MODEL",
             &format!(
-                "BioCLIP domain={} allow_catalog={} ({:.4})",
+                "BioCLIP domain={} multi_plants={} allow_catalog={} ({:.4})",
                 decision.domain.as_str(),
+                detected_plants.len(),
                 decision.allow_catalog_match,
-                top_prob
+                final_conf
             ),
             None,
         );
@@ -190,9 +285,9 @@ pub fn run_a5(
         adapter_source,
         predicted_botanical_name: pred_botanical,
         predicted_common_name: pred_common,
-        confidence_score: Some(top_prob),
+        confidence_score: Some(final_conf),
         botanical_domain_score: Some(domain_score),
-        is_uncertain: decision.is_uncertain,
+        is_uncertain: is_uncertain_final,
         is_unsupported_image: decision.is_unsupported_image,
         uncertainty_note: decision.note.clone(),
         inference_ms: Some(cls.inference_ms),
@@ -201,6 +296,7 @@ pub fn run_a5(
         } else {
             cls.predictions
         },
+        detected_plants,
         leaf_details,
         ood_assessment: Some(decision.assessment),
         notes: decision.note,

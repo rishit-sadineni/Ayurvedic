@@ -236,19 +236,18 @@ pub fn evaluate_plant_ood(
     }
 
     // 3. Domain is Plant — check if strong in-catalog 391-species match vs outside-catalog plant (e.g. cactus/unfamiliar plant)
-    let in_catalog_confident =
-        top_conf >= PLANT_ACCEPT_CONF && botanical_domain_score >= PLANT_DOMAIN_FLOOR;
+    let domain_ok = botanical_domain_score >= PLANT_DOMAIN_FLOOR || obs.plant_score >= 0.60;
+    let in_catalog_confident = top_conf >= PLANT_ACCEPT_CONF && domain_ok;
 
     // Also inspect whether top broad taxon strongly points to non-leaf-catalog morphology (e.g. Cactus, Fern, Conifer, Palm, Grass)
     let taxon_label = top_taxon.map(|t| t.label.clone());
     let taxon_score = top_taxon.map(|t| t.score);
-    let morph_outside_catalog = top_conf < 0.78
+    let morph_outside_catalog = top_conf < 0.62
         && top_taxon
             .map(|t| {
-                t.score >= 0.45
+                t.score >= 0.55
                     && (t.label.contains("Cactus")
                         || t.label.contains("Succulent")
-                        || t.label.contains("Fern")
                         || t.label.contains("Conifer")
                         || t.label.contains("Palm"))
             })

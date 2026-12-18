@@ -913,7 +913,12 @@ impl Orchestrator {
             Some(&mut tracker),
         );
 
-        let final_answer = if a1_out.routing_mode == "plant_only" {
+        let final_answer = if a1_out.routing_mode == "plant_only"
+            && a5_res
+                .as_ref()
+                .map(|p| p.detected_plants.len() < 2)
+                .unwrap_or(true)
+        {
             if let (Some(uq), Some(sci), Some(ref p5)) = (user_question_opt, valid_plant_name, a5_res.as_ref()) {
                 let same_turn_resolved = ResolvedContext {
                     is_followup: false,
@@ -990,6 +995,12 @@ impl Orchestrator {
             next_ctx.predicted_plant = r5.predicted_botanical_name.clone();
             next_ctx.predicted_common_name = r5.predicted_common_name.clone();
             next_ctx.plant_identification = Some(serde_json::to_value(r5).unwrap_or(Value::Null));
+            for dp in r5.detected_plants.iter().rev() {
+                if let Some(ref sci) = dp.predicted_botanical_name {
+                    next_ctx.entities.retain(|e| e != sci);
+                    next_ctx.entities.insert(0, sci.clone());
+                }
+            }
             if let Some(ref sci) = r5.predicted_botanical_name {
                 next_ctx.entities.retain(|e| e != sci);
                 next_ctx.entities.insert(0, sci.clone());

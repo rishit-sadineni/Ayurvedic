@@ -93,6 +93,38 @@ pub struct SymptomRetrievalResult {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlantMonographRecord {
+    #[serde(default)]
+    pub plant_id: String,
+    #[serde(default)]
+    pub common_name: String,
+    #[serde(default)]
+    pub scientific_name: String,
+    #[serde(default)]
+    pub ayurvedic_name: String,
+    #[serde(default)]
+    pub traditional_uses: String,
+    #[serde(default)]
+    pub preparation_methods: String,
+    #[serde(default)]
+    pub administration_route: String,
+    #[serde(default)]
+    pub contraindications: String,
+    #[serde(default)]
+    pub side_effects: String,
+    #[serde(default)]
+    pub drug_interactions: String,
+    #[serde(default)]
+    pub safety_warnings: String,
+    #[serde(default)]
+    pub dosage_information: String,
+    #[serde(default)]
+    pub source_details: String,
+    #[serde(default)]
+    pub verification_status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MappedSpeciesEntry {
     pub scientific_name: String,
     pub common_name: String,
@@ -142,6 +174,7 @@ pub fn tokenize_text(text: &str) -> Vec<String> {
 
 pub struct KnowledgeBase {
     pub species: Vec<SpeciesRecord>,
+    pub monographs: HashMap<String, PlantMonographRecord>,
     pub leaf_index: HashMap<String, LeafImageRecord>,
     pub unique_leaf_count: usize,
     pub symptoms: Vec<SymptomRecord>,
@@ -152,6 +185,7 @@ pub struct KnowledgeBase {
 impl KnowledgeBase {
     pub fn load(cfg: &AppConfig) -> Self {
         let species = load_species_csv(&cfg.plant_dataset_dir.join("species_catalog.csv"));
+        let monographs = load_plants_kb_json(&cfg.project_root.join("ayurvedic_kb").join("plants_kb.json"));
         let (leaf_index, unique_leaf_count) =
             load_leaf_metadata_csv(&cfg.plant_dataset_dir.join("metadata.csv"));
         let symptoms = load_symptom_csv(&cfg.symptom_dataset_dir.join("metadata.csv"));
@@ -159,12 +193,21 @@ impl KnowledgeBase {
             load_skin_catalog_names(&cfg.skin_dataset_dir.join("condition_catalog.csv"));
         Self {
             species,
+            monographs,
             leaf_index,
             unique_leaf_count,
             symptoms,
             skin_condition_names,
             sample_test_dir: cfg.plant_dataset_dir.join("images").join("test"),
         }
+    }
+
+    pub fn lookup_monograph(&self, scientific_name: &str) -> Option<&PlantMonographRecord> {
+        let key = scientific_name.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return None;
+        }
+        self.monographs.get(&key)
     }
 
     pub fn lookup_species(&self, query: &str) -> Vec<SpeciesRecord> {
@@ -707,6 +750,22 @@ fn load_skin_catalog_names(path: &Path) -> HashMap<String, String> {
         for r in rdr.deserialize::<RawSkinCatalogRow>().flatten() {
             if let (Some(cid), Some(cname)) = (r.condition_id, r.condition_name) {
                 map.insert(cid, cname);
+            }
+        }
+    }
+    map
+}
+
+fn load_plants_kb_json(path: &Path) -> HashMap<String, PlantMonographRecord> {
+    let mut map = HashMap::new();
+    let Ok(raw) = fs::read_to_string(path) else {
+        return map;
+    };
+    if let Ok(items) = serde_json::from_str::<Vec<PlantMonographRecord>>(&raw) {
+        for item in items {
+            let key = item.scientific_name.trim().to_ascii_lowercase();
+            if !key.is_empty() {
+                map.insert(key, item);
             }
         }
     }
