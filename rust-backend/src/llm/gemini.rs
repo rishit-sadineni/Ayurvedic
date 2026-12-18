@@ -52,6 +52,7 @@ pub struct GeminiClient {
     api_key: Option<String>,
     model: String,
     base_url: String,
+    timeout_secs: u64,
 }
 
 impl std::fmt::Debug for GeminiClient {
@@ -91,8 +92,10 @@ pub fn infer_image_mime(bytes: &[u8], declared: Option<&str>) -> String {
 impl GeminiClient {
     pub fn from_config(cfg: &AppConfig) -> Self {
         let http = Client::builder()
-            .timeout(Duration::from_secs(cfg.gemini_timeout_secs))
             .connect_timeout(Duration::from_secs(10))
+            .pool_idle_timeout(Duration::from_secs(15))
+            .pool_max_idle_per_host(2)
+            .tcp_keepalive(Duration::from_secs(30))
             .build()
             .unwrap_or_else(|_| Client::new());
         Self {
@@ -100,6 +103,7 @@ impl GeminiClient {
             api_key: cfg.gemini_api_key.clone(),
             model: cfg.gemini_model.clone(),
             base_url: cfg.gemini_api_base_url.clone(),
+            timeout_secs: cfg.gemini_timeout_secs.max(15),
         }
     }
 
@@ -214,7 +218,37 @@ impl GeminiClient {
         matches!(status, 429 | 500 | 502 | 503 | 504)
     }
 
-    /// Call official `:generateContent` with exponential-backoff retries on transient errors.
+    fn should_retry_transport(err: &reqwest::Error) -> bool {
+        err.is_timeout() || err.is_connect() || err.is_request() || err.is_body()
+    }
+
+    fn retry_delay(attempt: usize, retry_after_hdr: Option<&str>) -> Duration {
+        if let Some(secs) = retry_after_hdr.and_then(|v| v.trim().parse::<u64>().ok()) {
+            return Duration::from_secs(secs.clamp(1, 5));
+        }
+        let exp_ms = 400u64.saturating_mul(1u64 << attempt.min(3));
+        let sub_ms = (std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_millis() as u64)
+            .unwrap_or(0))
+            % 200;
+        Duration::from_millis((exp_ms + sub_ms).min(3000))
+    }
+
+    async fn sleep_cancellable(delay: Duration, cancel_flag: Option<&Arc<AtomicBool>>) -> bool {
+        let mut remaining = delay;
+        while !remaining.is_zero() {
+            if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+                return false;
+            }
+            let step = remaining.min(Duration::from_millis(100));
+            tokio::time::sleep(step).await;
+            remaining = remaining.saturating_sub(step);
+        }
+        !cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false)
+    }
+
+    /// Call official `:generateContent` with bounded exponential-backoff retries on 429/503 and transient transport resets.
     pub async fn generate_chat(
         &self,
         system_instruction: Option<&str>,
@@ -235,7 +269,7 @@ impl GeminiClient {
         );
         let body = Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
-        let max_attempts = 3usize;
+        let max_attempts = 4usize;
         for attempt in 0..max_attempts {
             if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
                 return Err(GeminiError::Cancelled);
@@ -244,6 +278,7 @@ impl GeminiClient {
             let req = self
                 .http
                 .post(&url)
+                .timeout(Duration::from_secs(self.timeout_secs))
                 .header("x-goog-api-key", api_key)
                 .header("content-type", "application/json")
                 .json(&body);
@@ -251,6 +286,11 @@ impl GeminiClient {
             match req.send().await {
                 Ok(resp) => {
                     let status = resp.status().as_u16();
+                    let retry_after = resp
+                        .headers()
+                        .get("retry-after")
+                        .and_then(|v| v.to_str().ok())
+                        .map(|s| s.to_string());
                     let text = resp.text().await.unwrap_or_default();
                     if status >= 200 && status < 300 {
                         let val: Value = serde_json::from_str(&text).map_err(|e| {
@@ -268,7 +308,17 @@ impl GeminiClient {
                         .unwrap_or_else(|| text.chars().take(240).collect());
 
                     if Self::should_retry_status(status) && attempt + 1 < max_attempts {
-                        tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
+                        let delay = Self::retry_delay(attempt, retry_after.as_deref());
+                        tracing::warn!(
+                            status,
+                            attempt = attempt + 1,
+                            max_attempts,
+                            wait_ms = delay.as_millis() as u64,
+                            "Transient Gemini HTTP error; retrying with exponential backoff"
+                        );
+                        if !Self::sleep_cancellable(delay, cancel_flag).await {
+                            return Err(GeminiError::Cancelled);
+                        }
                         continue;
                     }
                     return Err(GeminiError::Api {
@@ -277,8 +327,18 @@ impl GeminiClient {
                     });
                 }
                 Err(e) => {
-                    if attempt + 1 < max_attempts && (e.is_timeout() || e.is_connect()) {
-                        tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
+                    if attempt + 1 < max_attempts && Self::should_retry_transport(&e) {
+                        let delay = Self::retry_delay(attempt, None);
+                        tracing::warn!(
+                            attempt = attempt + 1,
+                            max_attempts,
+                            wait_ms = delay.as_millis() as u64,
+                            err = %e,
+                            "Transient Gemini transport error; retrying with exponential backoff"
+                        );
+                        if !Self::sleep_cancellable(delay, cancel_flag).await {
+                            return Err(GeminiError::Cancelled);
+                        }
                         continue;
                     }
                     return Err(GeminiError::Transport(e.to_string()));
@@ -289,7 +349,7 @@ impl GeminiClient {
         Err(GeminiError::Transport("Exhausted retries contacting Gemini API.".into()))
     }
 
-    /// Stream tokens via official `:streamGenerateContent?alt=sse`, emitting deltas to `chunk_tx`.
+    /// Stream tokens via official `:streamGenerateContent?alt=sse`, retrying before first chunk on 429/503 or reset.
     pub async fn stream_chat(
         &self,
         system_instruction: Option<&str>,
@@ -311,8 +371,7 @@ impl GeminiClient {
         );
         let body = Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
-        let max_attempts = 3usize;
-        let mut connected_resp = None;
+        let max_attempts = 4usize;
         for attempt in 0..max_attempts {
             if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
                 return Err(GeminiError::Cancelled);
@@ -320,121 +379,161 @@ impl GeminiClient {
             let req = self
                 .http
                 .post(&url)
+                .timeout(Duration::from_secs(self.timeout_secs.max(90)))
                 .header("x-goog-api-key", api_key)
                 .header("content-type", "application/json")
                 .json(&body);
 
-            match req.send().await {
+            let mut resp = match req.send().await {
                 Ok(resp) => {
                     let status = resp.status().as_u16();
-                    if status >= 200 && status < 300 {
-                        connected_resp = Some(resp);
-                        break;
-                    }
-                    let err_txt = resp.text().await.unwrap_or_default();
-                    let api_msg = serde_json::from_str::<Value>(&err_txt)
-                        .ok()
-                        .and_then(|v| v.pointer("/error/message").and_then(|m| m.as_str()).map(|s| s.to_string()))
-                        .unwrap_or_else(|| err_txt.chars().take(240).collect());
+                    if !(200..300).contains(&status) {
+                        let retry_after = resp
+                            .headers()
+                            .get("retry-after")
+                            .and_then(|v| v.to_str().ok())
+                            .map(|s| s.to_string());
+                        let err_txt = resp.text().await.unwrap_or_default();
+                        let api_msg = serde_json::from_str::<Value>(&err_txt)
+                            .ok()
+                            .and_then(|v| v.pointer("/error/message").and_then(|m| m.as_str()).map(|s| s.to_string()))
+                            .unwrap_or_else(|| err_txt.chars().take(240).collect());
 
-                    if Self::should_retry_status(status) && attempt + 1 < max_attempts {
-                        tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
-                        continue;
+                        if Self::should_retry_status(status) && attempt + 1 < max_attempts {
+                            let delay = Self::retry_delay(attempt, retry_after.as_deref());
+                            tracing::warn!(
+                                status,
+                                attempt = attempt + 1,
+                                max_attempts,
+                                wait_ms = delay.as_millis() as u64,
+                                "Transient Gemini SSE error; retrying with exponential backoff"
+                            );
+                            if !Self::sleep_cancellable(delay, cancel_flag).await {
+                                return Err(GeminiError::Cancelled);
+                            }
+                            continue;
+                        }
+                        return Err(GeminiError::Api {
+                            status,
+                            message: api_msg,
+                        });
                     }
-                    return Err(GeminiError::Api {
-                        status,
-                        message: api_msg,
-                    });
+                    resp
                 }
                 Err(e) => {
-                    if attempt + 1 < max_attempts && (e.is_timeout() || e.is_connect()) {
-                        tokio::time::sleep(Duration::from_millis(500 * (1 << attempt))).await;
+                    if attempt + 1 < max_attempts && Self::should_retry_transport(&e) {
+                        let delay = Self::retry_delay(attempt, None);
+                        if !Self::sleep_cancellable(delay, cancel_flag).await {
+                            return Err(GeminiError::Cancelled);
+                        }
                         continue;
                     }
                     return Err(GeminiError::Transport(e.to_string()));
                 }
-            }
-        }
+            };
 
-        let mut resp = connected_resp
-            .ok_or_else(|| GeminiError::Transport("Unable to connect to Gemini stream.".into()))?;
+            let mut full_text = String::new();
+            let mut sse_buf = String::new();
+            let mut stream_err: Option<reqwest::Error> = None;
 
-        let mut full_text = String::new();
-        let mut sse_buf = String::new();
+            loop {
+                match resp.chunk().await {
+                    Ok(Some(bytes)) => {
+                        if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+                            return Err(GeminiError::Cancelled);
+                        }
+                        sse_buf.push_str(&String::from_utf8_lossy(&bytes));
+                        let normalized = sse_buf.replace("\r\n", "\n");
+                        let mut parts: Vec<&str> = normalized.split("\n\n").collect();
+                        let remainder = parts.pop().unwrap_or("").to_string();
 
-        while let Some(bytes) = resp
-            .chunk()
-            .await
-            .map_err(|e| GeminiError::Transport(e.to_string()))?
-        {
-            if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
-                return Err(GeminiError::Cancelled);
-            }
-            sse_buf.push_str(&String::from_utf8_lossy(&bytes));
-            let normalized = sse_buf.replace("\r\n", "\n");
-            let mut parts: Vec<&str> = normalized.split("\n\n").collect();
-            let remainder = parts.pop().unwrap_or("").to_string();
-
-            for frame in parts {
-                let mut data_lines = Vec::new();
-                for line in frame.lines() {
-                    if let Some(rest) = line.strip_prefix("data:") {
-                        data_lines.push(rest.trim());
+                        for frame in parts {
+                            let mut data_lines = Vec::new();
+                            for line in frame.lines() {
+                                if let Some(rest) = line.strip_prefix("data:") {
+                                    data_lines.push(rest.trim());
+                                }
+                            }
+                            if data_lines.is_empty() {
+                                continue;
+                            }
+                            let raw_json = data_lines.join("\n");
+                            if raw_json == "[DONE]" {
+                                continue;
+                            }
+                            if let Ok(val) = serde_json::from_str::<Value>(&raw_json) {
+                                if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
+                                    if !chunk_text.is_empty() {
+                                        let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
+                                            chunk_text[full_text.len()..].to_string()
+                                        } else {
+                                            chunk_text
+                                        };
+                                        if !delta.is_empty() {
+                                            full_text.push_str(&delta);
+                                            let _ = chunk_tx.send(delta);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        sse_buf = remainder;
+                    }
+                    Ok(None) => break,
+                    Err(e) => {
+                        stream_err = Some(e);
+                        break;
                     }
                 }
-                if data_lines.is_empty() {
+            }
+
+            if let Some(e) = stream_err {
+                if full_text.is_empty() && attempt + 1 < max_attempts {
+                    let delay = Self::retry_delay(attempt, None);
+                    if !Self::sleep_cancellable(delay, cancel_flag).await {
+                        return Err(GeminiError::Cancelled);
+                    }
                     continue;
                 }
-                let raw_json = data_lines.join("\n");
-                if raw_json == "[DONE]" {
-                    continue;
-                }
-                if let Ok(val) = serde_json::from_str::<Value>(&raw_json) {
-                    if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
-                        if !chunk_text.is_empty() {
-                            // Some SSE proxies send deltas, some send cumulative prefix; handle safely.
-                            let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
-                                chunk_text[full_text.len()..].to_string()
-                            } else {
-                                chunk_text
-                            };
-                            if !delta.is_empty() {
-                                full_text.push_str(&delta);
-                                let _ = chunk_tx.send(delta);
+                return Err(GeminiError::Transport(e.to_string()));
+            }
+
+            // Flush any final SSE frame without trailing double newline
+            for line in sse_buf.lines() {
+                if let Some(rest) = line.strip_prefix("data:") {
+                    let raw_json = rest.trim();
+                    if raw_json != "[DONE]" {
+                        if let Ok(val) = serde_json::from_str::<Value>(raw_json) {
+                            if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
+                                let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
+                                    chunk_text[full_text.len()..].to_string()
+                                } else {
+                                    chunk_text
+                                };
+                                if !delta.is_empty() {
+                                    full_text.push_str(&delta);
+                                    let _ = chunk_tx.send(delta);
+                                }
                             }
                         }
                     }
                 }
             }
-            sse_buf = remainder;
-        }
 
-        // Flush any final SSE frame without trailing double newline
-        for line in sse_buf.lines() {
-            if let Some(rest) = line.strip_prefix("data:") {
-                let raw_json = rest.trim();
-                if raw_json != "[DONE]" {
-                    if let Ok(val) = serde_json::from_str::<Value>(raw_json) {
-                        if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
-                            let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
-                                chunk_text[full_text.len()..].to_string()
-                            } else {
-                                chunk_text
-                            };
-                            if !delta.is_empty() {
-                                full_text.push_str(&delta);
-                                let _ = chunk_tx.send(delta);
-                            }
-                        }
-                    }
-                }
+            if !full_text.trim().is_empty() {
+                return Ok(full_text);
             }
-        }
-
-        if full_text.trim().is_empty() {
+            if attempt + 1 < max_attempts {
+                let delay = Self::retry_delay(attempt, None);
+                if !Self::sleep_cancellable(delay, cancel_flag).await {
+                    return Err(GeminiError::Cancelled);
+                }
+                continue;
+            }
             return Err(GeminiError::Parse("Gemini SSE stream yielded empty output.".into()));
         }
-        Ok(full_text)
+
+        Err(GeminiError::Transport("Exhausted retries contacting Gemini stream API.".into()))
     }
 
     /// Perform structured open-world botanical identification when BioCLIP detects an out-of-catalog
