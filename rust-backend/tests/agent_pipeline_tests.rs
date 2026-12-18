@@ -306,3 +306,130 @@ fn test_a1_a2_a4_dataset_fallback_end_to_end_pipeline() {
     assert!(fusion.missing_modalities.contains(&"skin_image".to_string()));
     assert!(!fusion.possible_conditions.is_empty());
 }
+
+#[tokio::test]
+async fn test_sse_streaming_cancellation_rich_history_and_octet_stream_mime() {
+    use ayurvedic_rust_backend::orchestrator::OrchestratorError;
+
+    // 1. application/octet-stream MIME fallback works for valid PNG bytes
+    let png = make_png(128, 128);
+    let a1_oct = run_a1(
+        Some(&png),
+        Some("leaf.png"),
+        Some("application/octet-stream"),
+        None,
+        None,
+        None,
+        None,
+        None,
+    );
+    assert!(a1_oct.valid, "application/octet-stream should fall back to magic bytes");
+
+    let mut cfg = AppConfig::from_root(project_root());
+    let tmp = tempfile::tempdir().unwrap();
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    let state = build_app_state(cfg, true, false).await;
+    let app = build_router(state.clone());
+
+    // 2. POST /api/v1/chat/stream emits SSE started, stage, and done events + persists rich history
+    let b_stream = "----SSEBOUNDARY1";
+    let r_stream = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/stream")
+                .header("content-type", format!("multipart/form-data; boundary={b_stream}"))
+                .body(Body::from(build_multipart_body(
+                    b_stream,
+                    &[
+                        ("message", "What are the medicinal uses of Neem leaves?"),
+                        ("client_request_id", "test_sse_req_1"),
+                    ],
+                    &[],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_stream.status(), StatusCode::OK);
+    let ct = r_stream
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(ct.contains("text/event-stream"), "Expected SSE content-type, got {ct}");
+    let sse_text = String::from_utf8(r_stream.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(sse_text.contains("event: started"));
+    assert!(sse_text.contains("event: stage"));
+    assert!(sse_text.contains("event: done"));
+    assert!(sse_text.contains("Azadirachta indica"));
+
+    // Extract conversation_id from done frame and verify GET /api/v1/chat/history returns rich cards
+    let done_line = sse_text
+        .lines()
+        .rfind(|l| l.starts_with("data:") && l.contains("\"stage\":\"COMPLETE\""))
+        .expect("done SSE frame");
+    let done_val: Value = serde_json::from_str(done_line.trim_start_matches("data:").trim()).unwrap();
+    let cid = done_val["data"]["conversation_id"].as_str().unwrap().to_string();
+
+    let r_hist = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(format!("/api/v1/chat/history?conversation_id={cid}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_hist.status(), StatusCode::OK);
+    let hist_val: Value = serde_json::from_slice(&r_hist.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let msgs = hist_val["messages"].as_array().unwrap();
+    assert_eq!(msgs.len(), 2);
+    assert_eq!(msgs[1]["role"], "assistant");
+    assert_eq!(msgs[1]["routing_mode"], "botanical_query");
+    assert!(!msgs[1]["knowledge_mapping"]["matched_records"].as_array().unwrap().is_empty());
+    assert!(!msgs[1]["safety_notices"].as_array().unwrap().is_empty());
+
+    // 3. Cancellation endpoint + run_analysis_streamable pre-cancelled run does not save stale history
+    let cancel_flag = state.register_execution("cancel_req_42");
+    let r_cancel = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/cancel/cancel_req_42")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_cancel.status(), StatusCode::OK);
+    let c_val: Value = serde_json::from_slice(&r_cancel.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(c_val["cancelled"], true);
+
+    let cancelled_res = state
+        .run_analysis_streamable(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("1 + 1".into()),
+            None,
+            false,
+            Some(cid.clone()),
+            Some("cancel_req_42".into()),
+            Some(cancel_flag),
+            None,
+        )
+        .await;
+    state.finish_execution("cancel_req_42");
+    assert!(matches!(cancelled_res, Err(OrchestratorError::Cancelled(_))));
+    let after_cancel_msgs = state.db.get_rich_messages(&cid).await.unwrap();
+    assert_eq!(after_cancel_msgs.len(), 2, "Cancelled run must not append messages to SQLite");
+}

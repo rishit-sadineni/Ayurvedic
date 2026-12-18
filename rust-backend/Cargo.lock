@@ -113,6 +113,7 @@ dependencies = [
  "axum",
  "chrono",
  "csv",
+ "futures-core",
  "http-body-util",
  "image",
  "ndarray",

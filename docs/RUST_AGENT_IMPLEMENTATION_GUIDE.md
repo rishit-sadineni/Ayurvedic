@@ -94,13 +94,14 @@ Expected fields in the JSON response:
 
 ---
 
-## 5. Known Limitations & Pending Team Dependencies
+## 5. Streaming, Cancellation, Rich History & Notes
 
-1. **ONNX Runtime DLL & BioCLIP ONNX Export:**
-   - `skin_condition_dataset/models/onnx/skin_densenet201.onnx` is present, **but `onnxruntime.dll` is not yet in `models/onnx/`** (or `ORT_DYLIB_PATH`).
-   - `bioclip_2_5_ayurvedic/models/onnx/` has not been exported from `bioclip25_ayurvedic_391.pt` yet.
-   - Until those binaries are placed/exported, text-only symptom/botanical/general flows run live while image-model inference returns an honest HTTP `503 Service Unavailable`. All A4 skin/fusion scenarios are tested with deterministic mocks.
-2. **M2 (Option A) LLM Integration:**
-   - External LLM providers remain disabled (`llm_provider: "none"`). `A4` currently uses `DatasetSymptomFallbackProvider` (1,700-record `symptom_text_dataset`) and is ready for `PreExtractedLlmSymptomProvider` whenever an LLM extractor is configured and approved.
-3. **Frontend Technology:**
-   - The repository contains a vanilla HTML/CSS/JS UI (`frontend/index.html`) rather than React; all existing API contracts were preserved without altering `frontend/index.html`.
+1. **Real-Time SSE Streaming & Cancellation:**
+   - `POST /api/v1/chat/stream` streams real-time Server-Sent Events (`started`, `stage`, `done`, `cancelled`, `error`) to `frontend/index.html` while `POST /api/v1/chat/cancel/{request_id}` cancels active runs cleanly before persisting incomplete history.
+   - The composer button switches to a Stop button while an analysis is in progress.
+2. **Rich Card Session Persistence:**
+   - `conversation_messages.metadata_json` in SQLite persists attachment summaries and structured cards (`plant_identification`, `symptom_analysis`, `knowledge_mapping`, `sources`, `safety_notices`) without storing raw image bytes permanently, and `GET /api/v1/chat/history` restores them on reload.
+3. **Local ONNX Runtime & Zero External API Mode:**
+   - `bioclip_2_5_ayurvedic/models/onnx/` (`bioclip25_visual.onnx`, `bioclip25_text.onnx`) and `skin_condition_dataset/models/onnx/skin_densenet201.onnx` load directly in Rust (`ort`), alongside `DatasetSymptomFallbackProvider` (1,700-record `symptom_text_dataset`), shared `ood_local`, deterministic QA, and public web search without any external LLM API keys.
+4. **Frontend Integration:**
+   - The single-page web UI lives at `frontend/index.html` (vanilla HTML/CSS/JS) with zero login/registration routes.

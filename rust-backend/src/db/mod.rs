@@ -15,6 +15,15 @@ pub struct ChatMessage {
     pub content: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RichChatMessage {
+    pub role: String,
+    pub content: String,
+    pub created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<serde_json::Value>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct UploadedImageRef {
     #[serde(default)]
@@ -126,12 +135,18 @@ impl Database {
                 role TEXT NOT NULL,
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL,
+                metadata_json TEXT,
                 FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE
             );
             "#,
         )
         .execute(&self.pool)
         .await?;
+
+        // Backward-compatible migration for existing SQLite files created before metadata_json.
+        let _ = sqlx::query("ALTER TABLE conversation_messages ADD COLUMN metadata_json TEXT")
+            .execute(&self.pool)
+            .await;
 
         Ok(())
     }
@@ -156,15 +171,28 @@ impl Database {
         role: &str,
         content: &str,
     ) -> Result<(), sqlx::Error> {
+        self.append_turn_with_metadata(conversation_id, role, content, None)
+            .await
+    }
+
+    pub async fn append_turn_with_metadata(
+        &self,
+        conversation_id: &str,
+        role: &str,
+        content: &str,
+        metadata: Option<&serde_json::Value>,
+    ) -> Result<(), sqlx::Error> {
         self.ensure_session(Some(conversation_id)).await?;
         let now = Utc::now().to_rfc3339();
+        let meta_str = metadata.and_then(|v| serde_json::to_string(v).ok());
         sqlx::query(
-            "INSERT INTO conversation_messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO conversation_messages (conversation_id, role, content, created_at, metadata_json) VALUES (?, ?, ?, ?, ?)",
         )
         .bind(conversation_id)
         .bind(role)
         .bind(content)
         .bind(&now)
+        .bind(meta_str)
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -182,6 +210,28 @@ impl Database {
             .map(|r| ChatMessage {
                 role: r.get::<String, _>("role"),
                 content: r.get::<String, _>("content"),
+            })
+            .collect())
+    }
+
+    pub async fn get_rich_messages(&self, conversation_id: &str) -> Result<Vec<RichChatMessage>, sqlx::Error> {
+        let rows = sqlx::query(
+            "SELECT role, content, created_at, metadata_json FROM conversation_messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 60",
+        )
+        .bind(conversation_id)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| {
+                let raw_meta: Option<String> = r.get("metadata_json");
+                let metadata = raw_meta.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                RichChatMessage {
+                    role: r.get::<String, _>("role"),
+                    content: r.get::<String, _>("content"),
+                    created_at: r.get::<String, _>("created_at"),
+                    metadata,
+                }
             })
             .collect())
     }

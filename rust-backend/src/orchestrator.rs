@@ -1,12 +1,16 @@
 //! Intelligent Rust orchestrator connecting A1-A6, ONNX models, Deterministic QA, WebTools, and SQLite.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use chrono::Utc;
 use regex::Regex;
+use serde::Serialize;
 use serde_json::{json, Value};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::agents::a1::run_a1;
@@ -37,7 +41,43 @@ pub enum OrchestratorError {
     #[error("{0}")]
     ModelUnavailable(String),
     #[error("{0}")]
+    Cancelled(String),
+    #[error("{0}")]
     Internal(String),
+}
+
+/// Real-time execution progress event emitted over Server-Sent Events (`/api/v1/chat/stream`).
+#[derive(Debug, Clone, Serialize)]
+pub struct StreamProgressEvent {
+    pub event: String,
+    pub request_id: String,
+    pub stage: String,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
+}
+
+fn emit_stream_event(
+    tx: Option<&mpsc::UnboundedSender<StreamProgressEvent>>,
+    event: &str,
+    request_id: &str,
+    stage: &str,
+    message: &str,
+    data: Option<Value>,
+) {
+    if let Some(sender) = tx {
+        let _ = sender.send(StreamProgressEvent {
+            event: event.into(),
+            request_id: request_id.into(),
+            stage: stage.into(),
+            message: message.into(),
+            data,
+        });
+    }
+}
+
+fn is_cancelled(flag: Option<&Arc<AtomicBool>>) -> bool {
+    flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false)
 }
 
 #[derive(Clone)]
@@ -48,6 +88,7 @@ pub struct Orchestrator {
     pub skin_engine: Option<Arc<SkinEngine>>,
     pub bioclip_engine: Option<Arc<BioClipEngine>>,
     pub web_tools: WebTools,
+    pub active_runs: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
 }
 
 impl Orchestrator {
@@ -65,7 +106,75 @@ impl Orchestrator {
             skin_engine,
             bioclip_engine,
             web_tools: WebTools::new(),
+            active_runs: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    pub fn register_execution(&self, request_key: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        if let Ok(mut map) = self.active_runs.lock() {
+            map.insert(request_key.to_string(), flag.clone());
+        }
+        flag
+    }
+
+    pub fn finish_execution(&self, request_key: &str) {
+        if let Ok(mut map) = self.active_runs.lock() {
+            map.remove(request_key);
+        }
+    }
+
+    pub fn cancel_execution(&self, request_key: &str) -> bool {
+        if let Ok(map) = self.active_runs.lock() {
+            if let Some(flag) = map.get(request_key) {
+                flag.store(true, Ordering::SeqCst);
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn active_execution_count(&self) -> usize {
+        self.active_runs.lock().map(|m| m.len()).unwrap_or(0)
+    }
+
+    async fn persist_turn_with_cards(
+        &self,
+        cid: &str,
+        user_text: &str,
+        a1_out: &crate::agents::a1::A1Output,
+        resp: &ChatAnalysisResponse,
+    ) {
+        let mut atts = Vec::new();
+        if let Some(ref pm) = a1_out.plant_image {
+            atts.push(json!({"kind": "Leaf", "name": pm.filename}));
+        }
+        if let Some(ref sm) = a1_out.skin_image {
+            atts.push(json!({"kind": "Skin", "name": sm.filename}));
+        }
+        let user_meta = if atts.is_empty() {
+            None
+        } else {
+            Some(json!({ "attachments": atts }))
+        };
+        let _ = self
+            .db
+            .append_turn_with_metadata(cid, "user", user_text, user_meta.as_ref())
+            .await;
+
+        let assistant_meta = json!({
+            "artifact_id": resp.artifact_id,
+            "routing_mode": resp.routing_mode,
+            "plant_identification": resp.plant_identification,
+            "symptom_analysis": resp.symptom_analysis,
+            "knowledge_mapping": resp.knowledge_mapping,
+            "sources": resp.sources,
+            "safety_notices": resp.safety_notices,
+        });
+        let _ = self
+            .db
+            .append_turn_with_metadata(cid, "assistant", &resp.answer, Some(&assistant_meta))
+            .await;
     }
 
     pub async fn run_analysis(
@@ -108,12 +217,65 @@ impl Orchestrator {
         use_web_search: bool,
         conversation_id: Option<String>,
     ) -> Result<ChatAnalysisResponse, OrchestratorError> {
+        self.run_analysis_streamable(
+            plant_bytes,
+            plant_filename,
+            plant_content_type,
+            skin_bytes,
+            skin_filename,
+            skin_content_type,
+            text,
+            context_json,
+            use_web_search,
+            conversation_id,
+            None,
+            None,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn run_analysis_streamable(
+        &self,
+        plant_bytes: Option<Vec<u8>>,
+        plant_filename: Option<String>,
+        plant_content_type: Option<String>,
+        skin_bytes: Option<Vec<u8>>,
+        skin_filename: Option<String>,
+        skin_content_type: Option<String>,
+        text: Option<String>,
+        context_json: Option<Value>,
+        use_web_search: bool,
+        conversation_id: Option<String>,
+        client_request_id: Option<String>,
+        cancel_flag: Option<Arc<AtomicBool>>,
+        progress_tx: Option<mpsc::UnboundedSender<StreamProgressEvent>>,
+    ) -> Result<ChatAnalysisResponse, OrchestratorError> {
+        let mut tracker = ExecutionTracker::new("pending_a1_routing", &self.config.logs_dir);
+        let stream_req_id = client_request_id
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| tracker.request_id.clone());
+
+        if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Request cancelled before start", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
+        emit_stream_event(
+            progress_tx.as_ref(),
+            "started",
+            &stream_req_id,
+            "A1",
+            "Validating inputs and preparing session...",
+            None,
+        );
+
         let cid = self
             .db
             .ensure_session(conversation_id.as_deref())
             .await
             .map_err(|e| OrchestratorError::Internal(format!("SQLite session error: {e}")))?;
-        let mut tracker = ExecutionTracker::new("pending_a1_routing", &self.config.logs_dir);
 
         let a1_out = run_a1(
             plant_bytes.as_deref(),
@@ -133,6 +295,11 @@ impl Orchestrator {
                 return Err(OrchestratorError::PayloadTooLarge(err_msg));
             }
             return Err(OrchestratorError::Validation(err_msg));
+        }
+
+        if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after input validation", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
         }
 
         let history = self.db.get_messages(&cid).await.unwrap_or_default();
@@ -173,6 +340,7 @@ impl Orchestrator {
 
         // 1. General Questions (Deterministic Local QA + Web Search fallback, zero external API keys)
         if effective_routing == "general_chat" {
+            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "DeterministicQA", "Checking local knowledge base...", None);
             let user_q = raw_text.clone();
             let qa = answer_deterministic(&user_q, &history, last_ctx.as_ref());
             let mut sources = Vec::new();
@@ -242,8 +410,10 @@ impl Orchestrator {
                 }
             }
 
-            let _ = self.db.append_turn(&cid, "user", &user_q).await;
-            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            if is_cancelled(cancel_flag.as_ref()) {
+                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during general_chat", None);
+                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            }
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("general_chat".into());
             next_ctx.previous_intent = Some("general_chat".into());
@@ -268,7 +438,7 @@ impl Orchestrator {
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
-                conversation_id: cid,
+                conversation_id: cid.clone(),
                 created_at: Utc::now().to_rfc3339(),
                 routing_mode: "general_chat".into(),
                 answer,
@@ -284,16 +454,22 @@ impl Orchestrator {
                 execution_trace: tracker.to_value(),
                 agents: json!({"a1_input_processing": a1_out}),
             };
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 2. External Research (Public URL or explicit web research)
         if effective_routing == "external_research" {
+            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "WebSearch", "Retrieving public web sources...", None);
             let user_q = a1_out.symptoms_text.clone().unwrap_or_default();
             let (search_items, fetched_pages, sources, errors) = self
                 .collect_external_context(&a1_out.detected_urls, if a1_out.detected_urls.is_empty() { Some(user_q.as_str()) } else { None }, &mut tracker, true)
                 .await;
+            if is_cancelled(cancel_flag.as_ref()) {
+                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during external_research", None);
+                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            }
             let answer = if let Some(p0) = fetched_pages.first() {
                 format!(
                     "{}\n{}",
@@ -305,14 +481,12 @@ impl Orchestrator {
             } else {
                 format!("No public webpage content could be retrieved. Errors: {}", errors.join("; "))
             };
-            let _ = self.db.append_turn(&cid, "user", &user_q).await;
-            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
             tracker.finish("COMPLETED", "REAL_AGENT", "Completed external_research", None);
             let artifact_id = format!("res_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
-                conversation_id: cid,
+                conversation_id: cid.clone(),
                 created_at: Utc::now().to_rfc3339(),
                 routing_mode: "external_research".into(),
                 answer,
@@ -328,12 +502,14 @@ impl Orchestrator {
                 execution_trace: tracker.to_value(),
                 agents: json!({"a1_input_processing": a1_out}),
             };
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 3. Text-only Botanical Query & Plant Follow-ups: A1 -> A6 -> A3
         if effective_routing == "botanical_query" {
+            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Querying botanical catalog...", None);
             let user_q = raw_text.clone();
             let mut named_plants = explicit_named_plants.clone();
             if named_plants.is_empty() && !resolved.target_plants.is_empty() {
@@ -371,7 +547,13 @@ impl Orchestrator {
                 (Vec::new(), Vec::new(), Vec::new(), Vec::new())
             };
 
-            let a3_out = run_a3(&a1_out, None, None, &a6_out, &search_items, &fetched_pages, Some(&mut tracker));
+            if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
+        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
+        let a3_out = run_a3(&a1_out, None, None, &a6_out, &search_items, &fetched_pages, Some(&mut tracker));
             let answer = build_context_aware_botanical_answer(
                 &user_q,
                 &resolved,
@@ -395,8 +577,10 @@ impl Orchestrator {
                 .collect();
             sources.extend(ext_sources.into_iter().take(3));
 
-            let _ = self.db.append_turn(&cid, "user", &user_q).await;
-            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            if is_cancelled(cancel_flag.as_ref()) {
+                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during botanical_query", None);
+                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            }
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("botanical_query".into());
             next_ctx.previous_intent = Some("botanical_query".into());
@@ -425,7 +609,7 @@ impl Orchestrator {
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
-                conversation_id: cid,
+                conversation_id: cid.clone(),
                 created_at: Utc::now().to_rfc3339(),
                 routing_mode: "botanical_query".into(),
                 answer,
@@ -448,12 +632,14 @@ impl Orchestrator {
                     "a3_explainable_ai": a3_out,
                 }),
             };
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 3b. Skin & Symptom Follow-up Questions (using stored session analysis + A6/A3)
         if effective_routing == "symptoms_followup" {
+            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Resolving symptom context & safety notes...", None);
             let user_q = raw_text.clone();
             let ctx_ref = last_ctx.as_ref();
             let dummy_a4 = ctx_ref.map(|c| A4Result {
@@ -479,7 +665,13 @@ impl Orchestrator {
                 notes: "Resolved from stored session context".into(),
             });
             let a6_out = run_a6(dummy_a4.as_ref(), None, &[], &self.kb, Some(&mut tracker));
-            let a3_out = run_a3(&a1_out, dummy_a4.as_ref(), None, &a6_out, &[], &[], Some(&mut tracker));
+            if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
+        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
+        let a3_out = run_a3(&a1_out, dummy_a4.as_ref(), None, &a6_out, &[], &[], Some(&mut tracker));
             let answer = build_context_aware_symptom_answer(&user_q, &resolved, ctx_ref, &a6_out);
             let sources: Vec<SourceLink> = a6_out
                 .source_references
@@ -492,8 +684,10 @@ impl Orchestrator {
                 })
                 .collect();
 
-            let _ = self.db.append_turn(&cid, "user", &user_q).await;
-            let _ = self.db.append_turn(&cid, "assistant", &answer).await;
+            if is_cancelled(cancel_flag.as_ref()) {
+                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during symptoms_followup", None);
+                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            }
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("symptoms_followup".into());
             next_ctx.previous_intent = Some("symptoms_followup".into());
@@ -505,7 +699,7 @@ impl Orchestrator {
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
-                conversation_id: cid,
+                conversation_id: cid.clone(),
                 created_at: Utc::now().to_rfc3339(),
                 routing_mode: "symptoms_followup".into(),
                 answer,
@@ -528,11 +722,13 @@ impl Orchestrator {
                     "a3_explainable_ai": a3_out,
                 }),
             };
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 4. Multimodal Ayurvedic Pipeline: A1 -> A2 -> (A4 / A5 / A4+A5) -> A6 -> A3
+        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A2", "Preprocessing image tensors and extracting context...", None);
         let a2_bundle = run_a2_with_context(
             &a1_out,
             plant_bytes.as_deref(),
@@ -543,8 +739,14 @@ impl Orchestrator {
         )
         .map_err(OrchestratorError::Internal)?;
 
+        if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after A2 preprocessing", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
         let (a4_res, a5_res, flow): (Option<A4Result>, Option<A5Result>, Vec<String>) =
             if a1_out.routing_mode == "plant_only" {
+                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A5", "Identifying plant with BioCLIP 2.5...", None);
                 tracker.record_agent_stage("A4", "COMPLETED", "SKIPPED", "Skipped A4 for plant_only", None);
                 let payload = a2_bundle.output.a5_payload.clone().expect("a5 payload");
                 let bytes = a2_bundle.plant_image_bytes.clone();
@@ -559,6 +761,7 @@ impl Orchestrator {
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
                 (None, Some(r5), vec!["A1".into(), "A2".into(), "A5".into(), "A6".into(), "A3".into()])
             } else if a1_out.routing_mode == "symptoms_only" {
+                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4", "Analyzing symptoms & skin features (DenseNet201 + OOD)...", None);
                 let payload = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let bytes = a2_bundle.skin_image_bytes.clone();
                 let engine = self.skin_engine.clone();
@@ -578,6 +781,7 @@ impl Orchestrator {
                 tracker.record_agent_stage("A5", "COMPLETED", "SKIPPED", "Skipped A5 for symptoms_only", None);
                 (Some(r4), None, vec!["A1".into(), "A2".into(), "A4".into(), "A6".into(), "A3".into()])
             } else {
+                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4+A5", "Running BioCLIP 2.5 plant & DenseNet201 skin models...", None);
                 let p4 = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let b4 = a2_bundle.skin_image_bytes.clone();
                 let e4 = self.skin_engine.clone();
@@ -611,6 +815,12 @@ impl Orchestrator {
                 (Some(r4), Some(r5), vec!["A1".into(), "A2".into(), "A4 + A5".into(), "A6".into(), "A3".into()])
             };
 
+        if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after model inference", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
+        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Cross-checking botanical catalog & safety rules...", None);
         let a6_out = run_a6(a4_res.as_ref(), a5_res.as_ref(), &[], &self.kb, Some(&mut tracker));
 
         let mut flow = flow;
@@ -638,6 +848,7 @@ impl Orchestrator {
                         .unwrap_or(false)));
 
         if use_web_search || a1_out.needs_web_search || auto_research_for_question {
+            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "WebSearch", "Checking public scientific/botanical sources...", None);
             if let Some(sci) = valid_plant_name {
                 let common = a5_res
                     .as_ref()
@@ -686,6 +897,12 @@ impl Orchestrator {
             }
         }
 
+        if is_cancelled(cancel_flag.as_ref()) {
+            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
+            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+        }
+
+        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
         let a3_out = run_a3(
             &a1_out,
             a4_res.as_ref(),
@@ -745,8 +962,6 @@ impl Orchestrator {
                 .map(|m| format!("Uploaded plant image ({})", m.filename))
                 .unwrap_or_else(|| "Uploaded skin image".into())
         });
-        let _ = self.db.append_turn(&cid, "user", &user_summary).await;
-        let _ = self.db.append_turn(&cid, "assistant", &final_answer).await;
         let mut next_ctx = last_ctx.clone().unwrap_or_default();
         next_ctx.routing_mode = Some(a1_out.routing_mode.clone());
         next_ctx.previous_intent = Some(a1_out.routing_mode.clone());
@@ -821,7 +1036,7 @@ impl Orchestrator {
         let resp = ChatAnalysisResponse {
             request_id: tracker.request_id.clone(),
             artifact_id: artifact_id.clone(),
-            conversation_id: cid,
+            conversation_id: cid.clone(),
             created_at: Utc::now().to_rfc3339(),
             routing_mode: a1_out.routing_mode.clone(),
             answer: final_answer,
@@ -844,6 +1059,7 @@ impl Orchestrator {
                 "a3_explainable_ai": a3_out,
             }),
         };
+        self.persist_turn_with_cards(&cid, &user_summary, &a1_out, &resp).await;
         self.save_artifact(&artifact_id, &resp);
         Ok(resp)
     }

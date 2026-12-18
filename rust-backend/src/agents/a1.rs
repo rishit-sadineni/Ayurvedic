@@ -151,7 +151,7 @@ fn validate_mime_type(
         return Ok(None);
     };
     let mime = normalize_mime(raw_ct);
-    if mime.is_empty() {
+    if mime.is_empty() || mime == "application/octet-stream" {
         return Ok(None);
     }
     if !ALLOWED_MIME_TYPES.contains(&mime.as_str()) {

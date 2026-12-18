@@ -1,20 +1,28 @@
 //! Axum HTTP handlers for chat, analysis, research, health, catalog, artifacts, and logs.
 
+use std::convert::Infallible;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::task::{Context as TaskContext, Poll};
 
 use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State};
 use axum::http::StatusCode;
+use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use futures_core::Stream;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use tokio::sync::mpsc;
+use uuid::Uuid;
 
 use crate::api::schemas::{
     ChatAnalysisResponse, ChatJsonRequest, HealthResponse, ResearchRequest, ResearchResponse,
 };
 use crate::logging::{read_logs_for_request, read_recent_logs};
-use crate::orchestrator::{Orchestrator, OrchestratorError};
+use crate::orchestrator::{Orchestrator, OrchestratorError, StreamProgressEvent};
 
 pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
     Router::new()
@@ -24,6 +32,8 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/llm/status", get(llm_status))
         .route("/api/v1/tools/status", get(tools_status))
         .route("/api/v1/chat", post(chat_multipart))
+        .route("/api/v1/chat/stream", post(chat_stream))
+        .route("/api/v1/chat/cancel/{request_id}", post(chat_cancel))
         .route("/api/v1/chat/json", post(chat_json))
         .route("/api/v1/chat/history", get(chat_history))
         .route("/api/v1/chat/reset", post(chat_reset))
@@ -61,7 +71,10 @@ async fn serve_docs_info() -> Json<Value> {
             "GET  /api/v1/llm/status",
             "GET  /api/v1/tools/status",
             "POST /api/v1/chat (multipart/form-data)",
+            "POST /api/v1/chat/stream (multipart/form-data -> text/event-stream)",
+            "POST /api/v1/chat/cancel/{request_id}",
             "POST /api/v1/chat/json (application/json)",
+            "GET  /api/v1/chat/history?conversation_id=...",
             "POST /api/v1/chat/reset?conversation_id=...",
             "POST /api/v1/analyze (multipart/form-data)",
             "POST /api/v1/research (application/json)",
@@ -152,6 +165,10 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
             StatusCode::SERVICE_UNAVAILABLE,
             Json(json!({"detail": {"error": "service_unavailable", "message": msg}})),
         ),
+        OrchestratorError::Cancelled(msg) => (
+            StatusCode::from_u16(499).unwrap_or(StatusCode::CONFLICT),
+            Json(json!({"detail": {"error": "cancelled", "message": msg}})),
+        ),
         OrchestratorError::Internal(msg) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"detail": {"error": "internal_error", "message": msg}})),
@@ -159,22 +176,36 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
     }
 }
 
-async fn parse_multipart_and_run(
-    orch: Arc<Orchestrator>,
+struct ParsedMultipart {
+    plant_bytes: Option<Vec<u8>>,
+    plant_filename: Option<String>,
+    plant_ct: Option<String>,
+    skin_bytes: Option<Vec<u8>>,
+    skin_filename: Option<String>,
+    skin_ct: Option<String>,
+    text: Option<String>,
+    context_json: Option<Value>,
+    conversation_id: Option<String>,
+    client_request_id: Option<String>,
+    use_web_search: bool,
+}
+
+async fn extract_multipart_fields(
     mut multipart: Multipart,
-) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
-    let mut plant_bytes: Option<Vec<u8>> = None;
-    let mut plant_filename: Option<String> = None;
-    let mut plant_ct: Option<String> = None;
-
-    let mut skin_bytes: Option<Vec<u8>> = None;
-    let mut skin_filename: Option<String> = None;
-    let mut skin_ct: Option<String> = None;
-
-    let mut text: Option<String> = None;
-    let mut context_json: Option<Value> = None;
-    let mut conversation_id: Option<String> = None;
-    let mut use_web_search = false;
+) -> Result<ParsedMultipart, (StatusCode, Json<Value>)> {
+    let mut out = ParsedMultipart {
+        plant_bytes: None,
+        plant_filename: None,
+        plant_ct: None,
+        skin_bytes: None,
+        skin_filename: None,
+        skin_ct: None,
+        text: None,
+        context_json: None,
+        conversation_id: None,
+        client_request_id: None,
+        use_web_search: false,
+    };
 
     loop {
         let field = match multipart.next_field().await {
@@ -192,8 +223,8 @@ async fn parse_multipart_and_run(
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
             "plant_image" => {
-                plant_filename = field.file_name().map(|s| s.to_string());
-                plant_ct = field.content_type().map(|s| s.to_string());
+                out.plant_filename = field.file_name().map(|s| s.to_string());
+                out.plant_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
                     let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
                         StatusCode::PAYLOAD_TOO_LARGE
@@ -203,12 +234,12 @@ async fn parse_multipart_and_run(
                     (code, Json(json!({"detail": {"message": format!("Invalid plant_image upload: {e}")}})))
                 })?;
                 if !bytes.is_empty() {
-                    plant_bytes = Some(bytes.to_vec());
+                    out.plant_bytes = Some(bytes.to_vec());
                 }
             }
             "skin_image" => {
-                skin_filename = field.file_name().map(|s| s.to_string());
-                skin_ct = field.content_type().map(|s| s.to_string());
+                out.skin_filename = field.file_name().map(|s| s.to_string());
+                out.skin_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
                     let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
                         StatusCode::PAYLOAD_TOO_LARGE
@@ -218,13 +249,13 @@ async fn parse_multipart_and_run(
                     (code, Json(json!({"detail": {"message": format!("Invalid skin_image upload: {e}")}})))
                 })?;
                 if !bytes.is_empty() {
-                    skin_bytes = Some(bytes.to_vec());
+                    out.skin_bytes = Some(bytes.to_vec());
                 }
             }
             "message" | "symptoms_text" | "symptom_text" => {
                 if let Ok(val) = field.text().await {
                     if !val.trim().is_empty() {
-                        text = Some(val);
+                        out.text = Some(val);
                     }
                 }
             }
@@ -238,41 +269,193 @@ async fn parse_multipart_and_run(
                                 Json(json!({"detail": {"error": "validation_error", "message": format!("Invalid context_json payload: {e}")}})),
                             )
                         })?;
-                        context_json = Some(parsed);
+                        out.context_json = Some(parsed);
                     }
                 }
             }
             "conversation_id" => {
                 if let Ok(val) = field.text().await {
                     if !val.trim().is_empty() {
-                        conversation_id = Some(val);
+                        out.conversation_id = Some(val);
+                    }
+                }
+            }
+            "client_request_id" | "request_id" => {
+                if let Ok(val) = field.text().await {
+                    if !val.trim().is_empty() {
+                        out.client_request_id = Some(val.trim().to_string());
                     }
                 }
             }
             "use_web_search" => {
                 if let Ok(val) = field.text().await {
-                    use_web_search = val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
+                    out.use_web_search = val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
                 }
             }
             _ => {}
         }
     }
 
-    orch.run_analysis_with_context(
-        plant_bytes,
-        plant_filename,
-        plant_ct,
-        skin_bytes,
-        skin_filename,
-        skin_ct,
-        text,
-        context_json,
-        use_web_search,
-        conversation_id,
-    )
-    .await
-    .map(Json)
-    .map_err(map_orch_error)
+    Ok(out)
+}
+
+async fn parse_multipart_and_run(
+    orch: Arc<Orchestrator>,
+    multipart: Multipart,
+) -> Result<Json<ChatAnalysisResponse>, (StatusCode, Json<Value>)> {
+    let mp = extract_multipart_fields(multipart).await?;
+    let req_key = mp
+        .client_request_id
+        .clone()
+        .unwrap_or_else(|| format!("req_{}", &Uuid::new_v4().simple().to_string()[..12]));
+    let cancel_flag = orch.register_execution(&req_key);
+
+    let res = orch
+        .run_analysis_streamable(
+            mp.plant_bytes,
+            mp.plant_filename,
+            mp.plant_ct,
+            mp.skin_bytes,
+            mp.skin_filename,
+            mp.skin_ct,
+            mp.text,
+            mp.context_json,
+            mp.use_web_search,
+            mp.conversation_id,
+            Some(req_key.clone()),
+            Some(cancel_flag),
+            None,
+        )
+        .await;
+    orch.finish_execution(&req_key);
+    res.map(Json).map_err(map_orch_error)
+}
+
+struct SseCancelStream {
+    rx: mpsc::UnboundedReceiver<StreamProgressEvent>,
+    cancel_flag: Arc<AtomicBool>,
+    finished: Arc<AtomicBool>,
+}
+
+impl Stream for SseCancelStream {
+    type Item = Result<Event, Infallible>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<Option<Self::Item>> {
+        match Pin::new(&mut self.rx).poll_recv(cx) {
+            Poll::Ready(Some(ev)) => {
+                let data = serde_json::to_string(&ev).unwrap_or_else(|_| "{}".into());
+                let item = Event::default().event(ev.event).data(data);
+                Poll::Ready(Some(Ok(item)))
+            }
+            Poll::Ready(None) => Poll::Ready(None),
+            Poll::Pending => Poll::Pending,
+        }
+    }
+}
+
+impl Drop for SseCancelStream {
+    fn drop(&mut self) {
+        if !self.finished.load(Ordering::SeqCst) {
+            self.cancel_flag.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+async fn chat_stream(
+    State(orch): State<Arc<Orchestrator>>,
+    multipart: Multipart,
+) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, (StatusCode, Json<Value>)> {
+    let mp = extract_multipart_fields(multipart).await?;
+    let req_key = mp
+        .client_request_id
+        .clone()
+        .unwrap_or_else(|| format!("req_{}", &Uuid::new_v4().simple().to_string()[..12]));
+    let cancel_flag = orch.register_execution(&req_key);
+    let finished = Arc::new(AtomicBool::new(false));
+    let (tx, rx) = mpsc::unbounded_channel();
+
+    let orch_bg = orch.clone();
+    let req_bg = req_key.clone();
+    let flag_bg = cancel_flag.clone();
+    let fin_bg = finished.clone();
+
+    tokio::spawn(async move {
+        let res = orch_bg
+            .run_analysis_streamable(
+                mp.plant_bytes,
+                mp.plant_filename,
+                mp.plant_ct,
+                mp.skin_bytes,
+                mp.skin_filename,
+                mp.skin_ct,
+                mp.text,
+                mp.context_json,
+                mp.use_web_search,
+                mp.conversation_id,
+                Some(req_bg.clone()),
+                Some(flag_bg),
+                Some(tx.clone()),
+            )
+            .await;
+
+        fin_bg.store(true, Ordering::SeqCst);
+        orch_bg.finish_execution(&req_bg);
+
+        match res {
+            Ok(resp) => {
+                let _ = tx.send(StreamProgressEvent {
+                    event: "done".into(),
+                    request_id: req_bg,
+                    stage: "COMPLETE".into(),
+                    message: "Analysis complete".into(),
+                    data: serde_json::to_value(&resp).ok(),
+                });
+            }
+            Err(OrchestratorError::Cancelled(msg)) => {
+                let _ = tx.send(StreamProgressEvent {
+                    event: "cancelled".into(),
+                    request_id: req_bg,
+                    stage: "CANCELLED".into(),
+                    message: msg,
+                    data: None,
+                });
+            }
+            Err(err) => {
+                let (code, body) = map_orch_error(err);
+                let _ = tx.send(StreamProgressEvent {
+                    event: "error".into(),
+                    request_id: req_bg,
+                    stage: "ERROR".into(),
+                    message: body
+                        .0
+                        .pointer("/detail/message")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Request failed")
+                        .to_string(),
+                    data: Some(json!({"status_code": code.as_u16(), "detail": body.0.get("detail")})),
+                });
+            }
+        }
+    });
+
+    Ok(Sse::new(SseCancelStream {
+        rx,
+        cancel_flag,
+        finished,
+    })
+    .keep_alive(KeepAlive::default()))
+}
+
+async fn chat_cancel(
+    State(orch): State<Arc<Orchestrator>>,
+    AxumPath(request_id): AxumPath<String>,
+) -> Json<Value> {
+    let cancelled = orch.cancel_execution(request_id.trim());
+    Json(json!({
+        "request_id": request_id.trim(),
+        "cancelled": cancelled,
+        "status": if cancelled { "cancelling" } else { "not_active_or_finished" },
+    }))
 }
 
 async fn chat_multipart(
@@ -322,7 +505,22 @@ async fn chat_history(
     if cid.is_empty() {
         return Json(json!({"conversation_id": cid, "messages": [], "context": Value::Null}));
     }
-    let messages = orch.db.get_messages(&cid).await.unwrap_or_default();
+    let rich = orch.db.get_rich_messages(&cid).await.unwrap_or_default();
+    let messages: Vec<Value> = rich
+        .into_iter()
+        .map(|m| {
+            let mut obj = serde_json::Map::new();
+            obj.insert("role".into(), Value::String(m.role));
+            obj.insert("content".into(), Value::String(m.content));
+            obj.insert("created_at".into(), Value::String(m.created_at));
+            if let Some(Value::Object(meta)) = m.metadata {
+                for (k, v) in meta {
+                    obj.insert(k, v);
+                }
+            }
+            Value::Object(obj)
+        })
+        .collect();
     let ctx = orch.db.get_last_analysis_context(&cid).await.unwrap_or(None);
     let clean_ctx = ctx.map(|c| {
         json!({
