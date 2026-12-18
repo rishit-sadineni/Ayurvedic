@@ -436,4 +436,109 @@ impl GeminiClient {
         }
         Ok(full_text)
     }
+
+    /// Perform structured open-world botanical identification when BioCLIP detects an out-of-catalog
+    /// or ambiguous plant/multi-plant image. Uses the original uploaded image bytes.
+    pub async fn identify_open_world_plants(
+        &self,
+        image_bytes: &[u8],
+        mime_hint: Option<&str>,
+        user_question: Option<&str>,
+        bioclip_broad_hint: Option<&str>,
+        cancel_flag: Option<&Arc<AtomicBool>>,
+    ) -> Result<OpenWorldVisionResult, GeminiError> {
+        let sys = "You are an expert systematic botanist performing open-world plant visual identification. \
+Examine ALL distinguishable plants in the image (flowers, trees, shrubs, herbs, grasses, cacti, succulents, ferns, vines, aquatic plants, etc.). \
+Respond with STRICT valid JSON matching this schema and no markdown prose:\n\
+{\"contains_plant\": true/false, \"plants\": [{\"common_name\": \"string\", \"scientific_name\": \"Genus species or Genus sp. or empty\", \"genus\": \"string\", \"family\": \"string\", \"growth_form\": \"flower|tree|shrub|herb|grass|cactus|succulent|fern|vine|other\", \"taxonomic_certainty\": \"species|genus|family|broad_group|uncertain\", \"confidence\": 0.0-1.0, \"region_hint\": \"Left|Center|Right|Upper|Lower|Full frame\", \"visible_features\": [\"...\"], \"uncertainty_note\": \"...\"}], \"overall_note\": \"string\"}.\n\
+Rules: \
+1) Do NOT invent a specific species name if visual features only support genus, family, or broad growth form — set scientific_name to genus or empty and state uncertainty clearly in taxonomic_certainty/uncertainty_note. \
+2) If multiple distinct plants are visible, list each separately without duplicates. \
+3) If the image contains NO plant, set contains_plant=false and plants=[].";
+
+        let prompt = format!(
+            "Identify every visible botanical specimen in this photo.{}{}",
+            bioclip_broad_hint
+                .map(|b| format!(" Local BioCLIP broad morphology hint: {b}."))
+                .unwrap_or_default(),
+            user_question
+                .map(|q| format!(" User note: {q}"))
+                .unwrap_or_default()
+        );
+
+        let mime = infer_image_mime(image_bytes, mime_hint);
+        let turns = vec![GeminiTurn {
+            role: "user".into(),
+            text: prompt,
+            images: vec![GeminiImagePart {
+                mime_type: mime,
+                bytes: image_bytes.to_vec(),
+            }],
+        }];
+
+        let raw = self
+            .generate_chat(Some(sys), &turns, 0.15, 1024, cancel_flag)
+            .await?;
+        parse_open_world_json(&raw)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct OpenWorldPlantCandidate {
+    #[serde(default)]
+    pub common_name: String,
+    #[serde(default)]
+    pub scientific_name: String,
+    #[serde(default)]
+    pub genus: String,
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub growth_form: String,
+    #[serde(default)]
+    pub taxonomic_certainty: String,
+    #[serde(default)]
+    pub confidence: f32,
+    #[serde(default)]
+    pub region_hint: String,
+    #[serde(default)]
+    pub visible_features: Vec<String>,
+    #[serde(default)]
+    pub uncertainty_note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct OpenWorldVisionResult {
+    #[serde(default)]
+    pub contains_plant: bool,
+    #[serde(default)]
+    pub plants: Vec<OpenWorldPlantCandidate>,
+    #[serde(default)]
+    pub overall_note: String,
+}
+
+fn parse_open_world_json(raw: &str) -> Result<OpenWorldVisionResult, GeminiError> {
+    let trimmed = raw.trim();
+    let cleaned = trimmed
+        .strip_prefix("```json")
+        .or_else(|| trimmed.strip_prefix("```"))
+        .map(|s| s.trim())
+        .and_then(|s| s.strip_suffix("```").or(Some(s)))
+        .unwrap_or(trimmed)
+        .trim();
+
+    if let Ok(parsed) = serde_json::from_str::<OpenWorldVisionResult>(cleaned) {
+        return Ok(parsed);
+    }
+    if let (Some(start), Some(end)) = (cleaned.find('{'), cleaned.rfind('}')) {
+        if start < end {
+            if let Ok(parsed) = serde_json::from_str::<OpenWorldVisionResult>(&cleaned[start..=end]) {
+                return Ok(parsed);
+            }
+        }
+    }
+    Err(GeminiError::Parse(format!(
+        "Could not parse open-world botanical JSON from Gemini output: {}",
+        trimmed.chars().take(180).collect::<String>()
+    )))
 }

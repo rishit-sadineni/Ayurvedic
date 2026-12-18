@@ -494,6 +494,319 @@ impl WebTools {
             safety_notice: "External website content is untrusted public data; keep separate from validated clinical guidance.".into(),
         })
     }
+
+    /// Look up accepted taxonomy, common names, and geographic distributions from GBIF.
+    pub async fn fetch_gbif_taxon(&self, plant_name: &str) -> Result<GbifTaxonProfile, String> {
+        let clean = sanitize_search_query(plant_name).map_err(|e| e.to_string())?;
+        let mut match_url = Url::parse("https://api.gbif.org/v1/species/match").expect("valid");
+        match_url
+            .query_pairs_mut()
+            .append_pair("name", &clean)
+            .append_pair("kingdom", "Plantae")
+            .append_pair("verbose", "false");
+
+        let resp = self
+            .client
+            .get(match_url)
+            .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+            .send()
+            .await
+            .map_err(|e| format!("GBIF match request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("GBIF match HTTP {}", resp.status()));
+        }
+        let val: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| format!("GBIF JSON parse error: {e}"))?;
+
+        let usage_key = val.get("usageKey").and_then(|v| v.as_u64());
+        let match_type = val
+            .get("matchType")
+            .and_then(|v| v.as_str())
+            .unwrap_or("NONE");
+        if usage_key.is_none() || match_type == "NONE" {
+            return Err(format!("No GBIF botanical match for '{clean}'"));
+        }
+        let key = usage_key.unwrap();
+        let str_field = |k: &str| {
+            val.get(k)
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+                .filter(|s| !s.is_empty())
+        };
+
+        // Fetch vernacular common names + geographic distributions in parallel (best-effort)
+        let vern_url = format!("https://api.gbif.org/v1/species/{key}/vernacularNames?limit=15");
+        let dist_url = format!("https://api.gbif.org/v1/species/{key}/distributions?limit=20");
+        let (vern_res, dist_res) = tokio::join!(
+            self.client.get(&vern_url).header("User-Agent", "AyurvedicOpenWorldBotany/1.0").send(),
+            self.client.get(&dist_url).header("User-Agent", "AyurvedicOpenWorldBotany/1.0").send()
+        );
+
+        let mut common_names: Vec<String> = Vec::new();
+        if let Ok(vr) = vern_res {
+            if let Ok(vj) = vr.json::<serde_json::Value>().await {
+                if let Some(arr) = vj.get("results").and_then(|v| v.as_array()) {
+                    for item in arr {
+                        let lang = item.get("language").and_then(|v| v.as_str()).unwrap_or("");
+                        if !lang.is_empty() && !lang.eq_ignore_ascii_case("eng") && !lang.eq_ignore_ascii_case("en") {
+                            continue;
+                        }
+                        if let Some(name) = item.get("vernacularName").and_then(|v| v.as_str()) {
+                            let n = name.trim().to_string();
+                            if !n.is_empty() && !common_names.iter().any(|c| c.eq_ignore_ascii_case(&n)) {
+                                common_names.push(n);
+                                if common_names.len() >= 6 {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut distributions: Vec<String> = Vec::new();
+        if let Ok(dr) = dist_res {
+            if let Ok(dj) = dr.json::<serde_json::Value>().await {
+                if let Some(arr) = dj.get("results").and_then(|v| v.as_array()) {
+                    for item in arr {
+                        let loc = item
+                            .get("locality")
+                            .and_then(|v| v.as_str())
+                            .or_else(|| item.get("country").and_then(|v| v.as_str()))
+                            .unwrap_or("")
+                            .trim()
+                            .to_string();
+                        if !loc.is_empty() && !distributions.iter().any(|d| d.eq_ignore_ascii_case(&loc)) {
+                            distributions.push(loc);
+                            if distributions.len() >= 10 {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(GbifTaxonProfile {
+            usage_key: key,
+            canonical_name: str_field("canonicalName")
+                .or_else(|| str_field("species"))
+                .unwrap_or_else(|| clean.clone()),
+            scientific_name: str_field("scientificName").unwrap_or(clean),
+            kingdom: str_field("kingdom"),
+            phylum: str_field("phylum"),
+            class_name: str_field("class"),
+            order: str_field("order"),
+            family: str_field("family"),
+            genus: str_field("genus"),
+            common_names,
+            geographic_distribution: distributions,
+            source_url: format!("https://www.gbif.org/species/{key}"),
+        })
+    }
+
+    /// Fetch clean botanical description from Wikipedia REST Summary API (via search-resolved title).
+    pub async fn fetch_wikipedia_botanical(&self, plant_name: &str) -> Result<WikipediaSummary, String> {
+        let hits = self.search_wikipedia(plant_name, 2).await?;
+        let first = hits
+            .into_iter()
+            .next()
+            .ok_or_else(|| format!("No Wikipedia page found for '{plant_name}'"))?;
+        let slug = first
+            .url
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if slug.is_empty() {
+            return Ok(WikipediaSummary {
+                title: first.title,
+                summary: first.snippet,
+                url: first.url,
+            });
+        }
+        let api_url = format!("https://en.wikipedia.org/api/rest_v1/page/summary/{slug}");
+        if let Ok(resp) = self
+            .client
+            .get(&api_url)
+            .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(val) = resp.json::<serde_json::Value>().await {
+                    let extract = val
+                        .get("extract")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_string();
+                    let title = val
+                        .get("title")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(&first.title)
+                        .to_string();
+                    let page_url = val
+                        .pointer("/content_urls/desktop/page")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(&first.url)
+                        .to_string();
+                    if !extract.is_empty() {
+                        return Ok(WikipediaSummary {
+                            title,
+                            summary: extract,
+                            url: page_url,
+                        });
+                    }
+                }
+            }
+        }
+        Ok(WikipediaSummary {
+            title: first.title,
+            summary: first.snippet,
+            url: first.url,
+        })
+    }
+
+    /// Search NCBI PubMed peer-reviewed literature via E-utilities (`esearch` + `esummary`).
+    pub async fn search_pubmed_literature(
+        &self,
+        query: &str,
+        max_results: usize,
+    ) -> Result<Vec<PubMedArticle>, String> {
+        let clean = sanitize_search_query(query).map_err(|e| e.to_string())?;
+        let mut esearch = Url::parse("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi")
+            .expect("valid");
+        esearch
+            .query_pairs_mut()
+            .append_pair("db", "pubmed")
+            .append_pair("retmode", "json")
+            .append_pair("sort", "relevance")
+            .append_pair("retmax", &max_results.clamp(1, 8).to_string())
+            .append_pair("term", &clean);
+
+        let resp = self
+            .client
+            .get(esearch)
+            .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+            .send()
+            .await
+            .map_err(|e| format!("PubMed esearch failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("PubMed esearch HTTP {}", resp.status()));
+        }
+        let sjson: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| format!("PubMed esearch JSON parse failed: {e}"))?;
+        let idlist: Vec<String> = sjson
+            .pointer("/esearchresult/idlist")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if idlist.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let mut esummary = Url::parse("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi")
+            .expect("valid");
+        esummary
+            .query_pairs_mut()
+            .append_pair("db", "pubmed")
+            .append_pair("retmode", "json")
+            .append_pair("id", &idlist.join(","));
+
+        let sum_resp = self
+            .client
+            .get(esummary)
+            .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+            .send()
+            .await
+            .map_err(|e| format!("PubMed esummary failed: {e}"))?;
+        if !sum_resp.status().is_success() {
+            return Err(format!("PubMed esummary HTTP {}", sum_resp.status()));
+        }
+        let sum_json: serde_json::Value = sum_resp
+            .json()
+            .await
+            .map_err(|e| format!("PubMed esummary JSON parse failed: {e}"))?;
+        let result_obj = sum_json.get("result").and_then(|v| v.as_object());
+
+        let mut articles = Vec::new();
+        for pmid in idlist {
+            let Some(item) = result_obj.and_then(|o| o.get(&pmid)) else {
+                continue;
+            };
+            let title = item
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if title.is_empty() {
+                continue;
+            }
+            let journal = item
+                .get("fulljournalname")
+                .and_then(|v| v.as_str())
+                .or_else(|| item.get("source").and_then(|v| v.as_str()))
+                .unwrap_or("")
+                .to_string();
+            let pubdate = item
+                .get("pubdate")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            articles.push(PubMedArticle {
+                pmid: pmid.clone(),
+                title,
+                journal,
+                pubdate,
+                url: format!("https://pubmed.ncbi.nlm.nih.gov/{pmid}/"),
+            });
+        }
+        Ok(articles)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GbifTaxonProfile {
+    pub usage_key: u64,
+    pub canonical_name: String,
+    pub scientific_name: String,
+    pub kingdom: Option<String>,
+    pub phylum: Option<String>,
+    pub class_name: Option<String>,
+    pub order: Option<String>,
+    pub family: Option<String>,
+    pub genus: Option<String>,
+    pub common_names: Vec<String>,
+    pub geographic_distribution: Vec<String>,
+    pub source_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WikipediaSummary {
+    pub title: String,
+    pub summary: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PubMedArticle {
+    pub pmid: String,
+    pub title: String,
+    pub journal: String,
+    pub pubdate: String,
+    pub url: String,
 }
 
 pub fn parse_ddg_html(html_str: &str, max_results: usize) -> Vec<SearchResultItem> {

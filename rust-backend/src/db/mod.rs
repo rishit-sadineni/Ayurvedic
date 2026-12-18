@@ -148,6 +148,41 @@ impl Database {
             .execute(&self.pool)
             .await;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS botanical_rag_profiles (
+                scientific_name_key TEXT PRIMARY KEY,
+                common_name TEXT NOT NULL DEFAULT '',
+                profile_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS rag_knowledge_chunks (
+                chunk_id TEXT PRIMARY KEY,
+                entity_key TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source_url TEXT,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_rag_chunks_entity ON rag_knowledge_chunks (entity_key);",
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -276,5 +311,119 @@ impl Database {
             .execute(&self.pool)
             .await?;
         Ok(())
+    }
+
+    pub async fn upsert_botanical_rag_profile(
+        &self,
+        scientific_name_key: &str,
+        common_name: &str,
+        profile_json: &serde_json::Value,
+    ) -> Result<(), sqlx::Error> {
+        let key = scientific_name_key.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return Ok(());
+        }
+        let now = Utc::now().to_rfc3339();
+        let json_str = serde_json::to_string(profile_json).unwrap_or_default();
+        sqlx::query(
+            r#"
+            INSERT INTO botanical_rag_profiles (scientific_name_key, common_name, profile_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(scientific_name_key) DO UPDATE SET
+                common_name = excluded.common_name,
+                profile_json = excluded.profile_json,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(&key)
+        .bind(common_name.trim())
+        .bind(&json_str)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn get_botanical_rag_profile(
+        &self,
+        name_or_common: &str,
+    ) -> Result<Option<serde_json::Value>, sqlx::Error> {
+        let key = name_or_common.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return Ok(None);
+        }
+        let row = sqlx::query(
+            "SELECT profile_json FROM botanical_rag_profiles WHERE scientific_name_key = ? OR LOWER(common_name) = ? LIMIT 1",
+        )
+        .bind(&key)
+        .bind(&key)
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let raw: String = r.get("profile_json");
+        Ok(serde_json::from_str(&raw).ok())
+    }
+
+    pub async fn upsert_rag_chunks(&self, chunks: &[(String, String, String, String, String, Option<String>)]) -> Result<(), sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        for (chunk_id, entity_key, source_type, title, content, source_url) in chunks {
+            sqlx::query(
+                r#"
+                INSERT INTO rag_knowledge_chunks (chunk_id, entity_key, source_type, title, content, source_url, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(chunk_id) DO UPDATE SET
+                    content = excluded.content,
+                    source_url = excluded.source_url,
+                    updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(chunk_id)
+            .bind(entity_key.to_ascii_lowercase())
+            .bind(source_type)
+            .bind(title)
+            .bind(content)
+            .bind(source_url.as_deref())
+            .bind(&now)
+            .execute(&self.pool)
+            .await?;
+        }
+        Ok(())
+    }
+
+    pub async fn fetch_rag_chunks_for_entity(
+        &self,
+        entity_hint: &str,
+        limit: i64,
+    ) -> Result<Vec<(String, String, String, String, Option<String>)>, sqlx::Error> {
+        let pat = format!("%{}%", entity_hint.trim().to_ascii_lowercase());
+        let rows = sqlx::query(
+            r#"
+            SELECT chunk_id, source_type, title, content, source_url
+            FROM rag_knowledge_chunks
+            WHERE LOWER(entity_key) LIKE ? OR LOWER(title) LIKE ? OR LOWER(content) LIKE ?
+            ORDER BY updated_at DESC
+            LIMIT ?
+            "#,
+        )
+        .bind(&pat)
+        .bind(&pat)
+        .bind(&pat)
+        .bind(limit.max(1))
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| {
+                (
+                    r.get::<String, _>("chunk_id"),
+                    r.get::<String, _>("source_type"),
+                    r.get::<String, _>("title"),
+                    r.get::<String, _>("content"),
+                    r.get::<Option<String>, _>("source_url"),
+                )
+            })
+            .collect())
     }
 }

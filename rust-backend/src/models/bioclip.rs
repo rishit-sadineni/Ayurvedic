@@ -393,7 +393,11 @@ impl BioClipEngine {
             ("Conifer / Pine", "Division: Pinophyta (outside 391-species catalog)", "a conifer pine or fir branch with needle-like leaves"),
             ("Palm / Cycad", "Family: Arecaceae (outside 391-species catalog)", "a palm plant with large fan-shaped or feather fronds"),
             ("Grass / Bamboo", "Family: Poaceae (outside 391-species catalog)", "a grass, bamboo, or narrow blade-leaved monocot plant"),
+            ("Orchid / Bulbous Blossom", "Family: Orchidaceae / Liliaceae", "a flowering orchid, lily, or bulbous ornamental bloom"),
             ("Flowering Plant", "Clade: Angiospermae (flowering plant)", "a close-up of colorful garden flowers and petals"),
+            ("Shrub / Woody Tree", "Clade: Woody Angiosperm / Tree or Shrub", "a photograph of a woody tree branch, shrub, or garden bush with leaves"),
+            ("Vine / Climber", "Habit: Climbing Vine / Creeper", "a climbing botanical vine or trailing creeper plant with stems and leaves"),
+            ("Aquatic Plant / Moss", "Habit: Aquatic Flora / Bryophyte Moss", "a photograph of moss, lichen, or a floating water plant like lotus or water lily"),
             ("Broadleaf Herb / Foliage", "Clade: Eudicots / Medicinal Broadleaf Flora", "a green broadleaf herb, shrub leaf, or tree foliage specimen"),
         ];
         let skin_specs: &[(&str, bool, &str)] = &[

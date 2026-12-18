@@ -344,7 +344,10 @@ pub fn classify_text_intent(
         r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
     ).expect("valid");
     let plant_re = Regex::new(
-        r"(?i)\b(?:ayurved|ayurvedic|plant|leaf|leaves|herb|herbal|botanical|species|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|genus)\b",
+        r"(?i)\b(?:ayurved|ayurvedic|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
+    ).expect("valid");
+    let latin_binomial_re = Regex::new(
+        r"\b[A-Z][a-z]{2,}\s+(?:[a-z-]+(?:folia|flora|indica|sativa|sativum|officinalis|angustifolia|chamomilla|vulgaris|purpurea|biloba|deliciosa|sinensis|verum|globulus|canina|rubiginosa|alba|nigra|rubra|piperita|rosmarinus|nucifera|chinensis|asiatica|tenuiflorum)|sp\.|spp\.)\b",
     ).expect("valid");
     let code_math_re = Regex::new(
         r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|c|sql|html|css|constructor|inheritance|polymorphism|class|function|method|loop|array|algorithm|code|program|script|compile|syntax|equation|integral|derivative|matrix|algebra|calculus|prime|snippet)\b|line\s+by\s+line|\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+)",
@@ -354,7 +357,7 @@ pub fn classify_text_intent(
     ).expect("valid");
 
     if has_plant_image && (has_skin_image || !text.is_empty()) {
-        if has_skin_image || sym_re.is_match(text) {
+        if has_skin_image || (sym_re.is_match(text) && !plant_re.is_match(text)) {
             return ("combined".into(), false, urls);
         }
         return ("plant_only".into(), false, urls);
@@ -372,17 +375,17 @@ pub fn classify_text_intent(
     }
 
     let has_sym = sym_re.is_match(text);
-    let has_plant = plant_re.is_match(text);
+    let has_plant = plant_re.is_match(text) || (!code_math_re.is_match(text) && latin_binomial_re.is_match(text));
     let has_code_math = code_math_re.is_match(text);
 
     if has_code_math && !has_sym && !has_plant {
         return ("general_chat".into(), wants_web, urls);
     }
-    if has_sym {
-        return ("symptoms_only".into(), wants_web, urls);
-    }
     if has_plant && !has_code_math {
         return ("botanical_query".into(), wants_web, urls);
+    }
+    if has_sym {
+        return ("symptoms_only".into(), wants_web, urls);
     }
 
     ("general_chat".into(), wants_web, urls)

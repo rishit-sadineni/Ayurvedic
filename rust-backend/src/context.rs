@@ -84,13 +84,13 @@ pub fn resolve_conversation_references(
     }
 
     let ref_re = Regex::new(
-        r"(?i)\b(?:it|its|this|that|these|those|the\s+plant|this\s+plant|that\s+plant|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about)\b",
+        r"(?i)\b(?:it|its|this|that|these|those|the\s+plant|this\s+plant|that\s+plant|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|this\s+flower|that\s+flower|this\s+tree|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about|where\s+does\s+it\s+grow)\b",
     )
     .expect("valid");
 
-    // Also detect implicit botanical follow-ups like "What part is traditionally used?" or "Medicinal uses?"
+    // Also detect implicit botanical follow-ups like "What part is traditionally used?" or "How is this plant prepared?"
     let implicit_plant_q_re = Regex::new(
-        r"(?i)\b(?:which\s+part|what\s+part|traditionally\s+used|medicinal\s+uses|health\s+benefits|what\s+diseases\s+can\s+i\s+use)\b",
+        r"(?i)\b(?:which\s+part|what\s+part|traditionally\s+used|traditional\s+uses|medicinal\s+uses|health\s+benefits|what\s+diseases\s+can\s+i\s+use|preparation\s+method|how\s+is\s+(?:it|this\s+plant)\s+(?:prepared|used)|geographic\s+distribution|where\s+does\s+(?:it|this)\s+grow|contraindication|side\s+effect|interaction)\b",
     )
     .expect("valid");
     let implicit_skin_q_re = Regex::new(
@@ -109,7 +109,12 @@ pub fn resolve_conversation_references(
     let latest_plant = ctx
         .predicted_plant
         .clone()
-        .or_else(|| ctx.matched_species.first().cloned());
+        .or_else(|| ctx.matched_species.first().cloned())
+        .or_else(|| {
+            ctx.predicted_common_name
+                .clone()
+                .filter(|c| !c.starts_with("Plant outside 391-species catalog"))
+        });
     let has_plant = latest_plant.is_some();
     let has_skin = ctx.skin_top_prediction.is_some();
     let has_sym = !ctx.identified_symptoms.is_empty() || ctx.symptom_analysis.is_some();
@@ -118,7 +123,7 @@ pub fn resolve_conversation_references(
     let mentions_leaf = is_leaf_query(&low);
     let mentions_part = is_part_query(&low);
     let mentions_plant_use = is_plant_use_query(&low);
-    let explicit_plant_word = Regex::new(r"(?i)\b(?:plant|herb|species|botanical|leaf|leaves)\b")
+    let explicit_plant_word = Regex::new(r"(?i)\b(?:plant|herb|species|botanical|leaf|leaves|flower|flowers|tree|cactus|succulent|fern|shrub|vine)\b")
         .expect("valid")
         .is_match(&low);
 

@@ -249,7 +249,11 @@ pub fn evaluate_plant_ood(
                     && (t.label.contains("Cactus")
                         || t.label.contains("Succulent")
                         || t.label.contains("Conifer")
-                        || t.label.contains("Palm"))
+                        || t.label.contains("Palm")
+                        || t.label.contains("Fern")
+                        || t.label.contains("Grass")
+                        || t.label.contains("Orchid")
+                        || t.label.contains("Aquatic"))
             })
             .unwrap_or(false);
 

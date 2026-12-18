@@ -851,23 +851,61 @@
         const topCands = (plant.candidate_plants || []).slice(0, 3)
           .map(c => '<li><strong>' + escapeHtml(c.botanical_name) + '</strong>' + (c.common_name ? ' (' + escapeHtml(c.common_name) + ')' : '') + ' — ' + (Number(c.confidence || 0) * 100).toFixed(1) + '%</li>')
           .join('');
+        const owProfile = (knowledge && Array.isArray(knowledge.open_world_profiles) && knowledge.open_world_profiles[0]) || null;
         const heading = plant.predicted_botanical_name
           ? (plant.predicted_botanical_name + (plant.predicted_common_name ? ' (' + plant.predicted_common_name + ')' : ''))
           : ((ood && ood.identification_result) || plant.predicted_common_name || 'Plant Outside 391-Species Catalog');
+        const isOpenWorld = ood && typeof ood.dataset_status === 'string' && ood.dataset_status.indexOf('outside') !== -1;
+        const pillLabel = isOpenWorld
+          ? ('Open-World Plant' + (plant.confidence_score != null ? ' · ' + confPct : ''))
+          : (confPct + ' confidence');
+        const famOut = ld.botanical_family || (owProfile && owProfile.family) || '';
+        const genusOut = ld.genus || (owProfile && owProfile.genus) || '';
+        const growthOut = ld.growth_form || ld.taxonomic_group || (owProfile && owProfile.growth_form) || '';
+        const distOut = (owProfile && Array.isArray(owProfile.geographic_distribution) && owProfile.geographic_distribution.length)
+          ? owProfile.geographic_distribution.slice(0, 6).join(', ')
+          : '';
+        const commonOut = (owProfile && Array.isArray(owProfile.common_names) && owProfile.common_names.length)
+          ? owProfile.common_names.slice(0, 4).join(', ')
+          : '';
         return '<div class="result-card plant"><div class="result-card-title"><span>Plant Identification: ' +
           escapeHtml(heading) +
           '</span><span class="conf-pill ' + (plant.is_uncertain ? 'warn' : '') + '">' +
-          escapeHtml(ood && ood.dataset_status === 'outside_or_uncertain_391_species_catalog' ? 'Open-set Plant' : (confPct + ' confidence')) +
+          escapeHtml(pillLabel) +
           '</span></div>' +
           '<div class="kv-grid">' +
-          (ld.botanical_family ? '<div><strong>Family:</strong> ' + escapeHtml(ld.botanical_family) + '</div>' : '') +
-          (ld.taxonomic_group ? '<div><strong>Broad Group:</strong> ' + escapeHtml(ld.taxonomic_group) + '</div>' : '') +
+          (famOut ? '<div><strong>Family:</strong> ' + escapeHtml(famOut) + '</div>' : '') +
+          (genusOut ? '<div><strong>Genus:</strong> ' + escapeHtml(genusOut) + '</div>' : '') +
+          (growthOut ? '<div><strong>Category / Group:</strong> ' + escapeHtml(growthOut) + '</div>' : '') +
+          (commonOut ? '<div><strong>Common Names:</strong> ' + escapeHtml(commonOut) + '</div>' : '') +
+          (distOut ? '<div><strong>Distribution:</strong> ' + escapeHtml(distOut) + '</div>' : '') +
           (ld.leaf_shape ? '<div><strong>Leaf Shape:</strong> ' + escapeHtml(ld.leaf_shape) + '</div>' : '') +
           (ld.leaf_margin ? '<div><strong>Leaf Margin:</strong> ' + escapeHtml(ld.leaf_margin) + '</div>' : '') +
           (ld.leaf_texture ? '<div><strong>Leaf Texture:</strong> ' + escapeHtml(ld.leaf_texture) + '</div>' : '') +
           (ld.medicinal_uses ? '<div><strong>Traditional Uses:</strong> ' + escapeHtml(ld.medicinal_uses) + '</div>' : '') +
           '</div>' + renderOodSummary(ood) +
-          (topCands ? '<div style="margin-top:6px;"><strong>Top 391-Species Candidates:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
+          (topCands ? '<div style="margin-top:6px;"><strong>Top 391-Species References:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
+      }
+
+      function renderOpenWorldBotanicalCard(knowledge) {
+        if (!knowledge || !Array.isArray(knowledge.open_world_profiles) || !knowledge.open_world_profiles.length) return '';
+        const p = knowledge.open_world_profiles[0];
+        const title = p.scientific_name + (Array.isArray(p.common_names) && p.common_names[0] ? ' (' + p.common_names[0] + ')' : '');
+        const badge = p.in_391_catalog ? '391-Catalog + Hybrid RAG' : 'Open-World Botanical RAG';
+        return '<div class="result-card plant"><div class="result-card-title"><span>Botanical Profile: ' +
+          escapeHtml(title) + '</span><span class="conf-pill">' + escapeHtml(badge) + '</span></div>' +
+          '<div class="kv-grid">' +
+          (p.family ? '<div><strong>Family:</strong> ' + escapeHtml(p.family) + '</div>' : '') +
+          (p.genus ? '<div><strong>Genus:</strong> ' + escapeHtml(p.genus) + '</div>' : '') +
+          (p.order ? '<div><strong>Order:</strong> ' + escapeHtml(p.order) + '</div>' : '') +
+          (p.growth_form ? '<div><strong>Category:</strong> ' + escapeHtml(p.growth_form) + '</div>' : '') +
+          (Array.isArray(p.geographic_distribution) && p.geographic_distribution.length ? '<div><strong>Distribution:</strong> ' + escapeHtml(p.geographic_distribution.slice(0, 6).join(', ')) + '</div>' : '') +
+          (p.traditional_uses ? '<div><strong>Traditional Uses:</strong> ' + escapeHtml(p.traditional_uses) + '</div>' : '') +
+          (p.preparation_methods ? '<div><strong>Preparations:</strong> ' + escapeHtml(p.preparation_methods) + '</div>' : '') +
+          (p.traditional_routes_of_use ? '<div><strong>Routes of Use:</strong> ' + escapeHtml(p.traditional_routes_of_use) + '</div>' : '') +
+          '</div>' +
+          (p.contraindications_and_interactions ? '<div class="muted" style="margin-top:4px;"><strong>Contraindications &amp; Interactions:</strong> ' + escapeHtml(p.contraindications_and_interactions) + '</div>' : '') +
+          '</div>';
       }
 
       function renderSymptomCard(sym, knowledge) {
@@ -1042,7 +1080,9 @@
           aRoot.appendChild(mdDiv);
 
           const cardsHtml =
-            renderPlantCard(turn.plant_identification, turn.knowledge_mapping) +
+            (turn.plant_identification
+              ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
+              : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
             renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping) +
             renderSourcesCard(turn.sources) +
             ((turn.safety_notices && turn.safety_notices[0]) ? '<div class="safety-note">' + escapeHtml(turn.safety_notices[0]) + '</div>' : '');

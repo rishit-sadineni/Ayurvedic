@@ -366,7 +366,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .await
         .unwrap();
     assert_eq!(comb_resp.routing_mode, "combined");
-    assert_eq!(comb_resp.execution_flow, vec!["A1", "A2", "A4 + A5", "A6", "A3"]);
+    assert_eq!(comb_resp.execution_flow, vec!["A1", "A2", "A4 + A5", "A6", "HybridRAG", "A3"]);
     assert_eq!(comb_resp.plant_identification.unwrap()["predicted_botanical_name"], "Azadirachta indica");
     assert_eq!(comb_resp.symptom_analysis.unwrap()["skin_analysis"]["top_prediction"], "Acne");
 
@@ -1165,4 +1165,205 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
     assert!(sse_txt.contains("event: chunk"), "Expected incremental SSE chunk events, got: {sse_txt}");
     assert!(sse_txt.contains("event: done"));
     assert!(sse_txt.contains("Azadirachta indica"), "Context lost across restart!");
+}
+
+#[test]
+fn test_a1_open_world_botanical_and_condition_routing() {
+    for q in [
+        "Tell me about Lavender taxonomy and geographic distribution.",
+        "I have a cough. Can chamomile help and how is it prepared?",
+        "What are the traditional uses of Rosa canina infusion?",
+    ] {
+        let out = run_a1(None, None, None, None, None, None, Some(q), None);
+        assert_eq!(out.routing_mode, "botanical_query", "Expected botanical_query for: {q}");
+    }
+    let sym_only = run_a1(None, None, None, None, None, None, Some("I have high fever and severe headache"), None);
+    assert_eq!(sym_only.routing_mode, "symptoms_only");
+}
+
+#[tokio::test]
+async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
+    use ayurvedic_rust_backend::rag::{
+        format_hybrid_rag_for_prompt, rank_rag_chunks, retrieve_hybrid_botanical_rag,
+        OpenWorldBotanicalProfile, RagEvidenceChunk,
+    };
+    use ayurvedic_rust_backend::tools::WebTools;
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
+
+    let root = project_root();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let db_path = tmp.path().join("open_world_rag.sqlite3");
+
+    // 1. Seed SQLite Hybrid RAG cache with an open-world plant genuinely outside the 391 Ayurvedic species
+    let kb = KnowledgeBase::load(&AppConfig::from_root(root.clone()));
+    assert!(kb.lookup_species("Echinacea purpurea").is_empty(), "Echinacea purpurea must NOT be in 391 catalog");
+
+    {
+        let db = Database::connect(&db_path).await.unwrap();
+        let prof = OpenWorldBotanicalProfile {
+            scientific_name: "Echinacea purpurea".into(),
+            common_names: vec!["Purple Coneflower".into()],
+            kingdom: Some("Plantae".into()),
+            family: Some("Asteraceae".into()),
+            genus: Some("Echinacea".into()),
+            growth_form: Some("Flowering Perennial Herb".into()),
+            geographic_distribution: vec!["Eastern North America".into(), "United States".into()],
+            traditional_uses: "Traditional herbal support for upper respiratory discomfort and mild cough/cold symptoms".into(),
+            preparation_methods: "Root/aerial herb decoction, floral tea infusion, standardized extract".into(),
+            traditional_routes_of_use: "Oral herbal infusion or decoction".into(),
+            contraindications_and_interactions: "Avoid with Asteraceae/ragweed allergy; caution with autoimmune conditions or immunosuppressants.".into(),
+            in_391_catalog: false,
+            external_summary: "Herbaceous perennial flowering plant in family Asteraceae.".into(),
+            sources: vec!["https://www.gbif.org/species/3149080".into()],
+            ..Default::default()
+        };
+        db.upsert_botanical_rag_profile(
+            "Echinacea purpurea",
+            "Purple Coneflower",
+            &serde_json::to_value(&prof).unwrap(),
+        )
+        .await
+        .unwrap();
+        db.upsert_rag_chunks(&[(
+            "ech_cough_1".into(),
+            "echinacea purpurea".into(),
+            "ethnobotanical".into(),
+            "Echinacea purpurea cough and upper respiratory infusion preparation".into(),
+            "Traditionally prepared as hot herbal tea infusion or root decoction for upper respiratory cough discomfort; avoid if allergic to Asteraceae.".into(),
+            Some("https://example.org/echinacea".into()),
+        )])
+        .await
+        .unwrap();
+
+        // Verify lexical ranking prioritizes condition-relevant chunks
+        let ranked = rank_rag_chunks(
+            "I have a cough. How is Echinacea purpurea traditionally prepared?",
+            &["Echinacea purpurea".into()],
+            vec![
+                RagEvidenceChunk {
+                    chunk_id: "c_noise".into(),
+                    source_type: "external".into(),
+                    title: "Coneflower soil drainage".into(),
+                    content: "Grows well in full sun garden beds.".into(),
+                    score: 0.0,
+                    source_url: None,
+                },
+                RagEvidenceChunk {
+                    chunk_id: "ech_cough_1".into(),
+                    source_type: "cached_ethnobotanical".into(),
+                    title: "Echinacea purpurea cough and upper respiratory infusion preparation".into(),
+                    content: "Traditionally prepared as hot herbal tea infusion or root decoction for upper respiratory cough discomfort.".into(),
+                    score: 0.0,
+                    source_url: None,
+                },
+            ],
+            2,
+        );
+        assert_eq!(ranked[0].chunk_id, "ech_cough_1");
+
+        // Offline Hybrid RAG retrieval reads Dataset 4 + SQLite cached profile + chunks
+        let rag = retrieve_hybrid_botanical_rag(
+            &["Echinacea purpurea".into()],
+            &["Purple Coneflower".into()],
+            &["Flowering Perennial Herb".into()],
+            Some("I have a cough. How is this plant traditionally used?"),
+            &kb,
+            &db,
+            &WebTools::new(),
+            false,
+        )
+        .await;
+        assert_eq!(rag.plant_profiles.len(), 1);
+        assert!(!rag.plant_profiles[0].in_391_catalog);
+        assert!(rag.symptom_dataset4.is_some(), "Dataset 4 must screen 'cough' condition");
+        let dossier = format_hybrid_rag_for_prompt(&rag);
+        assert!(dossier.contains("Asteraceae"));
+        assert!(dossier.contains("Eastern North America"));
+        assert!(dossier.contains("Contraindications & Interactions"));
+    }
+
+    // 2. End-to-end API test with Gemini stub: condition-specific question about uploaded/cached open-world plant
+    let stub_app = AxumRouter::new().route(
+        "/v1beta/models/{model_and_action}",
+        post(|AxumJson(body): AxumJson<Value>| async move {
+            let sys = body
+                .pointer("/systemInstruction/parts/0/text")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            assert!(sys.contains("Echinacea purpurea"), "Prompt must resolve open-world plant: {sys}");
+            assert!(sys.contains("Contraindications"), "Prompt must include contraindications");
+            let reply = "Open-World Botanical Reply: Echinacea purpurea (Purple Coneflower, Asteraceae) traditional tea/decoction notes with cough safety precautions.";
+            axum::response::Response::builder()
+                .status(StatusCode::OK)
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({"candidates": [{"content": {"parts": [{"text": reply}]}}]}).to_string(),
+                ))
+                .unwrap()
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_app).await;
+    });
+
+    let mut cfg = AppConfig::from_root(root);
+    cfg.data_dir = tmp.path().to_path_buf();
+    cfg.sqlite_path = db_path;
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("TEST_KEY_OPEN_WORLD".into());
+    cfg.gemini_api_base_url = format!("http://{addr}");
+
+    let state = build_app_state(cfg, false, false).await;
+    // Seed conversation session as if open-world Vision identified Echinacea purpurea
+    let cid = state.db.ensure_session(Some("conv_open_world_1")).await.unwrap();
+    state
+        .db
+        .set_last_analysis_context(
+            &cid,
+            &SessionAnalysisContext {
+                routing_mode: Some("plant_only".into()),
+                previous_intent: Some("plant_only".into()),
+                predicted_plant: Some("Echinacea purpurea".into()),
+                predicted_common_name: Some("Purple Coneflower".into()),
+                matched_species: vec!["Echinacea purpurea".into()],
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let app = build_router(state);
+    let r = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "I have a cough. How is this plant traditionally used?",
+                        "conversation_id": cid
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    let v: Value = serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v["routing_mode"], "botanical_query");
+    assert!(v["answer"].as_str().unwrap().contains("Echinacea purpurea"));
+    assert!(v["symptom_analysis"]["identified_symptoms"]
+        .as_array()
+        .map(|a| !a.is_empty())
+        .unwrap_or(false));
+    assert_eq!(
+        v["knowledge_mapping"]["open_world_profiles"][0]["scientific_name"],
+        "Echinacea purpurea"
+    );
 }
