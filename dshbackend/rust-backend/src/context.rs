@@ -1,0 +1,314 @@
+//! General conversation-context & coreference resolution for plants, skin conditions, symptoms, and general Q&A.
+
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+
+use crate::db::{ChatMessage, SessionAnalysisContext};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum FollowUpFocus {
+    #[default]
+    None,
+    PlantMedicinalUses,
+    PlantLeaves,
+    PlantPart,
+    PlantGeneral,
+    SkinConditionMeaning,
+    SkinRedFlags,
+    SkinBotanicalSupport,
+    SymptomRedFlags,
+    SymptomGeneral,
+    GeneralDetail,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ResolvedContext {
+    pub is_followup: bool,
+    pub resolved_entity: Option<String>,
+    pub resolved_entity_kind: Option<String>,
+    pub focus: FollowUpFocus,
+    pub expanded_query: String,
+    pub override_routing_mode: Option<String>,
+    pub target_plants: Vec<String>,
+    pub target_skin_name: Option<String>,
+    pub target_skin_condition_id: Option<String>,
+    pub target_symptoms: Vec<String>,
+}
+
+/// Resolve anaphoric/deictic references ("it", "its leaves", "this plant", "this condition",
+/// "what should I watch out for", "explain that in more detail") against stored SQLite session state.
+pub fn resolve_conversation_references(
+    text: &str,
+    _history: &[ChatMessage],
+    last_ctx: Option<&SessionAnalysisContext>,
+    explicit_named_plants: &[String],
+    has_new_plant_image: bool,
+    has_new_skin_image: bool,
+) -> ResolvedContext {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || has_new_plant_image || has_new_skin_image {
+        return ResolvedContext::default();
+    }
+
+    let Some(ctx) = last_ctx else {
+        return ResolvedContext::default();
+    };
+
+    // If user explicitly named a new plant species in text, target that species instead of prior context.
+    if !explicit_named_plants.is_empty() {
+        return ResolvedContext::default();
+    }
+
+    let low = trimmed.to_ascii_lowercase();
+
+    // Do not hijack self-contained greetings, identity questions, arithmetic, or standalone code queries.
+    let self_contained_math = Regex::new(r"^\s*(?:what\s+is\s+)?[\d\s+\-*/^().=?]+$").expect("valid");
+    if self_contained_math.is_match(&low)
+        || low.contains("your name")
+        || low.contains("who are you")
+        || matches!(low.as_str(), "hi" | "hello" | "hey" | "namaste")
+    {
+        return ResolvedContext::default();
+    }
+
+    let ref_re = Regex::new(
+        r"(?i)(?:\b(?:it|its|this|that|these|those|the\s+plant|this\s+plant|that\s+plant|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about|how\s+to\s+(?:treat|use|prepare|apply|make)|grind|paste|lepa|juice|decoction|kashayam|kadha|drink|apply)\b|దీని|ఈ\s*మొక్క|ఆ\s*మొక్క|ఈ\s*ఆకు|ఈ\s*వ్యాధి|ఎలా\s*వాడాలి|ఎలా\s*చేయాలి|పేస్ట్|రసం|కషాయం|చికిత్స|మందు|इस\s*पौधे|इसकी|इसका|यह\s*पौधा|इस\s*बीमारी|कैसे\s*(?:इस्तेमाल|उपयोग|बनाएं|लगाएं)|लेप|पेस्ट|रस|काढ़ा|इलाज)",
+    )
+    .expect("valid");
+
+    // Also detect implicit botanical follow-ups like "What part is traditionally used?" or "Medicinal uses?"
+    let implicit_plant_q_re = Regex::new(
+        r"(?i)(?:\b(?:which\s+part|what\s+part|traditionally\s+used|medicinal\s+uses|health\s+benefits|what\s+diseases\s+can\s+i\s+use|how\s+(?:do\s+i|to)\s+(?:prepare|grind|make|apply|drink))\b|ఎలా\s*వాడాలి|కషాయం|పేస్ట్|రసం|कैसे\s*(?:बनाएं|लगाएं|पीएं)|काढ़ा|लेप)",
+    )
+    .expect("valid");
+    let implicit_skin_q_re = Regex::new(
+        r"(?i)(?:\b(?:what\s+does\s+(?:this|that|it)\s+mean|condition\s+mean|what\s+should\s+i\s+watch\s+out\s+for|is\s+(?:this|it)\s+(?:serious|dangerous|contagious)|when\s+(?:should|to)\s+see\s+a?\s*doctor|how\s+to\s+treat)\b|చికిత్స|ఎప్పుడు\s*డాక్టర్|इलाज|डॉक्टर)",
+    )
+    .expect("valid");
+
+    let has_ref = ref_re.is_match(&low)
+        || implicit_plant_q_re.is_match(&low)
+        || implicit_skin_q_re.is_match(&low);
+
+    if !has_ref {
+        return ResolvedContext::default();
+    }
+
+    let latest_plant = ctx
+        .predicted_plant
+        .clone()
+        .or_else(|| ctx.matched_species.first().cloned());
+    let has_plant = latest_plant.is_some();
+    let has_skin = ctx.skin_top_prediction.is_some();
+    let has_sym = !ctx.identified_symptoms.is_empty() || ctx.symptom_analysis.is_some();
+    let has_general = ctx.last_general_topic.is_some() || ctx.last_assistant_answer.is_some();
+
+    let mentions_leaf = is_leaf_query(&low);
+    let mentions_part = is_part_query(&low);
+    let mentions_plant_use = is_plant_use_query(&low);
+    let explicit_plant_word = Regex::new(r"(?i)\b(?:plant|herb|species|botanical|leaf|leaves)\b")
+        .expect("valid")
+        .is_match(&low);
+
+    let mentions_red_flags = Regex::new(
+        r"(?i)\b(?:watch\s+out|red\s+flag|warning|serious|dangerous|emergency|urgent|doctor|seek\s+care|worsen|complication)\b",
+    )
+    .expect("valid")
+        .is_match(&low);
+    let mentions_skin_meaning = Regex::new(
+        r"(?i)\b(?:condition\s+mean|what\s+does\s+(?:this|that|it)\s+mean|skin|rash|lesion|acne|eczema|psoriasis|contagious|serious|cause)\b",
+    )
+    .expect("valid")
+        .is_match(&low);
+    let mentions_general_detail = Regex::new(
+        r"(?i)\b(?:explain\s+that|in\s+more\s+detail|more\s+details|elaborate|give\s+an?\s+example)\b",
+    )
+    .expect("valid")
+        .is_match(&low);
+
+    let prev_intent = ctx.previous_intent.as_deref().unwrap_or("");
+    let prev_was_general = prev_intent == "general_chat" || prev_intent == "external_research";
+    let prev_was_skin_or_sym = prev_intent == "symptoms_only" || prev_intent == "symptoms_followup";
+    let prev_was_plant = prev_intent == "plant_only" || prev_intent == "botanical_query";
+
+    // 1. General follow-up ("Explain that in more detail.") when previous turn was general QA/research
+    if (mentions_general_detail && prev_was_general)
+        || (prev_was_general && has_general && !explicit_plant_word && !mentions_skin_meaning && !mentions_red_flags && !mentions_plant_use)
+    {
+        let topic = ctx
+            .last_general_topic
+            .clone()
+            .unwrap_or_else(|| "previous topic".into());
+        return ResolvedContext {
+            is_followup: true,
+            resolved_entity: Some(topic.clone()),
+            resolved_entity_kind: Some("general_topic".into()),
+            focus: FollowUpFocus::GeneralDetail,
+            expanded_query: format!("{trimmed} (context: {topic})"),
+            override_routing_mode: Some("general_chat".into()),
+            ..Default::default()
+        };
+    }
+
+    // 2. Botanical follow-up when plant cues match OR previous turn was plant-focused
+    if has_plant
+        && (mentions_leaf
+            || mentions_part
+            || mentions_plant_use
+            || explicit_plant_word
+            || (prev_was_plant && !mentions_red_flags && !mentions_skin_meaning))
+    {
+        let sci = latest_plant.unwrap();
+        let focus = classify_plant_question_focus(trimmed);
+        return ResolvedContext {
+            is_followup: true,
+            resolved_entity: Some(sci.clone()),
+            resolved_entity_kind: Some("plant".into()),
+            focus,
+            expanded_query: format!("{trimmed} [resolved plant: {sci}]"),
+            override_routing_mode: Some("botanical_query".into()),
+            target_plants: vec![sci],
+            ..Default::default()
+        };
+    }
+
+    // 3. Skin / Symptom follow-up when skin/symptom cues match OR previous turn was symptoms/skin
+    if (has_skin || has_sym) && (mentions_skin_meaning || mentions_red_flags || prev_was_skin_or_sym || !has_plant) {
+        if has_skin && !mentions_red_flags {
+            let skin_name = ctx.skin_top_prediction.clone().unwrap();
+            let focus = if explicit_plant_word || mentions_plant_use {
+                FollowUpFocus::SkinBotanicalSupport
+            } else {
+                FollowUpFocus::SkinConditionMeaning
+            };
+            return ResolvedContext {
+                is_followup: true,
+                resolved_entity: Some(skin_name.clone()),
+                resolved_entity_kind: Some("skin".into()),
+                focus,
+                expanded_query: format!("{trimmed} [resolved condition: {skin_name}]"),
+                override_routing_mode: Some("symptoms_followup".into()),
+                target_skin_name: Some(skin_name),
+                target_skin_condition_id: ctx.skin_top_condition_id.clone(),
+                target_symptoms: ctx.identified_symptoms.clone(),
+                ..Default::default()
+            };
+        }
+
+        if has_skin && mentions_red_flags {
+            let skin_name = ctx.skin_top_prediction.clone().unwrap();
+            return ResolvedContext {
+                is_followup: true,
+                resolved_entity: Some(skin_name.clone()),
+                resolved_entity_kind: Some("skin".into()),
+                focus: FollowUpFocus::SkinRedFlags,
+                expanded_query: format!("{trimmed} [resolved condition: {skin_name}]"),
+                override_routing_mode: Some("symptoms_followup".into()),
+                target_skin_name: Some(skin_name),
+                target_skin_condition_id: ctx.skin_top_condition_id.clone(),
+                target_symptoms: ctx.identified_symptoms.clone(),
+                ..Default::default()
+            };
+        }
+
+        if has_sym {
+            let sym_entity = ctx
+                .identified_symptoms
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "reported symptoms".into());
+            let focus = if mentions_red_flags {
+                FollowUpFocus::SymptomRedFlags
+            } else {
+                FollowUpFocus::SymptomGeneral
+            };
+            return ResolvedContext {
+                is_followup: true,
+                resolved_entity: Some(sym_entity),
+                resolved_entity_kind: Some("symptom".into()),
+                focus,
+                expanded_query: format!(
+                    "{trimmed} [resolved symptoms: {}]",
+                    ctx.identified_symptoms.join(", ")
+                ),
+                override_routing_mode: Some("symptoms_followup".into()),
+                target_symptoms: ctx.identified_symptoms.clone(),
+                ..Default::default()
+            };
+        }
+    }
+
+    // 4. Fallback to latest available plant, skin, or general topic if a deictic reference was detected
+    if let Some(sci) = latest_plant {
+        let focus = if mentions_part {
+            FollowUpFocus::PlantPart
+        } else if mentions_leaf {
+            FollowUpFocus::PlantLeaves
+        } else if mentions_plant_use {
+            FollowUpFocus::PlantMedicinalUses
+        } else {
+            FollowUpFocus::PlantGeneral
+        };
+        return ResolvedContext {
+            is_followup: true,
+            resolved_entity: Some(sci.clone()),
+            resolved_entity_kind: Some("plant".into()),
+            focus,
+            expanded_query: format!("{trimmed} [resolved plant: {sci}]"),
+            override_routing_mode: Some("botanical_query".into()),
+            target_plants: vec![sci],
+            ..Default::default()
+        };
+    }
+
+    if has_general {
+        let topic = ctx
+            .last_general_topic
+            .clone()
+            .unwrap_or_else(|| "previous topic".into());
+        return ResolvedContext {
+            is_followup: true,
+            resolved_entity: Some(topic.clone()),
+            resolved_entity_kind: Some("general_topic".into()),
+            focus: FollowUpFocus::GeneralDetail,
+            expanded_query: format!("{trimmed} (context: {topic})"),
+            override_routing_mode: Some("general_chat".into()),
+            ..Default::default()
+        };
+    }
+
+    ResolvedContext::default()
+}
+
+pub fn classify_plant_question_focus(text: &str) -> FollowUpFocus {
+    let low = text.trim().to_ascii_lowercase();
+    if is_part_query(&low) {
+        FollowUpFocus::PlantPart
+    } else if is_leaf_query(&low) {
+        FollowUpFocus::PlantLeaves
+    } else if is_plant_use_query(&low) {
+        FollowUpFocus::PlantMedicinalUses
+    } else {
+        FollowUpFocus::PlantGeneral
+    }
+}
+
+fn is_leaf_query(low: &str) -> bool {
+    Regex::new(r"(?i)\b(?:leaf|leaves|foliage|shape|margin|texture|color)\b")
+        .expect("valid")
+        .is_match(low)
+}
+
+fn is_part_query(low: &str) -> bool {
+    Regex::new(r"(?i)\b(?:which\s+part|what\s+part|plant\s+part|part\s+of|bark|root|stem|seed|flower|fruit)\b")
+        .expect("valid")
+        .is_match(low)
+}
+
+fn is_plant_use_query(low: &str) -> bool {
+    Regex::new(
+        r"(?i)(?:\b(?:use\s+(?:it|this|that)?\s*for|used\s+for|medicinal|medicin\w*|uses?|remed\w*|benefi\w*|benif\w*|befic\w*|advantag\w*|ailment\w*|illness\w*|diseas\w*|dieses\w*|dises\w*|cure\w*|treat\w*|health\s+support|good\s+for|help\s+with|herbal|paste|lepa|grind|juice|decoction|kashayam|kadha|prepare|preparation|apply|drink)\b|ఎలా|వాడాలి|పేస్ట్|రసం|కషాయం|చికిత్స|నయం|कैसे|इलाज|लेप|पेस्ट|रस|काढ़ा)",
+    )
+    .expect("valid")
+    .is_match(low)
+}
