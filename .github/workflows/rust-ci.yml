@@ -1,0 +1,58 @@
+name: Rust Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-backend:
+    name: Format, Build & Test (rust-backend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-backend
+
+      - name: Check formatting (strict on refactored ONNX module)
+        run: rustfmt --edition 2021 --check < src/models/mod.rs
+
+      - name: Check formatting (workspace-wide report)
+        continue-on-error: true
+        run: |
+          if ! cargo fmt --all -- --check; then
+            echo "::warning::Pre-existing formatting differences exist in untouched rust-backend files on main."
+            exit 1
+          fi
+
+      - name: Check compilation (locked)
+        run: cargo check --locked --all-targets
+
+      - name: Run library tests (locked)
+        run: cargo test --locked --lib
+
+      - name: Run agent pipeline tests (locked)
+        run: cargo test --locked --test agent_pipeline_tests
+
+      - name: Run integration tests (excluding real ONNX artifact test)
+        run: |
+          echo "::notice::Skipping test_full_real_onnx_models_plant_skin_combined_and_followup in CI because gitignored ONNX model artifacts and ONNX Runtime dylib are unavailable. Run locally with real assets via: cargo test --locked --test integration_tests test_full_real_onnx_models_plant_skin_combined_and_followup"
+          cargo test --locked --test integration_tests -- --skip test_full_real_onnx_models_plant_skin_combined_and_followup

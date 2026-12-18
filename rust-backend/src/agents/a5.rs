@@ -63,11 +63,27 @@ pub fn run_a5(
     })?;
 
     let decoded_img = if let Some(bytes) = plant_bytes {
-        image::load_from_memory(bytes)
-            .map_err(|e| format!("Failed to decode plant image bytes: {e}"))?
+        match image::load_from_memory(bytes) {
+            Ok(img) => img,
+            Err(e) => {
+                let err = format!("Failed to decode plant image bytes: {e}");
+                if let Some(t) = tracker_opt.as_deref_mut() {
+                    t.record_agent_stage("A5", "FAILED", "REAL_MODEL", &err, Some(&err));
+                }
+                return Err(err);
+            }
+        }
     } else if let Some(path_str) = &payload.plant_image_path {
-        image::open(Path::new(path_str))
-            .map_err(|e| format!("Failed to open {}: {e}", path_str))?
+        match image::open(Path::new(path_str)) {
+            Ok(img) => img,
+            Err(e) => {
+                let err = format!("Failed to open {}: {e}", path_str);
+                if let Some(t) = tracker_opt.as_deref_mut() {
+                    t.record_agent_stage("A5", "FAILED", "REAL_MODEL", &err, Some(&err));
+                }
+                return Err(err);
+            }
+        }
     } else {
         let err = "No plant image bytes or valid path provided to A5.".to_string();
         if let Some(t) = tracker_opt.as_deref_mut() {
@@ -301,4 +317,35 @@ pub fn run_a5(
         ood_assessment: Some(decision.assessment),
         notes: decision.note,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    #[test]
+    fn test_a5_unavailable_engine_records_failure_in_tracker() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = AppConfig::from_root(tmp.path());
+        let kb = KnowledgeBase::load(&cfg);
+        let mut tracker = ExecutionTracker::new("plant_only", tmp.path());
+        let payload = A5PayloadMeta {
+            plant_image_meta: None,
+            plant_image_path: None,
+            has_plant_bytes: true,
+            preprocessing: json!({}),
+        };
+
+        let err = run_a5(&payload, Some(b"bytes"), None, &kb, Some(&mut tracker)).unwrap_err();
+        assert!(err.contains("BioCLIP 2.5 ONNX engine is not loaded"));
+
+        let trace = tracker.to_value();
+        assert_eq!(trace["agents"]["A5"]["status"], "Failed");
+        assert_eq!(trace["agents"]["A5"]["execution_mode"], "REAL_MODEL");
+        assert!(trace["agents"]["A5"]["error_message"]
+            .as_str()
+            .unwrap()
+            .contains("BioCLIP 2.5 ONNX engine is not loaded"));
+    }
 }

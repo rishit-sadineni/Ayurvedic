@@ -149,12 +149,25 @@ pub fn run_a4_with_providers(
     }
 
     let symptom_evidence = match (clean_text, symptom_provider) {
-        (Some(txt), Some(provider)) => Some(provider.extract_symptoms(txt)?),
+        (Some(txt), Some(provider)) => match provider.extract_symptoms(txt) {
+            Ok(ev) => Some(ev),
+            Err(e) => {
+                let err = format!("Symptom evidence extraction error: {e}");
+                if let Some(t) = tracker_opt.as_deref_mut() {
+                    t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
+                }
+                return Err(err);
+            }
+        },
         (Some(txt), None) => {
-            return Err(format!(
+            let err = format!(
                 "Symptom text was provided ('{} chars'), but no SymptomEvidenceProvider is configured.",
                 txt.chars().count()
-            ));
+            );
+            if let Some(t) = tracker_opt.as_deref_mut() {
+                t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
+            }
+            return Err(err);
         }
         (None, _) => None,
     };
@@ -288,10 +301,15 @@ pub fn run_a4_with_providers(
 
     let ood_assessment = ood_decision.map(|d| d.assessment);
 
-    let adapter_source = match (skin_provider.is_some(), skin_domain_obs.is_some()) {
-        (true, true) => "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion",
-        (true, false) => "rust_ort_densenet201 + m2_optional_interface + a4_fusion",
-        (false, _) => "m2_optional_interface + a4_fusion",
+    let skin_used = skin_analysis.is_some();
+    let ood_used = skin_used && skin_domain_obs.is_some();
+    let adapter_source = match (skin_used, ood_used, symptom_evidence.is_some()) {
+        (true, true, true) => "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion",
+        (true, false, true) => "rust_ort_densenet201 + m2_optional_interface + a4_fusion",
+        (true, true, false) => "rust_ort_densenet201 + bioclip_ood_observer + a4_fusion",
+        (true, false, false) => "rust_ort_densenet201 + a4_fusion",
+        (false, _, true) => "m2_optional_interface + a4_fusion",
+        (false, _, false) => "a4_fusion",
     };
 
     Ok(A4Result {
@@ -580,5 +598,134 @@ mod tests {
         )
         .unwrap_err();
         assert!(err_fail.contains("ONNX session failed"));
+    }
+
+    struct FailingSymptomProvider;
+
+    impl SymptomEvidenceProvider for FailingSymptomProvider {
+        fn extract_symptoms(&self, _text: &str) -> Result<SymptomEvidenceInput, String> {
+            Err("symptom extractor unavailable".into())
+        }
+    }
+
+    #[test]
+    fn test_a4_text_only_ignores_loaded_skin_model_and_reports_adapter_source_honestly() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut tracker = ExecutionTracker::new("symptoms_only", tmp.path());
+
+        let payload = make_payload(Some("itchy dry rash"), false);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Eczema", "COND_ECZEMA", 0.90)),
+        };
+        let obs = make_skin_obs(0.86, 0.04, 0.60, 0.10);
+        let sym = make_sym_provider(
+            "DATASET_FALLBACK",
+            vec!["itching", "rash"],
+            "Eczema",
+            "Dermatology",
+            0.55,
+            vec![],
+        );
+
+        let res = run_a4_with_providers(
+            &payload,
+            None,
+            Some(&mock_skin),
+            Some(&obs),
+            Some(&sym),
+            Some(&mut tracker),
+        )
+        .unwrap();
+
+        assert!(res.real_model_available, "Skin provider is loaded so real_model_available=true");
+        assert_eq!(res.execution_mode, "REAL_AGENT");
+        assert_eq!(res.adapter_source, "m2_optional_interface + a4_fusion");
+        assert!(res.skin_analysis.is_none());
+        assert!(res.ood_assessment.is_none());
+
+        let trace = tracker.to_value();
+        assert_eq!(trace["agents"]["A4"]["status"], "Completed");
+        assert_eq!(trace["agents"]["A4"]["execution_mode"], "REAL_AGENT");
+    }
+
+    #[test]
+    fn test_a4_skin_image_with_and_without_ood_observer_and_failure_tracking() {
+        let payload = make_payload(None, true);
+        let mock_skin = MockSkinClassifier {
+            result: Ok(make_skin_res("Acne", "COND_ACNE", 0.85)),
+        };
+        let obs = make_skin_obs(0.86, 0.04, 0.60, 0.10);
+
+        let with_obs = run_a4_with_providers(
+            &payload,
+            Some(b"skin"),
+            Some(&mock_skin),
+            Some(&obs),
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(with_obs.real_model_available);
+        assert_eq!(with_obs.execution_mode, "REAL_MODEL");
+        assert_eq!(
+            with_obs.adapter_source,
+            "rust_ort_densenet201 + bioclip_ood_observer + a4_fusion"
+        );
+        assert!(with_obs.ood_assessment.is_some());
+
+        let without_obs = run_a4_with_providers(
+            &payload,
+            Some(b"skin"),
+            Some(&mock_skin),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(without_obs.real_model_available);
+        assert_eq!(without_obs.execution_mode, "REAL_MODEL");
+        assert_eq!(without_obs.adapter_source, "rust_ort_densenet201 + a4_fusion");
+        assert!(without_obs.ood_assessment.is_some());
+
+        // Failure tracking: unavailable skin provider
+        let tmp = tempfile::tempdir().unwrap();
+        let mut t_unavail = ExecutionTracker::new("symptoms_only", tmp.path());
+        assert!(run_a4_with_providers(&payload, Some(b"skin"), None, None, None, Some(&mut t_unavail)).is_err());
+        let tr_unavail = t_unavail.to_value();
+        assert_eq!(tr_unavail["agents"]["A4"]["status"], "Failed");
+        assert_eq!(tr_unavail["agents"]["A4"]["execution_mode"], "REAL_MODEL");
+
+        // Failure tracking: failing skin classifier
+        let mut t_skin_err = ExecutionTracker::new("symptoms_only", tmp.path());
+        let failing_skin = MockSkinClassifier {
+            result: Err("ONNX session failed".into()),
+        };
+        assert!(run_a4_with_providers(&payload, Some(b"skin"), Some(&failing_skin), None, None, Some(&mut t_skin_err)).is_err());
+        let tr_skin_err = t_skin_err.to_value();
+        assert_eq!(tr_skin_err["agents"]["A4"]["status"], "Failed");
+        assert!(tr_skin_err["agents"]["A4"]["error_message"]
+            .as_str()
+            .unwrap()
+            .contains("ONNX session failed"));
+
+        // Failure tracking: unavailable symptom provider
+        let txt_payload = make_payload(Some("itchy rash"), false);
+        let mut t_no_sym = ExecutionTracker::new("symptoms_only", tmp.path());
+        assert!(run_a4_with_providers(&txt_payload, None, None, None, None, Some(&mut t_no_sym)).is_err());
+        let tr_no_sym = t_no_sym.to_value();
+        assert_eq!(tr_no_sym["agents"]["A4"]["status"], "Failed");
+        assert_eq!(tr_no_sym["agents"]["A4"]["execution_mode"], "REAL_AGENT");
+
+        // Failure tracking: failing symptom extraction provider
+        let mut t_sym_err = ExecutionTracker::new("symptoms_only", tmp.path());
+        let failing_sym = FailingSymptomProvider;
+        assert!(run_a4_with_providers(&txt_payload, None, None, None, Some(&failing_sym), Some(&mut t_sym_err)).is_err());
+        let tr_sym_err = t_sym_err.to_value();
+        assert_eq!(tr_sym_err["agents"]["A4"]["status"], "Failed");
+        assert_eq!(tr_sym_err["agents"]["A4"]["execution_mode"], "REAL_AGENT");
+        assert!(tr_sym_err["agents"]["A4"]["error_message"]
+            .as_str()
+            .unwrap()
+            .contains("symptom extractor unavailable"));
     }
 }

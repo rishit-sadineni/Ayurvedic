@@ -495,6 +495,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
 
     // 4. Botanical query also preserves llm_configured=false
     let bot_res = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -511,30 +512,129 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
     assert_eq!(bot_json["llm_configured"], false);
     assert_eq!(bot_json["llm_provider"], "none");
     assert!(bot_json["answer"].as_str().unwrap().contains("Azadirachta indica"));
+
+    // 5. Multipart /api/v1/chat and SSE /api/v1/chat/stream also report llm_configured=false and llm_provider="none"
+    let b_chat = "----LLMHONESTCHAT1";
+    let chat_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat")
+                .header("content-type", format!("multipart/form-data; boundary={b_chat}"))
+                .body(Body::from(build_multipart_body(
+                    b_chat,
+                    &[("message", "What is 4 + 6?")],
+                    &[],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(chat_res.status(), StatusCode::OK);
+    let chat_json: Value = serde_json::from_slice(&chat_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(chat_json["answer"], "4 + 6 = 10");
+    assert_eq!(chat_json["llm_configured"], false);
+    assert_eq!(chat_json["llm_provider"], "none");
+    assert_eq!(chat_json["agents"]["deterministic_local_qa"]["active"], true);
+
+    let b_stream = "----LLMHONESTSTREAM1";
+    let stream_res = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/stream")
+                .header("content-type", format!("multipart/form-data; boundary={b_stream}"))
+                .body(Body::from(build_multipart_body(
+                    b_stream,
+                    &[("message", "What is 5 + 7?")],
+                    &[],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(stream_res.status(), StatusCode::OK);
+    let sse_text = String::from_utf8(stream_res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let done_line = sse_text
+        .lines()
+        .rfind(|l| l.starts_with("data:") && l.contains("\"stage\":\"COMPLETE\""))
+        .expect("done SSE frame");
+    let done_val: Value = serde_json::from_str(done_line.trim_start_matches("data:").trim()).unwrap();
+    assert_eq!(done_val["data"]["answer"], "5 + 7 = 12");
+    assert_eq!(done_val["data"]["llm_configured"], false);
+    assert_eq!(done_val["data"]["llm_provider"], "none");
+    assert_eq!(done_val["data"]["agents"]["deterministic_local_qa"]["active"], true);
 }
 
 #[tokio::test]
 async fn test_missing_onnx_runtime_graceful_degradation_and_text_independence() {
+    use ayurvedic_rust_backend::models::{
+        check_cached_ort_env_compatibility, get_or_init_ort_env_with_override,
+        resolve_ort_dylib_path, OrtDylibResolution,
+    };
+
     let mut cfg = AppConfig::from_root(project_root());
     let tmp = tempfile::tempdir().unwrap();
     cfg.logs_dir = tmp.path().join("logs");
     cfg.artifacts_dir = tmp.path().join("artifacts");
-    // Point both model dirs and ORT_DYLIB_PATH to nonexistent paths and run with load_models=true
+    // Point both model dirs to nonexistent paths and run with load_models=true
     cfg.bioclip_onnx_dir = tmp.path().join("missing_bioclip_onnx");
     cfg.skin_onnx_dir = tmp.path().join("missing_skin_onnx");
 
-    let prev_ort = std::env::var_os("ORT_DYLIB_PATH");
+    // Deterministic explicit ORT_DYLIB_PATH validation without mutating process-wide env vars.
+    let isolated_dir = tmp.path().join("isolated_model_dir");
+    std::fs::create_dir_all(&isolated_dir).unwrap();
+    let fallback_dll_name = if cfg!(target_os = "windows") {
+        "onnxruntime.dll"
+    } else if cfg!(target_os = "macos") {
+        "libonnxruntime.dylib"
+    } else {
+        "libonnxruntime.so"
+    };
+    let discovered_dll = isolated_dir.join(fallback_dll_name);
+    std::fs::write(&discovered_dll, b"placeholder").unwrap();
+
     let missing_dll = tmp.path().join("nonexistent_onnxruntime.dll");
-    std::env::set_var("ORT_DYLIB_PATH", &missing_dll);
-    let ort_err = ayurvedic_rust_backend::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);
-    assert!(ort_err.is_err(), "Missing ORT_DYLIB_PATH must return Err, not panic");
+    let resolve_missing =
+        resolve_ort_dylib_path(&isolated_dir, Some(missing_dll.to_str().unwrap()));
+    assert!(
+        resolve_missing.is_err(),
+        "Explicit missing ORT_DYLIB_PATH must fail without falling back to discovered runtime"
+    );
+
+    let ort_err = get_or_init_ort_env_with_override(
+        &isolated_dir,
+        Some(missing_dll.to_str().unwrap()),
+    );
+    assert!(ort_err.is_err(), "Missing explicit ORT_DYLIB_PATH must return Err, not panic");
+
+    let ort_dir_err = get_or_init_ort_env_with_override(
+        &isolated_dir,
+        Some(isolated_dir.to_str().unwrap()),
+    );
+    assert!(ort_dir_err.is_err(), "Directory passed as ORT_DYLIB_PATH must return Err");
+
+    let invalid_dll = tmp.path().join("corrupt_ort.dll");
+    std::fs::write(&invalid_dll, b"not-a-valid-shared-library").unwrap();
+    let ort_invalid_err = get_or_init_ort_env_with_override(
+        &isolated_dir,
+        Some(invalid_dll.to_str().unwrap()),
+    );
+    assert!(ort_invalid_err.is_err(), "Invalid explicit ORT_DYLIB_PATH must return Err cleanly");
+
+    // Empty override preserves automatic runtime discovery; cached mismatch is rejected.
+    assert_eq!(
+        resolve_ort_dylib_path(&isolated_dir, Some("  ")).unwrap(),
+        OrtDylibResolution::Discovered(discovered_dll.clone())
+    );
+    assert!(check_cached_ort_env_compatibility(
+        Some(&discovered_dll),
+        &OrtDylibResolution::Explicit(invalid_dll),
+    )
+    .is_err());
 
     let state = build_app_state(cfg, true, true).await;
-    if let Some(prev) = prev_ort {
-        std::env::set_var("ORT_DYLIB_PATH", prev);
-    } else {
-        std::env::remove_var("ORT_DYLIB_PATH");
-    }
 
     assert!(state.skin_engine.is_none(), "SkinEngine should gracefully be None when ONNX artifacts/runtime are missing");
     assert!(state.bioclip_engine.is_none(), "BioClipEngine should gracefully be None when ONNX artifacts/runtime are missing");

@@ -780,6 +780,7 @@ impl Orchestrator {
                 emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4", "Analyzing symptoms & skin features (DenseNet201 + OOD)...", None);
                 let payload = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let bytes = a2_bundle.skin_image_bytes.clone();
+                let fail_mode = if bytes.is_some() { "REAL_MODEL" } else { "REAL_AGENT" };
                 let engine = self.skin_engine.clone();
                 let bio = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
@@ -795,8 +796,8 @@ impl Orchestrator {
                 {
                     Ok(r) => r,
                     Err(msg) => {
-                        tracker.record_agent_stage("A4", "FAILED", "REAL_MODEL", &msg, Some(&msg));
-                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.record_agent_stage("A4", "FAILED", fail_mode, &msg, Some(&msg));
+                        tracker.finish("FAILED", fail_mode, &msg, Some(&msg));
                         return Err(OrchestratorError::ModelUnavailable(msg));
                     }
                 };
@@ -807,6 +808,7 @@ impl Orchestrator {
                 emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4+A5", "Running BioCLIP 2.5 plant & DenseNet201 skin models...", None);
                 let p4 = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let b4 = a2_bundle.skin_image_bytes.clone();
+                let fail_mode_a4 = if b4.is_some() { "REAL_MODEL" } else { "REAL_AGENT" };
                 let e4 = self.skin_engine.clone();
                 let bio4 = self.bioclip_engine.clone();
                 let kb4 = self.kb.clone();
@@ -830,8 +832,8 @@ impl Orchestrator {
                 let r4 = match res4.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
                     Ok(r) => r,
                     Err(msg) => {
-                        tracker.record_agent_stage("A4", "FAILED", "REAL_MODEL", &msg, Some(&msg));
-                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.record_agent_stage("A4", "FAILED", fail_mode_a4, &msg, Some(&msg));
+                        tracker.finish("FAILED", fail_mode_a4, &msg, Some(&msg));
                         return Err(OrchestratorError::ModelUnavailable(msg));
                     }
                 };
