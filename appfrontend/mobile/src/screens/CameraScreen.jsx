@@ -187,7 +187,7 @@ export default function CameraScreen({ navigation, route }) {
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <GlassHeader
           title={t.identify.title}
-          subtitle="Leaf & Skin Scan"
+          subtitle={t.identify.subtitle}
           initials={initials}
           onBackPress={() => navigation.navigate('Home')}
           onProfilePress={() => navigation.navigate('Profile')}
@@ -264,10 +264,8 @@ export default function CameraScreen({ navigation, route }) {
                       <Ionicons name="scan-outline" size={32} color={COLORS.lime} />
                     </View>
                   </View>
-                  <Text style={styles.skinGuideTitle}>Skin Condition Scanner</Text>
-                  <Text style={styles.skinGuideSub}>
-                    Tap Capture to open live camera or pick a clear close-up photo from Library.
-                  </Text>
+                  <Text style={styles.skinGuideTitle}>{t.identify.skinGuideTitle}</Text>
+                  <Text style={styles.skinGuideSub}>{t.identify.skinGuideSub}</Text>
                 </View>
               )}
 
@@ -385,7 +383,7 @@ export default function CameraScreen({ navigation, route }) {
                 <View style={styles.sideCircle}>
                   <Ionicons name="images-outline" size={20} color={COLORS.ivory} />
                 </View>
-                <Text style={styles.sideLabel}>Library</Text>
+                <Text style={styles.sideLabel}>{t.identify.library}</Text>
               </Pressable>
 
               <Pressable
@@ -425,7 +423,7 @@ export default function CameraScreen({ navigation, route }) {
                   />
                 </View>
                 <Text style={styles.sideLabel}>
-                  {capturedUri || result || cameraOpen ? t.identify.retake : 'Tips'}
+                  {capturedUri || result || cameraOpen ? t.identify.retake : t.identify.tips}
                 </Text>
               </Pressable>
             </View>
@@ -433,9 +431,7 @@ export default function CameraScreen({ navigation, route }) {
             {showTips && !capturedUri && !result && (
               <View style={styles.tipsBanner}>
                 <Text style={styles.tipsText}>
-                  {mode === 'plant'
-                    ? 'Leaf Tip: Place one leaf centered in soft daylight for sharpest margin & vein clarity.'
-                    : 'Skin Tip: Hold 15–20 cm away in even natural lighting without glare.'}
+                  {mode === 'plant' ? t.identify.leafTip : t.identify.skinTip}
                 </Text>
               </View>
             )}
@@ -448,10 +444,10 @@ export default function CameraScreen({ navigation, route }) {
                 <Ionicons name="water" size={16} color={COLORS.water} />
               </View>
               <Text numberOfLines={1} style={styles.traitTitle}>
-                {mode === 'skin' ? 'Skin Model' : 'Water'}
+                {mode === 'skin' ? t.identify.skinModelLabel : t.identify.waterLabel}
               </Text>
               <Text numberOfLines={1} style={styles.traitSub}>
-                {mode === 'skin' ? '6 Classes' : '1–2× / wk'}
+                {mode === 'skin' ? t.identify.skinModelSub : t.identify.waterSub}
               </Text>
             </LiquidGlass>
 
@@ -459,16 +455,16 @@ export default function CameraScreen({ navigation, route }) {
               <View style={[styles.traitIcon, { backgroundColor: 'rgba(245, 201, 78, 0.2)' }]}>
                 <Ionicons name="sunny" size={16} color={COLORS.sun} />
               </View>
-              <Text numberOfLines={1} style={styles.traitTitle}>Light</Text>
-              <Text numberOfLines={1} style={styles.traitSub}>Indirect Bright</Text>
+              <Text numberOfLines={1} style={styles.traitTitle}>{t.identify.lightLabel}</Text>
+              <Text numberOfLines={1} style={styles.traitSub}>{t.identify.lightSub}</Text>
             </LiquidGlass>
 
             <LiquidGlass level={2} borderRadius={20} style={{ flex: 1 }} contentStyle={styles.traitTile}>
               <View style={[styles.traitIcon, { backgroundColor: 'rgba(220, 233, 197, 0.16)' }]}>
                 <Ionicons name="thermometer" size={16} color={COLORS.sage} />
               </View>
-              <Text numberOfLines={1} style={styles.traitTitle}>Temp</Text>
-              <Text numberOfLines={1} style={styles.traitSub}>18–28°C</Text>
+              <Text numberOfLines={1} style={styles.traitTitle}>{t.identify.tempLabel}</Text>
+              <Text numberOfLines={1} style={styles.traitSub}>{t.identify.tempSub}</Text>
             </LiquidGlass>
           </View>
 
@@ -487,10 +483,10 @@ export default function CameraScreen({ navigation, route }) {
           {result && (
             <LiquidGlass level={2} borderRadius={24} contentStyle={{ padding: 16, gap: 12 }}>
               <View style={styles.resultHead}>
-                <Text style={styles.panelTitle}>Analysis Results</Text>
+                <Text style={styles.panelTitle}>{t.identify.analysisResults}</Text>
                 <View style={styles.badgeTag}>
                   <Text style={styles.badgeTagText}>
-                    {isMocked ? 'Mock Model' : 'Trained ML'}
+                    {isMocked ? t.identify.mockModel : t.identify.trainedModel}
                   </Text>
                 </View>
               </View>

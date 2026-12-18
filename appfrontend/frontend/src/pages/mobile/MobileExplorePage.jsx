@@ -219,10 +219,10 @@ export default function MobileExplorePage({ basePath = '/m' }) {
                 />
                 <p className="font-editorial text-sm font-bold text-[#F5F2DF]">{p.commonName}</p>
                 <p className="italic text-[#DCE9C5]">{p.scientificName}</p>
-                <p><strong>Family:</strong> {p.botanicalFamily}</p>
-                <p><strong>Leaf Shape:</strong> {p.leafTraits?.shape || '—'}</p>
-                <p><strong>Margin:</strong> {p.leafTraits?.margin || '—'}</p>
-                <p><strong>Status:</strong> {p.verificationStatus}</p>
+                <p><strong>{t.explore.family}:</strong> {p.botanicalFamily}</p>
+                <p><strong>{t.explore.leafShape}:</strong> {p.leafTraits?.shape || '—'}</p>
+                <p><strong>{t.explore.margin}:</strong> {p.leafTraits?.margin || '—'}</p>
+                <p><strong>{t.explore.status}:</strong> {p.verificationStatus}</p>
               </div>
             ))}
           </div>

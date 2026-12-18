@@ -16,6 +16,15 @@ export default function GlassHeader({
   const navigate = useNavigate();
   const { t, prefs, notifications } = useMobileApp();
 
+  const headerMap = {
+    Scan: t.headers.identify,
+    'AyurVeda AI': t.headers.ai,
+    Explore: t.headers.explore,
+    'Plant Profile': t.headers.plant,
+    Profile: t.headers.profile,
+  };
+  const localizedTitle = headerMap[title] || title;
+
   return (
     <header
       className="no-print sticky top-0 z-30 transition-all duration-300"
@@ -43,7 +52,7 @@ export default function GlassHeader({
                 </span>
                 {!scrolled && (
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#DCE9C5]">
-                    Botanical Intelligence
+                    {t.subtitle}
                   </span>
                 )}
               </div>
@@ -59,7 +68,7 @@ export default function GlassHeader({
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <h1 className="truncate font-editorial text-lg font-bold text-[#F5F2DF]">
-                {title}
+                {localizedTitle}
               </h1>
             </div>
           )}

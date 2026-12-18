@@ -270,7 +270,7 @@ export default function ChatScreen({ navigation }) {
                   <Text style={styles.welcomeSub}>{t.ai.welcomeSubtitle}</Text>
 
                   <View style={{ gap: 8, marginTop: 4 }}>
-                    {QUICK_PROMPTS.map((q) => (
+                    {(t.ai.prompts || QUICK_PROMPTS).map((q) => (
                       <Pressable
                         key={q}
                         onPress={() => sendMessage(q)}

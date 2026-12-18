@@ -39,6 +39,7 @@ function AccordionSection({ title, defaultOpen = false, children }) {
 export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, onCompare }) {
   const {
     settings,
+    t,
     toggleFavorite,
     toggleSavedPlant,
     recordRecentPlant,
@@ -98,7 +99,7 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
           {loading ? (
             <View style={styles.center}>
               <ActivityIndicator size="large" color={COLORS.lime} />
-              <Text style={{ color: COLORS.sage, marginTop: 10 }}>Loading DIMPSAR record...</Text>
+              <Text style={{ color: COLORS.sage, marginTop: 10 }}>{t.detail.loading}</Text>
             </View>
           ) : (
             <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -152,25 +153,25 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
               <View style={styles.careStrip}>
                 <LiquidGlass level={2} borderRadius={18} style={{ flex: 1 }} contentStyle={styles.careMini}>
                   <Ionicons name="water" size={16} color={COLORS.water} />
-                  <Text style={styles.careMiniTitle}>Water</Text>
-                  <Text style={styles.careMiniSub}>1–2× / wk</Text>
+                  <Text style={styles.careMiniTitle}>{t.detail.water}</Text>
+                  <Text style={styles.careMiniSub}>{t.detail.waterSub}</Text>
                 </LiquidGlass>
                 <LiquidGlass level={2} borderRadius={18} style={{ flex: 1 }} contentStyle={styles.careMini}>
                   <Ionicons name="sunny" size={16} color={COLORS.sun} />
-                  <Text style={styles.careMiniTitle}>Light</Text>
-                  <Text style={styles.careMiniSub}>Bright Indirect</Text>
+                  <Text style={styles.careMiniTitle}>{t.detail.light}</Text>
+                  <Text style={styles.careMiniSub}>{t.detail.lightSub}</Text>
                 </LiquidGlass>
                 <LiquidGlass level={2} borderRadius={18} style={{ flex: 1 }} contentStyle={styles.careMini}>
                   <Ionicons name="thermometer" size={16} color={COLORS.sage} />
-                  <Text style={styles.careMiniTitle}>Temp</Text>
-                  <Text style={styles.careMiniSub}>18–28°C</Text>
+                  <Text style={styles.careMiniTitle}>{t.detail.temp}</Text>
+                  <Text style={styles.careMiniSub}>{t.detail.tempSub}</Text>
                 </LiquidGlass>
               </View>
 
               <View style={styles.actionRow}>
                 <GlassPillButton
                   variant={isSaved ? 'pill-white' : 'glass'}
-                  title={isSaved ? 'Saved' : 'Save'}
+                  title={isSaved ? t.detail.saved : t.detail.save}
                   onPress={() => toggleSavedPlant(plantId)}
                   icon={
                     <Ionicons
@@ -184,7 +185,7 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
                 {onCompare && (
                   <GlassPillButton
                     variant="glass"
-                    title="Compare"
+                    title={t.detail.compare}
                     onPress={() => onCompare(plantId)}
                     icon={<Ionicons name="git-compare-outline" size={16} color={COLORS.ivory} />}
                     style={{ flex: 1 }}
@@ -193,7 +194,7 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
                 {onAskAi && (
                   <GlassPillButton
                     variant="emerald"
-                    title="Ask AI"
+                    title={t.detail.askAi}
                     onPress={() => onAskAi(plant?.commonName || plantId)}
                     icon={<Ionicons name="sparkles" size={16} color="#0E1F15" />}
                     style={{ flex: 1 }}
@@ -202,51 +203,50 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
               </View>
 
               <View style={styles.sections}>
-                <AccordionSection title="Botanical Classification & Names" defaultOpen>
+                <AccordionSection title={t.detail.classificationTitle} defaultOpen>
                   <Text style={styles.rowText}>
-                    <Text style={styles.rowLabel}>Scientific Name: </Text>
-                    {plant?.scientificName || 'Pending'}
+                    <Text style={styles.rowLabel}>{t.detail.scientificName}: </Text>
+                    {plant?.scientificName || '—'}
                   </Text>
                   <Text style={styles.rowText}>
-                    <Text style={styles.rowLabel}>Botanical Family: </Text>
-                    {plant?.family || 'Pending'}
+                    <Text style={styles.rowLabel}>{t.detail.botanicalFamily}: </Text>
+                    {plant?.family || '—'}
                   </Text>
                   <Text style={styles.rowText}>
-                    <Text style={styles.rowLabel}>Parts Used: </Text>
+                    <Text style={styles.rowLabel}>{t.detail.partsUsed}: </Text>
                     {plant?.partUsed || 'Leaf'}
                   </Text>
                   <Text style={styles.rowText}>
-                    <Text style={styles.rowLabel}>Ayurvedic Name: </Text>
-                    {plant?.ayurvedicName || 'Pending Phase 3 citation entry'}
+                    <Text style={styles.rowLabel}>{t.detail.ayurvedicName}: </Text>
+                    {plant?.ayurvedicName || '—'}
                   </Text>
                   <Text style={styles.rowText}>
-                    <Text style={styles.rowLabel}>Telugu / Sanskrit: </Text>
-                    {plant?.teluguName || 'Pending'} / {plant?.sanskritName || 'Pending'}
+                    <Text style={styles.rowLabel}>{t.detail.teluguSanskrit}: </Text>
+                    {plant?.teluguName || '—'} / {plant?.sanskritName || '—'}
                   </Text>
                   {plant?.morphology && (
                     <Text style={styles.rowText}>
-                      <Text style={styles.rowLabel}>Leaf Morphology: </Text>
-                      {plant.morphology.shape} shape, {plant.morphology.margin} margin,{' '}
-                      {plant.morphology.color} color
+                      <Text style={styles.rowLabel}>{t.detail.leafMorphology}: </Text>
+                      {plant.morphology.shape}, {plant.morphology.margin}, {plant.morphology.color}
                     </Text>
                   )}
                 </AccordionSection>
 
-                <AccordionSection title="Traditional Uses & Preparation">
+                <AccordionSection title={t.detail.traditionalTitle}>
                   <Text style={styles.bodyCopy}>
                     {detail?.mappings?.length
-                      ? `Verified mappings available: ${detail.mappings.length}`
+                      ? `Verified mappings: ${detail.mappings.length}`
                       : 'Traditional uses and preparation steps will appear once classical Ayurvedic citation verification is linked in Phase 3. No unverified claims are generated.'}
                   </Text>
                 </AccordionSection>
 
-                <AccordionSection title="Precautions & Contraindications">
+                <AccordionSection title={t.detail.precautionsTitle}>
                   <Text style={styles.bodyCopy}>
                     Botanical identity alone is not a medical prescription. Always consult a qualified practitioner before consuming herbal preparations, especially during pregnancy or concurrent medication.
                   </Text>
                 </AccordionSection>
 
-                <AccordionSection title="Supporting References">
+                <AccordionSection title={t.detail.referencesTitle}>
                   <Text style={styles.bodyCopy}>
                     Source: {detail?.sourceDataset?.name || 'DIMPSAR Medicinal Leaf Dataset'}
                     {'\n'}DOI: 10.17632/748f8jkphb.3

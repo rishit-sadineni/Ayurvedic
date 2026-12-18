@@ -222,17 +222,17 @@ export default function MobileAiPage() {
           >
             <div className="glass-level-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-[#B5F43B]">
               <AiSymbol className="h-4 w-4 animate-pulse" />
-              AyurVeda AI Assistant
+              {t.ai.badge}
             </div>
             <h1 className="mt-4 font-editorial text-3xl font-bold text-[#F5F2DF]">
               {t.ai.welcomeTitle}
             </h1>
             <p className="mt-1.5 text-sm text-[#DCE9C5]">
-              How can I help you discover the world of medicinal plants?
+              {t.ai.welcomeSubtitle}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              {SUGGESTED_PROMPTS.map((prompt) => (
+              {(t.ai.prompts || SUGGESTED_PROMPTS).map((prompt) => (
                 <motion.button
                   key={prompt}
                   type="button"
@@ -406,7 +406,7 @@ export default function MobileAiPage() {
                 sendQuery();
               }
             }}
-            placeholder={listening ? t.ai.voiceListening : 'Ask about plants or symptoms...'}
+            placeholder={listening ? t.ai.voiceListening : t.ai.placeholder}
             className="min-h-[44px] max-h-24 flex-1 resize-none overflow-hidden bg-transparent px-2 py-2.5 text-sm leading-tight text-[#F5F2DF] placeholder:text-[#B6C9AC] focus:outline-none"
           />
 
