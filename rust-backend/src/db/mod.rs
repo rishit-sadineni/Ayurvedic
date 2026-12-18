@@ -90,7 +90,10 @@ impl Database {
         if let Some(parent) = sqlite_path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let db_url = format!("sqlite://{}", sqlite_path.to_string_lossy().replace('\\', "/"));
+        let db_url = format!(
+            "sqlite://{}",
+            sqlite_path.to_string_lossy().replace('\\', "/")
+        );
         let opts = SqliteConnectOptions::from_str(&db_url)?
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal);
@@ -186,17 +189,22 @@ impl Database {
         Ok(())
     }
 
-    pub async fn ensure_session(&self, conversation_id: Option<&str>) -> Result<String, sqlx::Error> {
+    pub async fn ensure_session(
+        &self,
+        conversation_id: Option<&str>,
+    ) -> Result<String, sqlx::Error> {
         let cid = match conversation_id {
             Some(s) if !s.trim().is_empty() => s.trim().to_string(),
             _ => format!("conv_{}", &Uuid::new_v4().simple().to_string()[..12]),
         };
         let now = Utc::now().to_rfc3339();
-        sqlx::query("INSERT OR IGNORE INTO conversations (conversation_id, created_at) VALUES (?, ?)")
-            .bind(&cid)
-            .bind(&now)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "INSERT OR IGNORE INTO conversations (conversation_id, created_at) VALUES (?, ?)",
+        )
+        .bind(&cid)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
         Ok(cid)
     }
 
@@ -233,7 +241,10 @@ impl Database {
         Ok(())
     }
 
-    pub async fn get_messages(&self, conversation_id: &str) -> Result<Vec<ChatMessage>, sqlx::Error> {
+    pub async fn get_messages(
+        &self,
+        conversation_id: &str,
+    ) -> Result<Vec<ChatMessage>, sqlx::Error> {
         let rows = sqlx::query(
             "SELECT role, content FROM conversation_messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 60",
         )
@@ -249,7 +260,10 @@ impl Database {
             .collect())
     }
 
-    pub async fn get_rich_messages(&self, conversation_id: &str) -> Result<Vec<RichChatMessage>, sqlx::Error> {
+    pub async fn get_rich_messages(
+        &self,
+        conversation_id: &str,
+    ) -> Result<Vec<RichChatMessage>, sqlx::Error> {
         let rows = sqlx::query(
             "SELECT role, content, created_at, metadata_json FROM conversation_messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 60",
         )
@@ -260,7 +274,8 @@ impl Database {
             .into_iter()
             .map(|r| {
                 let raw_meta: Option<String> = r.get("metadata_json");
-                let metadata = raw_meta.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                let metadata =
+                    raw_meta.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
                 RichChatMessage {
                     role: r.get::<String, _>("role"),
                     content: r.get::<String, _>("content"),
@@ -290,10 +305,12 @@ impl Database {
         &self,
         conversation_id: &str,
     ) -> Result<Option<SessionAnalysisContext>, sqlx::Error> {
-        let row = sqlx::query("SELECT last_analysis_context FROM conversations WHERE conversation_id = ?")
-            .bind(conversation_id)
-            .fetch_optional(&self.pool)
-            .await?;
+        let row = sqlx::query(
+            "SELECT last_analysis_context FROM conversations WHERE conversation_id = ?",
+        )
+        .bind(conversation_id)
+        .fetch_optional(&self.pool)
+        .await?;
         let Some(r) = row else {
             return Ok(None);
         };
@@ -366,7 +383,10 @@ impl Database {
         Ok(serde_json::from_str(&raw).ok())
     }
 
-    pub async fn upsert_rag_chunks(&self, chunks: &[(String, String, String, String, String, Option<String>)]) -> Result<(), sqlx::Error> {
+    pub async fn upsert_rag_chunks(
+        &self,
+        chunks: &[(String, String, String, String, String, Option<String>)],
+    ) -> Result<(), sqlx::Error> {
         let now = Utc::now().to_rfc3339();
         for (chunk_id, entity_key, source_type, title, content, source_url) in chunks {
             sqlx::query(

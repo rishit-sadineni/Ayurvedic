@@ -9,12 +9,12 @@ pub mod knowledge;
 pub mod llm;
 pub mod logging;
 pub mod models;
+pub mod multi_plant;
+pub mod ood_local;
 pub mod orchestrator;
 pub mod qa;
 pub mod rag;
 pub mod tools;
-pub mod multi_plant;
-pub mod ood_local;
 
 use std::sync::Arc;
 
@@ -30,11 +30,19 @@ use crate::models::bioclip::BioClipEngine;
 use crate::models::skin::SkinEngine;
 use crate::orchestrator::Orchestrator;
 
-pub async fn build_app_state(cfg: AppConfig, in_memory_db: bool, load_models: bool) -> Arc<Orchestrator> {
+pub async fn build_app_state(
+    cfg: AppConfig,
+    in_memory_db: bool,
+    load_models: bool,
+) -> Arc<Orchestrator> {
     let db = if in_memory_db {
-        Database::connect_in_memory().await.expect("in-memory sqlite")
+        Database::connect_in_memory()
+            .await
+            .expect("in-memory sqlite")
     } else {
-        Database::connect(&cfg.sqlite_path).await.expect("sqlite connection")
+        Database::connect(&cfg.sqlite_path)
+            .await
+            .expect("sqlite connection")
     };
 
     let kb = Arc::new(KnowledgeBase::load(&cfg));

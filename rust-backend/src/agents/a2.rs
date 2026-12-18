@@ -134,8 +134,13 @@ pub struct A2RuntimeBundle {
     pub _temp_dir: Option<TempDir>,
 }
 
-fn prepare_cropped_png(raw_bytes: &[u8], img_size: u32, short_edge: u32) -> Result<Vec<u8>, String> {
-    let img = image::load_from_memory(raw_bytes).map_err(|e| format!("Decode image failed: {e}"))?;
+fn prepare_cropped_png(
+    raw_bytes: &[u8],
+    img_size: u32,
+    short_edge: u32,
+) -> Result<Vec<u8>, String> {
+    let img =
+        image::load_from_memory(raw_bytes).map_err(|e| format!("Decode image failed: {e}"))?;
     let (w, h) = img.dimensions();
     if w == 0 || h == 0 {
         return Err("Image has zero dimensions".into());
@@ -192,12 +197,56 @@ pub fn extract_non_inventive_context(
         let low = raw.to_ascii_lowercase();
 
         const LOCATIONS: &[&str] = &[
-            "scalp", "face", "facial", "forehead", "cheek", "cheeks", "chin", "nose", "ear", "ears",
-            "eye", "eyes", "lip", "lips", "mouth", "neck", "throat", "chest", "back", "shoulder",
-            "shoulders", "arm", "arms", "forearm", "elbow", "elbows", "wrist", "hand", "hands",
-            "finger", "fingers", "palm", "abdomen", "stomach", "waist", "hip", "leg", "legs",
-            "thigh", "knee", "knees", "shin", "ankle", "foot", "feet", "toe", "toes", "nail",
-            "nails", "skin",
+            "scalp",
+            "face",
+            "facial",
+            "forehead",
+            "cheek",
+            "cheeks",
+            "chin",
+            "nose",
+            "ear",
+            "ears",
+            "eye",
+            "eyes",
+            "lip",
+            "lips",
+            "mouth",
+            "neck",
+            "throat",
+            "chest",
+            "back",
+            "shoulder",
+            "shoulders",
+            "arm",
+            "arms",
+            "forearm",
+            "elbow",
+            "elbows",
+            "wrist",
+            "hand",
+            "hands",
+            "finger",
+            "fingers",
+            "palm",
+            "abdomen",
+            "stomach",
+            "waist",
+            "hip",
+            "leg",
+            "legs",
+            "thigh",
+            "knee",
+            "knees",
+            "shin",
+            "ankle",
+            "foot",
+            "feet",
+            "toe",
+            "toes",
+            "nail",
+            "nails",
+            "skin",
         ];
         let loc_re = Regex::new(&format!(r"(?i)\b({})\b", LOCATIONS.join("|"))).expect("valid");
         for m in loc_re.find_iter(&low) {
@@ -215,19 +264,41 @@ pub fn extract_non_inventive_context(
             reported_duration = Some(m.as_str().to_string());
         }
 
-        let sev_re = Regex::new(
-            r"(?i)\b(mild|moderate|severe|intense|extreme|slight|painful|unbearable)\b",
-        )
-        .expect("valid");
+        let sev_re =
+            Regex::new(r"(?i)\b(mild|moderate|severe|intense|extreme|slight|painful|unbearable)\b")
+                .expect("valid");
         if let Some(m) = sev_re.find(&low) {
             reported_severity = Some(m.as_str().to_string());
         }
 
         const CUES: &[&str] = &[
-            "spreading", "worsening", "persistent", "recurrent", "fever", "bleeding",
-            "blister", "blisters", "blistering", "crust", "crusting", "scaly", "scales",
-            "itch", "itching", "itchy", "burning", "swelling", "swollen", "oozing", "pus",
-            "redness", "dry", "dryness", "peeling", "warm", "tender",
+            "spreading",
+            "worsening",
+            "persistent",
+            "recurrent",
+            "fever",
+            "bleeding",
+            "blister",
+            "blisters",
+            "blistering",
+            "crust",
+            "crusting",
+            "scaly",
+            "scales",
+            "itch",
+            "itching",
+            "itchy",
+            "burning",
+            "swelling",
+            "swollen",
+            "oozing",
+            "pus",
+            "redness",
+            "dry",
+            "dryness",
+            "peeling",
+            "warm",
+            "tender",
         ];
         let cue_re = Regex::new(&format!(r"(?i)\b({})\b", CUES.join("|"))).expect("valid");
         for m in cue_re.find_iter(&low) {
@@ -334,7 +405,9 @@ pub fn run_a2_with_context(
     }
 
     let extracted_context = extract_non_inventive_context(
-        a1.normalized_text.as_deref().or(a1.symptoms_text.as_deref()),
+        a1.normalized_text
+            .as_deref()
+            .or(a1.symptoms_text.as_deref()),
         user_context_json,
     );
     let prepared_model_text = a1
@@ -472,8 +545,16 @@ pub fn run_a2_with_context(
             a4_payload,
             a5_payload,
         },
-        skin_image_bytes: if run_a4 { skin_bytes.map(|b| b.to_vec()) } else { None },
-        plant_image_bytes: if run_a5 { plant_bytes.map(|b| b.to_vec()) } else { None },
+        skin_image_bytes: if run_a4 {
+            skin_bytes.map(|b| b.to_vec())
+        } else {
+            None
+        },
+        plant_image_bytes: if run_a5 {
+            plant_bytes.map(|b| b.to_vec())
+        } else {
+            None
+        },
         preprocessed_skin_png: if run_a4 { preprocessed_skin_png } else { None },
         preprocessed_plant_png: if run_a5 { preprocessed_plant_png } else { None },
         _temp_dir: temp_dir,
@@ -525,7 +606,14 @@ mod tests {
         assert_eq!(bundle.plant_image_bytes.as_deref(), Some(plant.as_slice()));
         assert_eq!(bundle.skin_image_bytes.as_deref(), Some(skin.as_slice()));
         assert_eq!(
-            bundle.output.evidence_layers.raw_evidence.plant_image_raw.as_ref().unwrap().width,
+            bundle
+                .output
+                .evidence_layers
+                .raw_evidence
+                .plant_image_raw
+                .as_ref()
+                .unwrap()
+                .width,
             600
         );
     }
@@ -554,14 +642,36 @@ mod tests {
             derived.extracted_context.reported_severity.as_deref(),
             Some("severe")
         );
-        assert!(derived.extracted_context.associated_cues.contains(&"itchy".to_string()));
-        assert!(derived.extracted_context.associated_cues.contains(&"scaly".to_string()));
-        assert_eq!(derived.extracted_context.user_supplied_context_json, Some(ctx_in));
+        assert!(derived
+            .extracted_context
+            .associated_cues
+            .contains(&"itchy".to_string()));
+        assert!(derived
+            .extracted_context
+            .associated_cues
+            .contains(&"scaly".to_string()));
+        assert_eq!(
+            derived.extracted_context.user_supplied_context_json,
+            Some(ctx_in)
+        );
 
         // Unmentioned fields must remain empty/None
-        let a1_min = run_a1(None, None, None, None, None, None, Some("mild headache"), None);
+        let a1_min = run_a1(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("mild headache"),
+            None,
+        );
         let bundle_min = run_a2(&a1_min, None, None, false, None).unwrap();
-        let min_ctx = &bundle_min.output.evidence_layers.derived_information.extracted_context;
+        let min_ctx = &bundle_min
+            .output
+            .evidence_layers
+            .derived_information
+            .extracted_context;
         assert!(min_ctx.body_locations.is_empty());
         assert!(min_ctx.reported_duration.is_none());
         assert_eq!(min_ctx.reported_severity.as_deref(), Some("mild"));
@@ -587,27 +697,63 @@ mod tests {
     fn test_a2_single_and_multi_modality_inputs() {
         // Plant-only
         let leaf = make_png(300, 300);
-        let a1_p = run_a1(Some(&leaf), Some("leaf.png"), None, None, None, None, None, None);
+        let a1_p = run_a1(
+            Some(&leaf),
+            Some("leaf.png"),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
         let b_p = run_a2(&a1_p, Some(&leaf), None, false, None).unwrap();
         assert!(b_p.output.a5_payload.is_some());
         assert!(b_p.output.a4_payload.is_none());
 
         // Skin-only
         let skin = make_png(300, 300);
-        let a1_s = run_a1(None, None, None, Some(&skin), Some("skin.png"), None, None, None);
+        let a1_s = run_a1(
+            None,
+            None,
+            None,
+            Some(&skin),
+            Some("skin.png"),
+            None,
+            None,
+            None,
+        );
         let b_s = run_a2(&a1_s, None, Some(&skin), false, None).unwrap();
         assert!(b_s.output.a4_payload.is_some());
         assert!(b_s.output.a5_payload.is_none());
 
         // Text-only
-        let a1_t = run_a1(None, None, None, None, None, None, Some("itching and redness"), None);
+        let a1_t = run_a1(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("itching and redness"),
+            None,
+        );
         let b_t = run_a2(&a1_t, None, None, false, None).unwrap();
         assert!(b_t.output.a4_payload.is_some());
         assert!(!b_t.output.a4_payload.as_ref().unwrap().has_skin_bytes);
         assert!(b_t.output.a5_payload.is_none());
 
         // Combined
-        let a1_c = run_a1(Some(&leaf), Some("leaf.png"), None, Some(&skin), Some("skin.png"), None, Some("itching"), None);
+        let a1_c = run_a1(
+            Some(&leaf),
+            Some("leaf.png"),
+            None,
+            Some(&skin),
+            Some("skin.png"),
+            None,
+            Some("itching"),
+            None,
+        );
         let b_c = run_a2(&a1_c, Some(&leaf), Some(&skin), false, None).unwrap();
         assert!(b_c.output.a4_payload.is_some());
         assert!(b_c.output.a5_payload.is_some());

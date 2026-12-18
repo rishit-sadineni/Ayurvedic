@@ -167,7 +167,13 @@ impl ExecutionTracker {
         }
     }
 
-    pub fn finish(&mut self, status: &str, execution_mode: &str, summary: &str, error_message: Option<&str>) {
+    pub fn finish(
+        &mut self,
+        status: &str,
+        execution_mode: &str,
+        summary: &str,
+        error_message: Option<&str>,
+    ) {
         self.status = status.to_string();
         self.error_message = error_message.map(|s| s.to_string());
         let dur = (self.start_instant.elapsed().as_secs_f64() * 10000.0).round() / 10.0;

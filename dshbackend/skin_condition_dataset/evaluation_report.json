@@ -1,0 +1,157 @@
+{
+  "model": "convnext_small.fb_in22k_ft_in1k_384",
+  "img_size": 288,
+  "temperature": 1.1775,
+  "regularization": {
+    "drop_rate": 0.35,
+    "drop_path_rate": 0.25,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1,
+    "mixup_cutmix_p": 0.5,
+    "ema_decay": 0.999,
+    "random_erasing_p": 0.25,
+    "blur_jpeg_aug": true,
+    "tta": true
+  },
+  "checkpoint_file": "checkpoints\\best_densenet201.pt",
+  "checkpoint_size_mb": 94.45,
+  "device": "cuda",
+  "train_samples": 7357,
+  "val_samples": 297,
+  "test_samples": 297,
+  "training_seconds": 780.2,
+  "best_val_macro_f1": 0.5571,
+  "test_top1_accuracy": 0.5589,
+  "test_top3_accuracy": 0.7845,
+  "test_macro_f1": 0.5373,
+  "test_clinical_group_accuracy": 0.6801,
+  "per_class_report": {
+    "COND_ACNE": {
+      "precision": 0.8181818181818182,
+      "recall": 0.9642857142857143,
+      "f1-score": 0.8852459016393442,
+      "support": 28.0
+    },
+    "COND_CONTACT_DERMATITIS": {
+      "precision": 0.34,
+      "recall": 0.53125,
+      "f1-score": 0.4146341463414634,
+      "support": 32.0
+    },
+    "COND_DRUG_RASH": {
+      "precision": 0.6363636363636364,
+      "recall": 0.5,
+      "f1-score": 0.56,
+      "support": 28.0
+    },
+    "COND_ECZEMA_ATOPIC_DERMATITIS": {
+      "precision": 0.47058823529411764,
+      "recall": 0.5,
+      "f1-score": 0.48484848484848486,
+      "support": 32.0
+    },
+    "COND_FOLLICULITIS": {
+      "precision": 0.7391304347826086,
+      "recall": 0.53125,
+      "f1-score": 0.6181818181818182,
+      "support": 32.0
+    },
+    "COND_FUNGAL_TINEA": {
+      "precision": 0.4444444444444444,
+      "recall": 0.23529411764705882,
+      "f1-score": 0.3076923076923077,
+      "support": 17.0
+    },
+    "COND_HERPES": {
+      "precision": 0.5882352941176471,
+      "recall": 0.5882352941176471,
+      "f1-score": 0.5882352941176471,
+      "support": 17.0
+    },
+    "COND_IMPETIGO_BACTERIAL": {
+      "precision": 0.5,
+      "recall": 0.14285714285714285,
+      "f1-score": 0.2222222222222222,
+      "support": 14.0
+    },
+    "COND_INSECT_BITE": {
+      "precision": 0.3076923076923077,
+      "recall": 0.47058823529411764,
+      "f1-score": 0.37209302325581395,
+      "support": 17.0
+    },
+    "COND_PSORIASIS": {
+      "precision": 0.6774193548387096,
+      "recall": 0.65625,
+      "f1-score": 0.6666666666666666,
+      "support": 32.0
+    },
+    "COND_URTICARIA": {
+      "precision": 0.5454545454545454,
+      "recall": 0.5625,
+      "f1-score": 0.5538461538461539,
+      "support": 32.0
+    },
+    "COND_VITILIGO": {
+      "precision": 0.8,
+      "recall": 0.75,
+      "f1-score": 0.7741935483870968,
+      "support": 16.0
+    },
+    "accuracy": 0.5589225589225589,
+    "macro avg": {
+      "precision": 0.5722925059308196,
+      "recall": 0.5360425420168068,
+      "f1-score": 0.5373216305999182,
+      "support": 297.0
+    },
+    "weighted avg": {
+      "precision": 0.5792476759779022,
+      "recall": 0.5589225589225589,
+      "f1-score": 0.5560374289347849,
+      "support": 297.0
+    }
+  },
+  "history": [
+    {
+      "stage": "finetune",
+      "epoch": 1,
+      "clean_train_acc": 0.7872,
+      "val_loss": 1.8863,
+      "val_top1": 0.5084,
+      "val_top3": 0.7273,
+      "val_f1": 0.5041,
+      "used_ema": false
+    },
+    {
+      "stage": "finetune",
+      "epoch": 2,
+      "clean_train_acc": 0.8345,
+      "val_loss": 1.8339,
+      "val_top1": 0.5118,
+      "val_top3": 0.7475,
+      "val_f1": 0.5125,
+      "used_ema": false
+    },
+    {
+      "stage": "finetune",
+      "epoch": 3,
+      "clean_train_acc": 0.858,
+      "val_loss": 1.7671,
+      "val_top1": 0.5556,
+      "val_top3": 0.7643,
+      "val_f1": 0.5468,
+      "used_ema": true
+    },
+    {
+      "stage": "finetune",
+      "epoch": 4,
+      "clean_train_acc": 0.8597,
+      "val_loss": 1.7658,
+      "val_top1": 0.5657,
+      "val_top3": 0.7744,
+      "val_f1": 0.5571,
+      "used_ema": true
+    }
+  ]
+}

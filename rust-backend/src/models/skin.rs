@@ -109,7 +109,9 @@ pub fn preprocess_skin_dynamic(
     let resized = img.resize_exact(new_w, new_h, FilterType::CatmullRom);
     let crop_x = (new_w.saturating_sub(img_size)) / 2;
     let crop_y = (new_h.saturating_sub(img_size)) / 2;
-    let cropped = resized.crop_imm(crop_x, crop_y, img_size, img_size).to_rgb8();
+    let cropped = resized
+        .crop_imm(crop_x, crop_y, img_size, img_size)
+        .to_rgb8();
 
     let sz = img_size as usize;
     let batch = if use_tta { 2 } else { 1 };
@@ -163,19 +165,33 @@ impl SkinEngine {
         })
     }
 
-    pub fn predict_bytes(&self, image_bytes: &[u8], top_k: usize) -> Result<SkinAnalysisResult, SkinModelError> {
-        let img = image::load_from_memory(image_bytes)
-            .map_err(|e| SkinModelError::Image(format!("Failed to decode skin image bytes: {e}")))?;
+    pub fn predict_bytes(
+        &self,
+        image_bytes: &[u8],
+        top_k: usize,
+    ) -> Result<SkinAnalysisResult, SkinModelError> {
+        let img = image::load_from_memory(image_bytes).map_err(|e| {
+            SkinModelError::Image(format!("Failed to decode skin image bytes: {e}"))
+        })?;
         self.predict_image(&img, top_k)
     }
 
-    pub fn predict_file(&self, path: &Path, top_k: usize) -> Result<SkinAnalysisResult, SkinModelError> {
-        let img = image::open(path)
-            .map_err(|e| SkinModelError::Image(format!("Failed to open {}: {e}", path.display())))?;
+    pub fn predict_file(
+        &self,
+        path: &Path,
+        top_k: usize,
+    ) -> Result<SkinAnalysisResult, SkinModelError> {
+        let img = image::open(path).map_err(|e| {
+            SkinModelError::Image(format!("Failed to open {}: {e}", path.display()))
+        })?;
         self.predict_image(&img, top_k)
     }
 
-    pub fn predict_image(&self, img: &DynamicImage, top_k: usize) -> Result<SkinAnalysisResult, SkinModelError> {
+    pub fn predict_image(
+        &self,
+        img: &DynamicImage,
+        top_k: usize,
+    ) -> Result<SkinAnalysisResult, SkinModelError> {
         let t0 = Instant::now();
         let (tensor, orig_w, orig_h) = preprocess_skin_dynamic(
             img,

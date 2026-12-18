@@ -26,7 +26,9 @@ use crate::context::{
 };
 use crate::db::{ChatMessage, Database, SessionAnalysisContext, UploadedImageRef};
 use crate::knowledge::{tokenize_text, KnowledgeBase};
-use crate::llm::gemini::{infer_image_mime, GeminiClient, GeminiError, GeminiImagePart, GeminiTurn};
+use crate::llm::gemini::{
+    infer_image_mime, GeminiClient, GeminiError, GeminiImagePart, GeminiTurn,
+};
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::BioClipEngine;
 use crate::models::skin::SkinEngine;
@@ -265,8 +267,15 @@ impl Orchestrator {
             .unwrap_or_else(|| tracker.request_id.clone());
 
         if is_cancelled(cancel_flag.as_ref()) {
-            tracker.finish("CANCELLED", "REAL_AGENT", "Request cancelled before start", None);
-            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            tracker.finish(
+                "CANCELLED",
+                "REAL_AGENT",
+                "Request cancelled before start",
+                None,
+            );
+            return Err(OrchestratorError::Cancelled(
+                "Analysis request cancelled.".into(),
+            ));
         }
 
         emit_stream_event(
@@ -305,12 +314,23 @@ impl Orchestrator {
         }
 
         if is_cancelled(cancel_flag.as_ref()) {
-            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after input validation", None);
-            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            tracker.finish(
+                "CANCELLED",
+                "REAL_AGENT",
+                "Cancelled after input validation",
+                None,
+            );
+            return Err(OrchestratorError::Cancelled(
+                "Analysis request cancelled.".into(),
+            ));
         }
 
         let history = self.db.get_messages(&cid).await.unwrap_or_default();
-        let last_ctx = self.db.get_last_analysis_context(&cid).await.unwrap_or(None);
+        let last_ctx = self
+            .db
+            .get_last_analysis_context(&cid)
+            .await
+            .unwrap_or(None);
         let raw_text = a1_out.symptoms_text.clone().unwrap_or_default();
         let explicit_named_plants = if raw_text.is_empty() {
             Vec::new()
@@ -333,7 +353,10 @@ impl Orchestrator {
                 &format!(
                     "Resolved reference to '{}' ({}) [focus={:?}] | expanded='{}'",
                     resolved.resolved_entity.as_deref().unwrap_or("none"),
-                    resolved.resolved_entity_kind.as_deref().unwrap_or("unknown"),
+                    resolved
+                        .resolved_entity_kind
+                        .as_deref()
+                        .unwrap_or("unknown"),
                     resolved.focus,
                     resolved.expanded_query,
                 ),
@@ -349,7 +372,13 @@ impl Orchestrator {
         if effective_routing == "general_chat" {
             if !self.gemini_client.is_configured() {
                 let err_msg = "Google Gemini API key (GEMINI_API_KEY) is not configured. Set GEMINI_API_KEY in .env (see .env.example) or as an environment variable and restart the backend to enable ChatGPT-style generative AI answers.".to_string();
-                tracker.record_agent_stage("Gemini", "FAILED", "CONFIGURATION_ERROR", &err_msg, Some(&err_msg));
+                tracker.record_agent_stage(
+                    "Gemini",
+                    "FAILED",
+                    "CONFIGURATION_ERROR",
+                    &err_msg,
+                    Some(&err_msg),
+                );
                 tracker.finish("FAILED", "CONFIGURATION_ERROR", &err_msg, Some(&err_msg));
                 return Err(OrchestratorError::ModelUnavailable(err_msg));
             }
@@ -360,8 +389,17 @@ impl Orchestrator {
             let mut web_context_lines = Vec::new();
 
             if use_web_search || a1_out.needs_web_search {
-                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "WebSearch", "Searching public web sources...", None);
-                let search_q = if resolved.is_followup && resolved.resolved_entity_kind.as_deref() == Some("general_topic") {
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "WebSearch",
+                    "Searching public web sources...",
+                    None,
+                );
+                let search_q = if resolved.is_followup
+                    && resolved.resolved_entity_kind.as_deref() == Some("general_topic")
+                {
                     format!(
                         "{} {}",
                         resolved.resolved_entity.as_deref().unwrap_or(""),
@@ -372,12 +410,19 @@ impl Orchestrator {
                 } else {
                     user_q.clone()
                 };
-                tracker.record_agent_stage("WebSearch", "STARTED", "REAL_AGENT", "Searching public web", None);
+                tracker.record_agent_stage(
+                    "WebSearch",
+                    "STARTED",
+                    "REAL_AGENT",
+                    "Searching public web",
+                    None,
+                );
                 match self.web_tools.search(&search_q, 4).await {
                     Ok(sr) => {
                         for item in sr.results.iter().take(3) {
                             let snip = summarize_concise(&item.snippet, 180);
-                            web_context_lines.push(format!("- [{}]({}): {}", item.title, item.url, snip));
+                            web_context_lines
+                                .push(format!("- [{}]({}): {}", item.title, item.url, snip));
                             sources.push(SourceLink {
                                 title: item.title.clone(),
                                 url: Some(item.url.clone()),
@@ -389,7 +434,8 @@ impl Orchestrator {
                             if let Ok(page) = self.web_tools.fetch_page(&first.url).await {
                                 let txt = summarize_concise(&page.extracted_text, 480);
                                 if !txt.is_empty() {
-                                    web_context_lines.push(format!("Fetched excerpt ({}): {}", page.title, txt));
+                                    web_context_lines
+                                        .push(format!("Fetched excerpt ({}): {}", page.title, txt));
                                 }
                                 flow.push("WebsiteReader".into());
                             }
@@ -397,17 +443,36 @@ impl Orchestrator {
                         if !sr.results.is_empty() {
                             flow.push("WebSearch".into());
                         }
-                        tracker.record_agent_stage("WebSearch", "COMPLETED", "REAL_AGENT", &format!("Found {} results", sr.results.len()), None);
+                        tracker.record_agent_stage(
+                            "WebSearch",
+                            "COMPLETED",
+                            "REAL_AGENT",
+                            &format!("Found {} results", sr.results.len()),
+                            None,
+                        );
                     }
                     Err(e) => {
-                        tracker.record_agent_stage("WebSearch", "FAILED", "REAL_AGENT", &e.to_string(), Some(&e.to_string()));
+                        tracker.record_agent_stage(
+                            "WebSearch",
+                            "FAILED",
+                            "REAL_AGENT",
+                            &e.to_string(),
+                            Some(&e.to_string()),
+                        );
                     }
                 }
             }
 
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled before Gemini generation", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled before Gemini generation",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
 
             let mut sys_parts = vec![
@@ -431,7 +496,10 @@ impl Orchestrator {
                 "Gemini",
                 "STARTED",
                 "REAL_LLM",
-                &format!("Generating conversational reply with {}", self.gemini_client.model_name()),
+                &format!(
+                    "Generating conversational reply with {}",
+                    self.gemini_client.model_name()
+                ),
                 None,
             );
             let answer = match self
@@ -448,12 +516,25 @@ impl Orchestrator {
             {
                 Ok(text) => {
                     flow.push("Gemini".into());
-                    tracker.record_agent_stage("Gemini", "COMPLETED", "REAL_LLM", "Generated Gemini conversational reply", None);
+                    tracker.record_agent_stage(
+                        "Gemini",
+                        "COMPLETED",
+                        "REAL_LLM",
+                        "Generated Gemini conversational reply",
+                        None,
+                    );
                     text
                 }
                 Err(GeminiError::Cancelled) => {
-                    tracker.finish("CANCELLED", "REAL_LLM", "Cancelled during Gemini generation", None);
-                    return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                    tracker.finish(
+                        "CANCELLED",
+                        "REAL_LLM",
+                        "Cancelled during Gemini generation",
+                        None,
+                    );
+                    return Err(OrchestratorError::Cancelled(
+                        "Analysis request cancelled.".into(),
+                    ));
                 }
                 Err(err) => {
                     let msg = err.to_string();
@@ -475,7 +556,12 @@ impl Orchestrator {
             }
             let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
-            tracker.finish("COMPLETED", "REAL_LLM", "Completed Gemini general_chat", None);
+            tracker.finish(
+                "COMPLETED",
+                "REAL_LLM",
+                "Completed Gemini general_chat",
+                None,
+            );
             let artifact_id = format!("chat_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
@@ -496,21 +582,45 @@ impl Orchestrator {
                 execution_trace: tracker.to_value(),
                 agents: json!({"a1_input_processing": a1_out}),
             };
-            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
+                .await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 2. External Research (Public URL or explicit web research)
         if effective_routing == "external_research" {
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "WebSearch", "Retrieving public web sources...", None);
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "WebSearch",
+                "Retrieving public web sources...",
+                None,
+            );
             let user_q = a1_out.symptoms_text.clone().unwrap_or_default();
             let (search_items, fetched_pages, sources, errors) = self
-                .collect_external_context(&a1_out.detected_urls, if a1_out.detected_urls.is_empty() { Some(user_q.as_str()) } else { None }, &mut tracker, true)
+                .collect_external_context(
+                    &a1_out.detected_urls,
+                    if a1_out.detected_urls.is_empty() {
+                        Some(user_q.as_str())
+                    } else {
+                        None
+                    },
+                    &mut tracker,
+                    true,
+                )
                 .await;
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during external_research", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled during external_research",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
             let fallback_ext = if let Some(p0) = fetched_pages.first() {
                 format!(
@@ -521,20 +631,38 @@ impl Orchestrator {
             } else if let Some(s0) = search_items.first() {
                 format!("{}\n{}", s0.title, summarize_concise(&s0.snippet, 280))
             } else {
-                format!("No public webpage content could be retrieved. Errors: {}", errors.join("; "))
+                format!(
+                    "No public webpage content could be retrieved. Errors: {}",
+                    errors.join("; ")
+                )
             };
-
             let mut flow = vec![
                 "A1".into(),
-                if a1_out.detected_urls.is_empty() { "WebSearch".into() } else { "WebsiteReader".into() },
+                if a1_out.detected_urls.is_empty() {
+                    "WebSearch".into()
+                } else {
+                    "WebsiteReader".into()
+                },
             ];
-            let (answer, llm_provider, llm_configured) = if self.gemini_client.is_configured() && (!fetched_pages.is_empty() || !search_items.is_empty()) {
+            let (answer, llm_provider, llm_configured) = if self.gemini_client.is_configured()
+                && (!fetched_pages.is_empty() || !search_items.is_empty())
+            {
                 let mut web_lines = Vec::new();
                 for s in search_items.iter().take(4) {
-                    web_lines.push(format!("- [{}]({}): {}", s.title, s.url, summarize_concise(&s.snippet, 200)));
+                    web_lines.push(format!(
+                        "- [{}]({}): {}",
+                        s.title,
+                        s.url,
+                        summarize_concise(&s.snippet, 200)
+                    ));
                 }
                 for p in fetched_pages.iter().take(2) {
-                    web_lines.push(format!("Page '{} ({})': {}", p.title, p.final_url, summarize_concise(&p.extracted_text, 1200)));
+                    web_lines.push(format!(
+                        "Page '{} ({})': {}",
+                        p.title,
+                        p.final_url,
+                        summarize_concise(&p.extracted_text, 1200)
+                    ));
                 }
                 let sys = format!(
                     "You are a helpful AI research assistant. Answer the user's question clearly and conversationally using ONLY the retrieved public web sources below, citing source links inline.\n\nRetrieved sources:\n{}",
@@ -555,11 +683,22 @@ impl Orchestrator {
                 {
                     Ok(gen) => {
                         flow.push("Gemini".into());
-                        (gen, format!("google_gemini ({})", self.gemini_client.model_name()), true)
+                        (
+                            gen,
+                            format!("google_gemini ({})", self.gemini_client.model_name()),
+                            true,
+                        )
                     }
                     Err(GeminiError::Cancelled) => {
-                        tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during external_research Gemini", None);
-                        return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                        tracker.finish(
+                            "CANCELLED",
+                            "REAL_AGENT",
+                            "Cancelled during external_research Gemini",
+                            None,
+                        );
+                        return Err(OrchestratorError::Cancelled(
+                            "Analysis request cancelled.".into(),
+                        ));
                     }
                     Err(_) => (fallback_ext, "none".into(), false),
                 }
@@ -567,7 +706,12 @@ impl Orchestrator {
                 (fallback_ext, "none".into(), false)
             };
 
-            tracker.finish("COMPLETED", "REAL_AGENT", "Completed external_research", None);
+            tracker.finish(
+                "COMPLETED",
+                "REAL_AGENT",
+                "Completed external_research",
+                None,
+            );
             let artifact_id = format!("res_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
@@ -588,7 +732,8 @@ impl Orchestrator {
                 execution_trace: tracker.to_value(),
                 agents: json!({"a1_input_processing": a1_out}),
             };
-            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
+                .await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
@@ -596,7 +741,14 @@ impl Orchestrator {
         // 3. Text-only Botanical Query, Open-World Plants & Condition-Specific Plant Follow-ups:
         //    A1 -> (Context Resolution) -> A6 + Hybrid RAG (Dataset 4 + 391 KB + SQLite + GBIF/Wikipedia/PubMed) -> Gemini -> A3
         if effective_routing == "botanical_query" {
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Querying botanical catalog & Hybrid RAG...", None);
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "A6",
+                "Querying botanical catalog & Hybrid RAG...",
+                None,
+            );
             let user_q = raw_text.clone();
             let mut named_plants = explicit_named_plants.clone();
             if named_plants.is_empty() && !resolved.target_plants.is_empty() {
@@ -643,7 +795,14 @@ impl Orchestrator {
                 })
                 .collect();
 
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "HybridRAG", "Retrieving local KB, Dataset 4 & botanical literature...", None);
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "HybridRAG",
+                "Retrieving local KB, Dataset 4 & botanical literature...",
+                None,
+            );
             let rag = retrieve_hybrid_botanical_rag(
                 &named_plants,
                 &common_hints,
@@ -660,7 +819,12 @@ impl Orchestrator {
                 (Vec::new(), Vec::new(), rag.sources.clone())
             } else if use_web_search || a1_out.needs_web_search {
                 let (si, fp, es, _) = self
-                    .collect_external_context(&a1_out.detected_urls, Some(&user_q), &mut tracker, true)
+                    .collect_external_context(
+                        &a1_out.detected_urls,
+                        Some(&user_q),
+                        &mut tracker,
+                        true,
+                    )
                     .await;
                 (si, fp, es)
             } else {
@@ -668,12 +832,34 @@ impl Orchestrator {
             };
 
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled prior to final assembly",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
 
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
-            let a3_out = run_a3(&a1_out, None, None, &a6_out, &search_items, &fetched_pages, Some(&mut tracker));
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "A3",
+                "Assembling grounded explanation...",
+                None,
+            );
+            let a3_out = run_a3(
+                &a1_out,
+                None,
+                None,
+                &a6_out,
+                &search_items,
+                &fetched_pages,
+                Some(&mut tracker),
+            );
             let base_fallback = build_context_aware_botanical_answer(
                 &user_q,
                 &resolved,
@@ -687,7 +873,9 @@ impl Orchestrator {
             );
             let rag_dossier = format_hybrid_rag_for_prompt(&rag);
             let fallback_answer = if !in_391_catalog && !rag_dossier.trim().is_empty() {
-                if base_fallback.starts_with("No matching traditional entries found in the 391-species catalog.") {
+                if base_fallback.starts_with(
+                    "No matching traditional entries found in the 391-species catalog.",
+                ) {
                     rag_dossier
                 } else {
                     format!("{base_fallback}\n\n{rag_dossier}")
@@ -707,7 +895,10 @@ impl Orchestrator {
                     &a3_out.explanation_summary,
                     &search_items,
                     &fetched_pages,
-                    resolved.resolved_entity.as_deref().or_else(|| named_plants.first().map(String::as_str)),
+                    resolved
+                        .resolved_entity
+                        .as_deref()
+                        .or_else(|| named_plants.first().map(String::as_str)),
                 );
                 let user_prompt = if resolved.is_followup {
                     resolved.expanded_query.clone()
@@ -730,11 +921,22 @@ impl Orchestrator {
                     Ok(gen) => {
                         flow.push("Gemini".into());
                         flow.push("A3".into());
-                        (gen, format!("google_gemini ({})", self.gemini_client.model_name()), true)
+                        (
+                            gen,
+                            format!("google_gemini ({})", self.gemini_client.model_name()),
+                            true,
+                        )
                     }
                     Err(GeminiError::Cancelled) => {
-                        tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during botanical Gemini synthesis", None);
-                        return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                        tracker.finish(
+                            "CANCELLED",
+                            "REAL_AGENT",
+                            "Cancelled during botanical Gemini synthesis",
+                            None,
+                        );
+                        return Err(OrchestratorError::Cancelled(
+                            "Analysis request cancelled.".into(),
+                        ));
                     }
                     Err(err) => {
                         flow.push("A3".into());
@@ -771,8 +973,15 @@ impl Orchestrator {
             }
 
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during botanical_query", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled during botanical_query",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("botanical_query".into());
@@ -783,13 +992,19 @@ impl Orchestrator {
                 .map(|r| r.scientific_name.clone())
                 .collect();
             for p in &rag.plant_profiles {
-                if !p.scientific_name.is_empty() && !new_species.iter().any(|s| s.eq_ignore_ascii_case(&p.scientific_name)) {
+                if !p.scientific_name.is_empty()
+                    && !new_species
+                        .iter()
+                        .any(|s| s.eq_ignore_ascii_case(&p.scientific_name))
+                {
                     new_species.push(p.scientific_name.clone());
                 }
             }
             if !new_species.is_empty() {
                 next_ctx.matched_species = new_species.clone();
-                if !explicit_named_plants.is_empty() || !extract_open_world_plant_terms(&user_q).is_empty() {
+                if !explicit_named_plants.is_empty()
+                    || !extract_open_world_plant_terms(&user_q).is_empty()
+                {
                     next_ctx.predicted_plant = new_species.first().cloned();
                     next_ctx.predicted_common_name = a6_out
                         .matched_records
@@ -835,7 +1050,12 @@ impl Orchestrator {
                 })
             });
 
-            tracker.finish("COMPLETED", "REAL_AGENT", "Completed open-world botanical Hybrid RAG query", None);
+            tracker.finish(
+                "COMPLETED",
+                "REAL_AGENT",
+                "Completed open-world botanical Hybrid RAG query",
+                None,
+            );
             let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
@@ -864,14 +1084,22 @@ impl Orchestrator {
                     "a3_explainable_ai": a3_out,
                 }),
             };
-            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
+                .await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 3b. Skin & Symptom Follow-up Questions (using stored session analysis + A6/Gemini/A3)
         if effective_routing == "symptoms_followup" {
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Resolving symptom context & safety notes...", None);
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "A6",
+                "Resolving symptom context & safety notes...",
+                None,
+            );
             let user_q = raw_text.clone();
             let ctx_ref = last_ctx.as_ref();
             let dummy_a4 = ctx_ref.map(|c| A4Result {
@@ -885,11 +1113,7 @@ impl Orchestrator {
                 skin_analysis: None,
                 ood_assessment: None,
                 symptom_text_analysis: None,
-                skin_condition_ids: c
-                    .skin_top_condition_id
-                    .clone()
-                    .into_iter()
-                    .collect(),
+                skin_condition_ids: c.skin_top_condition_id.clone().into_iter().collect(),
                 urgency_levels: c.urgency_levels.clone(),
                 red_flags: c.red_flags.clone(),
                 candidate_categories: Vec::new(),
@@ -898,13 +1122,36 @@ impl Orchestrator {
             });
             let a6_out = run_a6(dummy_a4.as_ref(), None, &[], &self.kb, Some(&mut tracker));
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled prior to final assembly",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
 
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
-            let a3_out = run_a3(&a1_out, dummy_a4.as_ref(), None, &a6_out, &[], &[], Some(&mut tracker));
-            let fallback_answer = build_context_aware_symptom_answer(&user_q, &resolved, ctx_ref, &a6_out);
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "A3",
+                "Assembling grounded explanation...",
+                None,
+            );
+            let a3_out = run_a3(
+                &a1_out,
+                dummy_a4.as_ref(),
+                None,
+                &a6_out,
+                &[],
+                &[],
+                Some(&mut tracker),
+            );
+            let fallback_answer =
+                build_context_aware_symptom_answer(&user_q, &resolved, ctx_ref, &a6_out);
             let mut flow = vec!["A1".to_string(), "A6".into()];
             let (answer, llm_provider, llm_configured) = if self.gemini_client.is_configured() {
                 let grounded_prompt = build_ayurvedic_system_prompt(
@@ -939,11 +1186,22 @@ impl Orchestrator {
                     Ok(gen) => {
                         flow.push("Gemini".into());
                         flow.push("A3".into());
-                        (gen, format!("google_gemini ({})", self.gemini_client.model_name()), true)
+                        (
+                            gen,
+                            format!("google_gemini ({})", self.gemini_client.model_name()),
+                            true,
+                        )
                     }
                     Err(GeminiError::Cancelled) => {
-                        tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during symptom Gemini synthesis", None);
-                        return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                        tracker.finish(
+                            "CANCELLED",
+                            "REAL_AGENT",
+                            "Cancelled during symptom Gemini synthesis",
+                            None,
+                        );
+                        return Err(OrchestratorError::Cancelled(
+                            "Analysis request cancelled.".into(),
+                        ));
                     }
                     Err(err) => {
                         flow.push("A3".into());
@@ -974,8 +1232,15 @@ impl Orchestrator {
                 .collect();
 
             if is_cancelled(cancel_flag.as_ref()) {
-                tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled during symptoms_followup", None);
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                tracker.finish(
+                    "CANCELLED",
+                    "REAL_AGENT",
+                    "Cancelled during symptoms_followup",
+                    None,
+                );
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("symptoms_followup".into());
@@ -983,7 +1248,12 @@ impl Orchestrator {
             next_ctx.last_assistant_answer = Some(answer.clone());
             let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
 
-            tracker.finish("COMPLETED", "REAL_AGENT", "Completed context-aware symptoms_followup", None);
+            tracker.finish(
+                "COMPLETED",
+                "REAL_AGENT",
+                "Completed context-aware symptoms_followup",
+                None,
+            );
             let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
@@ -1011,13 +1281,21 @@ impl Orchestrator {
                     "a3_explainable_ai": a3_out,
                 }),
             };
-            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
+            self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
+                .await;
             self.save_artifact(&artifact_id, &resp);
             return Ok(resp);
         }
 
         // 4. Multimodal Ayurvedic Pipeline: A1 -> A2 -> (A4 / A5 / A4+A5) -> A6 -> A3
-        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A2", "Preprocessing image tensors and extracting context...", None);
+        emit_stream_event(
+            progress_tx.as_ref(),
+            "stage",
+            &stream_req_id,
+            "A2",
+            "Preprocessing image tensors and extracting context...",
+            None,
+        );
         let a2_bundle = run_a2_with_context(
             &a1_out,
             plant_bytes.as_deref(),
@@ -1029,50 +1307,141 @@ impl Orchestrator {
         .map_err(OrchestratorError::Internal)?;
 
         if is_cancelled(cancel_flag.as_ref()) {
-            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after A2 preprocessing", None);
-            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            tracker.finish(
+                "CANCELLED",
+                "REAL_AGENT",
+                "Cancelled after A2 preprocessing",
+                None,
+            );
+            return Err(OrchestratorError::Cancelled(
+                "Analysis request cancelled.".into(),
+            ));
         }
 
         let (a4_res, a5_res, flow): (Option<A4Result>, Option<A5Result>, Vec<String>) =
             if a1_out.routing_mode == "plant_only" {
-                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A5", "Identifying plant with BioCLIP 2.5...", None);
-                tracker.record_agent_stage("A4", "COMPLETED", "SKIPPED", "Skipped A4 for plant_only", None);
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "A5",
+                    "Identifying plant with BioCLIP 2.5...",
+                    None,
+                );
+                tracker.record_agent_stage(
+                    "A4",
+                    "COMPLETED",
+                    "SKIPPED",
+                    "Skipped A4 for plant_only",
+                    None,
+                );
                 let payload = a2_bundle.output.a5_payload.clone().expect("a5 payload");
                 let bytes = a2_bundle.plant_image_bytes.clone();
                 let engine = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
-                let r5 = tokio::task::spawn_blocking(move || {
+                let r5 = match tokio::task::spawn_blocking(move || {
                     run_a5(&payload, bytes.as_deref(), engine.as_deref(), &kb, None)
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                .map_err(OrchestratorError::ModelUnavailable)?;
+                {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A5", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
-                (None, Some(r5), vec!["A1".into(), "A2".into(), "A5".into(), "A6".into(), "A3".into()])
+                (
+                    None,
+                    Some(r5),
+                    vec![
+                        "A1".into(),
+                        "A2".into(),
+                        "A5".into(),
+                        "A6".into(),
+                        "A3".into(),
+                    ],
+                )
             } else if a1_out.routing_mode == "symptoms_only" {
-                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4", "Analyzing symptoms & skin features (DenseNet201 + OOD)...", None);
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "A4",
+                    "Analyzing symptoms & skin features (DenseNet201 + OOD)...",
+                    None,
+                );
                 let payload = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let bytes = a2_bundle.skin_image_bytes.clone();
+                let fail_mode = if bytes.is_some() {
+                    "REAL_MODEL"
+                } else {
+                    "REAL_AGENT"
+                };
                 let engine = self.skin_engine.clone();
                 let bio = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
-                let r4 = tokio::task::spawn_blocking(move || {
+                let r4 = match tokio::task::spawn_blocking(move || {
                     let skin_obs = bytes
                         .as_deref()
                         .zip(bio.as_deref())
                         .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
-                    run_a4(&payload, bytes.as_deref(), engine.as_deref(), skin_obs.as_ref(), &kb, None)
+                    run_a4(
+                        &payload,
+                        bytes.as_deref(),
+                        engine.as_deref(),
+                        skin_obs.as_ref(),
+                        &kb,
+                        None,
+                    )
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                .map_err(OrchestratorError::ModelUnavailable)?;
+                {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A4", "FAILED", fail_mode, &msg, Some(&msg));
+                        tracker.finish("FAILED", fail_mode, &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A4", "COMPLETED", &r4.execution_mode, &r4.notes, None);
-                tracker.record_agent_stage("A5", "COMPLETED", "SKIPPED", "Skipped A5 for symptoms_only", None);
-                (Some(r4), None, vec!["A1".into(), "A2".into(), "A4".into(), "A6".into(), "A3".into()])
+                tracker.record_agent_stage(
+                    "A5",
+                    "COMPLETED",
+                    "SKIPPED",
+                    "Skipped A5 for symptoms_only",
+                    None,
+                );
+                (
+                    Some(r4),
+                    None,
+                    vec![
+                        "A1".into(),
+                        "A2".into(),
+                        "A4".into(),
+                        "A6".into(),
+                        "A3".into(),
+                    ],
+                )
             } else {
-                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A4+A5", "Running BioCLIP 2.5 plant & DenseNet201 skin models...", None);
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "A4+A5",
+                    "Running BioCLIP 2.5 plant & DenseNet201 skin models...",
+                    None,
+                );
                 let p4 = a2_bundle.output.a4_payload.clone().expect("a4 payload");
                 let b4 = a2_bundle.skin_image_bytes.clone();
+                let fail_mode_a4 = if b4.is_some() {
+                    "REAL_MODEL"
+                } else {
+                    "REAL_AGENT"
+                };
                 let e4 = self.skin_engine.clone();
                 let bio4 = self.bioclip_engine.clone();
                 let kb4 = self.kb.clone();
@@ -1087,34 +1456,75 @@ impl Orchestrator {
                         .as_deref()
                         .zip(bio4.as_deref())
                         .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
-                    run_a4(&p4, b4.as_deref(), e4.as_deref(), skin_obs.as_ref(), &kb4, None)
+                    run_a4(
+                        &p4,
+                        b4.as_deref(),
+                        e4.as_deref(),
+                        skin_obs.as_ref(),
+                        &kb4,
+                        None,
+                    )
                 });
                 let h5 = tokio::task::spawn_blocking(move || {
                     run_a5(&p5, b5.as_deref(), e5.as_deref(), &kb5, None)
                 });
                 let (res4, res5) = tokio::join!(h4, h5);
-                let r4 = res4
-                    .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                    .map_err(OrchestratorError::ModelUnavailable)?;
-                let r5 = res5
-                    .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                    .map_err(OrchestratorError::ModelUnavailable)?;
+                let r4 = match res4.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A4", "FAILED", fail_mode_a4, &msg, Some(&msg));
+                        tracker.finish("FAILED", fail_mode_a4, &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
+                let r5 = match res5.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A5", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A4", "COMPLETED", &r4.execution_mode, &r4.notes, None);
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
-                (Some(r4), Some(r5), vec!["A1".into(), "A2".into(), "A4 + A5".into(), "A6".into(), "A3".into()])
+                (
+                    Some(r4),
+                    Some(r5),
+                    vec![
+                        "A1".into(),
+                        "A2".into(),
+                        "A4 + A5".into(),
+                        "A6".into(),
+                        "A3".into(),
+                    ],
+                )
             };
 
         if is_cancelled(cancel_flag.as_ref()) {
-            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled after model inference", None);
-            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            tracker.finish(
+                "CANCELLED",
+                "REAL_AGENT",
+                "Cancelled after model inference",
+                None,
+            );
+            return Err(OrchestratorError::Cancelled(
+                "Analysis request cancelled.".into(),
+            ));
         }
 
         // Open-World Botanical Vision enrichment when BioCLIP detects an out-of-catalog / uncertain plant
         // or a multi-plant photo containing regions absent from the 391 Ayurvedic classes.
         let mut flow = flow;
         let a5_res = if let Some(r5) = a5_res {
-            let mime_hint = a1_out.plant_image.as_ref().and_then(|m| m.content_type.as_deref());
-            let q_hint = a1_out.symptoms_text.as_deref().map(str::trim).filter(|s| !s.is_empty());
+            let mime_hint = a1_out
+                .plant_image
+                .as_ref()
+                .and_then(|m| m.content_type.as_deref());
+            let q_hint = a1_out
+                .symptoms_text
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
             let enriched = self
                 .enrich_a5_with_open_world_vision(
                     a2_bundle.plant_image_bytes.as_deref(),
@@ -1127,7 +1537,9 @@ impl Orchestrator {
                     &mut tracker,
                 )
                 .await?;
-            if enriched.adapter_source.contains("open_world") && !flow.iter().any(|s| s == "OpenWorldVision") {
+            if enriched.adapter_source.contains("open_world")
+                && !flow.iter().any(|s| s == "OpenWorldVision")
+            {
                 if let Some(pos) = flow.iter().position(|s| s == "A6") {
                     flow.insert(pos, "OpenWorldVision".into());
                 }
@@ -1137,8 +1549,21 @@ impl Orchestrator {
             None
         };
 
-        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A6", "Cross-checking botanical catalog, Hybrid RAG & safety rules...", None);
-        let a6_out = run_a6(a4_res.as_ref(), a5_res.as_ref(), &[], &self.kb, Some(&mut tracker));
+        emit_stream_event(
+            progress_tx.as_ref(),
+            "stage",
+            &stream_req_id,
+            "A6",
+            "Cross-checking botanical catalog, Hybrid RAG & safety rules...",
+            None,
+        );
+        let a6_out = run_a6(
+            a4_res.as_ref(),
+            a5_res.as_ref(),
+            &[],
+            &self.kb,
+            Some(&mut tracker),
+        );
 
         let user_question_opt = a1_out
             .symptoms_text
@@ -1200,7 +1625,11 @@ impl Orchestrator {
                     .and_then(|r| r.skin_analysis.as_ref())
                     .is_some()
                     && user_question_opt
-                        .map(|q| q.contains('?') || q.to_ascii_lowercase().contains("what ") || q.to_ascii_lowercase().contains("how "))
+                        .map(|q| {
+                            q.contains('?')
+                                || q.to_ascii_lowercase().contains("what ")
+                                || q.to_ascii_lowercase().contains("how ")
+                        })
                         .unwrap_or(false)));
 
         let rag_result = if !rag_plants.is_empty() {
@@ -1209,7 +1638,14 @@ impl Orchestrator {
                 || is_open_world_outside_391
                 || auto_research_for_question;
             if allow_live {
-                emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "HybridRAG", "Retrieving GBIF taxonomy, PubMed studies & botanical knowledge...", None);
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "HybridRAG",
+                    "Retrieving GBIF taxonomy, PubMed studies & botanical knowledge...",
+                    None,
+                );
             }
             let r = retrieve_hybrid_botanical_rag(
                 &rag_plants,
@@ -1241,8 +1677,17 @@ impl Orchestrator {
             .map(|r| r.sources.clone())
             .unwrap_or_default();
 
-        if ext_sources.is_empty() && (use_web_search || a1_out.needs_web_search || auto_research_for_question) {
-            emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "WebSearch", "Checking public scientific/botanical sources...", None);
+        if ext_sources.is_empty()
+            && (use_web_search || a1_out.needs_web_search || auto_research_for_question)
+        {
+            emit_stream_event(
+                progress_tx.as_ref(),
+                "stage",
+                &stream_req_id,
+                "WebSearch",
+                "Checking public scientific/botanical sources...",
+                None,
+            );
             if let Some(sci) = valid_plant_name {
                 let common = a5_res
                     .as_ref()
@@ -1255,7 +1700,13 @@ impl Orchestrator {
                     format!("{sci} {common} medicinal plant")
                 };
                 let (si, fp, es, _) = self
-                    .collect_species_external_context(&a1_out.detected_urls, sci, common, &plant_q, &mut tracker)
+                    .collect_species_external_context(
+                        &a1_out.detected_urls,
+                        sci,
+                        common,
+                        &plant_q,
+                        &mut tracker,
+                    )
                     .await;
                 if !si.is_empty() {
                     if let Some(pos) = flow.iter().position(|s| s == "A3") {
@@ -1275,7 +1726,12 @@ impl Orchestrator {
                     .map(|n| format!("{n} dermatology overview"));
                 if safe_q.is_some() || !a1_out.detected_urls.is_empty() {
                     let (si, fp, es, _) = self
-                        .collect_external_context(&a1_out.detected_urls, safe_q.as_deref(), &mut tracker, auto_research_for_question)
+                        .collect_external_context(
+                            &a1_out.detected_urls,
+                            safe_q.as_deref(),
+                            &mut tracker,
+                            auto_research_for_question,
+                        )
                         .await;
                     if !si.is_empty() {
                         if let Some(pos) = flow.iter().position(|s| s == "A3") {
@@ -1292,11 +1748,25 @@ impl Orchestrator {
         }
 
         if is_cancelled(cancel_flag.as_ref()) {
-            tracker.finish("CANCELLED", "REAL_AGENT", "Cancelled prior to final assembly", None);
-            return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+            tracker.finish(
+                "CANCELLED",
+                "REAL_AGENT",
+                "Cancelled prior to final assembly",
+                None,
+            );
+            return Err(OrchestratorError::Cancelled(
+                "Analysis request cancelled.".into(),
+            ));
         }
 
-        emit_stream_event(progress_tx.as_ref(), "stage", &stream_req_id, "A3", "Assembling grounded explanation...", None);
+        emit_stream_event(
+            progress_tx.as_ref(),
+            "stage",
+            &stream_req_id,
+            "A3",
+            "Assembling grounded explanation...",
+            None,
+        );
         let a3_out = run_a3(
             &a1_out,
             a4_res.as_ref(),
@@ -1313,7 +1783,9 @@ impl Orchestrator {
                 .map(|p| p.detected_plants.len() < 2)
                 .unwrap_or(true)
         {
-            if let (Some(uq), Some(sci), Some(ref p5)) = (user_question_opt, valid_plant_name, a5_res.as_ref()) {
+            if let (Some(uq), Some(sci), Some(ref p5)) =
+                (user_question_opt, valid_plant_name, a5_res.as_ref())
+            {
                 let same_turn_resolved = ResolvedContext {
                     is_followup: false,
                     resolved_entity: Some(sci.clone()),
@@ -1346,13 +1818,25 @@ impl Orchestrator {
             let mut img_parts = Vec::new();
             if let Some(ref b) = a2_bundle.plant_image_bytes {
                 img_parts.push(GeminiImagePart {
-                    mime_type: infer_image_mime(b, a1_out.plant_image.as_ref().and_then(|m| m.content_type.as_deref())),
+                    mime_type: infer_image_mime(
+                        b,
+                        a1_out
+                            .plant_image
+                            .as_ref()
+                            .and_then(|m| m.content_type.as_deref()),
+                    ),
                     bytes: b.clone(),
                 });
             }
             if let Some(ref b) = a2_bundle.skin_image_bytes {
                 img_parts.push(GeminiImagePart {
-                    mime_type: infer_image_mime(b, a1_out.skin_image.as_ref().and_then(|m| m.content_type.as_deref())),
+                    mime_type: infer_image_mime(
+                        b,
+                        a1_out
+                            .skin_image
+                            .as_ref()
+                            .and_then(|m| m.content_type.as_deref()),
+                    ),
                     bytes: b.clone(),
                 });
             }
@@ -1475,7 +1959,8 @@ impl Orchestrator {
             if let Some(ref sa) = r4.skin_analysis {
                 next_ctx.skin_top_prediction = sa.top_prediction.clone();
                 next_ctx.skin_top_condition_id = sa.top_condition_id.clone();
-                next_ctx.skin_identification = Some(serde_json::to_value(sa).unwrap_or(Value::Null));
+                next_ctx.skin_identification =
+                    Some(serde_json::to_value(sa).unwrap_or(Value::Null));
                 if let Some(ref spred) = sa.top_prediction {
                     next_ctx.entities.retain(|e| e != spred);
                     next_ctx.entities.insert(0, spred.clone());
@@ -1492,7 +1977,12 @@ impl Orchestrator {
         }
         if let Some(ref r) = rag_result {
             for p in &r.plant_profiles {
-                if !p.scientific_name.is_empty() && !next_ctx.matched_species.iter().any(|s| s.eq_ignore_ascii_case(&p.scientific_name)) {
+                if !p.scientific_name.is_empty()
+                    && !next_ctx
+                        .matched_species
+                        .iter()
+                        .any(|s| s.eq_ignore_ascii_case(&p.scientific_name))
+                {
                     next_ctx.matched_species.push(p.scientific_name.clone());
                 }
             }
@@ -1514,12 +2004,22 @@ impl Orchestrator {
             }
         }
 
-        let overall_mode = if a5_res.is_some() || a4_res.as_ref().and_then(|r| r.skin_analysis.as_ref()).is_some() {
+        let overall_mode = if a5_res.is_some()
+            || a4_res
+                .as_ref()
+                .and_then(|r| r.skin_analysis.as_ref())
+                .is_some()
+        {
             "REAL_MODEL"
         } else {
             "REAL_AGENT"
         };
-        tracker.finish("COMPLETED", overall_mode, &format!("Completed {} pipeline", a1_out.routing_mode), None);
+        tracker.finish(
+            "COMPLETED",
+            overall_mode,
+            &format!("Completed {} pipeline", a1_out.routing_mode),
+            None,
+        );
 
         let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
         let resp = ChatAnalysisResponse {
@@ -1529,8 +2029,12 @@ impl Orchestrator {
             created_at: Utc::now().to_rfc3339(),
             routing_mode: a1_out.routing_mode.clone(),
             answer: final_answer,
-            plant_identification: a5_res.as_ref().map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
-            symptom_analysis: a4_res.as_ref().map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
+            plant_identification: a5_res
+                .as_ref()
+                .map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
+            symptom_analysis: a4_res
+                .as_ref()
+                .map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
             knowledge_mapping: Some(km_val),
             sources,
             safety_notices: a3_out.safety_notices.clone(),
@@ -1548,7 +2052,8 @@ impl Orchestrator {
                 "a3_explainable_ai": a3_out,
             }),
         };
-        self.persist_turn_with_cards(&cid, &user_summary, &a1_out, &resp).await;
+        self.persist_turn_with_cards(&cid, &user_summary, &a1_out, &resp)
+            .await;
         self.save_artifact(&artifact_id, &resp);
         Ok(resp)
     }
@@ -1559,14 +2064,25 @@ impl Orchestrator {
         search_query: Option<&str>,
         tracker: &mut ExecutionTracker,
         fetch_top_search_page: bool,
-    ) -> (Vec<SearchResultItem>, Vec<PageExtractionOutput>, Vec<SourceLink>, Vec<String>) {
+    ) -> (
+        Vec<SearchResultItem>,
+        Vec<PageExtractionOutput>,
+        Vec<SourceLink>,
+        Vec<String>,
+    ) {
         let mut search_items = Vec::new();
         let mut fetched_pages = Vec::new();
         let mut sources = Vec::new();
         let mut errors = Vec::new();
 
         if let Some(q) = search_query {
-            tracker.record_agent_stage("WebSearch", "STARTED", "REAL_AGENT", "Running public web search", None);
+            tracker.record_agent_stage(
+                "WebSearch",
+                "STARTED",
+                "REAL_AGENT",
+                "Running public web search",
+                None,
+            );
             match self.web_tools.search(q, 5).await {
                 Ok(sr) => {
                     for item in &sr.results {
@@ -1578,12 +2094,24 @@ impl Orchestrator {
                         });
                     }
                     search_items = sr.results;
-                    tracker.record_agent_stage("WebSearch", "COMPLETED", "REAL_AGENT", &format!("Found {} results", search_items.len()), None);
+                    tracker.record_agent_stage(
+                        "WebSearch",
+                        "COMPLETED",
+                        "REAL_AGENT",
+                        &format!("Found {} results", search_items.len()),
+                        None,
+                    );
                 }
                 Err(e) => {
                     let msg = format!("Web search failed: {e}");
                     errors.push(msg.clone());
-                    tracker.record_agent_stage("WebSearch", "FAILED", "REAL_AGENT", &msg, Some(&msg));
+                    tracker.record_agent_stage(
+                        "WebSearch",
+                        "FAILED",
+                        "REAL_AGENT",
+                        &msg,
+                        Some(&msg),
+                    );
                 }
             }
         }
@@ -1596,7 +2124,13 @@ impl Orchestrator {
         }
 
         for u in target_urls.into_iter().take(2) {
-            tracker.record_agent_stage("WebsiteReader", "STARTED", "REAL_AGENT", &format!("Fetching {u}"), None);
+            tracker.record_agent_stage(
+                "WebsiteReader",
+                "STARTED",
+                "REAL_AGENT",
+                &format!("Fetching {u}"),
+                None,
+            );
             match self.web_tools.fetch_page(&u).await {
                 Ok(page) => {
                     if is_bot_challenge_text(&page.title, &page.extracted_text) {
@@ -1609,7 +2143,10 @@ impl Orchestrator {
                         );
                         continue;
                     }
-                    if !sources.iter().any(|s| s.url.as_deref() == Some(page.final_url.as_str())) {
+                    if !sources
+                        .iter()
+                        .any(|s| s.url.as_deref() == Some(page.final_url.as_str()))
+                    {
                         sources.push(SourceLink {
                             title: page.title.clone(),
                             url: Some(page.final_url.clone()),
@@ -1617,13 +2154,25 @@ impl Orchestrator {
                             snippet: Some(page.extracted_text.chars().take(240).collect()),
                         });
                     }
-                    tracker.record_agent_stage("WebsiteReader", "COMPLETED", "REAL_AGENT", &format!("Fetched '{}'", page.title), None);
+                    tracker.record_agent_stage(
+                        "WebsiteReader",
+                        "COMPLETED",
+                        "REAL_AGENT",
+                        &format!("Fetched '{}'", page.title),
+                        None,
+                    );
                     fetched_pages.push(page);
                 }
                 Err(e) => {
                     let msg = format!("Website fetch failed: {e}");
                     errors.push(msg.clone());
-                    tracker.record_agent_stage("WebsiteReader", "FAILED", "REAL_AGENT", &msg, Some(&msg));
+                    tracker.record_agent_stage(
+                        "WebsiteReader",
+                        "FAILED",
+                        "REAL_AGENT",
+                        &msg,
+                        Some(&msg),
+                    );
                 }
             }
         }
@@ -1638,14 +2187,21 @@ impl Orchestrator {
         common: &str,
         primary_q: &str,
         tracker: &mut ExecutionTracker,
-    ) -> (Vec<SearchResultItem>, Vec<PageExtractionOutput>, Vec<SourceLink>, Vec<String>) {
+    ) -> (
+        Vec<SearchResultItem>,
+        Vec<PageExtractionOutput>,
+        Vec<SourceLink>,
+        Vec<String>,
+    ) {
         let (mut si, mut fp, mut es, mut errs) = self
             .collect_external_context(urls, Some(primary_q), tracker, true)
             .await;
 
         si.retain(|s| is_relevant_to_species(&s.title, &s.snippet, sci, common));
         fp.retain(|p| is_relevant_to_species(&p.title, &p.extracted_text, sci, common));
-        es.retain(|s| is_relevant_to_species(&s.title, s.snippet.as_deref().unwrap_or(""), sci, common));
+        es.retain(|s| {
+            is_relevant_to_species(&s.title, s.snippet.as_deref().unwrap_or(""), sci, common)
+        });
 
         // If targeted query hit throttling/irrelevant results, fall back to clean species-name lookup.
         if si.is_empty() && fp.is_empty() {
@@ -1662,7 +2218,14 @@ impl Orchestrator {
                 .collect();
             es = es2
                 .into_iter()
-                .filter(|s| is_relevant_to_species(&s.title, s.snippet.as_deref().unwrap_or(""), sci, common))
+                .filter(|s| {
+                    is_relevant_to_species(
+                        &s.title,
+                        s.snippet.as_deref().unwrap_or(""),
+                        sci,
+                        common,
+                    )
+                })
                 .collect();
             errs.extend(errs2);
         }
@@ -1675,8 +2238,14 @@ impl Orchestrator {
         url: Option<&str>,
         query: Option<&str>,
     ) -> Result<ResearchResponse, OrchestratorError> {
-        let clean_url = url.map(|s| s.trim()).filter(|s| !s.is_empty()).map(|s| s.to_string());
-        let clean_query = query.map(|s| s.trim()).filter(|s| !s.is_empty()).map(|s| s.to_string());
+        let clean_url = url
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
+        let clean_query = query
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
         if clean_url.is_none() && clean_query.is_none() {
             return Err(OrchestratorError::Validation(
                 "Provide either a public website URL or a research search query.".into(),
@@ -1721,13 +2290,19 @@ impl Orchestrator {
             }
         }
 
-        tracker.finish("COMPLETED", "REAL_AGENT", "External research completed", None);
+        tracker.finish(
+            "COMPLETED",
+            "REAL_AGENT",
+            "External research completed",
+            None,
+        );
 
         Ok(ResearchResponse {
             request_id: tracker.request_id,
             verified: false,
             verification_label: "EXTERNAL_PUBLIC_WEB".into(),
-            privacy_notice: "No private health data or uploaded images were sent to external sites.".into(),
+            privacy_notice:
+                "No private health data or uploaded images were sent to external sites.".into(),
             retrieved_at: Utc::now().to_rfc3339(),
             query: clean_query,
             requested_url: clean_url,
@@ -1743,7 +2318,10 @@ impl Orchestrator {
         if fs::create_dir_all(&self.config.artifacts_dir).is_err() {
             return;
         }
-        let path: PathBuf = self.config.artifacts_dir.join(format!("{artifact_id}.json"));
+        let path: PathBuf = self
+            .config
+            .artifacts_dir
+            .join(format!("{artifact_id}.json"));
         if let Ok(text) = serde_json::to_string_pretty(resp) {
             let _ = fs::write(path, text);
         }
@@ -1865,10 +2443,18 @@ impl Orchestrator {
         {
             Ok(res) => res,
             Err(GeminiError::Cancelled) => {
-                return Err(OrchestratorError::Cancelled("Analysis request cancelled.".into()));
+                return Err(OrchestratorError::Cancelled(
+                    "Analysis request cancelled.".into(),
+                ));
             }
             Err(err) => {
-                tracker.record_agent_stage("OpenWorldVision", "FAILED", "REAL_LLM", &err.to_string(), Some(&err.to_string()));
+                tracker.record_agent_stage(
+                    "OpenWorldVision",
+                    "FAILED",
+                    "REAL_LLM",
+                    &err.to_string(),
+                    Some(&err.to_string()),
+                );
                 return Ok(r5);
             }
         };
@@ -1884,15 +2470,18 @@ impl Orchestrator {
                     ow.overall_note.clone()
                 };
             }
-            tracker.record_agent_stage("OpenWorldVision", "COMPLETED", "REAL_LLM", "No plant confirmed by open-world vision", None);
+            tracker.record_agent_stage(
+                "OpenWorldVision",
+                "COMPLETED",
+                "REAL_LLM",
+                "No plant confirmed by open-world vision",
+                None,
+            );
             return Ok(r5);
         }
 
         let primary = &ow.plants[0];
-        let best_sci = primary
-            .scientific_name
-            .trim()
-            .to_string();
+        let best_sci = primary.scientific_name.trim().to_string();
         let best_sci_opt = if !best_sci.is_empty() {
             Some(best_sci.clone())
         } else if !primary.genus.trim().is_empty() {
@@ -1969,7 +2558,8 @@ impl Orchestrator {
             r5.predicted_botanical_name = best_sci_opt.clone();
             r5.predicted_common_name = best_common_opt.clone();
             r5.confidence_score = Some(primary.confidence.clamp(0.05, 0.99));
-            r5.is_uncertain = primary.taxonomic_certainty == "uncertain" || primary.taxonomic_certainty == "broad_group";
+            r5.is_uncertain = primary.taxonomic_certainty == "uncertain"
+                || primary.taxonomic_certainty == "broad_group";
             r5.adapter_source = "bioclip25_open_set + gemini_vision_open_world".into();
             r5.leaf_details = Some(json!({
                 "matched_from": "open_world_gemini_vision + bioclip25_domain_guard",
@@ -1994,9 +2584,15 @@ impl Orchestrator {
                 ood.taxonomic_or_clinical_group = Some(format!(
                     "{} ({})",
                     primary.growth_form,
-                    if primary.family.is_empty() { "Open-world Flora" } else { &primary.family }
+                    if primary.family.is_empty() {
+                        "Open-world Flora"
+                    } else {
+                        &primary.family
+                    }
                 ));
-                ood.identification_method = "BioCLIP 2.5 open-set domain detection + Gemini Vision open-world botanical ID".into();
+                ood.identification_method =
+                    "BioCLIP 2.5 open-set domain detection + Gemini Vision open-world botanical ID"
+                        .into();
                 ood.dataset_status = "outside_391_species_catalog_open_world".into();
                 ood.confidence_or_uncertainty = format!(
                     "Open-world vision certainty: {} ({:.1}%)",
@@ -2004,7 +2600,8 @@ impl Orchestrator {
                     primary.confidence * 100.0
                 );
                 if !primary.visible_features.is_empty() {
-                    ood.visible_characteristics.extend(primary.visible_features.clone());
+                    ood.visible_characteristics
+                        .extend(primary.visible_features.clone());
                 }
                 if !primary.uncertainty_note.is_empty() {
                     r5.uncertainty_note = primary.uncertainty_note.clone();
@@ -2022,7 +2619,11 @@ impl Orchestrator {
             "OpenWorldVision",
             "COMPLETED",
             "REAL_LLM",
-            &format!("Open-world ID: {:?} ({} plant region(s))", r5.predicted_botanical_name, ow.plants.len()),
+            &format!(
+                "Open-world ID: {:?} ({} plant region(s))",
+                r5.predicted_botanical_name,
+                ow.plants.len()
+            ),
             None,
         );
         Ok(r5)
@@ -2033,7 +2634,10 @@ impl Orchestrator {
         if !re.is_match(artifact_id) {
             return Err("Invalid artifact ID format.".into());
         }
-        let path = self.config.artifacts_dir.join(format!("{artifact_id}.json"));
+        let path = self
+            .config
+            .artifacts_dir
+            .join(format!("{artifact_id}.json"));
         if !path.is_file() {
             return Err(format!("Artifact '{artifact_id}' not found."));
         }
@@ -2050,23 +2654,37 @@ fn build_session_memory_summary(last_ctx: Option<&SessionAnalysisContext>) -> Op
         if common.is_empty() {
             lines.push(format!("Latest identified plant in session: {sci}"));
         } else {
-            lines.push(format!("Latest identified plant in session: {sci} ({common})"));
+            lines.push(format!(
+                "Latest identified plant in session: {sci} ({common})"
+            ));
         }
     }
     if !ctx.matched_species.is_empty() {
-        lines.push(format!("Catalog-matched species in session: {}", ctx.matched_species.join(", ")));
+        lines.push(format!(
+            "Catalog-matched species in session: {}",
+            ctx.matched_species.join(", ")
+        ));
     }
     if let Some(ref skin) = ctx.skin_top_prediction {
         lines.push(format!("Latest skin classification in session: {skin}"));
     }
     if !ctx.identified_symptoms.is_empty() {
-        lines.push(format!("Reported symptoms in session: {}", ctx.identified_symptoms.join(", ")));
+        lines.push(format!(
+            "Reported symptoms in session: {}",
+            ctx.identified_symptoms.join(", ")
+        ));
     }
     if !ctx.urgency_levels.is_empty() {
-        lines.push(format!("Triage urgency levels: {}", ctx.urgency_levels.join(", ")));
+        lines.push(format!(
+            "Triage urgency levels: {}",
+            ctx.urgency_levels.join(", ")
+        ));
     }
     if !ctx.red_flags.is_empty() {
-        lines.push(format!("Red-flag alerts recorded: {}", ctx.red_flags.join(", ")));
+        lines.push(format!(
+            "Red-flag alerts recorded: {}",
+            ctx.red_flags.join(", ")
+        ));
     }
     if let Some(ref topic) = ctx.last_general_topic {
         lines.push(format!("Previous general conversation topic: {topic}"));
@@ -2170,7 +2788,10 @@ fn build_ayurvedic_system_prompt(
                     )
                 })
                 .collect();
-            s.push_str(&format!("\nMulti-plant region breakdown: {}", list.join("; ")));
+            s.push_str(&format!(
+                "\nMulti-plant region breakdown: {}",
+                list.join("; ")
+            ));
         }
         if let Some(ref ood) = r5.ood_assessment {
             s.push_str(&format!(
@@ -2216,32 +2837,56 @@ fn build_ayurvedic_system_prompt(
                     p.precautions.join("; ")
                 ));
             }
-            parts.push(format!("Botanical Monograph & Safety Mapping:\n{}", mlines.join("\n")));
+            parts.push(format!(
+                "Botanical Monograph & Safety Mapping:\n{}",
+                mlines.join("\n")
+            ));
         }
         if !r6.safety_notices.is_empty() {
-            parts.push(format!("Required Safety Notices:\n{}", r6.safety_notices.join("\n")));
+            parts.push(format!(
+                "Required Safety Notices:\n{}",
+                r6.safety_notices.join("\n")
+            ));
         }
     }
 
     if !grounded_summary.trim().is_empty() {
-        parts.push(format!("Verified Grounded Facts Summary:\n{}", summarize_concise(grounded_summary, 2000)));
+        parts.push(format!(
+            "Verified Grounded Facts Summary:\n{}",
+            summarize_concise(grounded_summary, 2000)
+        ));
     }
 
     if !search_items.is_empty() || !fetched_pages.is_empty() {
         let mut wlines = Vec::new();
         for item in search_items.iter().take(4) {
-            wlines.push(format!("- [{}]({}): {}", item.title, item.url, summarize_concise(&item.snippet, 180)));
+            wlines.push(format!(
+                "- [{}]({}): {}",
+                item.title,
+                item.url,
+                summarize_concise(&item.snippet, 180)
+            ));
         }
         for page in fetched_pages.iter().take(2) {
-            wlines.push(format!("Page '{} ({})': {}", page.title, page.final_url, summarize_concise(&page.extracted_text, 700)));
+            wlines.push(format!(
+                "Page '{} ({})': {}",
+                page.title,
+                page.final_url,
+                summarize_concise(&page.extracted_text, 700)
+            ));
         }
-        parts.push(format!("Retrieved Public Scientific/Web Sources:\n{}", wlines.join("\n")));
+        parts.push(format!(
+            "Retrieved Public Scientific/Web Sources:\n{}",
+            wlines.join("\n")
+        ));
     }
 
     if let Some(rag) = rag_ctx {
         let rag_text = format_hybrid_rag_for_prompt(rag);
         if !rag_text.trim().is_empty() {
-            parts.push(format!("Hybrid RAG Open-World Botanical & Clinical Dossier:\n{rag_text}"));
+            parts.push(format!(
+                "Hybrid RAG Open-World Botanical & Clinical Dossier:\n{rag_text}"
+            ));
         }
         if let Some(ref d4) = rag.symptom_dataset4 {
             if !d4.extracted_symptoms.is_empty() || !d4.red_flags.is_empty() {
@@ -2348,9 +2993,9 @@ fn find_explicit_species(text: &str, kb: &KnowledgeBase) -> Vec<String> {
     let q_low = text.to_ascii_lowercase();
     let hints = tokenize_text(text);
     let generic_words: &[&str] = &[
-        "plant", "tree", "herb", "bush", "vine", "leaf", "leaves", "shrub", "wild",
-        "indian", "common", "small", "large", "great", "false", "true", "sweet", "bitter",
-        "white", "black", "green", "yellow", "purple", "flower", "root", "seed", "bark",
+        "plant", "tree", "herb", "bush", "vine", "leaf", "leaves", "shrub", "wild", "indian",
+        "common", "small", "large", "great", "false", "true", "sweet", "bitter", "white", "black",
+        "green", "yellow", "purple", "flower", "root", "seed", "bark",
     ];
     let mut named_plants = Vec::new();
     for sp in &kb.species {
@@ -2512,9 +3157,21 @@ fn build_context_aware_botanical_answer(
                 .unwrap_or("Not listed");
             sections.push(format!(
                 "{plant_label}{conf_note} — Leaves: shape: {}; margin: {}; texture: {}; color: {}.",
-                if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
-                if rec.leaf_margin.is_empty() { "Unlisted" } else { &rec.leaf_margin },
-                if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
+                if rec.leaf_shape.is_empty() {
+                    "Unlisted"
+                } else {
+                    &rec.leaf_shape
+                },
+                if rec.leaf_margin.is_empty() {
+                    "Unlisted"
+                } else {
+                    &rec.leaf_margin
+                },
+                if rec.leaf_texture.is_empty() {
+                    "Unlisted"
+                } else {
+                    &rec.leaf_texture
+                },
                 color,
             ));
         }
@@ -2528,7 +3185,9 @@ fn build_context_aware_botanical_answer(
             ));
         }
         FollowUpFocus::PlantMedicinalUses => {
-            sections.push(format!("{plant_label}{conf_note} — Traditional uses: {uses}."));
+            sections.push(format!(
+                "{plant_label}{conf_note} — Traditional uses: {uses}."
+            ));
             sections.push(
                 "• Disease cure note: It is NOT a proven medical cure; studies look only at supportive/traditional roles.\n• Emergency warning: For severe or urgent symptoms (chest pain, breathing trouble, high fever, rapid worsening), seek immediate medical care rather than herbal remedies."
                     .into(),
@@ -2537,24 +3196,36 @@ fn build_context_aware_botanical_answer(
         _ => {
             sections.push(format!(
                 "{plant_label}{conf_note} — Traditional uses: {uses}. Leaves: {}, {}.",
-                if rec.leaf_shape.is_empty() { "Unlisted" } else { &rec.leaf_shape },
-                if rec.leaf_texture.is_empty() { "Unlisted" } else { &rec.leaf_texture },
+                if rec.leaf_shape.is_empty() {
+                    "Unlisted"
+                } else {
+                    &rec.leaf_shape
+                },
+                if rec.leaf_texture.is_empty() {
+                    "Unlisted"
+                } else {
+                    &rec.leaf_texture
+                },
             ));
         }
     }
 
-    let clean_page = fetched_pages
-        .iter()
-        .find(|p| is_relevant_to_species(&p.title, &p.extracted_text, &rec.scientific_name, &rec.common_name));
+    let clean_page = fetched_pages.iter().find(|p| {
+        is_relevant_to_species(
+            &p.title,
+            &p.extracted_text,
+            &rec.scientific_name,
+            &rec.common_name,
+        )
+    });
     if let Some(page0) = clean_page {
         let page_txt = summarize_concise(&page0.extracted_text, 220);
         if !page_txt.is_empty() {
             sections.push(format!("• Research note ({}): {page_txt}", page0.title));
         }
-    } else if let Some(first_ext) = search_items
-        .iter()
-        .find(|s| is_relevant_to_species(&s.title, &s.snippet, &rec.scientific_name, &rec.common_name))
-    {
+    } else if let Some(first_ext) = search_items.iter().find(|s| {
+        is_relevant_to_species(&s.title, &s.snippet, &rec.scientific_name, &rec.common_name)
+    }) {
         let ext_snip = summarize_concise(&first_ext.snippet, 200);
         if !ext_snip.is_empty() {
             sections.push(format!("• Research note ({}): {ext_snip}", first_ext.title));
@@ -2578,9 +3249,18 @@ fn build_context_aware_symptom_answer(
     match resolved.focus {
         FollowUpFocus::SkinConditionMeaning => {
             if let Some(ref sa) = ctx.skin_identification {
-                let name = sa.get("top_prediction").and_then(|v| v.as_str()).unwrap_or("Unknown");
-                let conf = sa.get("top_confidence").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                let group = sa.get("clinical_group").and_then(|v| v.as_str()).unwrap_or("Unlisted");
+                let name = sa
+                    .get("top_prediction")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Unknown");
+                let conf = sa
+                    .get("top_confidence")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+                let group = sa
+                    .get("clinical_group")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Unlisted");
                 let features = sa
                     .get("differential_predictions")
                     .and_then(|v| v.as_array())
@@ -2649,14 +3329,20 @@ fn build_context_aware_symptom_answer(
                     .matched_records
                     .iter()
                     .take(3)
-                    .map(|r| format!("- {} ({}): {}", r.scientific_name, r.common_name, r.medicinal_uses))
+                    .map(|r| {
+                        format!(
+                            "- {} ({}): {}",
+                            r.scientific_name, r.common_name, r.medicinal_uses
+                        )
+                    })
                     .collect();
                 sections.push(format!(
                     "Traditional Catalog Entries (non-curative research references):\n{}",
                     items.join("\n")
                 ));
             } else {
-                sections.push("No direct botanical catalog match was found for this condition.".into());
+                sections
+                    .push("No direct botanical catalog match was found for this condition.".into());
             }
         }
         _ => {
@@ -2664,7 +3350,11 @@ fn build_context_aware_symptom_answer(
                 sections.push(format!(
                     "Active Symptom Context: {}. Urgency: {}.",
                     ctx.identified_symptoms.join(", "),
-                    if ctx.urgency_levels.is_empty() { "unspecified".into() } else { ctx.urgency_levels.join(", ") }
+                    if ctx.urgency_levels.is_empty() {
+                        "unspecified".into()
+                    } else {
+                        ctx.urgency_levels.join(", ")
+                    }
                 ));
             }
             if !ctx.red_flags.is_empty() {

@@ -48,8 +48,20 @@ fn map_individual_species(
     urgencies: &[String],
     red_flags: &[String],
     kb: &KnowledgeBase,
-) -> (PerPlantMappingEntry, Option<MappedSpeciesEntry>, Vec<String>, Vec<String>) {
-    let single = kb.map_plants_and_symptoms(&[sci.to_string()], symptoms, skin_ids, urgencies, red_flags, 1);
+) -> (
+    PerPlantMappingEntry,
+    Option<MappedSpeciesEntry>,
+    Vec<String>,
+    Vec<String>,
+) {
+    let single = kb.map_plants_and_symptoms(
+        &[sci.to_string()],
+        symptoms,
+        skin_ids,
+        urgencies,
+        red_flags,
+        1,
+    );
     let rec_opt = single.matched_species.into_iter().next();
     let mono = kb.lookup_monograph(sci);
 
@@ -79,7 +91,10 @@ fn map_individual_species(
     let contraindications = mono
         .map(|m| m.contraindications.clone())
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "Not verified in local monograph; consult a clinician before topical or internal use.".into());
+        .unwrap_or_else(|| {
+            "Not verified in local monograph; consult a clinician before topical or internal use."
+                .into()
+        });
 
     let mut precautions = Vec::new();
     if let Some(m) = mono {
@@ -113,7 +128,12 @@ fn map_individual_species(
         precautions,
     };
 
-    (entry, rec_opt, single.safety_notices, single.source_references)
+    (
+        entry,
+        rec_opt,
+        single.safety_notices,
+        single.source_references,
+    )
 }
 
 pub fn run_a6(
@@ -134,7 +154,9 @@ pub fn run_a6(
         );
     }
 
-    let symptoms = a4.map(|r| r.identified_symptoms.clone()).unwrap_or_default();
+    let symptoms = a4
+        .map(|r| r.identified_symptoms.clone())
+        .unwrap_or_default();
     let skin_ids = a4.map(|r| r.skin_condition_ids.clone()).unwrap_or_default();
     let urgencies = a4.map(|r| r.urgency_levels.clone()).unwrap_or_default();
     let red_flags = a4.map(|r| r.red_flags.clone()).unwrap_or_default();
@@ -173,7 +195,10 @@ pub fn run_a6(
                     );
                     per_plant_mappings.push(entry);
                     if let Some(r) = rec_opt {
-                        if !multi_records.iter().any(|x: &MappedSpeciesEntry| x.scientific_name == r.scientific_name) {
+                        if !multi_records
+                            .iter()
+                            .any(|x: &MappedSpeciesEntry| x.scientific_name == r.scientific_name)
+                        {
                             multi_records.push(r);
                         }
                     }
@@ -225,27 +250,33 @@ pub fn run_a6(
         }
     }
 
-    let (matched_records, safety_notices, source_references) = if !multi_records.is_empty() || !per_plant_mappings.is_empty() {
-        (multi_records, multi_notices, multi_sources)
-    } else {
-        let mapped = kb.map_plants_and_symptoms(&plants, &symptoms, &skin_ids, &urgencies, &red_flags, 6);
-        for (idx, rec) in mapped.matched_species.iter().take(3).enumerate() {
-            let (entry, _, _, _) = map_individual_species(
-                idx + 1,
-                None,
-                &rec.scientific_name,
-                Some(&rec.common_name),
-                a5.and_then(|r| r.confidence_score),
-                &symptoms,
-                &skin_ids,
-                &urgencies,
-                &red_flags,
-                kb,
-            );
-            per_plant_mappings.push(entry);
-        }
-        (mapped.matched_species, mapped.safety_notices, mapped.source_references)
-    };
+    let (matched_records, safety_notices, source_references) =
+        if !multi_records.is_empty() || !per_plant_mappings.is_empty() {
+            (multi_records, multi_notices, multi_sources)
+        } else {
+            let mapped = kb
+                .map_plants_and_symptoms(&plants, &symptoms, &skin_ids, &urgencies, &red_flags, 6);
+            for (idx, rec) in mapped.matched_species.iter().take(3).enumerate() {
+                let (entry, _, _, _) = map_individual_species(
+                    idx + 1,
+                    None,
+                    &rec.scientific_name,
+                    Some(&rec.common_name),
+                    a5.and_then(|r| r.confidence_score),
+                    &symptoms,
+                    &skin_ids,
+                    &urgencies,
+                    &red_flags,
+                    kb,
+                );
+                per_plant_mappings.push(entry);
+            }
+            (
+                mapped.matched_species,
+                mapped.safety_notices,
+                mapped.source_references,
+            )
+        };
 
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(

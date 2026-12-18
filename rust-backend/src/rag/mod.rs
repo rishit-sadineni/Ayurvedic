@@ -242,7 +242,10 @@ pub async fn retrieve_hybrid_botanical_rag(
             profile.growth_form = Some(growth_hint.to_string());
         }
         if !common_hint.is_empty()
-            && !profile.common_names.iter().any(|c| c.eq_ignore_ascii_case(common_hint))
+            && !profile
+                .common_names
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(common_hint))
         {
             profile.common_names.push(common_hint.to_string());
         }
@@ -250,10 +253,15 @@ pub async fn retrieve_hybrid_botanical_rag(
         // Seed from 391 catalog + plants_kb.json whenever species is known locally
         if let Some(sp) = sp_opt {
             profile.in_391_catalog = true;
-            profile.family.get_or_insert_with(|| sp.botanical_family.clone());
+            profile
+                .family
+                .get_or_insert_with(|| sp.botanical_family.clone());
             profile.genus.get_or_insert_with(|| sp.genus.clone());
             if !sp.common_name.is_empty()
-                && !profile.common_names.iter().any(|c| c.eq_ignore_ascii_case(&sp.common_name))
+                && !profile
+                    .common_names
+                    .iter()
+                    .any(|c| c.eq_ignore_ascii_case(&sp.common_name))
             {
                 profile.common_names.insert(0, sp.common_name.clone());
             }
@@ -267,8 +275,13 @@ pub async fn retrieve_hybrid_botanical_rag(
             if !profile.botanical_characteristics.contains(&morph) {
                 profile.botanical_characteristics.push(morph);
             }
-            if !profile.sources.contains(&"medicinal_plant_dataset/species_catalog.csv".to_string()) {
-                profile.sources.push("medicinal_plant_dataset/species_catalog.csv".into());
+            if !profile
+                .sources
+                .contains(&"medicinal_plant_dataset/species_catalog.csv".to_string())
+            {
+                profile
+                    .sources
+                    .push("medicinal_plant_dataset/species_catalog.csv".into());
             }
             candidate_chunks.push(RagEvidenceChunk {
                 chunk_id: format!("cat_{}", canonical_sci.to_ascii_lowercase().replace(' ', "_")),
@@ -305,7 +318,9 @@ pub async fn retrieve_hybrid_botanical_rag(
             if !contra.is_empty() {
                 profile.contraindications_and_interactions = contra.join(" | ");
             }
-            if !m.safety_warnings.is_empty() && !profile.safety_warnings.contains(&m.safety_warnings) {
+            if !m.safety_warnings.is_empty()
+                && !profile.safety_warnings.contains(&m.safety_warnings)
+            {
                 profile.safety_warnings.push(m.safety_warnings.clone());
             }
             candidate_chunks.push(RagEvidenceChunk {
@@ -344,8 +359,8 @@ pub async fn retrieve_hybrid_botanical_rag(
             || profile.external_summary.is_empty()
             || profile.family.is_none()
             || profile.literature_papers.is_empty();
-        let has_condition_focus = !query_str.is_empty()
-            && query_str.split_whitespace().count() >= 2;
+        let has_condition_focus =
+            !query_str.is_empty() && query_str.split_whitespace().count() >= 2;
 
         if allow_live_external && (need_profile_enrichment || has_condition_focus) {
             let lookup_name = if canonical_sci.is_empty() {
@@ -387,7 +402,14 @@ pub async fn retrieve_hybrid_botanical_rag(
                 web_tools.search(&ddg_query, 4),
             );
 
-            let mut new_chunks_for_db: Vec<(String, String, String, String, String, Option<String>)> = Vec::new();
+            let mut new_chunks_for_db: Vec<(
+                String,
+                String,
+                String,
+                String,
+                String,
+                Option<String>,
+            )> = Vec::new();
 
             if let Some(gbif) = gbif_res {
                 apply_gbif_to_profile(&mut profile, &gbif);
@@ -402,7 +424,10 @@ pub async fn retrieve_hybrid_botanical_rag(
                     gbif.common_names.join(", "),
                     gbif.geographic_distribution.join(", ")
                 );
-                let cid_key = format!("gbif_{}", canonical_sci.to_ascii_lowercase().replace(' ', "_"));
+                let cid_key = format!(
+                    "gbif_{}",
+                    canonical_sci.to_ascii_lowercase().replace(' ', "_")
+                );
                 new_chunks_for_db.push((
                     cid_key.clone(),
                     canonical_sci.clone(),
@@ -419,12 +444,22 @@ pub async fn retrieve_hybrid_botanical_rag(
                     score: 1.0,
                     source_url: Some(gbif.source_url.clone()),
                 });
-                push_source(&mut out.sources, &mut seen_urls, format!("GBIF Taxonomy: {}", gbif.canonical_name), gbif.source_url, "gbif_api", None);
+                push_source(
+                    &mut out.sources,
+                    &mut seen_urls,
+                    format!("GBIF Taxonomy: {}", gbif.canonical_name),
+                    gbif.source_url,
+                    "gbif_api",
+                    None,
+                );
             }
 
             if let Some(wiki) = wiki_res {
                 apply_wiki_to_profile(&mut profile, &wiki);
-                let cid_key = format!("wiki_{}", canonical_sci.to_ascii_lowercase().replace(' ', "_"));
+                let cid_key = format!(
+                    "wiki_{}",
+                    canonical_sci.to_ascii_lowercase().replace(' ', "_")
+                );
                 new_chunks_for_db.push((
                     cid_key.clone(),
                     canonical_sci.clone(),
@@ -441,7 +476,14 @@ pub async fn retrieve_hybrid_botanical_rag(
                     score: 0.95,
                     source_url: Some(wiki.url.clone()),
                 });
-                push_source(&mut out.sources, &mut seen_urls, wiki.title, wiki.url, "wikipedia_rest", Some(wiki.summary.chars().take(180).collect()));
+                push_source(
+                    &mut out.sources,
+                    &mut seen_urls,
+                    wiki.title,
+                    wiki.url,
+                    "wikipedia_rest",
+                    Some(wiki.summary.chars().take(180).collect()),
+                );
             }
 
             if let Ok(papers) = pubmed_res {
@@ -473,13 +515,26 @@ pub async fn retrieve_hybrid_botanical_rag(
                         score: 1.05,
                         source_url: Some(art.url.clone()),
                     });
-                    push_source(&mut out.sources, &mut seen_urls, art.title, art.url, "pubmed_eutilities", Some(format!("{} ({})", art.journal, art.pubdate)));
+                    push_source(
+                        &mut out.sources,
+                        &mut seen_urls,
+                        art.title,
+                        art.url,
+                        "pubmed_eutilities",
+                        Some(format!("{} ({})", art.journal, art.pubdate)),
+                    );
                 }
             }
 
             if let Ok(sr) = web_res {
                 for item in sr.results.iter().take(3) {
-                    let cid_key = format!("web_{}", item.url.len().saturating_mul(31).wrapping_add(item.title.len()));
+                    let cid_key = format!(
+                        "web_{}",
+                        item.url
+                            .len()
+                            .saturating_mul(31)
+                            .wrapping_add(item.title.len())
+                    );
                     new_chunks_for_db.push((
                         cid_key.clone(),
                         canonical_sci.clone(),
@@ -496,7 +551,14 @@ pub async fn retrieve_hybrid_botanical_rag(
                         score: 0.85,
                         source_url: Some(item.url.clone()),
                     });
-                    push_source(&mut out.sources, &mut seen_urls, item.title.clone(), item.url.clone(), &item.domain, Some(item.snippet.clone()));
+                    push_source(
+                        &mut out.sources,
+                        &mut seen_urls,
+                        item.title.clone(),
+                        item.url.clone(),
+                        &item.domain,
+                        Some(item.snippet.clone()),
+                    );
                 }
                 if let Some(first) = sr.results.first() {
                     if let Ok(page) = web_tools.fetch_page(&first.url).await {
@@ -517,8 +579,14 @@ pub async fn retrieve_hybrid_botanical_rag(
 
             profile.updated_at = Utc::now().to_rfc3339();
             if let Ok(val) = serde_json::to_value(&profile) {
-                let primary_common = profile.common_names.first().map(String::as_str).unwrap_or("");
-                let _ = db.upsert_botanical_rag_profile(&canonical_sci, primary_common, &val).await;
+                let primary_common = profile
+                    .common_names
+                    .first()
+                    .map(String::as_str)
+                    .unwrap_or("");
+                let _ = db
+                    .upsert_botanical_rag_profile(&canonical_sci, primary_common, &val)
+                    .await;
             }
             if !new_chunks_for_db.is_empty() {
                 let _ = db.upsert_rag_chunks(&new_chunks_for_db).await;
@@ -530,13 +598,20 @@ pub async fn retrieve_hybrid_botanical_rag(
 
     // 3. Always add top general matching species / Dataset 4 snippets if plant_names was empty
     if plant_names.is_empty() && !query_str.is_empty() {
-        let local_matches = kb.map_plants_and_symptoms(&[], &[query_str.to_string()], &[], &[], &[], 3);
+        let local_matches =
+            kb.map_plants_and_symptoms(&[], &[query_str.to_string()], &[], &[], &[], 3);
         for sp in local_matches.matched_species {
             candidate_chunks.push(RagEvidenceChunk {
-                chunk_id: format!("symplant_{}", sp.scientific_name.to_ascii_lowercase().replace(' ', "_")),
+                chunk_id: format!(
+                    "symplant_{}",
+                    sp.scientific_name.to_ascii_lowercase().replace(' ', "_")
+                ),
                 source_type: "catalog_391_monograph".into(),
                 title: format!("{} ({})", sp.scientific_name, sp.common_name),
-                content: format!("Traditional uses: {} | Conditions: {}", sp.medicinal_uses, sp.health_conditions),
+                content: format!(
+                    "Traditional uses: {} | Conditions: {}",
+                    sp.medicinal_uses, sp.health_conditions
+                ),
                 score: 0.85,
                 source_url: None,
             });
@@ -593,7 +668,11 @@ fn apply_gbif_to_profile(p: &mut OpenWorldBotanicalProfile, g: &GbifTaxonProfile
         }
     }
     for d in &g.geographic_distribution {
-        if !p.geographic_distribution.iter().any(|x| x.eq_ignore_ascii_case(d)) {
+        if !p
+            .geographic_distribution
+            .iter()
+            .any(|x| x.eq_ignore_ascii_case(d))
+        {
             p.geographic_distribution.push(d.clone());
         }
     }
@@ -650,13 +729,22 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             lines.push(format!("  Wikipedia Summary: {}", p.external_summary));
         }
         if !p.traditional_uses.is_empty() {
-            lines.push(format!("  Documented Traditional Uses: {}", p.traditional_uses));
+            lines.push(format!(
+                "  Documented Traditional Uses: {}",
+                p.traditional_uses
+            ));
         }
         if !p.preparation_methods.is_empty() {
-            lines.push(format!("  Documented Preparation Methods: {}", p.preparation_methods));
+            lines.push(format!(
+                "  Documented Preparation Methods: {}",
+                p.preparation_methods
+            ));
         }
         if !p.traditional_routes_of_use.is_empty() {
-            lines.push(format!("  Documented Traditional Routes of Use: {}", p.traditional_routes_of_use));
+            lines.push(format!(
+                "  Documented Traditional Routes of Use: {}",
+                p.traditional_routes_of_use
+            ));
         }
         if !p.contraindications_and_interactions.is_empty() {
             lines.push(format!(
@@ -665,7 +753,10 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             ));
         }
         if !p.safety_warnings.is_empty() {
-            lines.push(format!("  Safety Warnings: {}", p.safety_warnings.join(" | ")));
+            lines.push(format!(
+                "  Safety Warnings: {}",
+                p.safety_warnings.join(" | ")
+            ));
         }
         parts.push(lines.join("\n"));
     }
@@ -675,9 +766,17 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             .pubmed_papers
             .iter()
             .take(4)
-            .map(|a| format!("- [PMID {}] {} — {} ({}) {}", a.pmid, a.title, a.journal, a.pubdate, a.url))
+            .map(|a| {
+                format!(
+                    "- [PMID {}] {} — {} ({}) {}",
+                    a.pmid, a.title, a.journal, a.pubdate, a.url
+                )
+            })
             .collect();
-        parts.push(format!("Published Peer-Reviewed Literature (PubMed):\n{}", pubs.join("\n")));
+        parts.push(format!(
+            "Published Peer-Reviewed Literature (PubMed):\n{}",
+            pubs.join("\n")
+        ));
     }
 
     if !rag.ranked_chunks.is_empty() {
@@ -685,9 +784,17 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             .ranked_chunks
             .iter()
             .take(5)
-            .map(|c| format!("- [{} | score={:.2}] {}: {}", c.source_type, c.score, c.title, c.content))
+            .map(|c| {
+                format!(
+                    "- [{} | score={:.2}] {}: {}",
+                    c.source_type, c.score, c.title, c.content
+                )
+            })
             .collect();
-        parts.push(format!("Top Hybrid RAG Retrieved Passages:\n{}", top_chunks.join("\n")));
+        parts.push(format!(
+            "Top Hybrid RAG Retrieved Passages:\n{}",
+            top_chunks.join("\n")
+        ));
     }
 
     parts.join("\n\n")

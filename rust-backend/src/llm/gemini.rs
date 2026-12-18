@@ -84,7 +84,13 @@ pub fn infer_image_mime(bytes: &[u8], declared: Option<&str>) -> String {
         };
     }
     declared
-        .map(|s| s.split(';').next().unwrap_or("image/png").trim().to_ascii_lowercase())
+        .map(|s| {
+            s.split(';')
+                .next()
+                .unwrap_or("image/png")
+                .trim()
+                .to_ascii_lowercase()
+        })
         .filter(|s| s.starts_with("image/"))
         .unwrap_or_else(|| "image/png".into())
 }
@@ -108,7 +114,10 @@ impl GeminiClient {
     }
 
     pub fn is_configured(&self) -> bool {
-        self.api_key.as_ref().map(|k| !k.is_empty()).unwrap_or(false)
+        self.api_key
+            .as_ref()
+            .map(|k| !k.is_empty())
+            .unwrap_or(false)
     }
 
     pub fn model_name(&self) -> &str {
@@ -238,14 +247,19 @@ impl GeminiClient {
     async fn sleep_cancellable(delay: Duration, cancel_flag: Option<&Arc<AtomicBool>>) -> bool {
         let mut remaining = delay;
         while !remaining.is_zero() {
-            if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+            if cancel_flag
+                .map(|f| f.load(Ordering::SeqCst))
+                .unwrap_or(false)
+            {
                 return false;
             }
             let step = remaining.min(Duration::from_millis(100));
             tokio::time::sleep(step).await;
             remaining = remaining.saturating_sub(step);
         }
-        !cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false)
+        !cancel_flag
+            .map(|f| f.load(Ordering::SeqCst))
+            .unwrap_or(false)
     }
 
     /// Call official `:generateContent` with bounded exponential-backoff retries on 429/503 and transient transport resets.
@@ -267,11 +281,15 @@ impl GeminiClient {
             "{}/v1beta/models/{}:generateContent",
             self.base_url, self.model
         );
-        let body = Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
+        let body =
+            Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
         let max_attempts = 4usize;
         for attempt in 0..max_attempts {
-            if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+            if cancel_flag
+                .map(|f| f.load(Ordering::SeqCst))
+                .unwrap_or(false)
+            {
                 return Err(GeminiError::Cancelled);
             }
 
@@ -298,13 +316,19 @@ impl GeminiClient {
                         })?;
                         let extracted = Self::extract_text_from_payload(&val)?;
                         if extracted.trim().is_empty() {
-                            return Err(GeminiError::Parse("Gemini returned empty text output.".into()));
+                            return Err(GeminiError::Parse(
+                                "Gemini returned empty text output.".into(),
+                            ));
                         }
                         return Ok(extracted);
                     }
                     let api_msg = serde_json::from_str::<Value>(&text)
                         .ok()
-                        .and_then(|v| v.pointer("/error/message").and_then(|m| m.as_str()).map(|s| s.to_string()))
+                        .and_then(|v| {
+                            v.pointer("/error/message")
+                                .and_then(|m| m.as_str())
+                                .map(|s| s.to_string())
+                        })
                         .unwrap_or_else(|| text.chars().take(240).collect());
 
                     if Self::should_retry_status(status) && attempt + 1 < max_attempts {
@@ -346,7 +370,9 @@ impl GeminiClient {
             }
         }
 
-        Err(GeminiError::Transport("Exhausted retries contacting Gemini API.".into()))
+        Err(GeminiError::Transport(
+            "Exhausted retries contacting Gemini API.".into(),
+        ))
     }
 
     /// Stream tokens via official `:streamGenerateContent?alt=sse`, retrying before first chunk on 429/503 or reset.
@@ -369,11 +395,15 @@ impl GeminiClient {
             "{}/v1beta/models/{}:streamGenerateContent?alt=sse",
             self.base_url, self.model
         );
-        let body = Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
+        let body =
+            Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
         let max_attempts = 4usize;
         for attempt in 0..max_attempts {
-            if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+            if cancel_flag
+                .map(|f| f.load(Ordering::SeqCst))
+                .unwrap_or(false)
+            {
                 return Err(GeminiError::Cancelled);
             }
             let req = self
@@ -396,7 +426,11 @@ impl GeminiClient {
                         let err_txt = resp.text().await.unwrap_or_default();
                         let api_msg = serde_json::from_str::<Value>(&err_txt)
                             .ok()
-                            .and_then(|v| v.pointer("/error/message").and_then(|m| m.as_str()).map(|s| s.to_string()))
+                            .and_then(|v| {
+                                v.pointer("/error/message")
+                                    .and_then(|m| m.as_str())
+                                    .map(|s| s.to_string())
+                            })
                             .unwrap_or_else(|| err_txt.chars().take(240).collect());
 
                         if Self::should_retry_status(status) && attempt + 1 < max_attempts {
@@ -439,7 +473,10 @@ impl GeminiClient {
             loop {
                 match resp.chunk().await {
                     Ok(Some(bytes)) => {
-                        if cancel_flag.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+                        if cancel_flag
+                            .map(|f| f.load(Ordering::SeqCst))
+                            .unwrap_or(false)
+                        {
                             return Err(GeminiError::Cancelled);
                         }
                         sse_buf.push_str(&String::from_utf8_lossy(&bytes));
@@ -464,7 +501,9 @@ impl GeminiClient {
                             if let Ok(val) = serde_json::from_str::<Value>(&raw_json) {
                                 if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
                                     if !chunk_text.is_empty() {
-                                        let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
+                                        let delta = if chunk_text.starts_with(&full_text)
+                                            && !full_text.is_empty()
+                                        {
                                             chunk_text[full_text.len()..].to_string()
                                         } else {
                                             chunk_text
@@ -505,7 +544,9 @@ impl GeminiClient {
                     if raw_json != "[DONE]" {
                         if let Ok(val) = serde_json::from_str::<Value>(raw_json) {
                             if let Ok(chunk_text) = Self::extract_text_from_payload(&val) {
-                                let delta = if chunk_text.starts_with(&full_text) && !full_text.is_empty() {
+                                let delta = if chunk_text.starts_with(&full_text)
+                                    && !full_text.is_empty()
+                                {
                                     chunk_text[full_text.len()..].to_string()
                                 } else {
                                     chunk_text
@@ -530,10 +571,14 @@ impl GeminiClient {
                 }
                 continue;
             }
-            return Err(GeminiError::Parse("Gemini SSE stream yielded empty output.".into()));
+            return Err(GeminiError::Parse(
+                "Gemini SSE stream yielded empty output.".into(),
+            ));
         }
 
-        Err(GeminiError::Transport("Exhausted retries contacting Gemini stream API.".into()))
+        Err(GeminiError::Transport(
+            "Exhausted retries contacting Gemini stream API.".into(),
+        ))
     }
 
     /// Perform structured open-world botanical identification when BioCLIP detects an out-of-catalog
@@ -631,7 +676,8 @@ fn parse_open_world_json(raw: &str) -> Result<OpenWorldVisionResult, GeminiError
     }
     if let (Some(start), Some(end)) = (cleaned.find('{'), cleaned.rfind('}')) {
         if start < end {
-            if let Ok(parsed) = serde_json::from_str::<OpenWorldVisionResult>(&cleaned[start..=end]) {
+            if let Ok(parsed) = serde_json::from_str::<OpenWorldVisionResult>(&cleaned[start..=end])
+            {
                 return Ok(parsed);
             }
         }

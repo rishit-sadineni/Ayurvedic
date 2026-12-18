@@ -185,7 +185,8 @@ pub struct KnowledgeBase {
 impl KnowledgeBase {
     pub fn load(cfg: &AppConfig) -> Self {
         let species = load_species_csv(&cfg.plant_dataset_dir.join("species_catalog.csv"));
-        let monographs = load_plants_kb_json(&cfg.project_root.join("ayurvedic_kb").join("plants_kb.json"));
+        let monographs =
+            load_plants_kb_json(&cfg.project_root.join("ayurvedic_kb").join("plants_kb.json"));
         let (leaf_index, unique_leaf_count) =
             load_leaf_metadata_csv(&cfg.plant_dataset_dir.join("metadata.csv"));
         let symptoms = load_symptom_csv(&cfg.symptom_dataset_dir.join("metadata.csv"));
@@ -246,7 +247,9 @@ impl KnowledgeBase {
             .and_then(|s| s.to_str())
             .unwrap_or(filename_or_id)
             .to_ascii_uppercase();
-        self.leaf_index.get(&base).or_else(|| self.leaf_index.get(&stem))
+        self.leaf_index
+            .get(&base)
+            .or_else(|| self.leaf_index.get(&stem))
     }
 
     pub fn lookup_leaf_by_species(&self, scientific_name: &str) -> Option<&LeafImageRecord> {
@@ -424,14 +427,19 @@ impl KnowledgeBase {
                 if seen_sci.contains(&sp.scientific_name) {
                     continue;
                 }
-                let uses_low = format!("{} {}", sp.medicinal_uses, sp.health_conditions).to_ascii_lowercase();
+                let uses_low =
+                    format!("{} {}", sp.medicinal_uses, sp.health_conditions).to_ascii_lowercase();
                 let hits: Vec<String> = search_terms
                     .iter()
                     .filter(|term| uses_low.contains(term.as_str()))
                     .cloned()
                     .collect();
                 if !hits.is_empty() {
-                    let bonus = if uses_low.contains("wild flora") { 0 } else { 1 };
+                    let bonus = if uses_low.contains("wild flora") {
+                        0
+                    } else {
+                        1
+                    };
                     scored.push((hits.len() * 2 + bonus, sp, hits));
                 }
             }
@@ -439,7 +447,11 @@ impl KnowledgeBase {
             let remaining = limit.saturating_sub(matched_species.len()).max(1);
             for (_, sp, hits) in scored.into_iter().take(remaining) {
                 seen_sci.insert(sp.scientific_name.clone());
-                let tags = hits.into_iter().take(4).map(|h| format!("use_keyword:{h}")).collect();
+                let tags = hits
+                    .into_iter()
+                    .take(4)
+                    .map(|h| format!("use_keyword:{h}"))
+                    .collect();
                 matched_species.push(to_mapped_entry(sp, tags));
             }
         }
@@ -447,7 +459,10 @@ impl KnowledgeBase {
         matched_species.truncate(limit);
 
         let mut safety_notices = Vec::new();
-        let urg_upper: HashSet<String> = urgency_levels.iter().map(|u| u.to_ascii_uppercase()).collect();
+        let urg_upper: HashSet<String> = urgency_levels
+            .iter()
+            .map(|u| u.to_ascii_uppercase())
+            .collect();
         if urg_upper.contains("EMERGENCY") {
             safety_notices.push(
                 "URGENT SAFETY ALERT: Matched symptom triage records include 'Emergency' urgency. Seek immediate emergency medical care rather than relying on herbal remedies.".into(),
@@ -459,7 +474,10 @@ impl KnowledgeBase {
         }
         if !red_flags.is_empty() {
             let rf_slice: Vec<String> = red_flags.iter().take(4).cloned().collect();
-            safety_notices.push(format!("Reported or matched clinical red flags: {}.", rf_slice.join("; ")));
+            safety_notices.push(format!(
+                "Reported or matched clinical red flags: {}.",
+                rf_slice.join("; ")
+            ));
         }
         for cid in skin_condition_ids {
             if let Some(msg) = high_risk_skin_warning(cid) {
@@ -469,7 +487,12 @@ impl KnowledgeBase {
         if !skin_condition_ids.is_empty() {
             let names: Vec<String> = skin_condition_ids
                 .iter()
-                .map(|cid| self.skin_condition_names.get(cid).cloned().unwrap_or_else(|| cid.clone()))
+                .map(|cid| {
+                    self.skin_condition_names
+                        .get(cid)
+                        .cloned()
+                        .unwrap_or_else(|| cid.clone())
+                })
                 .collect();
             safety_notices.push(format!(
                 "Skin image classification ({}) is a visual decision-support signal only, not a confirmed dermatological diagnosis.",
@@ -485,17 +508,25 @@ impl KnowledgeBase {
             let r = format!(
                 "medicinal_plant_dataset/species_catalog.csv ({}; sources: {})",
                 sp.scientific_name,
-                if sp.sources.is_empty() { "catalog" } else { &sp.sources }
+                if sp.sources.is_empty() {
+                    "catalog"
+                } else {
+                    &sp.sources
+                }
             );
             if !source_references.contains(&r) {
                 source_references.push(r);
             }
         }
         if !skin_condition_ids.is_empty() {
-            source_references.push("skin_condition_dataset/condition_catalog.csv (DenseNet201 12-class catalog)".into());
+            source_references.push(
+                "skin_condition_dataset/condition_catalog.csv (DenseNet201 12-class catalog)"
+                    .into(),
+            );
         }
         if !symptom_keywords.is_empty() {
-            source_references.push("symptom_text_dataset/metadata.csv (1,700 structured triage records)".into());
+            source_references
+                .push("symptom_text_dataset/metadata.csv (1,700 structured triage records)".into());
         }
 
         PlantSymptomMappingOutput {
@@ -531,8 +562,12 @@ fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
         }
         "swelling" | "inflammation" | "pain" | "ache" => &["anti-inflammatory", "analgesic"],
         "dry" | "dryness" | "scaling" | "flaking" | "peeling" => &["skin", "soothing"],
-        "blister" | "blisters" | "wound" | "cut" | "burn" => &["wound", "antimicrobial", "soothing"],
-        "cough" | "cold" | "wheezing" | "breathlessness" | "phlegm" => &["respiratory", "cough", "expectorant"],
+        "blister" | "blisters" | "wound" | "cut" | "burn" => {
+            &["wound", "antimicrobial", "soothing"]
+        }
+        "cough" | "cold" | "wheezing" | "breathlessness" | "phlegm" => {
+            &["respiratory", "cough", "expectorant"]
+        }
         "fever" | "chills" => &["fever", "antipyretic"],
         "nausea" | "bloating" | "indigestion" | "stomach" | "diarrhea" => &["digestive", "stomach"],
         "fungal" | "ringworm" => &["antifungal", "skin"],
@@ -543,9 +578,17 @@ fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
 fn skin_condition_keywords(cid: &str) -> &'static [&'static str] {
     match cid {
         "COND_ACNE" => &["acne", "antibacterial", "antimicrobial", "skin"],
-        "COND_CONTACT_DERMATITIS" => &["dermatitis", "rash", "soothing", "anti-inflammatory", "skin"],
+        "COND_CONTACT_DERMATITIS" => &[
+            "dermatitis",
+            "rash",
+            "soothing",
+            "anti-inflammatory",
+            "skin",
+        ],
         "COND_DRUG_RASH" => &["rash", "skin"],
-        "COND_ECZEMA_ATOPIC_DERMATITIS" => &["eczema", "skin", "soothing", "anti-inflammatory", "itch"],
+        "COND_ECZEMA_ATOPIC_DERMATITIS" => {
+            &["eczema", "skin", "soothing", "anti-inflammatory", "itch"]
+        }
         "COND_FOLLICULITIS" => &["antibacterial", "antimicrobial", "skin"],
         "COND_FUNGAL_TINEA" => &["antifungal", "fungal", "ringworm", "skin"],
         "COND_HERPES" => &["antiviral", "herpes", "soothing"],
@@ -661,7 +704,10 @@ fn load_leaf_metadata_csv(path: &Path) -> (HashMap<String, LeafImageRecord>, usi
             count += 1;
             index.insert(entry.image_id.to_ascii_uppercase(), entry.clone());
         }
-        if let Some(base) = Path::new(&entry.image_path).file_name().and_then(|n| n.to_str()) {
+        if let Some(base) = Path::new(&entry.image_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+        {
             index.insert(base.to_ascii_lowercase(), entry);
         }
     }

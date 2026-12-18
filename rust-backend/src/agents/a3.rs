@@ -90,7 +90,10 @@ pub fn run_a3(
                     )];
                     if let Some(m) = mapping {
                         entry_lines.push(format!("- Traditional uses: {}", m.traditional_uses));
-                        entry_lines.push(format!("- Evidence status: {} ({})", m.evidence_status, m.source_details));
+                        entry_lines.push(format!(
+                            "- Evidence status: {} ({})",
+                            m.evidence_status, m.source_details
+                        ));
                         entry_lines.push(format!("- Contraindications: {}", m.contraindications));
                         if let Some(prec) = m.precautions.first() {
                             entry_lines.push(format!("- Precautions: {}", prec));
@@ -120,10 +123,7 @@ pub fn run_a3(
             }
             lines.push(plant_blocks.join("\n\n"));
         } else if a5_res.is_unsupported_image {
-            lines.push(format!(
-                "Plant image check: {}",
-                a5_res.uncertainty_note
-            ));
+            lines.push(format!("Plant image check: {}", a5_res.uncertainty_note));
         } else if let Some(ref ood) = a5_res.ood_assessment {
             if ood.dataset_status == "in_391_species_catalog" {
                 let uses_brief = a6
@@ -135,7 +135,10 @@ pub fn run_a3(
                     .unwrap_or_default();
                 lines.push(format!(
                     "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
-                    a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
+                    a5_res
+                        .predicted_botanical_name
+                        .as_deref()
+                        .unwrap_or("Unknown"),
                     a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                     a5_res.confidence_score.unwrap_or(0.0) * 100.0,
                 ));
@@ -157,7 +160,10 @@ pub fn run_a3(
                 .unwrap_or_default();
             lines.push(format!(
                 "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
-                a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
+                a5_res
+                    .predicted_botanical_name
+                    .as_deref()
+                    .unwrap_or("Unknown"),
                 a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,
             ));
@@ -174,7 +180,10 @@ pub fn run_a3(
                     let features = if ood.visible_characteristics.is_empty() {
                         String::new()
                     } else {
-                        format!("\nVisible characteristics: {}", ood.visible_characteristics.join("; "))
+                        format!(
+                            "\nVisible characteristics: {}",
+                            ood.visible_characteristics.join("; ")
+                        )
                     };
                     lines.push(format!(
                         "Skin assessment [{}]: {}.{}\n{}",
@@ -204,7 +213,12 @@ pub fn run_a3(
             if !sa.clarifying_symptom_questions.is_empty() && sa.top_prediction.is_some() {
                 lines.push(format!(
                     "Check next:\n- {}",
-                    sa.clarifying_symptom_questions.iter().take(2).cloned().collect::<Vec<_>>().join("\n- ")
+                    sa.clarifying_symptom_questions
+                        .iter()
+                        .take(2)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join("\n- ")
                 ));
                 for q in sa.clarifying_symptom_questions.iter().take(2) {
                     missing.push(q.clone());
@@ -241,8 +255,13 @@ pub fn run_a3(
                 rec.scientific_name, rec.common_name, rec.medicinal_uses
             ));
         }
-        lines.push(format!("Related botanical entries:\n- {}", refs.join("\n- ")));
-    } else if a6.matched_records.is_empty() && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query") {
+        lines.push(format!(
+            "Related botanical entries:\n- {}",
+            refs.join("\n- ")
+        ));
+    } else if a6.matched_records.is_empty()
+        && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query")
+    {
         lines.push("No matching traditional entries found in the 391-species catalog.".into());
     }
 

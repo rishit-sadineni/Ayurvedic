@@ -71,7 +71,9 @@ pub fn sanitize_search_query(query: &str) -> Result<String, ToolError> {
     .expect("valid regex");
     let normalized = query.split_whitespace().collect::<Vec<_>>().join(" ");
     if normalized.is_empty() {
-        return Err(ToolError::InvalidQuery("Search query must not be empty.".into()));
+        return Err(ToolError::InvalidQuery(
+            "Search query must not be empty.".into(),
+        ));
     }
     let stripped = re.replace_all(&normalized, "");
     let cleaned = stripped.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -106,7 +108,12 @@ fn is_forbidden_ip(ip: IpAddr) -> bool {
 
 pub fn is_private_or_loopback_host(host: &str) -> bool {
     let low = host.trim().to_ascii_lowercase();
-    if low == "localhost" || low == "127.0.0.1" || low == "::1" || low == "0.0.0.0" || low.ends_with(".local") {
+    if low == "localhost"
+        || low == "127.0.0.1"
+        || low == "::1"
+        || low == "0.0.0.0"
+        || low.ends_with(".local")
+    {
         return true;
     }
     if let Ok(ip) = low.trim_matches(['[', ']']).parse::<IpAddr>() {
@@ -125,15 +132,17 @@ pub fn is_private_or_loopback_host(host: &str) -> bool {
 pub fn validate_public_url(raw: &str) -> Result<Url, ToolError> {
     let cleaned = raw.trim();
     if cleaned.is_empty() {
-        return Err(ToolError::UnsafeUrl("URL must be a non-empty string.".into()));
+        return Err(ToolError::UnsafeUrl(
+            "URL must be a non-empty string.".into(),
+        ));
     }
     if cleaned.len() > MAX_URL_LENGTH {
         return Err(ToolError::UnsafeUrl(format!(
             "URL exceeds {MAX_URL_LENGTH} characters."
         )));
     }
-    let parsed = Url::parse(cleaned)
-        .map_err(|e| ToolError::UnsafeUrl(format!("Invalid URL: {e}")))?;
+    let parsed =
+        Url::parse(cleaned).map_err(|e| ToolError::UnsafeUrl(format!("Invalid URL: {e}")))?;
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return Err(ToolError::UnsafeUrl(format!(
             "Unsupported URL scheme '{}'; only http/https are allowed.",
@@ -240,14 +249,19 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
     };
 
     // Prefer clean prose <p> paragraphs inside specific article/main containers BEFORE falling back to <body>.
-    let container = ["#mw-content-text .mw-parser-output", "article", "main", "body"]
-        .iter()
-        .find_map(|sel| {
-            Selector::parse(sel)
-                .ok()
-                .and_then(|s| doc.select(&s).next())
-        })
-        .unwrap_or_else(|| doc.root_element());
+    let container = [
+        "#mw-content-text .mw-parser-output",
+        "article",
+        "main",
+        "body",
+    ]
+    .iter()
+    .find_map(|sel| {
+        Selector::parse(sel)
+            .ok()
+            .and_then(|s| doc.select(&s).next())
+    })
+    .unwrap_or_else(|| doc.root_element());
 
     let mut paragraphs: Vec<String> = Vec::new();
     if let Ok(p_sel) = Selector::parse("p") {
@@ -255,7 +269,11 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
             let mut skip = false;
             let mut cur = Some(*p_el);
             while let Some(p) = cur {
-                if p.value().as_element().map(is_boilerplate_el).unwrap_or(false) {
+                if p.value()
+                    .as_element()
+                    .map(is_boilerplate_el)
+                    .unwrap_or(false)
+                {
                     skip = true;
                     break;
                 }
@@ -292,7 +310,11 @@ pub fn extract_html_content(html_str: &str, max_chars: usize) -> (String, String
                 let mut skip = false;
                 let mut cur = node.parent();
                 while let Some(p) = cur {
-                    if p.value().as_element().map(is_boilerplate_el).unwrap_or(false) {
+                    if p.value()
+                        .as_element()
+                        .map(is_boilerplate_el)
+                        .unwrap_or(false)
+                    {
                         skip = true;
                         break;
                     }
@@ -336,7 +358,11 @@ impl WebTools {
         Self { client }
     }
 
-    pub async fn search(&self, query: &str, max_results: usize) -> Result<WebSearchOutput, ToolError> {
+    pub async fn search(
+        &self,
+        query: &str,
+        max_results: usize,
+    ) -> Result<WebSearchOutput, ToolError> {
         let cleaned = sanitize_search_query(query)?;
         let retrieved_at = Utc::now().to_rfc3339();
         let mut errors = Vec::new();
@@ -360,7 +386,11 @@ impl WebTools {
             query: cleaned,
             is_mock: false,
             execution_mode: "real_local".into(),
-            engine: if results.is_empty() { "none".into() } else { engine },
+            engine: if results.is_empty() {
+                "none".into()
+            } else {
+                engine
+            },
             retrieved_at,
             verified: false,
             verification_label: "EXTERNAL_WEB_SEARCH".into(),
@@ -369,7 +399,11 @@ impl WebTools {
         })
     }
 
-    async fn search_duckduckgo(&self, query: &str, max_results: usize) -> Result<Vec<SearchResultItem>, String> {
+    async fn search_duckduckgo(
+        &self,
+        query: &str,
+        max_results: usize,
+    ) -> Result<Vec<SearchResultItem>, String> {
         let resp = self
             .client
             .post("https://html.duckduckgo.com/html/")
@@ -385,11 +419,18 @@ impl WebTools {
         Ok(parse_ddg_html(&body, max_results))
     }
 
-    async fn search_wikipedia(&self, query: &str, max_results: usize) -> Result<Vec<SearchResultItem>, String> {
+    async fn search_wikipedia(
+        &self,
+        query: &str,
+        max_results: usize,
+    ) -> Result<Vec<SearchResultItem>, String> {
         let resp = self
             .client
             .get("https://en.wikipedia.org/w/api.php")
-            .header("User-Agent", "AyurvedicRustBackend/1.0 (public-reference-search)")
+            .header(
+                "User-Agent",
+                "AyurvedicRustBackend/1.0 (public-reference-search)",
+            )
             .query(&[
                 ("action", "query"),
                 ("list", "search"),
@@ -408,7 +449,11 @@ impl WebTools {
         let mut out = Vec::new();
         if let Some(arr) = json.pointer("/query/search").and_then(|v| v.as_array()) {
             for item in arr.iter().take(max_results) {
-                let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let title = item
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
                 if title.is_empty() {
                     continue;
                 }
@@ -433,8 +478,14 @@ impl WebTools {
         let resp = self
             .client
             .get(safe_url.clone())
-            .header("User-Agent", "AyurvedicRustBackend/1.0 (anonymous-public-reader)")
-            .header("Accept", "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1")
+            .header(
+                "User-Agent",
+                "AyurvedicRustBackend/1.0 (anonymous-public-reader)",
+            )
+            .header(
+                "Accept",
+                "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+            )
             .send()
             .await
             .map_err(|e| ToolError::Http(e.to_string()))?;
@@ -458,7 +509,10 @@ impl WebTools {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_ascii_lowercase();
-        let bytes = resp.bytes().await.map_err(|e| ToolError::Http(e.to_string()))?;
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| ToolError::Http(e.to_string()))?;
         if bytes.len() > MAX_RESPONSE_BYTES {
             return Err(ToolError::Http(format!(
                 "Response exceeded {MAX_RESPONSE_BYTES} byte cap."
@@ -466,17 +520,22 @@ impl WebTools {
         }
 
         let body_text = String::from_utf8_lossy(&bytes).to_string();
-        let (title, text, truncated) = if content_type.contains("html") || body_text.trim_start().starts_with('<') {
-            extract_html_content(&body_text, MAX_EXTRACTED_CHARS)
-        } else if content_type.contains("text/") || content_type.contains("json") {
-            let trimmed = body_text.trim();
-            let trunc = trimmed.chars().count() > MAX_EXTRACTED_CHARS;
-            (String::new(), trimmed.chars().take(MAX_EXTRACTED_CHARS).collect(), trunc)
-        } else {
-            return Err(ToolError::Http(format!(
-                "Unsupported non-text content-type: '{content_type}'."
-            )));
-        };
+        let (title, text, truncated) =
+            if content_type.contains("html") || body_text.trim_start().starts_with('<') {
+                extract_html_content(&body_text, MAX_EXTRACTED_CHARS)
+            } else if content_type.contains("text/") || content_type.contains("json") {
+                let trimmed = body_text.trim();
+                let trunc = trimmed.chars().count() > MAX_EXTRACTED_CHARS;
+                (
+                    String::new(),
+                    trimmed.chars().take(MAX_EXTRACTED_CHARS).collect(),
+                    trunc,
+                )
+            } else {
+                return Err(ToolError::Http(format!(
+                    "Unsupported non-text content-type: '{content_type}'."
+                )));
+            };
 
         Ok(PageExtractionOutput {
             source_url: safe_url.to_string(),
@@ -540,8 +599,14 @@ impl WebTools {
         let vern_url = format!("https://api.gbif.org/v1/species/{key}/vernacularNames?limit=15");
         let dist_url = format!("https://api.gbif.org/v1/species/{key}/distributions?limit=20");
         let (vern_res, dist_res) = tokio::join!(
-            self.client.get(&vern_url).header("User-Agent", "AyurvedicOpenWorldBotany/1.0").send(),
-            self.client.get(&dist_url).header("User-Agent", "AyurvedicOpenWorldBotany/1.0").send()
+            self.client
+                .get(&vern_url)
+                .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+                .send(),
+            self.client
+                .get(&dist_url)
+                .header("User-Agent", "AyurvedicOpenWorldBotany/1.0")
+                .send()
         );
 
         let mut common_names: Vec<String> = Vec::new();
@@ -550,12 +615,17 @@ impl WebTools {
                 if let Some(arr) = vj.get("results").and_then(|v| v.as_array()) {
                     for item in arr {
                         let lang = item.get("language").and_then(|v| v.as_str()).unwrap_or("");
-                        if !lang.is_empty() && !lang.eq_ignore_ascii_case("eng") && !lang.eq_ignore_ascii_case("en") {
+                        if !lang.is_empty()
+                            && !lang.eq_ignore_ascii_case("eng")
+                            && !lang.eq_ignore_ascii_case("en")
+                        {
                             continue;
                         }
                         if let Some(name) = item.get("vernacularName").and_then(|v| v.as_str()) {
                             let n = name.trim().to_string();
-                            if !n.is_empty() && !common_names.iter().any(|c| c.eq_ignore_ascii_case(&n)) {
+                            if !n.is_empty()
+                                && !common_names.iter().any(|c| c.eq_ignore_ascii_case(&n))
+                            {
                                 common_names.push(n);
                                 if common_names.len() >= 6 {
                                     break;
@@ -579,7 +649,9 @@ impl WebTools {
                             .unwrap_or("")
                             .trim()
                             .to_string();
-                        if !loc.is_empty() && !distributions.iter().any(|d| d.eq_ignore_ascii_case(&loc)) {
+                        if !loc.is_empty()
+                            && !distributions.iter().any(|d| d.eq_ignore_ascii_case(&loc))
+                        {
                             distributions.push(loc);
                             if distributions.len() >= 10 {
                                 break;
@@ -609,7 +681,10 @@ impl WebTools {
     }
 
     /// Fetch clean botanical description from Wikipedia REST Summary API (via search-resolved title).
-    pub async fn fetch_wikipedia_botanical(&self, plant_name: &str) -> Result<WikipediaSummary, String> {
+    pub async fn fetch_wikipedia_botanical(
+        &self,
+        plant_name: &str,
+    ) -> Result<WikipediaSummary, String> {
         let hits = self.search_wikipedia(plant_name, 2).await?;
         let first = hits
             .into_iter()
@@ -716,8 +791,9 @@ impl WebTools {
             return Ok(Vec::new());
         }
 
-        let mut esummary = Url::parse("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi")
-            .expect("valid");
+        let mut esummary =
+            Url::parse("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi")
+                .expect("valid");
         esummary
             .query_pairs_mut()
             .append_pair("db", "pubmed")
@@ -826,7 +902,12 @@ pub fn parse_ddg_html(html_str: &str, max_results: usize) -> Vec<SearchResultIte
         let Some(link_el) = block.select(&link_sel).next() else {
             continue;
         };
-        let title = link_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
+        let title = link_el
+            .text()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim()
+            .to_string();
         let raw_href = link_el.value().attr("href").unwrap_or("");
         let Some(href) = extract_ddg_target_url(raw_href) else {
             continue;

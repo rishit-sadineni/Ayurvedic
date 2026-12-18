@@ -101,7 +101,9 @@ pub fn answer_deterministic(
             || low.contains("more about")
             || low.contains("what did we find")
             || low.contains("remind me"))
-            && (ctx.predicted_plant.is_some() || ctx.skin_top_prediction.is_some() || !ctx.matched_species.is_empty())
+            && (ctx.predicted_plant.is_some()
+                || ctx.skin_top_prediction.is_some()
+                || !ctx.matched_species.is_empty())
         {
             let mut parts = Vec::new();
             if let Some(p) = &ctx.predicted_plant {
@@ -115,10 +117,16 @@ pub fn answer_deterministic(
                 parts.push(format!("Previous skin analysis top match: {s}."));
             }
             if !ctx.identified_symptoms.is_empty() {
-                parts.push(format!("Identified symptoms: {}.", ctx.identified_symptoms.join(", ")));
+                parts.push(format!(
+                    "Identified symptoms: {}.",
+                    ctx.identified_symptoms.join(", ")
+                ));
             }
             if !ctx.matched_species.is_empty() {
-                parts.push(format!("Referenced botanical species: {}.", ctx.matched_species.join(", ")));
+                parts.push(format!(
+                    "Referenced botanical species: {}.",
+                    ctx.matched_species.join(", ")
+                ));
             }
             if !history.is_empty() {
                 parts.push(format!("Session turns recorded: {}.", history.len() / 2));
@@ -128,7 +136,10 @@ pub fn answer_deterministic(
                 category: "session_followup".into(),
                 answer: parts.join(" "),
                 needs_web_search: false,
-                topic: ctx.predicted_plant.clone().or_else(|| ctx.skin_top_prediction.clone()),
+                topic: ctx
+                    .predicted_plant
+                    .clone()
+                    .or_else(|| ctx.skin_top_prediction.clone()),
             };
         }
     }
@@ -145,7 +156,10 @@ pub fn answer_deterministic(
     }
 
     // 6. Common predefined FAQs.
-    if low.contains("how does plant") || low.contains("how many plant") || low.contains("supported plant") {
+    if low.contains("how does plant")
+        || low.contains("how many plant")
+        || low.contains("supported plant")
+    {
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "faq_plants".into(),
@@ -154,7 +168,10 @@ pub fn answer_deterministic(
             topic: Some("faq_plants".into()),
         };
     }
-    if low.contains("how many skin") || low.contains("supported skin") || low.contains("skin condition") {
+    if low.contains("how many skin")
+        || low.contains("supported skin")
+        || low.contains("skin condition")
+    {
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "faq_skin".into(),
@@ -208,13 +225,21 @@ fn lookup_programming_kb(low: &str) -> Option<(&'static str, &'static str)> {
             "In Java, a constructor is a special block/method inside a class that shares the exact same name as the class, has no return type (not even void), and runs automatically when an object is created with `new` to initialize its fields.\n\nExample:\n```java\npublic class Plant {\n    String name;\n    // Parameterized constructor\n    public Plant(String name) {\n        this.name = name;\n    }\n}\nPlant neem = new Plant(\"Azadirachta indica\");\n```\nIf you do not define any constructor, Java provides a default no-argument constructor automatically; once you define any constructor, you must explicitly define a no-arg constructor if you still need one.",
         ));
     }
-    if low.contains("java") && (low.contains("inheritance") || low.contains("extends") || low.contains("oop")) {
+    if low.contains("java")
+        && (low.contains("inheritance") || low.contains("extends") || low.contains("oop"))
+    {
         return Some((
             "java_oop",
             "Java supports core Object-Oriented Programming concepts: Encapsulation (private fields with getters/setters), Inheritance (`class Sub extends Super`), Polymorphism (method overriding & interfaces), and Abstraction (`abstract class` and `interface`).",
         ));
     }
-    if low.contains("python") && (low.contains("add") || low.contains("hello") || low.contains("simple") || low.contains("program") || low.contains("function")) {
+    if low.contains("python")
+        && (low.contains("add")
+            || low.contains("hello")
+            || low.contains("simple")
+            || low.contains("program")
+            || low.contains("function"))
+    {
         return Some((
             "python_basics",
             "Here is a simple Python program defining a function to add two numbers:\n```python\ndef add_numbers(a: float, b: float) -> float:\n    return a + b\n\nif __name__ == \"__main__\":\n    print(\"Sum:\", add_numbers(2, 3))\n```",
@@ -243,19 +268,23 @@ fn lookup_programming_kb(low: &str) -> Option<(&'static str, &'static str)> {
 
 fn try_evaluate_arithmetic(input: &str) -> Option<String> {
     // Strip common prefixes like "what is", "calculate", "compute", "evaluate", trailing "?" / "="
-    let prefix_re = Regex::new(r"(?i)^\s*(?:what\s+is|calculate|compute|evaluate|solve)\s+").ok()?;
+    let prefix_re =
+        Regex::new(r"(?i)^\s*(?:what\s+is|calculate|compute|evaluate|solve)\s+").ok()?;
     let stripped = prefix_re.replace(input.trim(), "");
     let expr_str = stripped.trim().trim_end_matches(['?', '=', ' ']).trim();
 
     if expr_str.is_empty()
-        || !expr_str
-            .chars()
-            .all(|c| c.is_ascii_digit() || matches!(c, '+' | '-' | '*' | '/' | '^' | '.' | '(' | ')' | ' '))
+        || !expr_str.chars().all(|c| {
+            c.is_ascii_digit() || matches!(c, '+' | '-' | '*' | '/' | '^' | '.' | '(' | ')' | ' ')
+        })
     {
         return None;
     }
     // Must contain at least one operator so standalone numbers like "2026" aren't treated as math expressions.
-    if !expr_str.chars().any(|c| matches!(c, '+' | '-' | '*' | '/' | '^')) {
+    if !expr_str
+        .chars()
+        .any(|c| matches!(c, '+' | '-' | '*' | '/' | '^'))
+    {
         return None;
     }
 
@@ -268,7 +297,10 @@ fn try_evaluate_arithmetic(input: &str) -> Option<String> {
     let formatted = if (val - val.round()).abs() < 1e-9 {
         format!("{}", val.round() as i64)
     } else {
-        format!("{:.6}", val).trim_end_matches('0').trim_end_matches('.').to_string()
+        format!("{:.6}", val)
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_string()
     };
     Some(format!("{expr_str} = {formatted}"))
 }

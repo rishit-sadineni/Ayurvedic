@@ -224,7 +224,11 @@ impl ClipTokenizer {
     }
 
     pub fn encode(&self, text: &str) -> [i64; CONTEXT_LENGTH] {
-        let cleaned = text.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+        let cleaned = text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
         let mut tokens = Vec::with_capacity(CONTEXT_LENGTH);
         tokens.push(START_OF_TEXT);
         for mat in self.pattern.find_iter(&cleaned) {
@@ -272,7 +276,12 @@ pub fn preprocess_bioclip_dynamic(img: &DynamicImage) -> Result<Array4<f32>, Bio
         .crop_imm(crop_x, crop_y, BIOCLIP_IMAGE_SIZE, BIOCLIP_IMAGE_SIZE)
         .to_rgb8();
 
-    let mut tensor = Array4::<f32>::zeros((1, 3, BIOCLIP_IMAGE_SIZE as usize, BIOCLIP_IMAGE_SIZE as usize));
+    let mut tensor = Array4::<f32>::zeros((
+        1,
+        3,
+        BIOCLIP_IMAGE_SIZE as usize,
+        BIOCLIP_IMAGE_SIZE as usize,
+    ));
     for (x, y, px) in cropped.enumerate_pixels() {
         let xi = x as usize;
         let yi = y as usize;
@@ -360,7 +369,13 @@ impl BioClipEngine {
         let vocab_path = model_dir.join("vocab.json");
         let merges_path = model_dir.join("merges.txt");
 
-        for req in [&meta_path, &visual_path, &text_path, &vocab_path, &merges_path] {
+        for req in [
+            &meta_path,
+            &visual_path,
+            &text_path,
+            &vocab_path,
+            &merges_path,
+        ] {
             if !req.is_file() {
                 return Err(BioClipError::MissingConfig(format!(
                     "Missing BioCLIP ONNX artifact: {}",
@@ -387,35 +402,117 @@ impl BioClipEngine {
             "an unreadable severely blurry, solid blank, pitch black, or overexposed photograph",
         ];
         let taxon_specs: &[(&str, &str, &str)] = &[
-            ("Cactus / Succulent", "Family: Cactaceae / Succulent (outside 391-species catalog)", "a photograph of a cactus or desert succulent with thick fleshy stems or spines"),
-            ("Succulent Rosette", "Family: Crassulaceae / Asphodelaceae", "a succulent plant with thick fleshy rosette leaves"),
-            ("Fern", "Class: Polypodiopsida (outside 391-species catalog)", "a fern plant with divided feathery green fronds"),
-            ("Conifer / Pine", "Division: Pinophyta (outside 391-species catalog)", "a conifer pine or fir branch with needle-like leaves"),
-            ("Palm / Cycad", "Family: Arecaceae (outside 391-species catalog)", "a palm plant with large fan-shaped or feather fronds"),
-            ("Grass / Bamboo", "Family: Poaceae (outside 391-species catalog)", "a grass, bamboo, or narrow blade-leaved monocot plant"),
-            ("Orchid / Bulbous Blossom", "Family: Orchidaceae / Liliaceae", "a flowering orchid, lily, or bulbous ornamental bloom"),
-            ("Flowering Plant", "Clade: Angiospermae (flowering plant)", "a close-up of colorful garden flowers and petals"),
-            ("Shrub / Woody Tree", "Clade: Woody Angiosperm / Tree or Shrub", "a photograph of a woody tree branch, shrub, or garden bush with leaves"),
-            ("Vine / Climber", "Habit: Climbing Vine / Creeper", "a climbing botanical vine or trailing creeper plant with stems and leaves"),
-            ("Aquatic Plant / Moss", "Habit: Aquatic Flora / Bryophyte Moss", "a photograph of moss, lichen, or a floating water plant like lotus or water lily"),
-            ("Broadleaf Herb / Foliage", "Clade: Eudicots / Medicinal Broadleaf Flora", "a green broadleaf herb, shrub leaf, or tree foliage specimen"),
+            (
+                "Cactus / Succulent",
+                "Family: Cactaceae / Succulent (outside 391-species catalog)",
+                "a photograph of a cactus or desert succulent with thick fleshy stems or spines",
+            ),
+            (
+                "Succulent Rosette",
+                "Family: Crassulaceae / Asphodelaceae",
+                "a succulent plant with thick fleshy rosette leaves",
+            ),
+            (
+                "Fern",
+                "Class: Polypodiopsida (outside 391-species catalog)",
+                "a fern plant with divided feathery green fronds",
+            ),
+            (
+                "Conifer / Pine",
+                "Division: Pinophyta (outside 391-species catalog)",
+                "a conifer pine or fir branch with needle-like leaves",
+            ),
+            (
+                "Palm / Cycad",
+                "Family: Arecaceae (outside 391-species catalog)",
+                "a palm plant with large fan-shaped or feather fronds",
+            ),
+            (
+                "Grass / Bamboo",
+                "Family: Poaceae (outside 391-species catalog)",
+                "a grass, bamboo, or narrow blade-leaved monocot plant",
+            ),
+            (
+                "Orchid / Bulbous Blossom",
+                "Family: Orchidaceae / Liliaceae",
+                "a flowering orchid, lily, or bulbous ornamental bloom",
+            ),
+            (
+                "Flowering Plant",
+                "Clade: Angiospermae (flowering plant)",
+                "a close-up of colorful garden flowers and petals",
+            ),
+            (
+                "Shrub / Woody Tree",
+                "Clade: Woody Angiosperm / Tree or Shrub",
+                "a photograph of a woody tree branch, shrub, or garden bush with leaves",
+            ),
+            (
+                "Vine / Climber",
+                "Habit: Climbing Vine / Creeper",
+                "a climbing botanical vine or trailing creeper plant with stems and leaves",
+            ),
+            (
+                "Aquatic Plant / Moss",
+                "Habit: Aquatic Flora / Bryophyte Moss",
+                "a photograph of moss, lichen, or a floating water plant like lotus or water lily",
+            ),
+            (
+                "Broadleaf Herb / Foliage",
+                "Clade: Eudicots / Medicinal Broadleaf Flora",
+                "a green broadleaf herb, shrub leaf, or tree foliage specimen",
+            ),
         ];
         let skin_specs: &[(&str, bool, &str)] = &[
-            ("visible redness / erythema", false, "close-up human skin showing visible redness, pink flushing, or erythema"),
-            ("raised bumps / papules or pustules", false, "close-up human skin with small raised bumps, papules, pimples, or pustules"),
-            ("dryness / scaling or flaking", false, "close-up human skin with dry, rough, cracked, scaly, or flaky patches"),
-            ("discoloration / pigment variation", false, "close-up human skin showing dark spots, pale patches, or uneven pigmentation"),
-            ("blisters / vesicles or crusting", true, "close-up human skin showing fluid-filled blisters, vesicles, sores, or crusting"),
-            ("localized swelling / edema", true, "close-up human skin showing swollen, puffy, or raised inflamed tissue"),
-            ("normal / largely unblemished skin", false, "close-up photograph of healthy smooth normal human skin without rash or lesion"),
+            (
+                "visible redness / erythema",
+                false,
+                "close-up human skin showing visible redness, pink flushing, or erythema",
+            ),
+            (
+                "raised bumps / papules or pustules",
+                false,
+                "close-up human skin with small raised bumps, papules, pimples, or pustules",
+            ),
+            (
+                "dryness / scaling or flaking",
+                false,
+                "close-up human skin with dry, rough, cracked, scaly, or flaky patches",
+            ),
+            (
+                "discoloration / pigment variation",
+                false,
+                "close-up human skin showing dark spots, pale patches, or uneven pigmentation",
+            ),
+            (
+                "blisters / vesicles or crusting",
+                true,
+                "close-up human skin showing fluid-filled blisters, vesicles, sores, or crusting",
+            ),
+            (
+                "localized swelling / edema",
+                true,
+                "close-up human skin showing swollen, puffy, or raised inflamed tissue",
+            ),
+            (
+                "normal / largely unblemished skin",
+                false,
+                "close-up photograph of healthy smooth normal human skin without rash or lesion",
+            ),
         ];
 
-        let (domain_text_embeddings, four_domain_embeddings, broad_taxon_embeddings, skin_feature_embeddings) = {
+        let (
+            domain_text_embeddings,
+            four_domain_embeddings,
+            broad_taxon_embeddings,
+            skin_feature_embeddings,
+        ) = {
             let mut text_session = Session::builder(&env)?
                 .with_optimization_level(GraphOptimizationLevel::Level3)?
                 .commit_from_file(&text_path)?;
             let bin_embs = encode_prompts_batch(&mut text_session, &tokenizer, &domain_prompts)?;
-            let four_embs = encode_prompts_batch(&mut text_session, &tokenizer, &four_domain_prompts)?;
+            let four_embs =
+                encode_prompts_batch(&mut text_session, &tokenizer, &four_domain_prompts)?;
 
             let t_prompts: Vec<&str> = taxon_specs.iter().map(|s| s.2).collect();
             let t_embs = encode_prompts_batch(&mut text_session, &tokenizer, &t_prompts)?;
@@ -486,7 +583,10 @@ impl BioClipEngine {
     }
 
     /// Shared zero-shot domain + botanical group + observable skin-feature assessment using BioCLIP 2.5 base encoder.
-    pub fn observe_domain_bytes(&self, image_bytes: &[u8]) -> Result<ImageDomainObservation, BioClipError> {
+    pub fn observe_domain_bytes(
+        &self,
+        image_bytes: &[u8],
+    ) -> Result<ImageDomainObservation, BioClipError> {
         let img = image::load_from_memory(image_bytes)
             .map_err(|e| BioClipError::Image(format!("Failed to decode image bytes: {e}")))?;
         let pixel_values = preprocess_bioclip_dynamic(&img)?;
@@ -496,7 +596,11 @@ impl BioClipEngine {
                 .lock()
                 .map_err(|_| BioClipError::Ort("visual session mutex poisoned".into()))?;
             let outputs = sess.run(ort::inputs![TensorRef::from_array_view(&pixel_values)?])?;
-            let base: Vec<f32> = outputs[0].try_extract_array::<f32>()?.iter().copied().collect();
+            let base: Vec<f32> = outputs[0]
+                .try_extract_array::<f32>()?
+                .iter()
+                .copied()
+                .collect();
             base
         };
         Ok(self.score_base_embedding(&img, &base_emb))
@@ -518,7 +622,11 @@ impl BioClipEngine {
             .broad_taxon_embeddings
             .iter()
             .map(|item| {
-                let sim: f32 = base_emb.iter().zip(item.embedding.iter()).map(|(a, b)| a * b).sum();
+                let sim: f32 = base_emb
+                    .iter()
+                    .zip(item.embedding.iter())
+                    .map(|(a, b)| a * b)
+                    .sum();
                 sim * scale
             })
             .collect();
@@ -540,7 +648,11 @@ impl BioClipEngine {
             .skin_feature_embeddings
             .iter()
             .map(|item| {
-                let sim: f32 = base_emb.iter().zip(item.embedding.iter()).map(|(a, b)| a * b).sum();
+                let sim: f32 = base_emb
+                    .iter()
+                    .zip(item.embedding.iter())
+                    .map(|(a, b)| a * b)
+                    .sum();
                 sim * scale
             })
             .collect();
@@ -587,8 +699,16 @@ impl BioClipEngine {
                 .lock()
                 .map_err(|_| BioClipError::Ort("visual session mutex poisoned".into()))?;
             let outputs = sess.run(ort::inputs![TensorRef::from_array_view(&pixel_values)?])?;
-            let base: Vec<f32> = outputs[0].try_extract_array::<f32>()?.iter().copied().collect();
-            let logits: Vec<f32> = outputs[2].try_extract_array::<f32>()?.iter().copied().collect();
+            let base: Vec<f32> = outputs[0]
+                .try_extract_array::<f32>()?
+                .iter()
+                .copied()
+                .collect();
+            let logits: Vec<f32> = outputs[2]
+                .try_extract_array::<f32>()?
+                .iter()
+                .copied()
+                .collect();
             (base, logits)
         };
 

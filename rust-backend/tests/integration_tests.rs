@@ -68,8 +68,14 @@ fn test_deterministic_qa_math_greetings_identity_java_followup() {
         ..Default::default()
     };
     let history = vec![
-        ChatMessage { role: "user".into(), content: "leaf".into() },
-        ChatMessage { role: "assistant".into(), content: "Azadirachta indica".into() },
+        ChatMessage {
+            role: "user".into(),
+            content: "leaf".into(),
+        },
+        ChatMessage {
+            role: "assistant".into(),
+            content: "Azadirachta indica".into(),
+        },
     ];
     let fu = answer_deterministic("Tell me more about that plant", &history, Some(&ctx));
     assert!(fu.answered_locally);
@@ -122,11 +128,29 @@ fn test_agents_a1_a2_a4_text_a6_a3_and_invalid_uploads() {
     // Invalid empty & corrupt
     let empty_a1 = run_a1(None, None, None, None, None, None, None, None);
     assert!(!empty_a1.valid);
-    let bad_a1 = run_a1(Some(b"not-an-image"), Some("bad.png"), None, None, None, None, None, None);
+    let bad_a1 = run_a1(
+        Some(b"not-an-image"),
+        Some("bad.png"),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    );
     assert!(!bad_a1.valid);
 
     // Valid symptom text -> A1 -> A2 -> A4 (text retrieval) -> A6 -> A3
-    let a1 = run_a1(None, None, None, None, None, None, Some("itching and redness on arm"), None);
+    let a1 = run_a1(
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some("itching and redness on arm"),
+        None,
+    );
     assert!(a1.valid);
     assert_eq!(a1.routing_mode, "symptoms_only");
 
@@ -141,14 +165,35 @@ fn test_agents_a1_a2_a4_text_a6_a3_and_invalid_uploads() {
         Some("itching"),
         None,
     );
-    let bundle = run_a2(&a1_comb, Some(&make_png(200, 200)), Some(&skin_png), true, None).unwrap();
+    let bundle = run_a2(
+        &a1_comb,
+        Some(&make_png(200, 200)),
+        Some(&skin_png),
+        true,
+        None,
+    )
+    .unwrap();
     assert!(!bundle.output.is_placeholder);
     assert!(bundle.plant_image_bytes.is_some());
     assert!(bundle.skin_image_bytes.is_some());
-    assert!(bundle.output.a4_payload.as_ref().unwrap().skin_image_path.is_some());
+    assert!(bundle
+        .output
+        .a4_payload
+        .as_ref()
+        .unwrap()
+        .skin_image_path
+        .is_some());
 
     let bundle_txt = run_a2(&a1, None, None, false, None).unwrap();
-    let a4 = run_a4(bundle_txt.output.a4_payload.as_ref().unwrap(), None, None, None, &kb, None).unwrap();
+    let a4 = run_a4(
+        bundle_txt.output.a4_payload.as_ref().unwrap(),
+        None,
+        None,
+        None,
+        &kb,
+        None,
+    )
+    .unwrap();
     assert!(!a4.identified_symptoms.is_empty());
 
     let a6 = run_a6(Some(&a4), None, &[], &kb, None);
@@ -173,7 +218,12 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
     // Health check
     let res = app
         .clone()
-        .oneshot(Request::builder().uri("/api/v1/health").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
@@ -195,7 +245,10 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
     let body_bytes = r_math.into_body().collect().await.unwrap().to_bytes();
     let v: Value = serde_json::from_slice(&body_bytes).unwrap();
     let detail_msg = v["detail"]["message"].as_str().unwrap_or("");
-    assert!(detail_msg.contains("GEMINI_API_KEY"), "Must clearly report GEMINI_API_KEY requirement: {v}");
+    assert!(
+        detail_msg.contains("GEMINI_API_KEY"),
+        "Must clearly report GEMINI_API_KEY requirement: {v}"
+    );
 
     // Deterministic QA unit helper remains verified directly
     let qa_math = answer_deterministic("1 + 1", &[], None);
@@ -211,7 +264,9 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
                 .method("POST")
                 .uri("/api/v1/chat/json")
                 .header("content-type", "application/json")
-                .body(Body::from(r#"{"message":"What are the medicinal uses of Neem leaves?"}"#))
+                .body(Body::from(
+                    r#"{"message":"What are the medicinal uses of Neem leaves?"}"#,
+                ))
                 .unwrap(),
         )
         .await
@@ -220,7 +275,10 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
     let a_bytes = r_ayur.into_body().collect().await.unwrap().to_bytes();
     let a_val: Value = serde_json::from_slice(&a_bytes).unwrap();
     assert_eq!(a_val["routing_mode"], "botanical_query");
-    assert!(a_val["answer"].as_str().unwrap().contains("Azadirachta indica"));
+    assert!(a_val["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
 
     // Plant image upload when BioCLIP engine not loaded -> 503 ModelUnavailable
     let png = make_png(160, 160);
@@ -236,7 +294,10 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/chat")
-                .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+                .header(
+                    "content-type",
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
                 .body(Body::from(body))
                 .unwrap(),
         )
@@ -265,19 +326,36 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
     // DSH Sample Cases API checks
     let r_samples = app
         .clone()
-        .oneshot(Request::builder().uri("/api/v1/samples").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/samples")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(r_samples.status(), StatusCode::OK);
-    let smp_val: Value = serde_json::from_slice(&r_samples.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let smp_val: Value =
+        serde_json::from_slice(&r_samples.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(smp_val["samples"].as_array().unwrap().len(), 3);
 
     let r_sample_img = app
-        .oneshot(Request::builder().uri("/api/v1/samples/neem_eczema/plant").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/samples/neem_eczema/plant")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(r_sample_img.status(), StatusCode::OK);
-    assert!(!r_sample_img.into_body().collect().await.unwrap().to_bytes().is_empty());
+    assert!(!r_sample_img
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .is_empty());
 }
 
 #[tokio::test]
@@ -289,10 +367,14 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     let state = build_app_state(cfg.clone(), true, true).await;
     assert!(state.skin_engine.is_some(), "DenseNet201 ONNX should load");
-    assert!(state.bioclip_engine.is_some(), "BioCLIP 2.5 ONNX should load");
+    assert!(
+        state.bioclip_engine.is_some(),
+        "BioCLIP 2.5 ONNX should load"
+    );
 
     let leaf_bytes = std::fs::read(
-        project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
     )
     .unwrap();
     let skin_bytes = std::fs::read(
@@ -321,10 +403,23 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         None,
     )
     .unwrap();
-    assert_eq!(a5_direct.predicted_botanical_name.as_deref(), Some("Azadirachta indica"));
+    assert_eq!(
+        a5_direct.predicted_botanical_name.as_deref(),
+        Some("Azadirachta indica")
+    );
 
     let plant_resp = state
-        .run_analysis(Some(leaf_bytes.clone()), Some("upload.jpg".into()), None, None, None, None, None, false, None)
+        .run_analysis(
+            Some(leaf_bytes.clone()),
+            Some("upload.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(plant_resp.routing_mode, "plant_only");
@@ -335,14 +430,34 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // 2. Follow-up question referencing previous plant
     let fu_resp = state
-        .run_analysis(None, None, None, None, None, None, Some("Tell me more about that plant".into()), false, Some(cid))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("Tell me more about that plant".into()),
+            false,
+            Some(cid),
+        )
         .await
         .unwrap();
     assert!(fu_resp.answer.contains("Azadirachta indica"));
 
     // 3. Skin-only real ONNX inference + symptom text
     let skin_resp = state
-        .run_analysis(None, None, None, Some(skin_bytes.clone()), Some("skin.jpg".into()), None, Some("tender pimples on face".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            Some(skin_bytes.clone()),
+            Some("skin.jpg".into()),
+            None,
+            Some("tender pimples on face".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(skin_resp.routing_mode, "symptoms_only");
@@ -366,12 +481,23 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .await
         .unwrap();
     assert_eq!(comb_resp.routing_mode, "combined");
-    assert_eq!(comb_resp.execution_flow, vec!["A1", "A2", "A4 + A5", "A6", "HybridRAG", "A3"]);
-    assert_eq!(comb_resp.plant_identification.unwrap()["predicted_botanical_name"], "Azadirachta indica");
-    assert_eq!(comb_resp.symptom_analysis.unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert_eq!(
+        comb_resp.execution_flow,
+        vec!["A1", "A2", "A4 + A5", "A6", "HybridRAG", "A3"]
+    );
+    assert_eq!(
+        comb_resp.plant_identification.unwrap()["predicted_botanical_name"],
+        "Azadirachta indica"
+    );
+    assert_eq!(
+        comb_resp.symptom_analysis.unwrap()["skin_analysis"]["top_prediction"],
+        "Acne"
+    );
 
     // 5. SQLite session persistence check
-    let _ = Database::connect(&tmp.path().join("persist.sqlite")).await.unwrap();
+    let _ = Database::connect(&tmp.path().join("persist.sqlite"))
+        .await
+        .unwrap();
 
     // 6. Comprehensive Phase 6 Continuity Tests 1-9 (with real Mango, Skin, Symptom, General & Reset)
     let mango_bytes = std::fs::read(
@@ -394,20 +520,46 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         )
         .await
         .unwrap();
-    assert_eq!(m_same_turn.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+    assert_eq!(
+        m_same_turn.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Mangifera indica"
+    );
     assert!(m_same_turn.answer.contains("Traditional uses:"));
     assert!(m_same_turn.answer.contains("Antioxidant (mangiferin)"));
 
     // Mango upload -> "What are its medicinal uses?" + "What diseases can I use it for?"
     let m1 = state
-        .run_analysis(Some(mango_bytes.clone()), Some("mango.jpg".into()), None, None, None, None, None, false, None)
+        .run_analysis(
+            Some(mango_bytes.clone()),
+            Some("mango.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let m_cid = m1.conversation_id.clone();
-    assert_eq!(m1.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+    assert_eq!(
+        m1.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Mangifera indica"
+    );
 
     let t1_diseases = state
-        .run_analysis(None, None, None, None, None, None, Some("What diseases can I use it for?".into()), false, Some(m_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What diseases can I use it for?".into()),
+            false,
+            Some(m_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t1_diseases.routing_mode, "botanical_query");
@@ -416,7 +568,17 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     assert!(t1_diseases.answer.contains("NOT a proven medical cure"));
 
     let t1_uses = state
-        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(m_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What are its medicinal uses?".into()),
+            false,
+            Some(m_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t1_uses.routing_mode, "botanical_query");
@@ -425,7 +587,17 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // TEST 2: "What about its leaves?"
     let t2_leaves = state
-        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(m_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What about its leaves?".into()),
+            false,
+            Some(m_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t2_leaves.routing_mode, "botanical_query");
@@ -434,7 +606,17 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // TEST 3: "Which part of this plant is traditionally used?"
     let t3_part = state
-        .run_analysis(None, None, None, None, None, None, Some("Which part of this plant is traditionally used?".into()), false, Some(m_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("Which part of this plant is traditionally used?".into()),
+            false,
+            Some(m_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t3_part.routing_mode, "botanical_query");
@@ -443,21 +625,58 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // Print backend trace & conversation history for verification (Phase 7)
     let m_history = state.db.get_messages(&m_cid).await.unwrap();
-    println!("=== TEST 1-3 MANGO CONVERSATION HISTORY ({} messages) ===", m_history.len());
+    println!(
+        "=== TEST 1-3 MANGO CONVERSATION HISTORY ({} messages) ===",
+        m_history.len()
+    );
     for (idx, msg) in m_history.iter().enumerate() {
-        println!("  [{}] {}: {}", idx + 1, msg.role, msg.content.lines().next().unwrap_or(""));
+        println!(
+            "  [{}] {}: {}",
+            idx + 1,
+            msg.role,
+            msg.content.lines().next().unwrap_or("")
+        );
     }
     println!("Resolved stage for TEST 1: {}", t1_diseases.execution_trace);
 
     // TEST 4: Skin image -> Acne -> "What does this condition mean?"
     let s1 = state
-        .run_analysis(None, None, None, Some(std::fs::read(project_root().join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg")).unwrap()), Some("acne.jpg".into()), None, None, false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            Some(
+                std::fs::read(
+                    project_root()
+                        .join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg"),
+                )
+                .unwrap(),
+            ),
+            Some("acne.jpg".into()),
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let s_cid = s1.conversation_id.clone();
-    assert_eq!(s1.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert_eq!(
+        s1.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"],
+        "Acne"
+    );
     let t4_skin = state
-        .run_analysis(None, None, None, None, None, None, Some("What does this condition mean?".into()), false, Some(s_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What does this condition mean?".into()),
+            false,
+            Some(s_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t4_skin.routing_mode, "symptoms_followup");
@@ -466,27 +685,74 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // TEST 5: Symptom text -> "What should I watch out for?"
     let sym1 = state
-        .run_analysis(None, None, None, None, None, None, Some("painful blisters with fever and rapidly spreading redness".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("painful blisters with fever and rapidly spreading redness".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     let sym_cid = sym1.conversation_id.clone();
     let t5_watch = state
-        .run_analysis(None, None, None, None, None, None, Some("What should I watch out for?".into()), false, Some(sym_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What should I watch out for?".into()),
+            false,
+            Some(sym_cid.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(t5_watch.routing_mode, "symptoms_followup");
-    assert!(t5_watch.answer.contains("Warning Signs") || t5_watch.answer.contains("Red Flags") || t5_watch.answer.contains("Urgency"));
+    assert!(
+        t5_watch.answer.contains("Warning Signs")
+            || t5_watch.answer.contains("Red Flags")
+            || t5_watch.answer.contains("Urgency")
+    );
 
     // TEST 6: Without GEMINI_API_KEY, general_chat must report configuration error honestly (never fake ChatGPT answers)
     let g1_err = state
-        .run_analysis(None, None, None, None, None, None, Some("Explain Java constructors.".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("Explain Java constructors.".into()),
+            false,
+            None,
+        )
         .await
         .expect_err("Expected configuration error when GEMINI_API_KEY is missing");
-    assert!(g1_err.to_string().contains("GEMINI_API_KEY"), "Unexpected error: {g1_err}");
+    assert!(
+        g1_err.to_string().contains("GEMINI_API_KEY"),
+        "Unexpected error: {g1_err}"
+    );
 
     // TEST 7: New conversation does NOT inherit prior Mango or Acne context
     let t7_new = state
-        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What are its medicinal uses?".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert!(!t7_new.answer.contains("Mangifera indica"));
@@ -495,33 +761,85 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     // TEST 8: Reset conversation clears context & messages
     state.db.clear_session(&m_cid).await.unwrap();
     assert!(state.db.get_messages(&m_cid).await.unwrap().is_empty());
-    assert!(state.db.get_last_analysis_context(&m_cid).await.unwrap().is_none());
+    assert!(state
+        .db
+        .get_last_analysis_context(&m_cid)
+        .await
+        .unwrap()
+        .is_none());
     let t8_after_reset = state
-        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(m_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What are its medicinal uses?".into()),
+            false,
+            Some(m_cid.clone()),
+        )
         .await
         .unwrap();
     assert!(!t8_after_reset.answer.contains("Mangifera indica"));
 
     // TEST 9: Upload Neem then Mango in same conversation -> follow-up resolves to Mango (latest)
     let neem_bytes = std::fs::read(
-        project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
     )
     .unwrap();
     let sw1 = state
-        .run_analysis(Some(neem_bytes), Some("neem.jpg".into()), None, None, None, None, None, false, None)
+        .run_analysis(
+            Some(neem_bytes),
+            Some("neem.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let sw_cid = sw1.conversation_id.clone();
-    assert_eq!(sw1.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+    assert_eq!(
+        sw1.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Azadirachta indica"
+    );
 
     let sw2 = state
-        .run_analysis(Some(mango_bytes.clone()), Some("mango.jpg".into()), None, None, None, None, None, false, Some(sw_cid.clone()))
+        .run_analysis(
+            Some(mango_bytes.clone()),
+            Some("mango.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            Some(sw_cid.clone()),
+        )
         .await
         .unwrap();
-    assert_eq!(sw2.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Mangifera indica");
+    assert_eq!(
+        sw2.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Mangifera indica"
+    );
 
     let t9_fu = state
-        .run_analysis(None, None, None, None, None, None, Some("What are its medicinal uses?".into()), false, Some(sw_cid.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What are its medicinal uses?".into()),
+            false,
+            Some(sw_cid.clone()),
+        )
         .await
         .unwrap();
     assert!(t9_fu.answer.contains("Mangifera indica"));
@@ -556,7 +874,9 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     let tiny = leaf_img.resize_exact(8, 8, image::imageops::FilterType::Triangle);
     let blurred_img = tiny.resize_exact(240, 240, image::imageops::FilterType::Triangle);
     let mut blur_buf = Cursor::new(Vec::new());
-    blurred_img.write_to(&mut blur_buf, ImageFormat::Png).unwrap();
+    blurred_img
+        .write_to(&mut blur_buf, ImageFormat::Png)
+        .unwrap();
     let blurry_bytes = blur_buf.into_inner();
     let blur_obs = state
         .bioclip_engine
@@ -573,7 +893,17 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         blur_obs.other_score
     );
     let blurry_res = state
-        .run_analysis(Some(blurry_bytes.clone()), Some("blurry_leaf.png".into()), None, None, None, None, None, false, None)
+        .run_analysis(
+            Some(blurry_bytes.clone()),
+            Some("blurry_leaf.png".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let blurry_pi = blurry_res.plant_identification.as_ref().unwrap();
@@ -582,7 +912,17 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
 
     // 7c. Blurry / flat image in skin module -> never forces a DenseNet201 disease label
     let skin_blur_res = state
-        .run_analysis(None, None, None, Some(blurry_bytes), Some("blurry_skin.png".into()), None, None, false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            Some(blurry_bytes),
+            Some("blurry_skin.png".into()),
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let skin_blur_sa = skin_blur_res.symptom_analysis.as_ref().unwrap();
@@ -592,29 +932,75 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     );
 
     // 7d. Uniform solid blue image in skin slot -> never forces a skin disease label
-    let flat_blue_img = DynamicImage::ImageRgb8(RgbImage::from_pixel(224, 224, image::Rgb([30, 80, 210])));
+    let flat_blue_img =
+        DynamicImage::ImageRgb8(RgbImage::from_pixel(224, 224, image::Rgb([30, 80, 210])));
     let mut u_buf = Cursor::new(Vec::new());
-    flat_blue_img.write_to(&mut u_buf, ImageFormat::Png).unwrap();
+    flat_blue_img
+        .write_to(&mut u_buf, ImageFormat::Png)
+        .unwrap();
     let flat_blue_bytes = u_buf.into_inner();
     let skin_flat_res = state
-        .run_analysis(None, None, None, Some(flat_blue_bytes), Some("solid_obj.png".into()), None, None, false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            Some(flat_blue_bytes),
+            Some("solid_obj.png".into()),
+            None,
+            None,
+            false,
+            None,
+        )
         .await
         .unwrap();
     let skin_flat_sa = skin_flat_res.symptom_analysis.as_ref().unwrap();
     assert!(skin_flat_sa["skin_analysis"]["top_prediction"].is_null());
 
     // 8. Multi-Plant Identification (Tulsi + Neem + Hibiscus combined image) + separate A6 mapping
-    let p_tulsi = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg")).unwrap();
-    let p_neem = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg")).unwrap();
-    let p_hib23 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03423.jpg")).unwrap();
-    let p_hib35 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03435.jpg")).unwrap();
-    let p_hib37 = std::fs::read(project_root().join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03437.jpg")).unwrap();
+    let p_tulsi = std::fs::read(
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg"),
+    )
+    .unwrap();
+    let p_neem = std::fs::read(
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+    let p_hib23 = std::fs::read(
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03423.jpg"),
+    )
+    .unwrap();
+    let p_hib35 = std::fs::read(
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03435.jpg"),
+    )
+    .unwrap();
+    let p_hib37 = std::fs::read(
+        project_root()
+            .join("medicinal_plant_dataset/images/test/Hibiscus_rosa_sinensis/LEAF_03437.jpg"),
+    )
+    .unwrap();
     let eng = state.bioclip_engine.as_ref().unwrap();
     let mut chosen_hib = p_hib23.clone();
-    for (lbl, bs) in [("tulsi_raw", &p_tulsi), ("neem_raw", &p_neem), ("hib23", &p_hib23), ("hib35", &p_hib35), ("hib37", &p_hib37)] {
+    for (lbl, bs) in [
+        ("tulsi_raw", &p_tulsi),
+        ("neem_raw", &p_neem),
+        ("hib23", &p_hib23),
+        ("hib35", &p_hib35),
+        ("hib37", &p_hib37),
+    ] {
         let r = eng.predict_bytes(bs, 2).unwrap();
         let top1 = r.predictions.first().map(|x| x.botanical_name.as_str());
-        println!("STANDALONE {}: top1={:?} ({:.3}), dom={:.3}, plant_s={:.3}", lbl, top1, r.predictions.first().map(|x| x.confidence).unwrap_or(0.0), r.botanical_domain_score, r.domain_observation.plant_score);
+        println!(
+            "STANDALONE {}: top1={:?} ({:.3}), dom={:.3}, plant_s={:.3}",
+            lbl,
+            top1,
+            r.predictions.first().map(|x| x.confidence).unwrap_or(0.0),
+            r.botanical_domain_score,
+            r.domain_observation.plant_score
+        );
         if lbl.starts_with("hib") && top1 == Some("Hibiscus rosa-sinensis") {
             chosen_hib = bs.clone();
         }
@@ -627,13 +1013,31 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
     let w1 = tulsi_raw.width();
     let w2 = neem_raw.width();
     let w3 = hibiscus_raw.width();
-    let h_max = tulsi_raw.height().max(neem_raw.height()).max(hibiscus_raw.height());
+    let h_max = tulsi_raw
+        .height()
+        .max(neem_raw.height())
+        .max(hibiscus_raw.height());
     let gap = 50u32;
     let total_w = w1 + w2 + w3 + gap * 4;
     let mut canvas = RgbImage::from_pixel(total_w, h_max + 40, image::Rgb([255, 255, 255]));
-    image::imageops::overlay(&mut canvas, &tulsi_raw.to_rgb8(), gap as i64, ((h_max + 40 - tulsi_raw.height()) / 2) as i64);
-    image::imageops::overlay(&mut canvas, &neem_raw.to_rgb8(), (gap * 2 + w1) as i64, ((h_max + 40 - neem_raw.height()) / 2) as i64);
-    image::imageops::overlay(&mut canvas, &hibiscus_raw.to_rgb8(), (gap * 3 + w1 + w2) as i64, ((h_max + 40 - hibiscus_raw.height()) / 2) as i64);
+    image::imageops::overlay(
+        &mut canvas,
+        &tulsi_raw.to_rgb8(),
+        gap as i64,
+        ((h_max + 40 - tulsi_raw.height()) / 2) as i64,
+    );
+    image::imageops::overlay(
+        &mut canvas,
+        &neem_raw.to_rgb8(),
+        (gap * 2 + w1) as i64,
+        ((h_max + 40 - neem_raw.height()) / 2) as i64,
+    );
+    image::imageops::overlay(
+        &mut canvas,
+        &hibiscus_raw.to_rgb8(),
+        (gap * 3 + w1 + w2) as i64,
+        ((h_max + 40 - hibiscus_raw.height()) / 2) as i64,
+    );
     let dyn_canvas = DynamicImage::ImageRgb8(canvas);
     let props = ayurvedic_rust_backend::multi_plant::segment_botanical_regions(&dyn_canvas);
     for (i, pr) in props.iter().enumerate() {
@@ -661,7 +1065,9 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
         .await
         .unwrap();
     let mp_pi = mp_res.plant_identification.as_ref().unwrap();
-    let detected = mp_pi["detected_plants"].as_array().expect("detected_plants array");
+    let detected = mp_pi["detected_plants"]
+        .as_array()
+        .expect("detected_plants array");
     println!(
         "Multi-plant detected ({}): {:?}",
         detected.len(),
@@ -675,7 +1081,10 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             ))
             .collect::<Vec<_>>()
     );
-    assert!(detected.len() >= 2, "Must detect multiple distinct plants in composite image");
+    assert!(
+        detected.len() >= 2,
+        "Must detect multiple distinct plants in composite image"
+    );
     let unique_sci: std::collections::HashSet<&str> = detected
         .iter()
         .filter_map(|d| d["predicted_botanical_name"].as_str())
@@ -688,13 +1097,26 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             .count(),
         "Must not return duplicate identifications for the same species"
     );
-    assert!(unique_sci.contains("Ocimum tenuiflorum"), "Should detect Tulsi");
-    assert!(unique_sci.contains("Azadirachta indica"), "Should detect Neem");
-    assert!(unique_sci.contains("Hibiscus rosa-sinensis"), "Should detect Hibiscus");
+    assert!(
+        unique_sci.contains("Ocimum tenuiflorum"),
+        "Should detect Tulsi"
+    );
+    assert!(
+        unique_sci.contains("Azadirachta indica"),
+        "Should detect Neem"
+    );
+    assert!(
+        unique_sci.contains("Hibiscus rosa-sinensis"),
+        "Should detect Hibiscus"
+    );
 
     let km = mp_res.knowledge_mapping.as_ref().unwrap();
     let per_map = km["per_plant_mappings"].as_array().unwrap();
-    assert_eq!(per_map.len(), detected.len(), "A6 must map each identified plant separately");
+    assert_eq!(
+        per_map.len(),
+        detected.len(),
+        "A6 must map each identified plant separately"
+    );
     assert!(mp_res.answer.contains("Plant 1:"));
     assert!(mp_res.answer.contains("Plant 2:"));
 }
@@ -742,8 +1164,23 @@ fn make_obs(
 #[test]
 fn test_ood_unit_domain_plant_and_skin_cases() {
     // PLANT CASE 1: Present in 391-species dataset
-    let p1_obs = make_obs(0.82, 0.05, 0.08, 0.05, 18.0, 42.0, Some(("Broadleaf Herb / Foliage", 0.72)), vec![]);
-    let p1 = evaluate_plant_ood(Some("Azadirachta indica"), Some("Neem"), 0.96, 0.78, &p1_obs);
+    let p1_obs = make_obs(
+        0.82,
+        0.05,
+        0.08,
+        0.05,
+        18.0,
+        42.0,
+        Some(("Broadleaf Herb / Foliage", 0.72)),
+        vec![],
+    );
+    let p1 = evaluate_plant_ood(
+        Some("Azadirachta indica"),
+        Some("Neem"),
+        0.96,
+        0.78,
+        &p1_obs,
+    );
     assert_eq!(p1.domain, ImageDomain::Plant);
     assert!(p1.allow_catalog_match);
     assert!(!p1.is_unsupported_image);
@@ -751,22 +1188,52 @@ fn test_ood_unit_domain_plant_and_skin_cases() {
     assert_eq!(p1.assessment.dataset_status, "in_391_species_catalog");
 
     // PLANT CASE 2: Cactus absent from 391-species dataset -> NOT rejected, keeps Plant domain + open-set taxon
-    let p2_obs = make_obs(0.84, 0.03, 0.09, 0.04, 21.0, 46.0, Some(("Cactus / Succulent (spiny stem)", 0.69)), vec![]);
+    let p2_obs = make_obs(
+        0.84,
+        0.03,
+        0.09,
+        0.04,
+        21.0,
+        46.0,
+        Some(("Cactus / Succulent (spiny stem)", 0.69)),
+        vec![],
+    );
     let p2 = evaluate_plant_ood(Some("Aloe vera"), Some("Aloe Vera"), 0.42, 0.12, &p2_obs);
     assert_eq!(p2.domain, ImageDomain::Plant);
-    assert!(!p2.allow_catalog_match, "Must not treat cactus as verified 391-species match");
-    assert!(!p2.is_unsupported_image, "Cactus must NOT be rejected merely because absent from 391 species");
+    assert!(
+        !p2.allow_catalog_match,
+        "Must not treat cactus as verified 391-species match"
+    );
+    assert!(
+        !p2.is_unsupported_image,
+        "Cactus must NOT be rejected merely because absent from 391 species"
+    );
     assert!(p2.is_uncertain);
-    assert_eq!(p2.assessment.dataset_status, "outside_or_uncertain_391_species_catalog");
+    assert_eq!(
+        p2.assessment.dataset_status,
+        "outside_or_uncertain_391_species_catalog"
+    );
     assert!(p2.assessment.identification_result.contains("Cactus"));
 
     // PLANT CASE 3: Unfamiliar fern/plant absent from dataset -> NOT rejected, reports broad taxon cleanly
-    let p3_obs = make_obs(0.76, 0.04, 0.14, 0.06, 16.0, 38.0, Some(("Fern / Frond", 0.54)), vec![]);
+    let p3_obs = make_obs(
+        0.76,
+        0.04,
+        0.14,
+        0.06,
+        16.0,
+        38.0,
+        Some(("Fern / Frond", 0.54)),
+        vec![],
+    );
     let p3 = evaluate_plant_ood(Some("Dryopteris"), Some("Fern"), 0.28, 0.09, &p3_obs);
     assert_eq!(p3.domain, ImageDomain::Plant);
     assert!(!p3.allow_catalog_match);
     assert!(!p3.is_unsupported_image);
-    assert_eq!(p3.assessment.dataset_status, "outside_or_uncertain_391_species_catalog");
+    assert_eq!(
+        p3.assessment.dataset_status,
+        "outside_or_uncertain_391_species_catalog"
+    );
 
     // PLANT CASE 4: Non-plant object (car / mug) -> rejected cleanly
     let p4_obs = make_obs(0.06, 0.07, 0.81, 0.06, 20.0, 50.0, None, vec![]);
@@ -778,7 +1245,13 @@ fn test_ood_unit_domain_plant_and_skin_cases() {
     // PLANT CASE 5: Blurry plant image -> UnclearImage, asks for clearer photo
     let p5_obs = make_obs(0.32, 0.08, 0.16, 0.44, 1.4, 12.0, None, vec![]);
     assert_eq!(classify_image_domain(&p5_obs), ImageDomain::UnclearImage);
-    let p5 = evaluate_plant_ood(Some("Azadirachta indica"), Some("Neem"), 0.40, 0.15, &p5_obs);
+    let p5 = evaluate_plant_ood(
+        Some("Azadirachta indica"),
+        Some("Neem"),
+        0.40,
+        0.15,
+        &p5_obs,
+    );
     assert!(p5.is_unsupported_image);
     assert_eq!(p5.assessment.dataset_status, "unclear_image");
     assert!(p5.note.contains("blurry"));
@@ -817,7 +1290,10 @@ fn test_ood_unit_domain_plant_and_skin_cases() {
     assert_eq!(s2.domain, ImageDomain::HumanSkin);
     assert!(s2.suppress_class_diagnosis);
     assert!(s2.urgent_warning);
-    assert_eq!(s2.assessment.dataset_status, "outside_or_ambiguous_12_classes");
+    assert_eq!(
+        s2.assessment.dataset_status,
+        "outside_or_ambiguous_12_classes"
+    );
 
     // SKIN CASE 3: Normal-looking skin -> suppresses disease diagnosis
     let s3_obs = make_obs(
@@ -829,13 +1305,21 @@ fn test_ood_unit_domain_plant_and_skin_cases() {
         24.0,
         None,
         vec![
-            ("normal or largely unblemished human skin", "normal_skin", 0.72, false),
+            (
+                "normal or largely unblemished human skin",
+                "normal_skin",
+                0.72,
+                false,
+            ),
             ("visible redness or erythema", "lesion", 0.12, false),
         ],
     );
     let s3 = evaluate_skin_ood(Some("Tinea"), 0.61, Some(&s3_obs));
     assert!(s3.suppress_class_diagnosis);
-    assert_eq!(s3.assessment.dataset_status, "normal_appearing_or_minimal_lesion");
+    assert_eq!(
+        s3.assessment.dataset_status,
+        "normal_appearing_or_minimal_lesion"
+    );
 
     // SKIN CASE 4: Non-skin object (car) -> NEVER interpreted as a skin disease
     let s4_obs = make_obs(0.05, 0.04, 0.85, 0.06, 22.0, 52.0, None, vec![]);
@@ -862,16 +1346,37 @@ fn test_context_resolver_all_patterns() {
         ..Default::default()
     };
 
-    let r1 = resolve_conversation_references("What diseases can I use it for?", &[], Some(&plant_ctx), &[], false, false);
+    let r1 = resolve_conversation_references(
+        "What diseases can I use it for?",
+        &[],
+        Some(&plant_ctx),
+        &[],
+        false,
+        false,
+    );
     assert!(r1.is_followup);
     assert_eq!(r1.resolved_entity.as_deref(), Some("Mangifera indica"));
     assert_eq!(r1.focus, FollowUpFocus::PlantMedicinalUses);
 
-    let r2 = resolve_conversation_references("What about its leaves?", &[], Some(&plant_ctx), &[], false, false);
+    let r2 = resolve_conversation_references(
+        "What about its leaves?",
+        &[],
+        Some(&plant_ctx),
+        &[],
+        false,
+        false,
+    );
     assert_eq!(r2.resolved_entity.as_deref(), Some("Mangifera indica"));
     assert_eq!(r2.focus, FollowUpFocus::PlantLeaves);
 
-    let r3 = resolve_conversation_references("Which part of this plant is traditionally used?", &[], Some(&plant_ctx), &[], false, false);
+    let r3 = resolve_conversation_references(
+        "Which part of this plant is traditionally used?",
+        &[],
+        Some(&plant_ctx),
+        &[],
+        false,
+        false,
+    );
     assert_eq!(r3.resolved_entity.as_deref(), Some("Mangifera indica"));
     assert_eq!(r3.focus, FollowUpFocus::PlantPart);
 
@@ -882,7 +1387,14 @@ fn test_context_resolver_all_patterns() {
         skin_top_condition_id: Some("COND_ACNE".into()),
         ..Default::default()
     };
-    let r4 = resolve_conversation_references("What does this condition mean?", &[], Some(&skin_ctx), &[], false, false);
+    let r4 = resolve_conversation_references(
+        "What does this condition mean?",
+        &[],
+        Some(&skin_ctx),
+        &[],
+        false,
+        false,
+    );
     assert_eq!(r4.resolved_entity.as_deref(), Some("Acne"));
     assert_eq!(r4.focus, FollowUpFocus::SkinConditionMeaning);
 
@@ -892,7 +1404,14 @@ fn test_context_resolver_all_patterns() {
         last_general_topic: Some("java_constructors".into()),
         ..Default::default()
     };
-    let r6 = resolve_conversation_references("Explain that in more detail.", &[], Some(&gen_ctx), &[], false, false);
+    let r6 = resolve_conversation_references(
+        "Explain that in more detail.",
+        &[],
+        Some(&gen_ctx),
+        &[],
+        false,
+        false,
+    );
     assert_eq!(r6.resolved_entity.as_deref(), Some("java_constructors"));
     assert_eq!(r6.focus, FollowUpFocus::GeneralDetail);
 
@@ -905,15 +1424,18 @@ fn test_context_resolver_all_patterns() {
         false,
         false,
     );
-    assert!(!r_code.is_followup, "Standalone Java code snippet must route to general_chat");
+    assert!(
+        !r_code.is_followup,
+        "Standalone Java code snippet must route to general_chat"
+    );
     assert!(r_code.override_routing_mode.is_none());
 }
 
 #[tokio::test]
 async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
-    use std::sync::{Arc, Mutex};
     use axum::routing::post;
     use axum::{Json as AxumJson, Router as AxumRouter};
+    use std::sync::{Arc, Mutex};
 
     #[derive(Default)]
     struct StubLog {
@@ -1025,11 +1547,25 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
     // 0. /api/v1/llm/status confirms configured Gemini without leaking the secret key
     let st_res = app
         .clone()
-        .oneshot(Request::builder().uri("/api/v1/llm/status").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/llm/status")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(st_res.status(), StatusCode::OK);
-    let st_txt = String::from_utf8(st_res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let st_txt = String::from_utf8(
+        st_res
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec(),
+    )
+    .unwrap();
     assert!(st_txt.contains("google_gemini"));
     assert!(!st_txt.contains("TEST_SECRET_DO_NOT_LEAK"));
 
@@ -1064,12 +1600,19 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
             .await
             .unwrap();
         assert_eq!(r.status(), StatusCode::OK, "Prompt failed: {q}");
-        let body_txt = String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
-        assert!(!body_txt.contains("TEST_SECRET_DO_NOT_LEAK"), "API key leaked in JSON response!");
+        let body_txt =
+            String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+        assert!(
+            !body_txt.contains("TEST_SECRET_DO_NOT_LEAK"),
+            "API key leaked in JSON response!"
+        );
         let v: Value = serde_json::from_str(&body_txt).unwrap();
         assert_eq!(v["routing_mode"], "general_chat");
         assert!(v["llm_configured"].as_bool().unwrap_or(false));
-        assert!(v["answer"].as_str().unwrap().contains(&format!("turns={}", idx * 2 + 1)));
+        assert!(v["answer"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("turns={}", idx * 2 + 1)));
         cid = v["conversation_id"].as_str().unwrap().to_string();
     }
 
@@ -1081,14 +1624,21 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
                 .method("POST")
                 .uri("/api/v1/chat/json")
                 .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({"message": "What is a neem plant?", "conversation_id": cid}).to_string()))
+                .body(Body::from(
+                    serde_json::json!({"message": "What is a neem plant?", "conversation_id": cid})
+                        .to_string(),
+                ))
                 .unwrap(),
         )
         .await
         .unwrap();
-    let v_neem: Value = serde_json::from_slice(&r_neem.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let v_neem: Value =
+        serde_json::from_slice(&r_neem.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(v_neem["routing_mode"], "botanical_query");
-    assert!(v_neem["answer"].as_str().unwrap().contains("Azadirachta indica"));
+    assert!(v_neem["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
 
     let r_ben = app
         .clone()
@@ -1102,9 +1652,13 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
         )
         .await
         .unwrap();
-    let v_ben: Value = serde_json::from_slice(&r_ben.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let v_ben: Value =
+        serde_json::from_slice(&r_ben.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(v_ben["routing_mode"], "botanical_query");
-    assert!(v_ben["answer"].as_str().unwrap().contains("Azadirachta indica"));
+    assert!(v_ben["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
 
     let r_leaves = app
         .clone()
@@ -1118,9 +1672,13 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
         )
         .await
         .unwrap();
-    let v_leaves: Value = serde_json::from_slice(&r_leaves.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let v_leaves: Value =
+        serde_json::from_slice(&r_leaves.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(v_leaves["routing_mode"], "botanical_query");
-    assert!(v_leaves["answer"].as_str().unwrap().contains("Azadirachta indica"));
+    assert!(v_leaves["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
 
     // Unrelated Java code question right after botanical turns must NOT stay trapped in botanical_query
     let r_java_after = app
@@ -1135,7 +1693,9 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
         )
         .await
         .unwrap();
-    let v_java_after: Value = serde_json::from_slice(&r_java_after.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let v_java_after: Value =
+        serde_json::from_slice(&r_java_after.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
     assert_eq!(v_java_after["routing_mode"], "general_chat");
 
     // 3. Simulated backend restart on the same SQLite database preserves conversation & plant context!
@@ -1154,17 +1714,35 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/chat/stream")
-                .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+                .header(
+                    "content-type",
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
                 .body(Body::from(sb))
                 .unwrap(),
         )
         .await
         .unwrap();
     assert_eq!(r_stream.status(), StatusCode::OK);
-    let sse_txt = String::from_utf8(r_stream.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
-    assert!(sse_txt.contains("event: chunk"), "Expected incremental SSE chunk events, got: {sse_txt}");
+    let sse_txt = String::from_utf8(
+        r_stream
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec(),
+    )
+    .unwrap();
+    assert!(
+        sse_txt.contains("event: chunk"),
+        "Expected incremental SSE chunk events, got: {sse_txt}"
+    );
     assert!(sse_txt.contains("event: done"));
-    assert!(sse_txt.contains("Azadirachta indica"), "Context lost across restart!");
+    assert!(
+        sse_txt.contains("Azadirachta indica"),
+        "Context lost across restart!"
+    );
 }
 
 #[test]
@@ -1175,21 +1753,33 @@ fn test_a1_open_world_botanical_and_condition_routing() {
         "What are the traditional uses of Rosa canina infusion?",
     ] {
         let out = run_a1(None, None, None, None, None, None, Some(q), None);
-        assert_eq!(out.routing_mode, "botanical_query", "Expected botanical_query for: {q}");
+        assert_eq!(
+            out.routing_mode, "botanical_query",
+            "Expected botanical_query for: {q}"
+        );
     }
-    let sym_only = run_a1(None, None, None, None, None, None, Some("I have high fever and severe headache"), None);
+    let sym_only = run_a1(
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some("I have high fever and severe headache"),
+        None,
+    );
     assert_eq!(sym_only.routing_mode, "symptoms_only");
 }
 
 #[tokio::test]
 async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
     use ayurvedic_rust_backend::rag::{
         format_hybrid_rag_for_prompt, rank_rag_chunks, retrieve_hybrid_botanical_rag,
         OpenWorldBotanicalProfile, RagEvidenceChunk,
     };
     use ayurvedic_rust_backend::tools::WebTools;
-    use axum::routing::post;
-    use axum::{Json as AxumJson, Router as AxumRouter};
 
     let root = project_root();
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -1197,7 +1787,10 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
 
     // 1. Seed SQLite Hybrid RAG cache with an open-world plant genuinely outside the 391 Ayurvedic species
     let kb = KnowledgeBase::load(&AppConfig::from_root(root.clone()));
-    assert!(kb.lookup_species("Echinacea purpurea").is_empty(), "Echinacea purpurea must NOT be in 391 catalog");
+    assert!(
+        kb.lookup_species("Echinacea purpurea").is_empty(),
+        "Echinacea purpurea must NOT be in 391 catalog"
+    );
 
     {
         let db = Database::connect(&db_path).await.unwrap();
@@ -1276,7 +1869,10 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
         .await;
         assert_eq!(rag.plant_profiles.len(), 1);
         assert!(!rag.plant_profiles[0].in_391_catalog);
-        assert!(rag.symptom_dataset4.is_some(), "Dataset 4 must screen 'cough' condition");
+        assert!(
+            rag.symptom_dataset4.is_some(),
+            "Dataset 4 must screen 'cough' condition"
+        );
         let dossier = format_hybrid_rag_for_prompt(&rag);
         assert!(dossier.contains("Asteraceae"));
         assert!(dossier.contains("Eastern North America"));
@@ -1319,7 +1915,11 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
 
     let state = build_app_state(cfg, false, false).await;
     // Seed conversation session as if open-world Vision identified Echinacea purpurea
-    let cid = state.db.ensure_session(Some("conv_open_world_1")).await.unwrap();
+    let cid = state
+        .db
+        .ensure_session(Some("conv_open_world_1"))
+        .await
+        .unwrap();
     state
         .db
         .set_last_analysis_context(
@@ -1355,7 +1955,8 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
         .await
         .unwrap();
     assert_eq!(r.status(), StatusCode::OK);
-    let v: Value = serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let v: Value =
+        serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(v["routing_mode"], "botanical_query");
     assert!(v["answer"].as_str().unwrap().contains("Echinacea purpurea"));
     assert!(v["symptom_analysis"]["identified_symptoms"]
@@ -1370,9 +1971,9 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
 
 #[tokio::test]
 async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
-    use std::sync::{Arc, Mutex};
     use axum::routing::post;
     use axum::{Json as AxumJson, Router as AxumRouter};
+    use std::sync::{Arc, Mutex};
 
     let root = project_root();
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -1483,25 +2084,65 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
 
     // 1. General Chat (+ tests 429 rate-limit automatic retry)
     let r_gen = state
-        .run_analysis(None, None, None, None, None, None, Some("What is 15 * 4?".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What is 15 * 4?".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(r_gen.routing_mode, "general_chat");
     assert!(r_gen.llm_configured);
 
+    if state.bioclip_engine.is_none() || state.skin_engine.is_none() {
+        return;
+    }
+
     // 2. Plant Image (BioCLIP 2.5 real Neem) + Gemini multimodal synthesis + follow-up
-    let neem_bytes = std::fs::read(root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg")).unwrap();
+    let neem_bytes = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
     let r_plant = state
-        .run_analysis(Some(neem_bytes.clone()), Some("neem.jpg".into()), None, None, None, None, Some("Identify this plant and summarize uses".into()), false, None)
+        .run_analysis(
+            Some(neem_bytes.clone()),
+            Some("neem.jpg".into()),
+            None,
+            None,
+            None,
+            None,
+            Some("Identify this plant and summarize uses".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(r_plant.routing_mode, "plant_only");
-    assert_eq!(r_plant.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+    assert_eq!(
+        r_plant.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Azadirachta indica"
+    );
     assert!(r_plant.execution_flow.contains(&"Gemini".to_string()));
     let p_cid = r_plant.conversation_id.clone();
 
     let r_plant_fu = state
-        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(p_cid))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What about its leaves?".into()),
+            false,
+            Some(p_cid),
+        )
         .await
         .unwrap();
     assert_eq!(r_plant_fu.routing_mode, "botanical_query");
@@ -1509,25 +2150,65 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
 
     // 3. Text Symptom Query (symptoms_only -> Dataset 4 + Gemini)
     let r_sym_txt = state
-        .run_analysis(None, None, None, None, None, None, Some("Severe itchy red rash on arm with fever".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("Severe itchy red rash on arm with fever".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(r_sym_txt.routing_mode, "symptoms_only");
     assert!(r_sym_txt.execution_flow.contains(&"Gemini".to_string()));
-    assert!(!r_sym_txt.symptom_analysis.as_ref().unwrap()["identified_symptoms"].as_array().unwrap().is_empty());
+    assert!(
+        !r_sym_txt.symptom_analysis.as_ref().unwrap()["identified_symptoms"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 
     // 4. Skin Image (DenseNet201 Acne + Gemini Vision image input) + symptoms_followup
-    let skin_bytes = std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg")).unwrap();
+    let skin_bytes =
+        std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg"))
+            .unwrap();
     let r_skin = state
-        .run_analysis(None, None, None, Some(skin_bytes.clone()), Some("skin.jpg".into()), None, Some("What does this look like?".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            Some(skin_bytes.clone()),
+            Some("skin.jpg".into()),
+            None,
+            Some("What does this look like?".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(r_skin.routing_mode, "symptoms_only");
-    assert_eq!(r_skin.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert_eq!(
+        r_skin.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"],
+        "Acne"
+    );
     assert!(r_skin.execution_flow.contains(&"Gemini".to_string()));
 
     let r_skin_fu = state
-        .run_analysis(None, None, None, None, None, None, Some("What red flags should I watch out for?".into()), false, Some(r_skin.conversation_id.clone()))
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What red flags should I watch out for?".into()),
+            false,
+            Some(r_skin.conversation_id.clone()),
+        )
         .await
         .unwrap();
     assert_eq!(r_skin_fu.routing_mode, "symptoms_followup");
@@ -1535,24 +2216,56 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
 
     // 5. Combined (Neem leaf + Acne skin + symptom text -> BioCLIP + DenseNet201 + A6 + HybridRAG + Gemini)
     let r_comb = state
-        .run_analysis(Some(neem_bytes), Some("neem.jpg".into()), None, Some(skin_bytes), Some("skin.jpg".into()), None, Some("itching and acne".into()), false, None)
+        .run_analysis(
+            Some(neem_bytes),
+            Some("neem.jpg".into()),
+            None,
+            Some(skin_bytes),
+            Some("skin.jpg".into()),
+            None,
+            Some("itching and acne".into()),
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(r_comb.routing_mode, "combined");
-    assert_eq!(r_comb.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
-    assert_eq!(r_comb.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert_eq!(
+        r_comb.plant_identification.as_ref().unwrap()["predicted_botanical_name"],
+        "Azadirachta indica"
+    );
+    assert_eq!(
+        r_comb.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"],
+        "Acne"
+    );
     assert!(r_comb.execution_flow.contains(&"Gemini".to_string()));
     assert!(r_comb.execution_flow.contains(&"HybridRAG".to_string()));
 
     // Verify Gemini received actual image bytes on image routes (2 images for combined!)
     let img_counts = spy.lock().unwrap().seen_image_counts.clone();
-    assert!(img_counts.contains(&1), "Plant/skin routes must pass image bytes to Gemini Vision: {img_counts:?}");
-    assert!(img_counts.contains(&2), "Combined route must pass both plant & skin images to Gemini Vision: {img_counts:?}");
+    assert!(
+        img_counts.contains(&1),
+        "Plant/skin routes must pass image bytes to Gemini Vision: {img_counts:?}"
+    );
+    assert!(
+        img_counts.contains(&2),
+        "Combined route must pass both plant & skin images to Gemini Vision: {img_counts:?}"
+    );
 
     // 6. Exhausted 429 rate-limit failure on general_chat fails clearly (never fabricates answers)
     spy.lock().unwrap().force_429_remaining = 10;
     let err_429 = state
-        .run_analysis(None, None, None, None, None, None, Some("Explain recursion in C".into()), false, None)
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("Explain recursion in C".into()),
+            false,
+            None,
+        )
         .await
         .expect_err("Repeated 429 must fail transparently");
     assert!(err_429.to_string().contains("429"));

@@ -62,7 +62,8 @@ pub fn resolve_conversation_references(
     let low = trimmed.to_ascii_lowercase();
 
     // Do not hijack self-contained greetings, identity questions, arithmetic, or standalone code queries.
-    let self_contained_math = Regex::new(r"^\s*(?:what\s+is\s+)?[\d\s+\-*/^().=?]+$").expect("valid");
+    let self_contained_math =
+        Regex::new(r"^\s*(?:what\s+is\s+)?[\d\s+\-*/^().=?]+$").expect("valid");
     if self_contained_math.is_match(&low)
         || low.contains("your name")
         || low.contains("who are you")
@@ -150,7 +151,12 @@ pub fn resolve_conversation_references(
 
     // 1. General follow-up ("Explain that in more detail.") when previous turn was general QA/research
     if (mentions_general_detail && prev_was_general)
-        || (prev_was_general && has_general && !explicit_plant_word && !mentions_skin_meaning && !mentions_red_flags && !mentions_plant_use)
+        || (prev_was_general
+            && has_general
+            && !explicit_plant_word
+            && !mentions_skin_meaning
+            && !mentions_red_flags
+            && !mentions_plant_use)
     {
         let topic = ctx
             .last_general_topic
@@ -190,7 +196,9 @@ pub fn resolve_conversation_references(
     }
 
     // 3. Skin / Symptom follow-up when skin/symptom cues match OR previous turn was symptoms/skin
-    if (has_skin || has_sym) && (mentions_skin_meaning || mentions_red_flags || prev_was_skin_or_sym || !has_plant) {
+    if (has_skin || has_sym)
+        && (mentions_skin_meaning || mentions_red_flags || prev_was_skin_or_sym || !has_plant)
+    {
         if has_skin && !mentions_red_flags {
             let skin_name = ctx.skin_top_prediction.clone().unwrap();
             let focus = if explicit_plant_word || mentions_plant_use {

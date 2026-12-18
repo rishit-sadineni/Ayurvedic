@@ -83,10 +83,7 @@ pub fn classify_image_domain(obs: &ImageDomainObservation) -> ImageDomain {
     let extreme_exposure = obs.mean_brightness < 0.04 || obs.mean_brightness > 0.97;
     let flat_uniform = obs.contrast_std < 3.0;
     let very_blurry = obs.sharpness_score < 2.2;
-    let top_semantic = obs
-        .plant_score
-        .max(obs.skin_score)
-        .max(obs.other_score);
+    let top_semantic = obs.plant_score.max(obs.skin_score).max(obs.other_score);
 
     if flat_uniform
         || extreme_exposure
@@ -295,7 +292,13 @@ pub fn evaluate_plant_ood(
         .map(|t| format!("{} ({:.1}%)", t.label, t.score * 100.0))
         .unwrap_or_else(|| "Unclassified plant specimen".into());
     let ref_candidate = top_botanical
-        .map(|b| format!("Nearest 391-species reference (low certainty / not confirmed): {} ({:.1}%)", b, top_conf * 100.0))
+        .map(|b| {
+            format!(
+                "Nearest 391-species reference (low certainty / not confirmed): {} ({:.1}%)",
+                b,
+                top_conf * 100.0
+            )
+        })
         .unwrap_or_default();
     if !ref_candidate.is_empty() {
         characteristics.push(ref_candidate);
@@ -359,7 +362,10 @@ pub fn evaluate_skin_ood(
             note: if suppress {
                 "DenseNet201 confidence was below threshold; refusing to force a 12-class skin diagnosis.".into()
             } else {
-                format!("DenseNet201 prediction ({:.1}% confidence); BioCLIP OOD observer unavailable.", top_conf * 100.0)
+                format!(
+                    "DenseNet201 prediction ({:.1}% confidence); BioCLIP OOD observer unavailable.",
+                    top_conf * 100.0
+                )
             },
             assessment: UnifiedOodAssessment {
                 image_domain: ImageDomain::HumanSkin.as_str().into(),
@@ -367,10 +373,19 @@ pub fn evaluate_skin_ood(
                 scientific_name: None,
                 taxonomic_or_clinical_group: top_label.filter(|_| !suppress).map(|s| s.to_string()),
                 identification_method: "DenseNet201 12-class ONNX classifier".into(),
-                dataset_status: if suppress { "outside_or_ambiguous_12_classes" } else { "in_12_skin_classes" }.into(),
-                confidence_or_uncertainty: format!("{:.1}% DenseNet201 top score", top_conf * 100.0),
+                dataset_status: if suppress {
+                    "outside_or_ambiguous_12_classes"
+                } else {
+                    "in_12_skin_classes"
+                }
+                .into(),
+                confidence_or_uncertainty: format!(
+                    "{:.1}% DenseNet201 top score",
+                    top_conf * 100.0
+                ),
                 visible_characteristics: Vec::new(),
-                additional_information: "Consult a licensed dermatologist or physician for evaluation.".into(),
+                additional_information:
+                    "Consult a licensed dermatologist or physician for evaluation.".into(),
                 limitations: limitation_msg.into(),
                 urgent_medical_warning: false,
             },

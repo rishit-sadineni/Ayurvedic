@@ -102,8 +102,14 @@ impl AppConfig {
             plant_dataset_dir: root.join("medicinal_plant_dataset"),
             skin_dataset_dir: root.join("skin_condition_dataset"),
             symptom_dataset_dir: root.join("symptom_text_dataset"),
-            bioclip_onnx_dir: root.join("bioclip_2_5_ayurvedic").join("models").join("onnx"),
-            skin_onnx_dir: root.join("skin_condition_dataset").join("models").join("onnx"),
+            bioclip_onnx_dir: root
+                .join("bioclip_2_5_ayurvedic")
+                .join("models")
+                .join("onnx"),
+            skin_onnx_dir: root
+                .join("skin_condition_dataset")
+                .join("models")
+                .join("onnx"),
             samples_dir: root.join("samples"),
             data_dir,
             sqlite_path,
