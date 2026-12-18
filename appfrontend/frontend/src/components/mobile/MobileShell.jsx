@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Sparkles, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import AiSymbol from './AiSymbol';
 import {
   GlassBottomNavigation,
   GlassBottomSheet,
@@ -76,10 +77,10 @@ export default function MobileShell({
           transition={BOUNCE_SPRING}
           onClick={() => navigate(`${basePath}/ai`)}
           aria-label="Open Floating AI Assistant"
-          className="glass-level-3 no-print fixed bottom-[5.25rem] right-3.5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border-[#B5F43B]/50 text-[#B5F43B] shadow-[0_0_20px_rgba(181,244,59,0.3)] sm:right-6"
+          className="no-print fixed bottom-[5.25rem] right-3.5 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full shadow-[0_8px_24px_rgba(4,12,7,0.6)] sm:right-6"
           style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
+          <AiSymbol withBadge className="h-12 w-12" />
         </motion.button>
       )}
 

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import {
   Animated,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -12,6 +13,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useSettings } from '../context/SettingsContext';
+
+const AI_SYMBOL_BADGE = require('../../assets/ai-symbol-badge.png');
 
 export function LiquidGlass({
   children,
@@ -189,9 +192,7 @@ export function GlassHeader({
             <Ionicons name="chevron-back" size={20} color={COLORS.ivory} />
           </Pressable>
         ) : (
-          <View style={[styles.circleBtn, { borderColor: 'rgba(181, 244, 59, 0.45)' }]}>
-            <Ionicons name="leaf" size={18} color={COLORS.lime} />
-          </View>
+          <Image source={AI_SYMBOL_BADGE} style={{ width: 40, height: 40, borderRadius: 20 }} />
         )}
         <View style={{ flexShrink: 1 }}>
           <Text numberOfLines={1} style={styles.headerTitle}>

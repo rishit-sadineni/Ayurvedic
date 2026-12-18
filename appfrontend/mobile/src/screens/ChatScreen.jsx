@@ -19,6 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useSettings } from '../context/SettingsContext';
 import { analyzeChatQuery, fetchPlants } from '../services/api';
+
+const AI_SYMBOL_ICON = require('../../assets/ai-symbol.png');
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, LiquidGlass } from '../components/LiquidGlass';
 import SafetyNoticeCard from '../components/SafetyNoticeCard';
@@ -261,7 +263,7 @@ export default function ChatScreen({ navigation }) {
               messages.length === 0 ? (
                 <LiquidGlass level={4} borderRadius={26} contentStyle={{ padding: 18, gap: 12 }}>
                   <View style={styles.badgePill}>
-                    <Ionicons name="sparkles" size={13} color={COLORS.lime} />
+                    <Image source={AI_SYMBOL_ICON} style={{ width: 16, height: 16 }} />
                     <Text style={styles.badgePillText}>{t.ai.badge}</Text>
                   </View>
                   <Text style={styles.welcomeTitle}>{t.ai.welcomeTitle}</Text>

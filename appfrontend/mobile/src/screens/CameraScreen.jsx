@@ -247,7 +247,8 @@ export default function CameraScreen({ navigation, route }) {
                   ref={cameraRef}
                   style={styles.previewMedia}
                   facing={facing}
-                  flash={flashMode}
+                  flash={facing === 'back' ? flashMode : 'off'}
+                  enableTorch={facing === 'back' && flashMode === 'on'}
                 />
               ) : capturedUri ? (
                 <Image source={{ uri: capturedUri }} style={styles.previewMedia} />
@@ -279,15 +280,48 @@ export default function CameraScreen({ navigation, route }) {
 
               {cameraOpen && (
                 <View style={styles.camControls}>
+                  {facing === 'back' && (
+                    <Pressable
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        setFlashIdx((i) => (i + 1) % FLASH_CYCLE.length);
+                      }}
+                      hitSlop={8}
+                      accessibilityLabel={`Camera flash ${flashMode}`}
+                      style={[
+                        styles.camCtrlPill,
+                        flashMode !== 'off' && {
+                          borderColor: COLORS.lime,
+                          backgroundColor: 'rgba(36, 122, 66, 0.85)',
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={flashMode === 'off' ? 'flash-off-outline' : 'flash'}
+                        size={15}
+                        color={flashMode !== 'off' ? COLORS.lime : COLORS.ivory}
+                      />
+                      <Text
+                        style={[
+                          styles.camCtrlText,
+                          flashMode !== 'off' && { color: COLORS.lime },
+                        ]}
+                      >
+                        {flashMode.toUpperCase()}
+                      </Text>
+                    </Pressable>
+                  )}
                   <Pressable
-                    onPress={() => setFlashIdx((i) => (i + 1) % FLASH_CYCLE.length)}
-                    style={styles.camCtrlPill}
-                  >
-                    <Ionicons name="flash-outline" size={14} color={COLORS.ivory} />
-                    <Text style={styles.camCtrlText}>{flashMode.toUpperCase()}</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      setFacing((f) => {
+                        const next = f === 'back' ? 'front' : 'back';
+                        if (next === 'front') setFlashIdx(0);
+                        return next;
+                      });
+                    }}
+                    hitSlop={8}
+                    accessibilityLabel="Flip camera"
                     style={styles.camCtrlPill}
                   >
                     <Ionicons name="camera-reverse-outline" size={16} color={COLORS.ivory} />
@@ -672,19 +706,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
+    zIndex: 20,
+    elevation: 12,
     flexDirection: 'row',
     gap: 8,
   },
   camCtrlPill: {
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(14, 31, 21, 0.78)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 5,
+    backgroundColor: 'rgba(14, 31, 21, 0.84)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(220, 233, 197, 0.28)',
+    borderColor: 'rgba(220, 233, 197, 0.34)',
   },
   camCtrlText: {
     color: COLORS.ivory,

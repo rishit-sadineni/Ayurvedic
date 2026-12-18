@@ -15,7 +15,10 @@ import {
   ShieldAlert,
   Sparkles,
   Sun,
+  SwitchCamera,
   Thermometer,
+  Zap,
+  ZapOff,
 } from 'lucide-react';
 import { analyzePlant, analyzeSkin } from '../../services/api';
 import { useAnalysis } from '../../context/AnalysisContext';
@@ -34,6 +37,8 @@ export default function MobileIdentifyPage({ basePath = '/m' }) {
 
   const [mode, setMode] = useState(initialTab);
   const [cameraActive, setCameraActive] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [facingMode, setFacingMode] = useState('environment');
   const [cameraError, setCameraError] = useState('');
   const [showTips, setShowTips] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -59,21 +64,27 @@ export default function MobileIdentifyPage({ basePath = '/m' }) {
       streamRef.current.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
     }
+    setTorchOn(false);
     setCameraActive(false);
   };
 
   useEffect(() => () => stopCamera(), []);
 
-  const startLiveCamera = async () => {
+  const startLiveCamera = async (nextFacing = facingMode) => {
     setCameraError('');
     setError('');
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('Live camera unavailable in this browser context. Use Library upload below.');
       return;
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setTorchOn(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
+        video: { facingMode: { ideal: nextFacing } },
         audio: false,
       });
       streamRef.current = stream;
@@ -83,6 +94,22 @@ export default function MobileIdentifyPage({ basePath = '/m' }) {
       }, 60);
     } catch (err) {
       setCameraError(err.message || 'Camera permission denied. Use Library upload below.');
+    }
+  };
+
+  const toggleTorch = async () => {
+    const track = streamRef.current?.getVideoTracks?.()?.[0];
+    if (!track?.applyConstraints) {
+      setCameraError('Flash torch is unavailable in this browser.');
+      return;
+    }
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next }] });
+      setTorchOn(next);
+      setCameraError('');
+    } catch {
+      setCameraError('Flash torch is not supported on this device/browser camera.');
     }
   };
 
@@ -184,13 +211,44 @@ export default function MobileIdentifyPage({ basePath = '/m' }) {
         <GlassCard level={2} className="overflow-hidden p-3">
           <div className="relative flex h-[360px] flex-col items-center justify-center overflow-hidden rounded-[1.75rem] bg-[#0E1F15]">
             {cameraActive ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="h-full w-full object-cover"
-              />
+              <>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+                  {facingMode === 'environment' && (
+                    <button
+                      type="button"
+                      onClick={toggleTorch}
+                      aria-label={torchOn ? 'Turn flash off' : 'Turn flash on'}
+                      className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md transition ${
+                        torchOn
+                          ? 'border-[#B5F43B] bg-[#247A42]/85 text-[#B5F43B]'
+                          : 'border-white/25 bg-[#0E1F15]/80 text-[#F5F2DF]'
+                      }`}
+                    >
+                      {torchOn ? <Zap className="h-3.5 w-3.5" /> : <ZapOff className="h-3.5 w-3.5" />}
+                      {torchOn ? 'ON' : 'OFF'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = facingMode === 'environment' ? 'user' : 'environment';
+                      setFacingMode(next);
+                      startLiveCamera(next);
+                    }}
+                    aria-label="Flip camera"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-[#0E1F15]/80 text-[#F5F2DF] backdrop-blur-md"
+                  >
+                    <SwitchCamera className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
             ) : previewUrl && !previewBroken ? (
               <img
                 src={previewUrl}

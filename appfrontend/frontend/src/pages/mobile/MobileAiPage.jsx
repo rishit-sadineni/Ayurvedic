@@ -9,12 +9,12 @@ import {
   MicOff,
   RotateCcw,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { analyzeMultimodal, analyzeSymptoms, fetchPlants } from '../../services/api';
 import { useMobileApp } from '../../context/MobileAppContext';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../theme/mobileMotion';
+import AiSymbol from '../../components/mobile/AiSymbol';
 
 const SUGGESTED_PROMPTS = [
   'Identify a medicinal plant',
@@ -221,7 +221,7 @@ export default function MobileAiPage() {
             className="glass-level-4 rounded-[2rem] p-6"
           >
             <div className="glass-level-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-[#B5F43B]">
-              <Sparkles className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+              <AiSymbol className="h-4 w-4 animate-pulse" />
               AyurVeda AI Assistant
             </div>
             <h1 className="mt-4 font-editorial text-3xl font-bold text-[#F5F2DF]">
