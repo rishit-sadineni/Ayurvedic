@@ -392,7 +392,7 @@ pub async fn retrieve_hybrid_botanical_rag(
             if let Some(gbif) = gbif_res {
                 apply_gbif_to_profile(&mut profile, &gbif);
                 let chunk_txt = format!(
-                    "Taxonomy: Kingdom {:?}, Phylum {:?}, Class {:?}, Order {:?}, Family {:?}, Genus {:?}. Common names: {}. Geographic distribution: {}.",
+                    "Taxonomy: Kingdom {}, Phylum {}, Class {}, Order {}, Family {}, Genus {}. Common names: {}. Geographic distribution: {}.",
                     gbif.kingdom.as_deref().unwrap_or("Plantae"),
                     gbif.phylum.as_deref().unwrap_or("—"),
                     gbif.class_name.as_deref().unwrap_or("—"),

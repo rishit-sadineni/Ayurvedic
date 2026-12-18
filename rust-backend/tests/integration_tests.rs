@@ -1367,3 +1367,193 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
         "Echinacea purpurea"
     );
 }
+
+#[tokio::test]
+async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
+    use std::sync::{Arc, Mutex};
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
+
+    let root = project_root();
+    let tmp = tempfile::tempdir().expect("tempdir");
+
+    #[derive(Default)]
+    struct RouteSpy {
+        seen_sys_prompts: Vec<String>,
+        seen_image_counts: Vec<usize>,
+        force_429_remaining: usize,
+    }
+    let spy = Arc::new(Mutex::new(RouteSpy {
+        force_429_remaining: 1, // First call hits 429 rate-limit to verify retry recovery
+        ..Default::default()
+    }));
+    let spy_srv = spy.clone();
+
+    let stub_app = AxumRouter::new().route(
+        "/v1beta/models/{model_and_action}",
+        post(move |AxumJson(body): AxumJson<Value>| {
+            let spy_srv = spy_srv.clone();
+            async move {
+                let mut g = spy_srv.lock().unwrap();
+                if g.force_429_remaining > 0 {
+                    g.force_429_remaining -= 1;
+                    return axum::response::Response::builder()
+                        .status(StatusCode::TOO_MANY_REQUESTS)
+                        .body(Body::from(r#"{"error":{"message":"rate limit"}}"#))
+                        .unwrap();
+                }
+
+                let sys = body
+                    .pointer("/systemInstruction/parts/0/text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let turns = body["contents"].as_array().cloned().unwrap_or_default();
+                let last_parts = turns
+                    .last()
+                    .and_then(|t| t["parts"].as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let img_count = last_parts.iter().filter(|p| p.get("inline_data").is_some()).count();
+                g.seen_sys_prompts.push(sys.clone());
+                g.seen_image_counts.push(img_count);
+                drop(g);
+
+                // If structured Open-World Vision prompt is called:
+                if sys.contains("systematic botanist") && sys.contains("\"contains_plant\"") {
+                    let ow_json = serde_json::json!({
+                        "contains_plant": true,
+                        "plants": [{
+                            "common_name": "Sunflower",
+                            "scientific_name": "Helianthus annuus",
+                            "genus": "Helianthus",
+                            "family": "Asteraceae",
+                            "growth_form": "Flowering Plant",
+                            "taxonomic_certainty": "species",
+                            "confidence": 0.91,
+                            "region_hint": "Center",
+                            "visible_features": ["yellow ray florets", "dark central disk"],
+                            "uncertainty_note": ""
+                        }],
+                        "overall_note": "Identified sunflower."
+                    });
+                    return axum::response::Response::builder()
+                        .status(StatusCode::OK)
+                        .header("content-type", "application/json")
+                        .body(Body::from(
+                            serde_json::json!({
+                                "candidates": [{"content": {"parts": [{"text": ow_json.to_string()}]}}]
+                            })
+                            .to_string(),
+                        ))
+                        .unwrap();
+                }
+
+                let reply = format!("Gemini Synthesized (images={img_count}, turns={}): {}", turns.len(), sys.chars().take(180).collect::<String>());
+                axum::response::Response::builder()
+                    .status(StatusCode::OK)
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({
+                            "candidates": [{"content": {"parts": [{"text": reply}]}}]
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap()
+            }
+        }),
+    );
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_app).await;
+    });
+
+    let mut cfg = AppConfig::from_root(root.clone());
+    cfg.data_dir = tmp.path().to_path_buf();
+    cfg.sqlite_path = tmp.path().join("all_routes.sqlite3");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("TEST_KEY_ALL_ROUTES".into());
+    cfg.gemini_api_base_url = format!("http://{addr}");
+
+    // Load real BioCLIP 2.5 ONNX + DenseNet201 ONNX + Dataset 4 + 391 Catalog
+    let state = build_app_state(cfg.clone(), false, true).await;
+
+    // 1. General Chat (+ tests 429 rate-limit automatic retry)
+    let r_gen = state
+        .run_analysis(None, None, None, None, None, None, Some("What is 15 * 4?".into()), false, None)
+        .await
+        .unwrap();
+    assert_eq!(r_gen.routing_mode, "general_chat");
+    assert!(r_gen.llm_configured);
+
+    // 2. Plant Image (BioCLIP 2.5 real Neem) + Gemini multimodal synthesis + follow-up
+    let neem_bytes = std::fs::read(root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg")).unwrap();
+    let r_plant = state
+        .run_analysis(Some(neem_bytes.clone()), Some("neem.jpg".into()), None, None, None, None, Some("Identify this plant and summarize uses".into()), false, None)
+        .await
+        .unwrap();
+    assert_eq!(r_plant.routing_mode, "plant_only");
+    assert_eq!(r_plant.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+    assert!(r_plant.execution_flow.contains(&"Gemini".to_string()));
+    let p_cid = r_plant.conversation_id.clone();
+
+    let r_plant_fu = state
+        .run_analysis(None, None, None, None, None, None, Some("What about its leaves?".into()), false, Some(p_cid))
+        .await
+        .unwrap();
+    assert_eq!(r_plant_fu.routing_mode, "botanical_query");
+    assert!(r_plant_fu.execution_flow.contains(&"HybridRAG".to_string()));
+
+    // 3. Text Symptom Query (symptoms_only -> Dataset 4 + Gemini)
+    let r_sym_txt = state
+        .run_analysis(None, None, None, None, None, None, Some("Severe itchy red rash on arm with fever".into()), false, None)
+        .await
+        .unwrap();
+    assert_eq!(r_sym_txt.routing_mode, "symptoms_only");
+    assert!(r_sym_txt.execution_flow.contains(&"Gemini".to_string()));
+    assert!(!r_sym_txt.symptom_analysis.as_ref().unwrap()["identified_symptoms"].as_array().unwrap().is_empty());
+
+    // 4. Skin Image (DenseNet201 Acne + Gemini Vision image input) + symptoms_followup
+    let skin_bytes = std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg")).unwrap();
+    let r_skin = state
+        .run_analysis(None, None, None, Some(skin_bytes.clone()), Some("skin.jpg".into()), None, Some("What does this look like?".into()), false, None)
+        .await
+        .unwrap();
+    assert_eq!(r_skin.routing_mode, "symptoms_only");
+    assert_eq!(r_skin.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert!(r_skin.execution_flow.contains(&"Gemini".to_string()));
+
+    let r_skin_fu = state
+        .run_analysis(None, None, None, None, None, None, Some("What red flags should I watch out for?".into()), false, Some(r_skin.conversation_id.clone()))
+        .await
+        .unwrap();
+    assert_eq!(r_skin_fu.routing_mode, "symptoms_followup");
+    assert!(r_skin_fu.execution_flow.contains(&"Gemini".to_string()));
+
+    // 5. Combined (Neem leaf + Acne skin + symptom text -> BioCLIP + DenseNet201 + A6 + HybridRAG + Gemini)
+    let r_comb = state
+        .run_analysis(Some(neem_bytes), Some("neem.jpg".into()), None, Some(skin_bytes), Some("skin.jpg".into()), None, Some("itching and acne".into()), false, None)
+        .await
+        .unwrap();
+    assert_eq!(r_comb.routing_mode, "combined");
+    assert_eq!(r_comb.plant_identification.as_ref().unwrap()["predicted_botanical_name"], "Azadirachta indica");
+    assert_eq!(r_comb.symptom_analysis.as_ref().unwrap()["skin_analysis"]["top_prediction"], "Acne");
+    assert!(r_comb.execution_flow.contains(&"Gemini".to_string()));
+    assert!(r_comb.execution_flow.contains(&"HybridRAG".to_string()));
+
+    // Verify Gemini received actual image bytes on image routes (2 images for combined!)
+    let img_counts = spy.lock().unwrap().seen_image_counts.clone();
+    assert!(img_counts.contains(&1), "Plant/skin routes must pass image bytes to Gemini Vision: {img_counts:?}");
+    assert!(img_counts.contains(&2), "Combined route must pass both plant & skin images to Gemini Vision: {img_counts:?}");
+
+    // 6. Exhausted 429 rate-limit failure on general_chat fails clearly (never fabricates answers)
+    spy.lock().unwrap().force_429_remaining = 10;
+    let err_429 = state
+        .run_analysis(None, None, None, None, None, None, Some("Explain recursion in C".into()), false, None)
+        .await
+        .expect_err("Repeated 429 must fail transparently");
+    assert!(err_429.to_string().contains("429"));
+}

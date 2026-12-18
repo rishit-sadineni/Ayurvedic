@@ -687,7 +687,11 @@ impl Orchestrator {
             );
             let rag_dossier = format_hybrid_rag_for_prompt(&rag);
             let fallback_answer = if !in_391_catalog && !rag_dossier.trim().is_empty() {
-                format!("{base_fallback}\n\n{rag_dossier}")
+                if base_fallback.starts_with("No matching traditional entries found in the 391-species catalog.") {
+                    rag_dossier
+                } else {
+                    format!("{base_fallback}\n\n{rag_dossier}")
+                }
             } else {
                 base_fallback
             };
