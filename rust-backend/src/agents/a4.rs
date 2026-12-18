@@ -288,12 +288,18 @@ pub fn run_a4_with_providers(
 
     let ood_assessment = ood_decision.map(|d| d.assessment);
 
+    let adapter_source = match (skin_provider.is_some(), skin_domain_obs.is_some()) {
+        (true, true) => "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion",
+        (true, false) => "rust_ort_densenet201 + m2_optional_interface + a4_fusion",
+        (false, _) => "m2_optional_interface + a4_fusion",
+    };
+
     Ok(A4Result {
         agent: "A4_SymptomIdentification".into(),
         execution_mode: mode.into(),
         is_mock: false,
-        real_model_available: true,
-        adapter_source: "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion".into(),
+        real_model_available: skin_provider.is_some(),
+        adapter_source: adapter_source.into(),
         identified_symptoms,
         confidence_scores,
         skin_analysis,

@@ -435,6 +435,7 @@ impl Orchestrator {
 
             tracker.finish("COMPLETED", "REAL_AGENT", "Completed deterministic general_chat", None);
             let artifact_id = format!("chat_{}", &Uuid::new_v4().simple().to_string()[..12]);
+            let used_web_search = flow.iter().any(|s| s == "WebSearch");
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
@@ -447,12 +448,20 @@ impl Orchestrator {
                 knowledge_mapping: None,
                 sources,
                 safety_notices: Vec::new(),
-                llm_provider: "deterministic_local_qa".into(),
-                llm_configured: true,
+                llm_provider: "none".into(),
+                llm_configured: false,
                 execution_mode: "REAL_AGENT".into(),
                 execution_flow: flow,
                 execution_trace: tracker.to_value(),
-                agents: json!({"a1_input_processing": a1_out}),
+                agents: json!({
+                    "a1_input_processing": a1_out,
+                    "deterministic_local_qa": {
+                        "active": true,
+                        "answered_locally": qa.answered_locally,
+                        "category": qa.category,
+                        "web_search_used": used_web_search,
+                    }
+                }),
             };
             self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp).await;
             self.save_artifact(&artifact_id, &resp);
@@ -752,12 +761,19 @@ impl Orchestrator {
                 let bytes = a2_bundle.plant_image_bytes.clone();
                 let engine = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
-                let r5 = tokio::task::spawn_blocking(move || {
+                let r5 = match tokio::task::spawn_blocking(move || {
                     run_a5(&payload, bytes.as_deref(), engine.as_deref(), &kb, None)
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                .map_err(OrchestratorError::ModelUnavailable)?;
+                {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A5", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
                 (None, Some(r5), vec!["A1".into(), "A2".into(), "A5".into(), "A6".into(), "A3".into()])
             } else if a1_out.routing_mode == "symptoms_only" {
@@ -767,7 +783,7 @@ impl Orchestrator {
                 let engine = self.skin_engine.clone();
                 let bio = self.bioclip_engine.clone();
                 let kb = self.kb.clone();
-                let r4 = tokio::task::spawn_blocking(move || {
+                let r4 = match tokio::task::spawn_blocking(move || {
                     let skin_obs = bytes
                         .as_deref()
                         .zip(bio.as_deref())
@@ -776,7 +792,14 @@ impl Orchestrator {
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                .map_err(OrchestratorError::ModelUnavailable)?;
+                {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A4", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A4", "COMPLETED", &r4.execution_mode, &r4.notes, None);
                 tracker.record_agent_stage("A5", "COMPLETED", "SKIPPED", "Skipped A5 for symptoms_only", None);
                 (Some(r4), None, vec!["A1".into(), "A2".into(), "A4".into(), "A6".into(), "A3".into()])
@@ -804,12 +827,22 @@ impl Orchestrator {
                     run_a5(&p5, b5.as_deref(), e5.as_deref(), &kb5, None)
                 });
                 let (res4, res5) = tokio::join!(h4, h5);
-                let r4 = res4
-                    .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                    .map_err(OrchestratorError::ModelUnavailable)?;
-                let r5 = res5
-                    .map_err(|e| OrchestratorError::Internal(e.to_string()))?
-                    .map_err(OrchestratorError::ModelUnavailable)?;
+                let r4 = match res4.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A4", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
+                let r5 = match res5.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
+                    Ok(r) => r,
+                    Err(msg) => {
+                        tracker.record_agent_stage("A5", "FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                        return Err(OrchestratorError::ModelUnavailable(msg));
+                    }
+                };
                 tracker.record_agent_stage("A4", "COMPLETED", &r4.execution_mode, &r4.notes, None);
                 tracker.record_agent_stage("A5", "COMPLETED", "REAL_MODEL", &r5.notes, None);
                 (Some(r4), Some(r5), vec!["A1".into(), "A2".into(), "A4 + A5".into(), "A6".into(), "A3".into()])

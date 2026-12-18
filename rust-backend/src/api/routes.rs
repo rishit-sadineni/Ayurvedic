@@ -88,6 +88,20 @@ async fn serve_docs_info() -> Json<Value> {
     }))
 }
 
+fn honest_llm_status() -> Value {
+    json!({
+        "configured": false,
+        "enabled": false,
+        "operational": false,
+        "provider": "none",
+        "model": Value::Null,
+        "deterministic_local_qa": true,
+        "web_search_fallback": true,
+        "fallback_mode": "deterministic_local_qa + web_search",
+        "message": "No external LLM provider is configured, enabled, or operational. Deterministic local Q&A, botanical/symptom catalogs, and public web search fallback remain active."
+    })
+}
+
 async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".into(),
@@ -103,22 +117,12 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
         }),
-        llm_status: json!({
-            "configured": true,
-            "provider": "deterministic_local_qa + web_search",
-            "model": Value::Null,
-            "message": "Deterministic local Q&A, BioCLIP 2.5 ONNX, DenseNet201 ONNX, and public web search are active."
-        }),
+        llm_status: honest_llm_status(),
     })
 }
 
 async fn llm_status() -> Json<Value> {
-    Json(json!({
-        "configured": true,
-        "provider": "deterministic_local_qa + web_search",
-        "model": Value::Null,
-        "message": "Local arithmetic, greetings, identity, predefined FAQs, programming KB, botanical catalog QA, and web search fallback are active without external LLM APIs."
-    }))
+    Json(honest_llm_status())
 }
 
 async fn tools_status() -> Json<Value> {

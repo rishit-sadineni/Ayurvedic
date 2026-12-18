@@ -433,3 +433,282 @@ async fn test_sse_streaming_cancellation_rich_history_and_octet_stream_mime() {
     let after_cancel_msgs = state.db.get_rich_messages(&cid).await.unwrap();
     assert_eq!(after_cancel_msgs.len(), 2, "Cancelled run must not append messages to SQLite");
 }
+
+#[tokio::test]
+async fn test_honest_llm_status_and_deterministic_qa_preserved() {
+    let mut cfg = AppConfig::from_root(project_root());
+    let tmp = tempfile::tempdir().unwrap();
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+
+    let state = build_app_state(cfg, true, false).await;
+    let app = build_router(state);
+
+    // 1. GET /api/v1/health reports external LLM as disabled/unconfigured while deterministic QA is active
+    let health_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(health_res.status(), StatusCode::OK);
+    let health_json: Value = serde_json::from_slice(&health_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(health_json["llm_status"]["configured"], false);
+    assert_eq!(health_json["llm_status"]["enabled"], false);
+    assert_eq!(health_json["llm_status"]["operational"], false);
+    assert_eq!(health_json["llm_status"]["provider"], "none");
+    assert_eq!(health_json["llm_status"]["deterministic_local_qa"], true);
+    assert_eq!(health_json["llm_status"]["web_search_fallback"], true);
+
+    // 2. GET /api/v1/llm/status matches health llm_status identically
+    let llm_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/llm/status").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(llm_res.status(), StatusCode::OK);
+    let llm_json: Value = serde_json::from_slice(&llm_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(llm_json, health_json["llm_status"]);
+
+    // 3. Deterministic local QA still answers arithmetic & programming KB via /api/v1/chat/json
+    // while accurately setting llm_configured=false and llm_provider="none"
+    let math_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"message":"What is 2 + 3?"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(math_res.status(), StatusCode::OK);
+    let math_json: Value = serde_json::from_slice(&math_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(math_json["routing_mode"], "general_chat");
+    assert_eq!(math_json["answer"], "2 + 3 = 5");
+    assert_eq!(math_json["llm_configured"], false);
+    assert_eq!(math_json["llm_provider"], "none");
+    assert_eq!(math_json["agents"]["deterministic_local_qa"]["active"], true);
+    assert_eq!(math_json["agents"]["deterministic_local_qa"]["answered_locally"], true);
+    assert_eq!(math_json["execution_flow"], serde_json::json!(["A1", "DeterministicQA"]));
+
+    // 4. Botanical query also preserves llm_configured=false
+    let bot_res = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"message":"What are the medicinal uses of Neem?"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bot_res.status(), StatusCode::OK);
+    let bot_json: Value = serde_json::from_slice(&bot_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(bot_json["routing_mode"], "botanical_query");
+    assert_eq!(bot_json["llm_configured"], false);
+    assert_eq!(bot_json["llm_provider"], "none");
+    assert!(bot_json["answer"].as_str().unwrap().contains("Azadirachta indica"));
+}
+
+#[tokio::test]
+async fn test_missing_onnx_runtime_graceful_degradation_and_text_independence() {
+    let mut cfg = AppConfig::from_root(project_root());
+    let tmp = tempfile::tempdir().unwrap();
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    // Point both model dirs and ORT_DYLIB_PATH to nonexistent paths and run with load_models=true
+    cfg.bioclip_onnx_dir = tmp.path().join("missing_bioclip_onnx");
+    cfg.skin_onnx_dir = tmp.path().join("missing_skin_onnx");
+
+    let prev_ort = std::env::var_os("ORT_DYLIB_PATH");
+    let missing_dll = tmp.path().join("nonexistent_onnxruntime.dll");
+    std::env::set_var("ORT_DYLIB_PATH", &missing_dll);
+    let ort_err = ayurvedic_rust_backend::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);
+    assert!(ort_err.is_err(), "Missing ORT_DYLIB_PATH must return Err, not panic");
+
+    let state = build_app_state(cfg, true, true).await;
+    if let Some(prev) = prev_ort {
+        std::env::set_var("ORT_DYLIB_PATH", prev);
+    } else {
+        std::env::remove_var("ORT_DYLIB_PATH");
+    }
+
+    assert!(state.skin_engine.is_none(), "SkinEngine should gracefully be None when ONNX artifacts/runtime are missing");
+    assert!(state.bioclip_engine.is_none(), "BioClipEngine should gracefully be None when ONNX artifacts/runtime are missing");
+
+    let app = build_router(state);
+
+    // 1. Health endpoint reports models unavailable cleanly without crashing
+    let h_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(h_res.status(), StatusCode::OK);
+    let h_json: Value = serde_json::from_slice(&h_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(h_json["models_ready"]["plant_bioclip_2_5"], false);
+    assert_eq!(h_json["models_ready"]["skin_densenet201_onnx"], false);
+    assert_eq!(h_json["models_ready"]["local_ood_vision"], false);
+    assert_eq!(h_json["llm_status"]["configured"], false);
+
+    // 2. Text-only symptom analysis remains fully operational independently of ONNX
+    let b_txt = "----TXTONLY1";
+    let r_txt = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/analyze")
+                .header("content-type", format!("multipart/form-data; boundary={b_txt}"))
+                .body(Body::from(build_multipart_body(
+                    b_txt,
+                    &[("symptom_text", "itchy red rash on my arm for 3 days")],
+                    &[],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_txt.status(), StatusCode::OK);
+    let txt_json: Value = serde_json::from_slice(&r_txt.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(txt_json["routing_mode"], "symptoms_only");
+    assert_eq!(txt_json["execution_mode"], "REAL_AGENT");
+    assert_eq!(txt_json["symptom_analysis"]["real_model_available"], false);
+    assert_eq!(txt_json["symptom_analysis"]["adapter_source"], "m2_optional_interface + a4_fusion");
+    assert_eq!(txt_json["llm_configured"], false);
+    let cid = txt_json["conversation_id"].as_str().unwrap().to_string();
+
+    // 3. Frontend session history & reset endpoints work cleanly
+    let hist_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/chat/history?conversation_id={cid}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hist_res.status(), StatusCode::OK);
+    let hist_json: Value = serde_json::from_slice(&hist_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(hist_json["messages"].as_array().unwrap().len(), 2);
+
+    let reset_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/chat/reset?conversation_id={cid}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(reset_res.status(), StatusCode::OK);
+    let reset_json: Value = serde_json::from_slice(&reset_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(reset_json["cleared"], true);
+
+    // 4. Plant & skin image uploads return controlled 503 error without fabricating predictions
+    let png = make_png(160, 160);
+    let b_plant = "----PLANT503";
+    let r_plant = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/analyze")
+                .header("content-type", format!("multipart/form-data; boundary={b_plant}"))
+                .body(Body::from(build_multipart_body(
+                    b_plant,
+                    &[],
+                    &[("plant_image", "leaf.png", "image/png", &png)],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_plant.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let p_err: Value = serde_json::from_slice(&r_plant.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(p_err["detail"]["error"], "service_unavailable");
+    assert!(p_err["plant_identification"].is_null());
+
+    let b_skin = "----SKIN503";
+    let r_skin = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/analyze")
+                .header("content-type", format!("multipart/form-data; boundary={b_skin}"))
+                .body(Body::from(build_multipart_body(
+                    b_skin,
+                    &[("symptom_text", "itchy rash")],
+                    &[("skin_image", "skin.png", "image/png", &png)],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_skin.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let s_err: Value = serde_json::from_slice(&r_skin.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(s_err["detail"]["error"], "service_unavailable");
+    assert!(s_err["symptom_analysis"].is_null());
+
+    // 5. SSE stream also reports a controlled error event on missing ONNX instead of hanging or crashing
+    let b_sse = "----SSE503";
+    let r_sse = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/stream")
+                .header("content-type", format!("multipart/form-data; boundary={b_sse}"))
+                .body(Body::from(build_multipart_body(
+                    b_sse,
+                    &[],
+                    &[("plant_image", "leaf.png", "image/png", &png)],
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_sse.status(), StatusCode::OK);
+    let sse_body = String::from_utf8(r_sse.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(sse_body.contains("event: error"));
+    assert!(sse_body.contains("503"));
+
+    // 6. Error logs recorded the unavailable model errors cleanly
+    let err_logs_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/v1/logs/errors").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(err_logs_res.status(), StatusCode::OK);
+    let err_logs_json: Value = serde_json::from_slice(&err_logs_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(err_logs_json["count"].as_u64().unwrap() >= 2);
+
+    // 7. Leaf catalog, samples & tools status remain operational without ONNX
+    let lc_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/knowledge/leaf-catalog?q=Azadirachta")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(lc_res.status(), StatusCode::OK);
+    let lc_json: Value = serde_json::from_slice(&lc_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(lc_json["status"]["bioclip_live_inference_ready"], false);
+    assert!(!lc_json["species_matches"].as_array().unwrap().is_empty());
+
+    let tools_res = app
+        .oneshot(Request::builder().uri("/api/v1/tools/status").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(tools_res.status(), StatusCode::OK);
+}
