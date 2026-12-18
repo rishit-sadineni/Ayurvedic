@@ -1,0 +1,123 @@
+{
+  "model_name": "convnext_small.fb_in22k_ft_in1k_384",
+  "img_size": 288,
+  "resize_short_edge": 322,
+  "tta": true,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "confidence_threshold": 0.55,
+  "num_classes": 12,
+  "benchmarks": {
+    "held_out_test_top1": 0.5589,
+    "held_out_test_top3": 0.7845,
+    "held_out_test_macro_f1": 0.5373,
+    "unclean_external_top1": 0.5344,
+    "unclean_external_top3": 0.8148
+  },
+  "classes": [
+    {
+      "class_id": 0,
+      "condition_id": "COND_ACNE",
+      "condition_name": "Acne",
+      "typical_visible_features": "Comedones (blackheads/whiteheads), erythematous papules, pustules, or nodules",
+      "clinical_group": "Acne / Follicular",
+      "clarifying_symptom_question": "Are blackheads, whiteheads, or tender pustules mainly on the face, chest, or upper back?"
+    },
+    {
+      "class_id": 1,
+      "condition_id": "COND_CONTACT_DERMATITIS",
+      "condition_name": "Contact Dermatitis",
+      "typical_visible_features": "Localized erythematous rash, papules, or vesicles at exposure site",
+      "clinical_group": "Eczematous / Inflammatory Rash",
+      "clarifying_symptom_question": "Did it appear shortly after touching a new soap, cosmetic, metal, plant, or fabric?"
+    },
+    {
+      "class_id": 2,
+      "condition_id": "COND_DRUG_RASH",
+      "condition_name": "Drug Rash / Eruption",
+      "typical_visible_features": "Widespread morbilliform maculopapular eruption or drug-induced pigmentary changes",
+      "clinical_group": "Eczematous / Inflammatory Rash",
+      "clarifying_symptom_question": "Did you start any new medication or antibiotic in the past 1\u20133 weeks?"
+    },
+    {
+      "class_id": 3,
+      "condition_id": "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "condition_name": "Eczema / Atopic Dermatitis",
+      "typical_visible_features": "Erythematous, dry, scaly, or excoriated patches/plaques",
+      "clinical_group": "Eczematous / Inflammatory Rash",
+      "clarifying_symptom_question": "Has it been recurrent, very itchy, or located on flexural creases (elbows/knees/neck)?"
+    },
+    {
+      "class_id": 4,
+      "condition_id": "COND_FOLLICULITIS",
+      "condition_name": "Folliculitis",
+      "typical_visible_features": "Perifollicular erythematous papules and small pustules around hair follicles",
+      "clinical_group": "Acne / Follicular",
+      "clarifying_symptom_question": "Are small pustules centered directly around hair follicles (e.g., after shaving or friction)?"
+    },
+    {
+      "class_id": 5,
+      "condition_id": "COND_FUNGAL_TINEA",
+      "condition_name": "Fungal Infection (Tinea)",
+      "typical_visible_features": "Annular erythematous plaques with raised scaly active border and central clearing, or hypopigmented scaly macules",
+      "clinical_group": "Papulosquamous / Fungal",
+      "clarifying_symptom_question": "Does the spot have a raised scaly ring border slowly expanding outward?"
+    },
+    {
+      "class_id": 6,
+      "condition_id": "COND_HERPES",
+      "condition_name": "Herpes (Simplex / Zoster)",
+      "typical_visible_features": "Grouped (herpetiform) clear vesicles on an erythematous base, often dermatomal or localized",
+      "clinical_group": "Vesicular / Bacterial",
+      "clarifying_symptom_question": "Are there painful, burning, or tingling clustered fluid blisters on one side?"
+    },
+    {
+      "class_id": 7,
+      "condition_id": "COND_IMPETIGO_BACTERIAL",
+      "condition_name": "Impetigo / Bacterial",
+      "typical_visible_features": "Erythematous erosions or vesicles with honey-colored crusting",
+      "clinical_group": "Vesicular / Bacterial",
+      "clarifying_symptom_question": "Is there weeping fluid with yellowish/honey-colored crusting?"
+    },
+    {
+      "class_id": 8,
+      "condition_id": "COND_INSECT_BITE",
+      "condition_name": "Insect Bite",
+      "typical_visible_features": "Discrete erythematous pruritic papules or wheals, sometimes with central punctum",
+      "clinical_group": "Urticarial / Arthropod",
+      "clarifying_symptom_question": "Were you outdoors recently or notice a central puncture point on discrete bumps?"
+    },
+    {
+      "class_id": 9,
+      "condition_id": "COND_PSORIASIS",
+      "condition_name": "Psoriasis",
+      "typical_visible_features": "Well-demarcated erythematous plaques with silvery-white micaceous scale",
+      "clinical_group": "Papulosquamous / Fungal",
+      "clarifying_symptom_question": "Are the plaques thick with silvery-white scales on elbows, knees, or scalp?"
+    },
+    {
+      "class_id": 10,
+      "condition_id": "COND_URTICARIA",
+      "condition_name": "Urticaria (Hives)",
+      "typical_visible_features": "Transient raised erythematous or edematous wheals (hives) with surrounding flare",
+      "clinical_group": "Urticarial / Arthropod",
+      "clarifying_symptom_question": "Do individual raised welts itch intensely and move or fade within 24 hours?"
+    },
+    {
+      "class_id": 11,
+      "condition_id": "COND_VITILIGO",
+      "condition_name": "Vitiligo",
+      "typical_visible_features": "Well-demarcated depigmented (chalk-white) macules and patches",
+      "clinical_group": "Pigmentary",
+      "clarifying_symptom_question": "Are the patches completely smooth and chalk-white without scaling or itching?"
+    }
+  ]
+}
