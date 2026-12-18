@@ -89,7 +89,8 @@ pub fn run_a4_with_providers(
     }
 
     if !has_skin && !has_text {
-        let err = "A4 requires at least one available modality (skin image or symptom text).".to_string();
+        let err =
+            "A4 requires at least one available modality (skin image or symptom text).".to_string();
         if let Some(t) = tracker_opt.as_deref_mut() {
             t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
         }
@@ -98,7 +99,9 @@ pub fn run_a4_with_providers(
 
     let mut skin_analysis = if has_skin {
         let engine = skin_provider.ok_or_else(|| {
-            let err = "Skin DenseNet201 ONNX engine is not loaded or skin_densenet201.onnx is missing.".to_string();
+            let err =
+                "Skin DenseNet201 ONNX engine is not loaded or skin_densenet201.onnx is missing."
+                    .to_string();
             if let Some(t) = tracker_opt.as_deref_mut() {
                 t.record_agent_stage("A4", "FAILED", mode, &err, Some(&err));
             }
@@ -256,14 +259,24 @@ pub fn run_a4_with_providers(
                     urgency_levels.first().map(|s| s.as_str()).unwrap_or("unspecified"),
                 ));
             } else {
-                notes_parts.push("No close match found in symptom_text_dataset; extracted query terms only.".into());
+                notes_parts.push(
+                    "No close match found in symptom_text_dataset; extracted query terms only."
+                        .into(),
+                );
             }
         } else {
-            notes_parts.push(format!("Symptom evidence extracted via {}.", ev.provider_name));
+            notes_parts.push(format!(
+                "Symptom evidence extracted via {}.",
+                ev.provider_name
+            ));
         }
 
         if let Some(ref dec) = ood_decision {
-            if dec.urgent_warning && !urgency_levels.iter().any(|u| u.eq_ignore_ascii_case("High")) {
+            if dec.urgent_warning
+                && !urgency_levels
+                    .iter()
+                    .any(|u| u.eq_ignore_ascii_case("High"))
+            {
                 urgency_levels.push("Prompt Clinical Review Advised".into());
             }
         }
@@ -304,7 +317,9 @@ pub fn run_a4_with_providers(
     let skin_used = skin_analysis.is_some();
     let ood_used = skin_used && skin_domain_obs.is_some();
     let adapter_source = match (skin_used, ood_used, symptom_evidence.is_some()) {
-        (true, true, true) => "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion",
+        (true, true, true) => {
+            "rust_ort_densenet201 + bioclip_ood_observer + m2_optional_interface + a4_fusion"
+        }
         (true, false, true) => "rust_ort_densenet201 + m2_optional_interface + a4_fusion",
         (true, true, false) => "rust_ort_densenet201 + bioclip_ood_observer + a4_fusion",
         (true, false, false) => "rust_ort_densenet201 + a4_fusion",
@@ -348,11 +363,19 @@ mod tests {
     }
 
     impl SkinClassifierProvider for MockSkinClassifier {
-        fn predict_skin_bytes(&self, _bytes: &[u8], _top_k: usize) -> Result<SkinAnalysisResult, String> {
+        fn predict_skin_bytes(
+            &self,
+            _bytes: &[u8],
+            _top_k: usize,
+        ) -> Result<SkinAnalysisResult, String> {
             self.result.clone()
         }
 
-        fn predict_skin_file(&self, _path: &Path, _top_k: usize) -> Result<SkinAnalysisResult, String> {
+        fn predict_skin_file(
+            &self,
+            _path: &Path,
+            _top_k: usize,
+        ) -> Result<SkinAnalysisResult, String> {
             self.result.clone()
         }
     }
@@ -440,7 +463,11 @@ mod tests {
                     confidence: conf,
                 }],
                 candidate_categories: vec![cat.into()],
-                urgency_levels: vec![if red_flags.is_empty() { "Routine".into() } else { "Urgent".into() }],
+                urgency_levels: vec![if red_flags.is_empty() {
+                    "Routine".into()
+                } else {
+                    "Urgent".into()
+                }],
                 red_flags: red_flags.into_iter().map(|s| s.to_string()).collect(),
                 raw_retrieval: None,
             },
@@ -450,12 +477,21 @@ mod tests {
     #[test]
     fn test_a4_symptom_evidence_only() {
         let payload = make_payload(Some("itchy dry rash"), false);
-        let sym = make_sym_provider("LLM_STRUCTURED", vec!["itching", "dry rash"], "Eczema", "Dermatology", 0.65, vec![]);
+        let sym = make_sym_provider(
+            "LLM_STRUCTURED",
+            vec!["itching", "dry rash"],
+            "Eczema",
+            "Dermatology",
+            0.65,
+            vec![],
+        );
         let res = run_a4_with_providers(&payload, None, None, None, Some(&sym), None).unwrap();
         let fusion = res.fusion_report.unwrap();
         assert!(!fusion.modality_evidence.skin_image_used);
         assert!(fusion.modality_evidence.symptom_text_used);
-        assert!(fusion.missing_modalities.contains(&"skin_image".to_string()));
+        assert!(fusion
+            .missing_modalities
+            .contains(&"skin_image".to_string()));
         assert_eq!(fusion.status, "COMPLETED_SINGLE_MODALITY");
         assert!(fusion.disclaimer.contains("NOT a medical diagnosis"));
     }
@@ -479,7 +515,9 @@ mod tests {
         let fusion = res.fusion_report.unwrap();
         assert!(fusion.modality_evidence.skin_image_used);
         assert!(!fusion.modality_evidence.symptom_text_used);
-        assert!(fusion.missing_modalities.contains(&"symptom_text".to_string()));
+        assert!(fusion
+            .missing_modalities
+            .contains(&"symptom_text".to_string()));
         assert_eq!(fusion.status, "COMPLETED_SINGLE_MODALITY");
         assert_eq!(fusion.possible_conditions[0].condition_name, "Acne");
     }
@@ -488,10 +526,21 @@ mod tests {
     fn test_a4_both_modalities_corroborated() {
         let payload = make_payload(Some("itchy red scaly patches"), true);
         let mock_skin = MockSkinClassifier {
-            result: Ok(make_skin_res("Eczema", "COND_ECZEMA_ATOPIC_DERMATITIS", 0.78)),
+            result: Ok(make_skin_res(
+                "Eczema",
+                "COND_ECZEMA_ATOPIC_DERMATITIS",
+                0.78,
+            )),
         };
         let obs = make_skin_obs(0.86, 0.04, 0.64, 0.08);
-        let sym = make_sym_provider("DATASET_FALLBACK", vec!["itching", "scaly rash"], "Eczema", "Dermatology", 0.55, vec![]);
+        let sym = make_sym_provider(
+            "DATASET_FALLBACK",
+            vec!["itching", "scaly rash"],
+            "Eczema",
+            "Dermatology",
+            0.55,
+            vec![],
+        );
         let res = run_a4_with_providers(
             &payload,
             Some(b"fake-bytes"),
@@ -516,7 +565,14 @@ mod tests {
             result: Ok(make_skin_res("Acne", "COND_ACNE", 0.74)),
         };
         let obs = make_skin_obs(0.84, 0.04, 0.55, 0.12);
-        let sym = make_sym_provider("DATASET_FALLBACK", vec!["cough", "dyspnea"], "Acute Bronchitis", "Respiratory", 0.62, vec![]);
+        let sym = make_sym_provider(
+            "DATASET_FALLBACK",
+            vec!["cough", "dyspnea"],
+            "Acute Bronchitis",
+            "Respiratory",
+            0.62,
+            vec![],
+        );
         let res = run_a4_with_providers(
             &payload,
             Some(b"fake-bytes"),
@@ -529,11 +585,20 @@ mod tests {
         let fusion = res.fusion_report.unwrap();
         assert_eq!(fusion.status, "COMPLETED_UNCERTAIN");
         assert!(!fusion.conflicting_evidence_warnings.is_empty());
-        assert!(fusion.uncertainty_flags.contains(&"CONFLICTING_EVIDENCE".to_string()));
+        assert!(fusion
+            .uncertainty_flags
+            .contains(&"CONFLICTING_EVIDENCE".to_string()));
 
         // Case 2: Skin predicts Acne while user explicitly describes psoriasis + fever
         let payload2 = make_payload(Some("psoriasis with fever"), true);
-        let sym2 = make_sym_provider("DATASET_FALLBACK", vec!["psoriasis", "fever"], "Psoriasis", "Dermatology", 0.60, vec!["fever"]);
+        let sym2 = make_sym_provider(
+            "DATASET_FALLBACK",
+            vec!["psoriasis", "fever"],
+            "Psoriasis",
+            "Dermatology",
+            0.60,
+            vec!["fever"],
+        );
         let res2 = run_a4_with_providers(
             &payload2,
             Some(b"fake-bytes"),
@@ -576,12 +641,15 @@ mod tests {
     fn test_a4_missing_classifier_and_model_unavailable() {
         // 1. Neither modality supplied -> clear validation error
         let empty_payload = make_payload(None, false);
-        let err_empty = run_a4_with_providers(&empty_payload, None, None, None, None, None).unwrap_err();
+        let err_empty =
+            run_a4_with_providers(&empty_payload, None, None, None, None, None).unwrap_err();
         assert!(err_empty.contains("requires at least one available modality"));
 
         // 2. Skin image supplied, SkinEngine missing -> explicit unavailable error (maps to 503)
         let skin_payload = make_payload(None, true);
-        let err_unavail = run_a4_with_providers(&skin_payload, Some(b"bytes"), None, None, None, None).unwrap_err();
+        let err_unavail =
+            run_a4_with_providers(&skin_payload, Some(b"bytes"), None, None, None, None)
+                .unwrap_err();
         assert!(err_unavail.contains("DenseNet201 ONNX engine is not loaded"));
 
         // 3. Skin classifier returns runtime error -> propagated cleanly, never fabricated
@@ -637,7 +705,10 @@ mod tests {
         )
         .unwrap();
 
-        assert!(res.real_model_available, "Skin provider is loaded so real_model_available=true");
+        assert!(
+            res.real_model_available,
+            "Skin provider is loaded so real_model_available=true"
+        );
         assert_eq!(res.execution_mode, "REAL_AGENT");
         assert_eq!(res.adapter_source, "m2_optional_interface + a4_fusion");
         assert!(res.skin_analysis.is_none());
@@ -673,24 +744,29 @@ mod tests {
         );
         assert!(with_obs.ood_assessment.is_some());
 
-        let without_obs = run_a4_with_providers(
-            &payload,
-            Some(b"skin"),
-            Some(&mock_skin),
-            None,
-            None,
-            None,
-        )
-        .unwrap();
+        let without_obs =
+            run_a4_with_providers(&payload, Some(b"skin"), Some(&mock_skin), None, None, None)
+                .unwrap();
         assert!(without_obs.real_model_available);
         assert_eq!(without_obs.execution_mode, "REAL_MODEL");
-        assert_eq!(without_obs.adapter_source, "rust_ort_densenet201 + a4_fusion");
+        assert_eq!(
+            without_obs.adapter_source,
+            "rust_ort_densenet201 + a4_fusion"
+        );
         assert!(without_obs.ood_assessment.is_some());
 
         // Failure tracking: unavailable skin provider
         let tmp = tempfile::tempdir().unwrap();
         let mut t_unavail = ExecutionTracker::new("symptoms_only", tmp.path());
-        assert!(run_a4_with_providers(&payload, Some(b"skin"), None, None, None, Some(&mut t_unavail)).is_err());
+        assert!(run_a4_with_providers(
+            &payload,
+            Some(b"skin"),
+            None,
+            None,
+            None,
+            Some(&mut t_unavail)
+        )
+        .is_err());
         let tr_unavail = t_unavail.to_value();
         assert_eq!(tr_unavail["agents"]["A4"]["status"], "Failed");
         assert_eq!(tr_unavail["agents"]["A4"]["execution_mode"], "REAL_MODEL");
@@ -700,7 +776,15 @@ mod tests {
         let failing_skin = MockSkinClassifier {
             result: Err("ONNX session failed".into()),
         };
-        assert!(run_a4_with_providers(&payload, Some(b"skin"), Some(&failing_skin), None, None, Some(&mut t_skin_err)).is_err());
+        assert!(run_a4_with_providers(
+            &payload,
+            Some(b"skin"),
+            Some(&failing_skin),
+            None,
+            None,
+            Some(&mut t_skin_err)
+        )
+        .is_err());
         let tr_skin_err = t_skin_err.to_value();
         assert_eq!(tr_skin_err["agents"]["A4"]["status"], "Failed");
         assert!(tr_skin_err["agents"]["A4"]["error_message"]
@@ -711,7 +795,10 @@ mod tests {
         // Failure tracking: unavailable symptom provider
         let txt_payload = make_payload(Some("itchy rash"), false);
         let mut t_no_sym = ExecutionTracker::new("symptoms_only", tmp.path());
-        assert!(run_a4_with_providers(&txt_payload, None, None, None, None, Some(&mut t_no_sym)).is_err());
+        assert!(
+            run_a4_with_providers(&txt_payload, None, None, None, None, Some(&mut t_no_sym))
+                .is_err()
+        );
         let tr_no_sym = t_no_sym.to_value();
         assert_eq!(tr_no_sym["agents"]["A4"]["status"], "Failed");
         assert_eq!(tr_no_sym["agents"]["A4"]["execution_mode"], "REAL_AGENT");
@@ -719,7 +806,15 @@ mod tests {
         // Failure tracking: failing symptom extraction provider
         let mut t_sym_err = ExecutionTracker::new("symptoms_only", tmp.path());
         let failing_sym = FailingSymptomProvider;
-        assert!(run_a4_with_providers(&txt_payload, None, None, None, Some(&failing_sym), Some(&mut t_sym_err)).is_err());
+        assert!(run_a4_with_providers(
+            &txt_payload,
+            None,
+            None,
+            None,
+            Some(&failing_sym),
+            Some(&mut t_sym_err)
+        )
+        .is_err());
         let tr_sym_err = t_sym_err.to_value();
         assert_eq!(tr_sym_err["agents"]["A4"]["status"], "Failed");
         assert_eq!(tr_sym_err["agents"]["A4"]["execution_mode"], "REAL_AGENT");

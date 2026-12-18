@@ -118,14 +118,9 @@ pub fn run_a5(
         &cls.domain_observation,
     );
 
-    let detected_plants = detect_multi_plant_regions(
-        &decoded_img,
-        engine,
-        top_prob,
-        second_prob,
-        decision.domain,
-    )
-    .unwrap_or_default();
+    let detected_plants =
+        detect_multi_plant_regions(&decoded_img, engine, top_prob, second_prob, decision.domain)
+            .unwrap_or_default();
 
     let (adapter_source, pred_botanical, pred_common, leaf_details, final_conf, is_uncertain_final) =
         if detected_plants.len() >= 2 {
@@ -142,27 +137,29 @@ pub fn run_a5(
 
             let confirmed_labels: Vec<String> = detected_plants
                 .iter()
-                .map(|p| match (&p.predicted_botanical_name, &p.predicted_common_name) {
-                    (Some(s), Some(c)) if !c.is_empty() => format!(
-                        "Plant {}: {} ({}) at {:.1}% [{}]",
-                        p.plant_index,
-                        c,
-                        s,
-                        p.confidence_score.unwrap_or(0.0) * 100.0,
-                        p.region_label
-                    ),
-                    (Some(s), _) => format!(
-                        "Plant {}: {} at {:.1}% [{}]",
-                        p.plant_index,
-                        s,
-                        p.confidence_score.unwrap_or(0.0) * 100.0,
-                        p.region_label
-                    ),
-                    _ => format!(
-                        "Plant {}: Uncertain / Unidentified [{}]",
-                        p.plant_index, p.region_label
-                    ),
-                })
+                .map(
+                    |p| match (&p.predicted_botanical_name, &p.predicted_common_name) {
+                        (Some(s), Some(c)) if !c.is_empty() => format!(
+                            "Plant {}: {} ({}) at {:.1}% [{}]",
+                            p.plant_index,
+                            c,
+                            s,
+                            p.confidence_score.unwrap_or(0.0) * 100.0,
+                            p.region_label
+                        ),
+                        (Some(s), _) => format!(
+                            "Plant {}: {} at {:.1}% [{}]",
+                            p.plant_index,
+                            s,
+                            p.confidence_score.unwrap_or(0.0) * 100.0,
+                            p.region_label
+                        ),
+                        _ => format!(
+                            "Plant {}: Uncertain / Unidentified [{}]",
+                            p.plant_index, p.region_label
+                        ),
+                    },
+                )
                 .collect();
 
             decision.is_unsupported_image = false;

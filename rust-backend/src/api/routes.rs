@@ -221,7 +221,10 @@ async fn extract_multipart_fields(
                 } else {
                     StatusCode::BAD_REQUEST
                 };
-                return Err((code, Json(json!({"detail": {"message": format!("Invalid multipart upload: {e}")}}))));
+                return Err((
+                    code,
+                    Json(json!({"detail": {"message": format!("Invalid multipart upload: {e}")}})),
+                ));
             }
         };
         let name = field.name().unwrap_or("").to_string();
@@ -293,7 +296,8 @@ async fn extract_multipart_fields(
             }
             "use_web_search" => {
                 if let Ok(val) = field.text().await {
-                    out.use_web_search = val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
+                    out.use_web_search =
+                        val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
                 }
             }
             _ => {}
@@ -436,7 +440,9 @@ async fn chat_stream(
                         .and_then(|v| v.as_str())
                         .unwrap_or("Request failed")
                         .to_string(),
-                    data: Some(json!({"status_code": code.as_u16(), "detail": body.0.get("detail")})),
+                    data: Some(
+                        json!({"status_code": code.as_u16(), "detail": body.0.get("detail")}),
+                    ),
                 });
             }
         }
@@ -525,7 +531,11 @@ async fn chat_history(
             Value::Object(obj)
         })
         .collect();
-    let ctx = orch.db.get_last_analysis_context(&cid).await.unwrap_or(None);
+    let ctx = orch
+        .db
+        .get_last_analysis_context(&cid)
+        .await
+        .unwrap_or(None);
     let clean_ctx = ctx.map(|c| {
         json!({
             "predicted_plant": c.predicted_plant,
@@ -570,8 +580,15 @@ async fn leaf_catalog(
     State(orch): State<Arc<Orchestrator>>,
     Query(params): Query<LeafQuery>,
 ) -> Json<Value> {
-    let image_match = params.image_id.as_deref().and_then(|id| orch.kb.lookup_leaf_image(id));
-    let species_matches = params.q.as_deref().map(|q| orch.kb.lookup_species(q)).unwrap_or_default();
+    let image_match = params
+        .image_id
+        .as_deref()
+        .and_then(|id| orch.kb.lookup_leaf_image(id));
+    let species_matches = params
+        .q
+        .as_deref()
+        .map(|q| orch.kb.lookup_species(q))
+        .unwrap_or_default();
     Json(json!({
         "status": {
             "dataset_pulled": !orch.kb.species.is_empty(),
@@ -589,11 +606,19 @@ async fn sample_leaf(
     AxumPath(filename): AxumPath<String>,
 ) -> Response {
     let Some(path) = orch.kb.find_sample_leaf_file(&filename) else {
-        return (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample leaf '{filename}' not found.")}))).into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": format!("Sample leaf '{filename}' not found.")})),
+        )
+            .into_response();
     };
     match tokio::fs::read(&path).await {
         Ok(bytes) => ([("content-type", "image/jpeg")], bytes).into_response(),
-        Err(_) => (StatusCode::NOT_FOUND, Json(json!({"detail": "Unable to read image file."}))).into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": "Unable to read image file."})),
+        )
+            .into_response(),
     }
 }
 
@@ -650,17 +675,31 @@ async fn get_sample_image(
     AxumPath((sample_id, role)): AxumPath<(String, String)>,
 ) -> Response {
     let Some(spec) = SAMPLE_CASES.iter().find(|s| s.id == sample_id) else {
-        return (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample '{sample_id}' not found.")}))).into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": format!("Sample '{sample_id}' not found.")})),
+        )
+            .into_response();
     };
     let filename = match role.as_str() {
         "plant" => spec.plant_filename,
         "skin" => spec.skin_filename,
-        _ => return (StatusCode::BAD_REQUEST, Json(json!({"detail": "Role must be 'plant' or 'skin'."}))).into_response(),
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"detail": "Role must be 'plant' or 'skin'."})),
+            )
+                .into_response()
+        }
     };
     let path = orch.config.samples_dir.join(filename);
     match tokio::fs::read(&path).await {
         Ok(bytes) => ([("content-type", "image/jpeg")], bytes).into_response(),
-        Err(_) => (StatusCode::NOT_FOUND, Json(json!({"detail": format!("Sample file '{filename}' missing on disk.")}))).into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": format!("Sample file '{filename}' missing on disk.")})),
+        )
+            .into_response(),
     }
 }
 
@@ -670,7 +709,9 @@ async fn get_artifact(
 ) -> Response {
     match orch.get_artifact(&artifact_id) {
         Ok(v) => (StatusCode::OK, Json(v)).into_response(),
-        Err(e) if e.contains("Invalid") => (StatusCode::BAD_REQUEST, Json(json!({"detail": e}))).into_response(),
+        Err(e) if e.contains("Invalid") => {
+            (StatusCode::BAD_REQUEST, Json(json!({"detail": e}))).into_response()
+        }
         Err(e) => (StatusCode::NOT_FOUND, Json(json!({"detail": e}))).into_response(),
     }
 }
@@ -692,7 +733,11 @@ async fn logs_errors(
     State(orch): State<Arc<Orchestrator>>,
     Query(q): Query<LogLimitQuery>,
 ) -> Json<Value> {
-    let entries = read_recent_logs(&orch.config.logs_dir, q.limit.unwrap_or(50).min(500), Some("errors.log"));
+    let entries = read_recent_logs(
+        &orch.config.logs_dir,
+        q.limit.unwrap_or(50).min(500),
+        Some("errors.log"),
+    );
     Json(json!({"count": entries.len(), "entries": entries}))
 }
 
