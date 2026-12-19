@@ -588,3 +588,123 @@ pub fn evaluate_skin_ood(
         },
     }
 }
+
+/// Target pipeline chosen automatically for an untyped uploaded image.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AutoImageTarget {
+    Plant,
+    HumanSkin,
+    UnsupportedOther,
+    UnclearOrAmbiguous,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AutoImageRoutingDecision {
+    pub target: AutoImageTarget,
+    pub domain_label: String,
+    pub plant_domain_score: f32,
+    pub skin_domain_score: f32,
+    pub other_domain_score: f32,
+    pub unclear_score: f32,
+    pub user_message: String,
+    pub visible_characteristics: Vec<String>,
+}
+
+const AUTO_DOMAIN_FLOOR: f32 = 0.38;
+const AUTO_DOMAIN_MARGIN: f32 = 0.12;
+
+/// Automatically route an untyped image using BioCLIP zero-shot domain scores and visual clarity metrics
+/// (never comparing raw classifier softmax scores across BioCLIP and DenseNet201).
+pub fn route_uploaded_image_domain(obs: &ImageDomainObservation) -> AutoImageRoutingDecision {
+    let base_domain = classify_image_domain(obs);
+    let chars = quality_observations(obs);
+
+    if base_domain == ImageDomain::UnclearImage {
+        return AutoImageRoutingDecision {
+            target: AutoImageTarget::UnclearOrAmbiguous,
+            domain_label: "Unclear image".into(),
+            plant_domain_score: obs.plant_score,
+            skin_domain_score: obs.skin_score,
+            other_domain_score: obs.other_score,
+            unclear_score: obs.unclear_score,
+            user_message: "The uploaded image appears too blurry, dark, overexposed, or low-detail to identify reliably. Please upload a clearer, well-lit, focused photo of the plant or skin area instead of guessing.".into(),
+            visible_characteristics: chars,
+        };
+    }
+
+    if base_domain == ImageDomain::OtherObject {
+        return AutoImageRoutingDecision {
+            target: AutoImageTarget::UnsupportedOther,
+            domain_label: "Unrelated / non-botanical & non-skin image".into(),
+            plant_domain_score: obs.plant_score,
+            skin_domain_score: obs.skin_score,
+            other_domain_score: obs.other_score,
+            unclear_score: obs.unclear_score,
+            user_message: format!(
+                "This image appears to show a non-botanical, non-skin object (Other object {:.1}%, Plant {:.1}%, Human skin {:.1}%). I cannot force a plant or dermatology classification on an unrelated photo — please upload a focused plant specimen or human skin photo.",
+                obs.other_score * 100.0,
+                obs.plant_score * 100.0,
+                obs.skin_score * 100.0
+            ),
+            visible_characteristics: chars,
+        };
+    }
+
+    let plant_leads = obs.plant_score >= AUTO_DOMAIN_FLOOR
+        && (obs.plant_score - obs.skin_score) >= AUTO_DOMAIN_MARGIN
+        && (obs.plant_score - obs.other_score) >= 0.08;
+    if base_domain == ImageDomain::Plant && plant_leads {
+        return AutoImageRoutingDecision {
+            target: AutoImageTarget::Plant,
+            domain_label: "Plant".into(),
+            plant_domain_score: obs.plant_score,
+            skin_domain_score: obs.skin_score,
+            other_domain_score: obs.other_score,
+            unclear_score: obs.unclear_score,
+            user_message: format!(
+                "Automatically detected Plant domain ({:.1}% plant vs {:.1}% skin, {:.1}% other); routing to BioCLIP 2.5 plant identification.",
+                obs.plant_score * 100.0,
+                obs.skin_score * 100.0,
+                obs.other_score * 100.0
+            ),
+            visible_characteristics: chars,
+        };
+    }
+
+    let skin_leads = obs.skin_score >= AUTO_DOMAIN_FLOOR
+        && (obs.skin_score - obs.plant_score) >= AUTO_DOMAIN_MARGIN
+        && (obs.skin_score - obs.other_score) >= 0.08;
+    if base_domain == ImageDomain::HumanSkin && skin_leads {
+        return AutoImageRoutingDecision {
+            target: AutoImageTarget::HumanSkin,
+            domain_label: "Human skin".into(),
+            plant_domain_score: obs.plant_score,
+            skin_domain_score: obs.skin_score,
+            other_domain_score: obs.other_score,
+            unclear_score: obs.unclear_score,
+            user_message: format!(
+                "Automatically detected Human skin domain ({:.1}% skin vs {:.1}% plant, {:.1}% other); routing to DenseNet201 skin analysis.",
+                obs.skin_score * 100.0,
+                obs.plant_score * 100.0,
+                obs.other_score * 100.0
+            ),
+            visible_characteristics: chars,
+        };
+    }
+
+    AutoImageRoutingDecision {
+        target: AutoImageTarget::UnclearOrAmbiguous,
+        domain_label: "Ambiguous image domain".into(),
+        plant_domain_score: obs.plant_score,
+        skin_domain_score: obs.skin_score,
+        other_domain_score: obs.other_score,
+        unclear_score: obs.unclear_score,
+        user_message: format!(
+            "Could not reliably separate whether this photo shows a plant ({:.1}%), human skin ({:.1}%), or another subject ({:.1}%). Please upload a clearer, closer photograph of the plant or skin region.",
+            obs.plant_score * 100.0,
+            obs.skin_score * 100.0,
+            obs.other_score * 100.0
+        ),
+        visible_characteristics: chars,
+    }
+}

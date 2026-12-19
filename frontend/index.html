@@ -608,11 +608,8 @@
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path vector-effect="non-scaling-stroke" d="M8 2V14" stroke="currentColor"></path><path vector-effect="non-scaling-stroke" d="M2 8H14" stroke="currentColor"></path></svg>
                   </button>
                   <div id="attachMenu" class="menuSurface" hidden>
-                    <button type="button" class="menuRow" data-attach-target="plant">
-                      <span>Attach leaf / plant photo</span>
-                    </button>
-                    <button type="button" class="menuRow" data-attach-target="skin">
-                      <span>Attach skin condition photo</span>
+                    <button type="button" class="menuRow" data-attach-target="image">
+                      <span>Attach Image</span>
                     </button>
                     <div id="sampleMenuContainer" hidden>
                       <div class="menuDivider"></div>
@@ -620,9 +617,8 @@
                       <div id="sampleMenuList"></div>
                     </div>
                   </div>
-                  <input type="file" id="plantFileInput" accept="image/*" hidden />
-                  <input type="file" id="skinFileInput" accept="image/*" hidden />
-                  <label class="webPill"><input type="checkbox" id="webSearchCheck" /> Web Search</label>
+                  <input type="file" id="universalImageInput" accept="image/*" hidden />
+                  <label class="webPill" title="When ON, enriches local datasets and SQLite RAG with public GBIF, PubMed, and Wikipedia sources"><input type="checkbox" id="webSearchCheck" /> Web Search</label>
                 </div>
                 <div class="trailing">
                   <button type="button" id="sendBtn" class="sendBtn" aria-label="Send" disabled></button>
@@ -974,6 +970,7 @@
         statusText: 'Analyzing...',
         activeRequestId: null,
         abortController: null,
+        imageFile: null,
         plantFile: null,
         skinFile: null,
       };
@@ -986,8 +983,7 @@
       const draftInput = document.getElementById('draftInput');
       const addBtn = document.getElementById('addBtn');
       const attachMenu = document.getElementById('attachMenu');
-      const plantFileInput = document.getElementById('plantFileInput');
-      const skinFileInput = document.getElementById('skinFileInput');
+      const universalImageInput = document.getElementById('universalImageInput');
       const sampleMenuContainer = document.getElementById('sampleMenuContainer');
       const sampleMenuList = document.getElementById('sampleMenuList');
       const webSearchCheck = document.getElementById('webSearchCheck');
@@ -1140,8 +1136,9 @@
       function renderAttachments() {
         attachmentRail.innerHTML = '';
         const items = [];
-        if (state.plantFile) items.push({ kind: 'Leaf', key: 'plantFile', otherKey: 'skinFile', file: state.plantFile });
-        if (state.skinFile) items.push({ kind: 'Skin', key: 'skinFile', otherKey: 'plantFile', file: state.skinFile });
+        if (state.imageFile) items.push({ kind: 'Image', key: 'imageFile', file: state.imageFile });
+        if (state.plantFile) items.push({ kind: 'Leaf', key: 'plantFile', file: state.plantFile });
+        if (state.skinFile) items.push({ kind: 'Skin', key: 'skinFile', file: state.skinFile });
         items.forEach(item => {
           const chip = document.createElement('div');
           chip.className = 'attachmentChip';
@@ -1149,20 +1146,8 @@
           const url = URL.createObjectURL(item.file);
           img.src = url;
           img.onload = () => URL.revokeObjectURL(url);
-          const kindBtn = document.createElement('button');
-          kindBtn.type = 'button';
-          kindBtn.className = 'attachmentKindBtn';
-          kindBtn.textContent = item.kind;
-          kindBtn.title = 'Click to switch between Leaf and Skin upload';
-          kindBtn.addEventListener('click', () => {
-            const moved = state[item.key];
-            state[item.key] = state[item.otherKey] || null;
-            state[item.otherKey] = moved;
-            renderAttachments();
-            updateSendState();
-          });
           const span = document.createElement('span');
-          span.textContent = item.file.name;
+          span.textContent = (items.length > 1 ? item.kind + ': ' : '') + item.file.name;
           const rm = document.createElement('button');
           rm.type = 'button';
           rm.className = 'attachmentRemove';
@@ -1170,7 +1155,6 @@
           rm.textContent = '×';
           rm.addEventListener('click', () => { state[item.key] = null; renderAttachments(); updateSendState(); });
           chip.appendChild(img);
-          chip.appendChild(kindBtn);
           chip.appendChild(span);
           chip.appendChild(rm);
           attachmentRail.appendChild(chip);
@@ -1213,15 +1197,12 @@
         });
       }
 
-      async function attachIncomingImage(blob, role, nameHint) {
+      async function attachIncomingImage(blob, nameHint) {
         if (!blob) return;
         const file = await normalizeImageFileForBackend(blob, nameHint);
-        const targetRole = role || 'plant';
-        if (targetRole === 'skin') {
-          state.skinFile = file;
-        } else {
-          state.plantFile = file;
-        }
+        state.imageFile = file;
+        state.plantFile = null;
+        state.skinFile = null;
         renderAttachments();
         updateSendState();
       }
@@ -1269,6 +1250,7 @@
         if (sampleBtn) {
           attachMenu.hidden = true;
           addBtn.setAttribute('aria-expanded', 'false');
+          state.imageFile = null;
           loadCoordinatedSample(sampleBtn.getAttribute('data-sample-id'));
           return;
         }
@@ -1276,8 +1258,7 @@
         if (!btn) return;
         attachMenu.hidden = true;
         addBtn.setAttribute('aria-expanded', 'false');
-        if (btn.getAttribute('data-attach-target') === 'plant') plantFileInput.click();
-        else skinFileInput.click();
+        universalImageInput.click();
       });
 
       fetch('/api/v1/samples').then(r => r.json()).then(d => {
@@ -1296,20 +1277,10 @@
         }
       }).catch(() => {});
 
-      plantFileInput.addEventListener('change', () => {
-        if (plantFileInput.files && plantFileInput.files[0]) {
-          state.plantFile = plantFileInput.files[0];
-          plantFileInput.value = '';
-          renderAttachments();
-          updateSendState();
-        }
-      });
-      skinFileInput.addEventListener('change', () => {
-        if (skinFileInput.files && skinFileInput.files[0]) {
-          state.skinFile = skinFileInput.files[0];
-          skinFileInput.value = '';
-          renderAttachments();
-          updateSendState();
+      universalImageInput.addEventListener('change', () => {
+        if (universalImageInput.files && universalImageInput.files[0]) {
+          attachIncomingImage(universalImageInput.files[0], universalImageInput.files[0].name);
+          universalImageInput.value = '';
         }
       });
 
@@ -1318,7 +1289,7 @@
         draftInput.style.height = Math.min(draftInput.scrollHeight, 336) + 'px';
       }
       function updateSendState() {
-        const hasContent = draftInput.value.trim().length > 0 || state.plantFile || state.skinFile;
+        const hasContent = draftInput.value.trim().length > 0 || state.imageFile || state.plantFile || state.skinFile;
         sendBtn.disabled = !state.sending && !hasContent;
         sendBtn.setAttribute('data-sending', state.sending ? 'true' : 'false');
         sendBtn.setAttribute('aria-label', state.sending ? 'Stop analysis' : 'Send');
@@ -1345,7 +1316,7 @@
       draftInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          const hasContent = draftInput.value.trim().length > 0 || state.plantFile || state.skinFile;
+          const hasContent = draftInput.value.trim().length > 0 || state.imageFile || state.plantFile || state.skinFile;
           if (!state.sending && hasContent) submitChat();
         }
       });
@@ -1373,7 +1344,7 @@
         }
         if (imgBlob) {
           e.preventDefault();
-          attachIncomingImage(imgBlob, 'plant', imgBlob.name || ('pasted-' + Date.now() + '.png'));
+          attachIncomingImage(imgBlob, imgBlob.name || ('pasted-' + Date.now() + '.png'));
         }
       });
 
@@ -1404,7 +1375,7 @@
           if (!files || !files.length) return;
           for (const f of files) {
             if (String(f.type || '').startsWith('image/')) {
-              attachIncomingImage(f, 'plant', f.name);
+              attachIncomingImage(f, f.name);
               break;
             }
           }
@@ -1423,16 +1394,19 @@
 
       async function submitChat() {
         const text = draftInput.value.trim();
+        const imgFile = state.imageFile;
         const pFile = state.plantFile;
         const sFile = state.skinFile;
-        if ((!text && !pFile && !sFile) || state.sending) return;
+        if ((!text && !imgFile && !pFile && !sFile) || state.sending) return;
 
         const atts = [];
+        if (imgFile) atts.push({ kind: 'Image', name: imgFile.name, preview: await fileToDataUrl(imgFile) });
         if (pFile) atts.push({ kind: 'Leaf', name: pFile.name, preview: await fileToDataUrl(pFile) });
         if (sFile) atts.push({ kind: 'Skin', name: sFile.name, preview: await fileToDataUrl(sFile) });
         state.turns.push({ role: 'user', text, attachments: atts });
 
         draftInput.value = '';
+        state.imageFile = null;
         state.plantFile = null;
         state.skinFile = null;
         autoResizeDraft();
@@ -1449,6 +1423,7 @@
 
         const fd = new FormData();
         if (text) fd.append('message', text);
+        if (imgFile) fd.append('image', imgFile);
         if (pFile) fd.append('plant_image', pFile);
         if (sFile) fd.append('skin_image', sFile);
         if (state.conversationId) fd.append('conversation_id', state.conversationId);
@@ -1586,6 +1561,7 @@
         state.conversationId = null;
         localStorage.removeItem(STORAGE_CONV_KEY);
         state.turns = [];
+        state.imageFile = null;
         state.plantFile = null;
         state.skinFile = null;
         renderAttachments();

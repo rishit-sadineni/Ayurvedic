@@ -167,6 +167,9 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
 }
 
 struct ParsedMultipart {
+    generic_bytes: Option<Vec<u8>>,
+    generic_filename: Option<String>,
+    generic_ct: Option<String>,
     plant_bytes: Option<Vec<u8>>,
     plant_filename: Option<String>,
     plant_ct: Option<String>,
@@ -184,6 +187,9 @@ async fn extract_multipart_fields(
     mut multipart: Multipart,
 ) -> Result<ParsedMultipart, (StatusCode, Json<Value>)> {
     let mut out = ParsedMultipart {
+        generic_bytes: None,
+        generic_filename: None,
+        generic_ct: None,
         plant_bytes: None,
         plant_filename: None,
         plant_ct: None,
@@ -215,6 +221,24 @@ async fn extract_multipart_fields(
         };
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
+            "image" | "file" | "photo" => {
+                out.generic_filename = field.file_name().map(|s| s.to_string());
+                out.generic_ct = field.content_type().map(|s| s.to_string());
+                let bytes = field.bytes().await.map_err(|e| {
+                    let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                        StatusCode::PAYLOAD_TOO_LARGE
+                    } else {
+                        StatusCode::BAD_REQUEST
+                    };
+                    (
+                        code,
+                        Json(json!({"detail": {"message": format!("Invalid image upload: {e}")}})),
+                    )
+                })?;
+                if !bytes.is_empty() {
+                    out.generic_bytes = Some(bytes.to_vec());
+                }
+            }
             "plant_image" => {
                 out.plant_filename = field.file_name().map(|s| s.to_string());
                 out.plant_ct = field.content_type().map(|s| s.to_string());
@@ -305,7 +329,10 @@ async fn parse_multipart_and_run(
     let cancel_flag = orch.register_execution(&req_key);
 
     let res = orch
-        .run_analysis_streamable(
+        .run_analysis_universal(
+            mp.generic_bytes,
+            mp.generic_filename,
+            mp.generic_ct,
             mp.plant_bytes,
             mp.plant_filename,
             mp.plant_ct,
@@ -375,7 +402,10 @@ async fn chat_stream(
 
     tokio::spawn(async move {
         let res = orch_bg
-            .run_analysis_streamable(
+            .run_analysis_universal(
+                mp.generic_bytes,
+                mp.generic_filename,
+                mp.generic_ct,
                 mp.plant_bytes,
                 mp.plant_filename,
                 mp.plant_ct,

@@ -2270,3 +2270,377 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
         .expect_err("Repeated 429 must fail transparently");
     assert!(err_429.to_string().contains("429"));
 }
+
+#[test]
+fn test_universal_image_domain_router_unit_and_frontend_html() {
+    use ayurvedic_rust_backend::ood_local::{route_uploaded_image_domain, AutoImageTarget};
+
+    let obs_plant = make_obs(0.85, 0.04, 0.07, 0.04, 20.0, 40.0, None, vec![]);
+    assert_eq!(
+        route_uploaded_image_domain(&obs_plant).target,
+        AutoImageTarget::Plant
+    );
+
+    let obs_skin = make_obs(0.05, 0.82, 0.08, 0.05, 18.0, 35.0, None, vec![]);
+    assert_eq!(
+        route_uploaded_image_domain(&obs_skin).target,
+        AutoImageTarget::HumanSkin
+    );
+
+    let obs_other = make_obs(0.05, 0.06, 0.83, 0.06, 20.0, 48.0, None, vec![]);
+    assert_eq!(
+        route_uploaded_image_domain(&obs_other).target,
+        AutoImageTarget::UnsupportedOther
+    );
+
+    let obs_ambig = make_obs(0.41, 0.36, 0.15, 0.08, 18.0, 35.0, None, vec![]);
+    assert_eq!(
+        route_uploaded_image_domain(&obs_ambig).target,
+        AutoImageTarget::UnclearOrAmbiguous
+    );
+
+    let obs_blur = make_obs(0.32, 0.10, 0.12, 0.46, 1.3, 9.0, None, vec![]);
+    assert_eq!(
+        route_uploaded_image_domain(&obs_blur).target,
+        AutoImageTarget::UnclearOrAmbiguous
+    );
+
+    // Frontend checks: ONE "Attach Image" option, universal `image` FormData field, Web Search toggle retained
+    let html = std::fs::read_to_string(project_root().join("frontend/index.html"))
+        .expect("frontend/index.html must exist");
+    assert!(
+        html.contains("Attach Image"),
+        "Universal Attach Image button missing"
+    );
+    assert!(
+        !html.contains("Attach leaf / plant photo"),
+        "Separate leaf attach option must be removed"
+    );
+    assert!(
+        !html.contains("Attach skin condition photo"),
+        "Separate skin attach option must be removed"
+    );
+    assert!(html.contains("universalImageInput"));
+    assert!(html.contains("fd.append('image', imgFile)"));
+    assert!(html.contains("webSearchCheck"));
+}
+
+#[tokio::test]
+async fn test_universal_image_upload_auto_routing_all_scenarios() {
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
+
+    let root = project_root();
+    let tmp = tempfile::tempdir().expect("tempdir");
+
+    let stub_app = AxumRouter::new().route(
+        "/v1beta/models/{model_and_action}",
+        post(|AxumJson(body): AxumJson<Value>| async move {
+            let sys = body
+                .pointer("/systemInstruction/parts/0/text")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let turns = body["contents"].as_array().cloned().unwrap_or_default();
+            let last_txt = turns
+                .last()
+                .and_then(|t| t["parts"].as_array())
+                .and_then(|ps| {
+                    ps.iter()
+                        .find_map(|p| p.get("text").and_then(|v| v.as_str()))
+                })
+                .unwrap_or("");
+            let reply = if sys.contains("Azadirachta indica") {
+                format!("Neem (Azadirachta indica) analysis: {last_txt}")
+            } else if sys.contains("Ocimum tenuiflorum") {
+                format!("Tulsi (Ocimum tenuiflorum) analysis: {last_txt}")
+            } else if sys.contains("Aloe vera") {
+                format!("Aloe vera analysis: {last_txt}")
+            } else if sys.contains("Acne") {
+                format!("Dermatology summary for Acne: {last_txt}")
+            } else {
+                format!("Gemini General Answer: {last_txt}")
+            };
+            axum::response::Response::builder()
+                .status(StatusCode::OK)
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({"candidates": [{"content": {"parts": [{"text": reply}]}}]})
+                        .to_string(),
+                ))
+                .unwrap()
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_app).await;
+    });
+
+    let mut cfg = AppConfig::from_root(root.clone());
+    cfg.data_dir = tmp.path().to_path_buf();
+    cfg.sqlite_path = tmp.path().join("universal_route.sqlite3");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("TEST_UNIVERSAL_KEY".into());
+    cfg.gemini_api_base_url = format!("http://{addr}");
+
+    let state = build_app_state(cfg, false, true).await;
+    let app = build_router(state.clone());
+
+    let post_universal_image = |app: axum::Router,
+                                img_bytes: Vec<u8>,
+                                fname: &'static str,
+                                msg: Option<&'static str>,
+                                web: bool| async move {
+        let b = "----UNIVBOUNDARY77";
+        let mut body = Vec::new();
+        body.extend_from_slice(
+            format!(
+                "--{b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{fname}\"\r\nContent-Type: image/jpeg\r\n\r\n"
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(&img_bytes);
+        if let Some(m) = msg {
+            body.extend_from_slice(
+                format!("\r\n--{b}\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\n{m}")
+                    .as_bytes(),
+            );
+        }
+        body.extend_from_slice(
+            format!(
+                "\r\n--{b}\r\nContent-Disposition: form-data; name=\"use_web_search\"\r\n\r\n{}",
+                if web { "true" } else { "false" }
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(format!("\r\n--{b}--\r\n").as_bytes());
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat")
+                    .header("content-type", format!("multipart/form-data; boundary={b}"))
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let st = res.status();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        (st, serde_json::from_slice::<Value>(&bytes).unwrap())
+    };
+
+    // 8. Normal text-only question with Web Search OFF
+    let r_txt = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"Explain Java constructors briefly.","use_web_search":false}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_txt.status(), StatusCode::OK);
+    let v_txt: Value =
+        serde_json::from_slice(&r_txt.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_txt["routing_mode"], "general_chat");
+    assert!(!v_txt["execution_flow"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s == "WebSearch"));
+
+    // 9a. Botanical query with Web Search OFF uses local KB/Dataset 4 only (no WebSearch step)
+    let r_bot_off = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"What are the benefits of Azadirachta indica?","use_web_search":false}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_bot_off.status(), StatusCode::OK);
+    let v_bot_off: Value =
+        serde_json::from_slice(&r_bot_off.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_bot_off["routing_mode"], "botanical_query");
+    assert!(!v_bot_off["execution_flow"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s == "WebSearch"));
+
+    // Skip ONNX-dependent uploads in CI if model files aren't downloaded
+    if state.bioclip_engine.is_none() || state.skin_engine.is_none() {
+        return;
+    }
+
+    // 1. Neem leaf via universal `image` field -> automatically routed to BioCLIP 2.5
+    let neem_bytes = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+    let (st1, v_neem) =
+        post_universal_image(app.clone(), neem_bytes, "neem.jpg", None, false).await;
+    assert_eq!(st1, StatusCode::OK);
+    assert_eq!(v_neem["routing_mode"], "plant_only");
+    assert!(v_neem["execution_flow"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s == "DomainRouter"));
+    assert_eq!(
+        v_neem["plant_identification"]["predicted_botanical_name"],
+        "Azadirachta indica"
+    );
+    let neem_cid = v_neem["conversation_id"].as_str().unwrap().to_string();
+
+    // 7a. Follow-up after universal Neem upload (without re-uploading image)
+    let fu_neem = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What about its leaves?",
+                        "conversation_id": neem_cid,
+                        "use_web_search": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fu_neem.status(), StatusCode::OK);
+    let v_fu_neem: Value =
+        serde_json::from_slice(&fu_neem.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_fu_neem["routing_mode"], "botanical_query");
+    assert!(v_fu_neem["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
+
+    // 2. Tulsi leaf via universal `image` field -> automatically routed to BioCLIP 2.5
+    let tulsi_bytes = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg"),
+    )
+    .unwrap();
+    let (st2, v_tulsi) =
+        post_universal_image(app.clone(), tulsi_bytes, "tulsi.jpg", None, false).await;
+    assert_eq!(st2, StatusCode::OK);
+    assert_eq!(v_tulsi["routing_mode"], "plant_only");
+    assert_eq!(
+        v_tulsi["plant_identification"]["predicted_botanical_name"],
+        "Ocimum tenuiflorum"
+    );
+
+    // 3. Aloe Vera via universal `image` field -> automatically routed to BioCLIP 2.5
+    let aloe_bytes =
+        std::fs::read(root.join("medicinal_plant_dataset/images/test/Aloe_vera/LEAF_02501.jpg"))
+            .unwrap();
+    let (st3, v_aloe) =
+        post_universal_image(app.clone(), aloe_bytes, "aloe.jpg", None, false).await;
+    assert_eq!(st3, StatusCode::OK);
+    assert_eq!(v_aloe["routing_mode"], "plant_only");
+    assert_eq!(
+        v_aloe["plant_identification"]["predicted_botanical_name"],
+        "Aloe vera"
+    );
+
+    // 4. Supported skin image via universal `image` field -> automatically routed to DenseNet201 + A4
+    let skin_bytes =
+        std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg"))
+            .unwrap();
+    let (st4, v_skin) =
+        post_universal_image(app.clone(), skin_bytes, "skin.jpg", None, false).await;
+    assert_eq!(st4, StatusCode::OK);
+    assert_eq!(v_skin["routing_mode"], "symptoms_only");
+    assert!(v_skin["execution_flow"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s == "DomainRouter"));
+    assert_eq!(
+        v_skin["symptom_analysis"]["skin_analysis"]["top_prediction"],
+        "Acne"
+    );
+    let skin_cid = v_skin["conversation_id"].as_str().unwrap().to_string();
+
+    // 7b. Follow-up after universal Skin upload (without re-uploading image)
+    let fu_skin = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What does this condition mean?",
+                        "conversation_id": skin_cid,
+                        "use_web_search": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fu_skin.status(), StatusCode::OK);
+    let v_fu_skin: Value =
+        serde_json::from_slice(&fu_skin.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_fu_skin["routing_mode"], "symptoms_followup");
+    assert!(v_fu_skin["answer"].as_str().unwrap().contains("Acne"));
+
+    // 5. Unrelated geometric image (high contrast dark/white checkerboard/UI lines) -> DomainRouter rejects safely
+    let mut unrelated = RgbImage::new(224, 224);
+    for (x, y, px) in unrelated.enumerate_pixels_mut() {
+        let v = if (x / 16 + y / 16) % 2 == 0 { 235 } else { 20 };
+        *px = image::Rgb([v, v, v]);
+    }
+    let mut u_buf = Cursor::new(Vec::new());
+    DynamicImage::ImageRgb8(unrelated)
+        .write_to(&mut u_buf, ImageFormat::Png)
+        .unwrap();
+    let (st5, v_unrel) = post_universal_image(
+        app.clone(),
+        u_buf.into_inner(),
+        "unrelated.png",
+        None,
+        false,
+    )
+    .await;
+    assert_eq!(st5, StatusCode::OK);
+    assert_eq!(v_unrel["routing_mode"], "unsupported_or_unclear_image");
+    assert!(v_unrel["symptom_analysis"].is_null());
+
+    // 6. Unclear uniform low-contrast image -> DomainRouter asks for a clearer image
+    let unclear_img =
+        DynamicImage::ImageRgb8(RgbImage::from_pixel(224, 224, image::Rgb([40, 42, 40])));
+    let mut c_buf = Cursor::new(Vec::new());
+    unclear_img.write_to(&mut c_buf, ImageFormat::Png).unwrap();
+    let (st6, v_unclear) =
+        post_universal_image(app, c_buf.into_inner(), "unclear.png", None, false).await;
+    assert_eq!(st6, StatusCode::OK);
+    assert_eq!(v_unclear["routing_mode"], "unsupported_or_unclear_image");
+    assert!(v_unclear["answer"]
+        .as_str()
+        .unwrap()
+        .to_lowercase()
+        .contains("clearer"));
+}

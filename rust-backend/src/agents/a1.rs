@@ -337,6 +337,21 @@ fn validate_image(
     ))
 }
 
+/// Public A1 pre-validation helper for universal `"image"` uploads prior to automatic domain detection.
+pub fn precheck_uploaded_image(
+    data: &[u8],
+    filename: Option<&str>,
+    content_type: Option<&str>,
+) -> Result<(ImagePayloadMeta, Vec<String>), (String, bool)> {
+    validate_image(
+        data,
+        filename.unwrap_or("upload.png"),
+        content_type,
+        "Uploaded image",
+    )
+    .map_err(|e| (e.message, e.is_oversized))
+}
+
 pub fn classify_text_intent(
     text: &str,
     has_plant_image: bool,

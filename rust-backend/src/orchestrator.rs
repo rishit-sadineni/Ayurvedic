@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use crate::agents::a1::run_a1;
+use crate::agents::a1::{precheck_uploaded_image, run_a1};
 use crate::agents::a2::run_a2_with_context;
 use crate::agents::a3::run_a3;
 use crate::agents::a4::{run_a4, A4Result};
@@ -33,6 +33,7 @@ use crate::logging::ExecutionTracker;
 use crate::models::bioclip::BioClipEngine;
 use crate::models::skin::SkinEngine;
 use crate::multi_plant::DetectedPlantRegion;
+use crate::ood_local::{route_uploaded_image_domain, AutoImageRoutingDecision, AutoImageTarget};
 use crate::rag::{
     format_hybrid_rag_for_prompt, rag_metadata_json, retrieve_hybrid_botanical_rag, HybridRagResult,
 };
@@ -261,6 +262,47 @@ impl Orchestrator {
         cancel_flag: Option<Arc<AtomicBool>>,
         progress_tx: Option<mpsc::UnboundedSender<StreamProgressEvent>>,
     ) -> Result<ChatAnalysisResponse, OrchestratorError> {
+        self.run_analysis_universal(
+            None,
+            None,
+            None,
+            plant_bytes,
+            plant_filename,
+            plant_content_type,
+            skin_bytes,
+            skin_filename,
+            skin_content_type,
+            text,
+            context_json,
+            use_web_search,
+            conversation_id,
+            client_request_id,
+            cancel_flag,
+            progress_tx,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn run_analysis_universal(
+        &self,
+        generic_bytes: Option<Vec<u8>>,
+        generic_filename: Option<String>,
+        generic_content_type: Option<String>,
+        mut plant_bytes: Option<Vec<u8>>,
+        mut plant_filename: Option<String>,
+        mut plant_content_type: Option<String>,
+        mut skin_bytes: Option<Vec<u8>>,
+        mut skin_filename: Option<String>,
+        mut skin_content_type: Option<String>,
+        text: Option<String>,
+        context_json: Option<Value>,
+        use_web_search: bool,
+        conversation_id: Option<String>,
+        client_request_id: Option<String>,
+        cancel_flag: Option<Arc<AtomicBool>>,
+        progress_tx: Option<mpsc::UnboundedSender<StreamProgressEvent>>,
+    ) -> Result<ChatAnalysisResponse, OrchestratorError> {
         let mut tracker = ExecutionTracker::new("pending_a1_routing", &self.config.logs_dir);
         let stream_req_id = client_request_id
             .filter(|s| !s.trim().is_empty())
@@ -292,6 +334,171 @@ impl Orchestrator {
             .ensure_session(conversation_id.as_deref())
             .await
             .map_err(|e| OrchestratorError::Internal(format!("SQLite session error: {e}")))?;
+
+        // Automatic domain detection when a single untyped `"image"` field is uploaded
+        let mut auto_image_routing: Option<AutoImageRoutingDecision> = None;
+        if plant_bytes.is_none() && skin_bytes.is_none() {
+            if let Some(g_bytes) = generic_bytes {
+                let (pre_meta, _) = precheck_uploaded_image(
+                    &g_bytes,
+                    generic_filename.as_deref(),
+                    generic_content_type.as_deref(),
+                )
+                .map_err(|(msg, is_big)| {
+                    tracker.finish("FAILED", "REAL_AGENT", &msg, Some(&msg));
+                    if is_big {
+                        OrchestratorError::PayloadTooLarge(msg)
+                    } else {
+                        OrchestratorError::Validation(msg)
+                    }
+                })?;
+
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "stage",
+                    &stream_req_id,
+                    "DomainRouter",
+                    "Detecting image domain (Plant vs Human skin vs Other)...",
+                    None,
+                );
+                let bio = self.bioclip_engine.clone().ok_or_else(|| {
+                    let msg = "Image domain router (BioCLIP 2.5 ONNX) is not loaded.".to_string();
+                    tracker.record_agent_stage(
+                        "DomainRouter",
+                        "FAILED",
+                        "REAL_MODEL",
+                        &msg,
+                        Some(&msg),
+                    );
+                    tracker.finish("FAILED", "REAL_MODEL", &msg, Some(&msg));
+                    OrchestratorError::ModelUnavailable(msg)
+                })?;
+                let bytes_for_dom = g_bytes.clone();
+                let obs =
+                    tokio::task::spawn_blocking(move || bio.observe_domain_bytes(&bytes_for_dom))
+                        .await
+                        .map_err(|e| OrchestratorError::Internal(e.to_string()))?
+                        .map_err(|e| {
+                            OrchestratorError::Validation(format!(
+                                "Unable to analyze image domain: {e}"
+                            ))
+                        })?;
+
+                let decision = route_uploaded_image_domain(&obs);
+                tracker.record_agent_stage(
+                    "DomainRouter",
+                    "COMPLETED",
+                    "REAL_MODEL",
+                    &decision.user_message,
+                    None,
+                );
+
+                match decision.target {
+                    AutoImageTarget::Plant => {
+                        auto_image_routing = Some(decision);
+                        plant_bytes = Some(g_bytes);
+                        plant_filename = generic_filename;
+                        plant_content_type = generic_content_type;
+                    }
+                    AutoImageTarget::HumanSkin => {
+                        auto_image_routing = Some(decision);
+                        skin_bytes = Some(g_bytes);
+                        skin_filename = generic_filename;
+                        skin_content_type = generic_content_type;
+                    }
+                    AutoImageTarget::UnsupportedOther | AutoImageTarget::UnclearOrAmbiguous => {
+                        let a1_rejected = run_a1(
+                            None,
+                            None,
+                            None,
+                            None,
+                            None,
+                            None,
+                            Some(
+                                text.as_deref()
+                                    .filter(|t| !t.trim().is_empty())
+                                    .unwrap_or("Uploaded image"),
+                            ),
+                            Some(&mut tracker),
+                        );
+                        let mut full_msg = decision.user_message.clone();
+                        if !pre_meta.quality_warnings.is_empty() {
+                            full_msg.push_str(&format!(
+                                "\n\nTechnical quality notes: {}",
+                                pre_meta.quality_warnings.join(" ")
+                            ));
+                        }
+                        let mut safety = vec![
+                            "Automated image domain checks refused to force a plant or skin classification on an unclear or unrelated photo.".into(),
+                        ];
+                        if decision.target == AutoImageTarget::UnsupportedOther {
+                            safety.push(
+                                "Upload a clear botanical leaf/flower/plant specimen or an affected human skin photograph for specialist screening.".into(),
+                            );
+                        }
+                        tracker.finish(
+                            "COMPLETED",
+                            "REAL_MODEL",
+                            "Rejected unsupported or ambiguous uploaded image safely",
+                            None,
+                        );
+                        let artifact_id =
+                            format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
+                        let flow = vec!["A1".into(), "DomainRouter".into(), "A3".into()];
+                        let ds_status = if decision.target == AutoImageTarget::UnsupportedOther {
+                            "non_plant_non_skin_domain"
+                        } else {
+                            "unclear_or_ambiguous_domain"
+                        };
+                        let resp = ChatAnalysisResponse {
+                            request_id: tracker.request_id.clone(),
+                            artifact_id: artifact_id.clone(),
+                            conversation_id: cid.clone(),
+                            created_at: Utc::now().to_rfc3339(),
+                            routing_mode: "unsupported_or_unclear_image".into(),
+                            answer: full_msg,
+                            plant_identification: Some(json!({
+                                "agent": "A5_PlantIdentification",
+                                "is_unsupported_image": true,
+                                "is_uncertain": true,
+                                "uncertainty_note": decision.user_message,
+                                "ood_assessment": {
+                                    "image_domain": decision.domain_label,
+                                    "identification_result": decision.domain_label,
+                                    "identification_method": "Automatic BioCLIP zero-shot domain router (local ONNX)",
+                                    "dataset_status": ds_status,
+                                    "visible_characteristics": decision.visible_characteristics,
+                                    "limitations": "Image rejected safely by domain router before running BioCLIP 391-species or DenseNet201 12-class heads.",
+                                }
+                            })),
+                            symptom_analysis: None,
+                            knowledge_mapping: None,
+                            sources: Vec::new(),
+                            safety_notices: safety,
+                            llm_provider: "domain_router_guard".into(),
+                            llm_configured: self.gemini_client.is_configured(),
+                            execution_mode: "REAL_MODEL".into(),
+                            execution_flow: flow,
+                            execution_trace: tracker.to_value(),
+                            agents: json!({
+                                "a1_input_processing": a1_rejected,
+                                "image_precheck": pre_meta,
+                                "image_domain_router": decision,
+                            }),
+                        };
+                        let user_desc = text
+                            .as_deref()
+                            .filter(|s| !s.trim().is_empty())
+                            .map(|s| s.to_string())
+                            .unwrap_or_else(|| format!("Uploaded image ({})", pre_meta.filename));
+                        self.persist_turn_with_cards(&cid, &user_desc, &a1_rejected, &resp)
+                            .await;
+                        self.save_artifact(&artifact_id, &resp);
+                        return Ok(resp);
+                    }
+                }
+            }
+        }
 
         let a1_out = run_a1(
             plant_bytes.as_deref(),
@@ -776,12 +983,7 @@ impl Orchestrator {
                 && named_plants
                     .iter()
                     .any(|p| !self.kb.lookup_species(p).is_empty());
-            let has_cond = has_condition_terms(&user_q);
-            let allow_live_rag = use_web_search
-                || a1_out.needs_web_search
-                || (!named_plants.is_empty() && !in_391_catalog)
-                || (!named_plants.is_empty() && has_cond)
-                || (resolved.is_followup && !named_plants.is_empty());
+            let allow_live_rag = use_web_search || a1_out.needs_web_search;
 
             let common_hints: Vec<String> = named_plants
                 .iter()
@@ -1150,9 +1352,33 @@ impl Orchestrator {
                 &[],
                 Some(&mut tracker),
             );
+            let mut ext_search_items = Vec::new();
+            let mut ext_fetched_pages = Vec::new();
+            let mut ext_web_sources = Vec::new();
+            let mut flow = vec!["A1".to_string(), "A6".into()];
+            if use_web_search || a1_out.needs_web_search {
+                let sym_q = resolved
+                    .resolved_entity
+                    .as_deref()
+                    .map(|e| format!("{e} dermatology symptoms guidance {user_q}"))
+                    .unwrap_or_else(|| user_q.clone());
+                let (si, fp, es, _) = self
+                    .collect_external_context(
+                        &a1_out.detected_urls,
+                        Some(&sym_q),
+                        &mut tracker,
+                        true,
+                    )
+                    .await;
+                if !si.is_empty() {
+                    flow.push("WebSearch".into());
+                }
+                ext_search_items = si;
+                ext_fetched_pages = fp;
+                ext_web_sources = es;
+            }
             let fallback_answer =
                 build_context_aware_symptom_answer(&user_q, &resolved, ctx_ref, &a6_out);
-            let mut flow = vec!["A1".to_string(), "A6".into()];
             let (answer, llm_provider, llm_configured) = if self.gemini_client.is_configured() {
                 let grounded_prompt = build_ayurvedic_system_prompt(
                     last_ctx.as_ref(),
@@ -1161,8 +1387,8 @@ impl Orchestrator {
                     Some(&a6_out),
                     None,
                     &fallback_answer,
-                    &[],
-                    &[],
+                    &ext_search_items,
+                    &ext_fetched_pages,
                     resolved.resolved_entity.as_deref(),
                 );
                 let user_prompt = if resolved.is_followup {
@@ -1220,7 +1446,7 @@ impl Orchestrator {
                     false,
                 )
             };
-            let sources: Vec<SourceLink> = a6_out
+            let mut sources: Vec<SourceLink> = a6_out
                 .source_references
                 .iter()
                 .map(|r| SourceLink {
@@ -1230,6 +1456,7 @@ impl Orchestrator {
                     snippet: None,
                 })
                 .collect();
+            sources.extend(ext_web_sources.into_iter().take(4));
 
             if is_cancelled(cancel_flag.as_ref()) {
                 tracker.finish(
@@ -1633,10 +1860,8 @@ impl Orchestrator {
                         .unwrap_or(false)));
 
         let rag_result = if !rag_plants.is_empty() {
-            let allow_live = use_web_search
-                || a1_out.needs_web_search
-                || is_open_world_outside_391
-                || auto_research_for_question;
+            let allow_live = use_web_search || a1_out.needs_web_search;
+            let _ = is_open_world_outside_391;
             if allow_live {
                 emit_stream_event(
                     progress_tx.as_ref(),
@@ -1677,9 +1902,7 @@ impl Orchestrator {
             .map(|r| r.sources.clone())
             .unwrap_or_default();
 
-        if ext_sources.is_empty()
-            && (use_web_search || a1_out.needs_web_search || auto_research_for_question)
-        {
+        if ext_sources.is_empty() && (use_web_search || a1_out.needs_web_search) {
             emit_stream_event(
                 progress_tx.as_ref(),
                 "stage",
@@ -2022,6 +2245,13 @@ impl Orchestrator {
         );
 
         let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
+        if auto_image_routing.is_some() {
+            if let Some(pos) = flow.iter().position(|s| s == "A2") {
+                flow.insert(pos, "DomainRouter".into());
+            } else {
+                flow.insert(1.min(flow.len()), "DomainRouter".into());
+            }
+        }
         let resp = ChatAnalysisResponse {
             request_id: tracker.request_id.clone(),
             artifact_id: artifact_id.clone(),
@@ -2050,6 +2280,7 @@ impl Orchestrator {
                 "a5_plant_identification": a5_res,
                 "a6_symptom_plant_mapping": a6_out,
                 "a3_explainable_ai": a3_out,
+                "image_domain_router": auto_image_routing,
             }),
         };
         self.persist_turn_with_cards(&cid, &user_summary, &a1_out, &resp)
@@ -2899,14 +3130,6 @@ fn build_ayurvedic_system_prompt(
     }
 
     parts.join("\n\n")
-}
-
-fn has_condition_terms(text: &str) -> bool {
-    Regex::new(
-        r"(?i)\b(?:cough|fever|rash|itch|itchy|pain|ache|headache|cold|flu|sore\s+throat|allerg|eczema|acne|psoriasis|wound|burn|infection|inflammation|sleep|insomnia|anxiety|stress|digest|stomach|nausea|diarrhea|constipation|arthritis|joint|diabetes|blood\s+pressure|symptom|condition|disease|illness)\b",
-    )
-    .expect("valid")
-    .is_match(text)
 }
 
 fn extract_open_world_plant_terms(text: &str) -> Vec<String> {
