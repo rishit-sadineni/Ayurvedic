@@ -18,11 +18,11 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use crate::api::schemas::{
-    ChatAnalysisResponse, ChatJsonRequest, HealthResponse, ResearchRequest, ResearchResponse,
-};
+use crate::api::schemas::{ChatAnalysisResponse, ChatJsonRequest, HealthResponse};
 use crate::logging::{read_logs_for_request, read_recent_logs};
-use crate::orchestrator::{Orchestrator, OrchestratorError, StreamProgressEvent};
+use crate::orchestrator::{
+    Orchestrator, OrchestratorError, StreamProgressEvent, UploadedRawImage, MAX_MULTI_IMAGES,
+};
 
 pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
     Router::new()
@@ -38,7 +38,6 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/chat/history", get(chat_history))
         .route("/api/v1/chat/reset", post(chat_reset))
         .route("/api/v1/analyze", post(analyze_multipart))
-        .route("/api/v1/research", post(external_research))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
         .route("/api/v1/samples", get(list_samples))
@@ -47,7 +46,7 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/logs/recent", get(logs_recent))
         .route("/api/v1/logs/errors", get(logs_errors))
         .route("/api/v1/logs/{request_id}", get(logs_by_request))
-        .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
+        .layer(DefaultBodyLimit::max(45 * 1024 * 1024))
         .with_state(state)
 }
 
@@ -77,7 +76,6 @@ async fn serve_docs_info() -> Json<Value> {
             "GET  /api/v1/chat/history?conversation_id=...",
             "POST /api/v1/chat/reset?conversation_id=...",
             "POST /api/v1/analyze (multipart/form-data)",
-            "POST /api/v1/research (application/json)",
             "GET  /api/v1/knowledge/leaf-catalog",
             "GET  /api/v1/knowledge/sample-leaf/{filename}",
             "GET  /api/v1/artifacts/{artifact_id}",
@@ -113,29 +111,12 @@ async fn llm_status(State(orch): State<Arc<Orchestrator>>) -> Json<Value> {
 
 async fn tools_status() -> Json<Value> {
     Json(json!({
-        "tools": [
-            {
-                "name": "web_search",
-                "category": "web_search",
-                "python_accessible": false,
-                "rust_native": true,
-                "execution_mode": "real_local",
-                "is_mock": false,
-                "purpose": "Public DuckDuckGo HTML & Wikipedia API search via Reqwest."
-            },
-            {
-                "name": "website_reader",
-                "category": "website_extraction",
-                "python_accessible": false,
-                "rust_native": true,
-                "execution_mode": "real_local",
-                "is_mock": false,
-                "purpose": "SSRF-protected public webpage retrieval and HTML text extraction via Reqwest & Scraper."
-            }
-        ],
+        "tools": [],
+        "web_search_enabled": false,
+        "local_rag_enabled": true,
         "summary": {
-            "total": 2,
-            "real_local": 2,
+            "total": 0,
+            "real_local": 0,
             "unavailable_or_mock": 0
         }
     }))
@@ -167,9 +148,7 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
 }
 
 struct ParsedMultipart {
-    generic_bytes: Option<Vec<u8>>,
-    generic_filename: Option<String>,
-    generic_ct: Option<String>,
+    generic_images: Vec<UploadedRawImage>,
     plant_bytes: Option<Vec<u8>>,
     plant_filename: Option<String>,
     plant_ct: Option<String>,
@@ -180,16 +159,13 @@ struct ParsedMultipart {
     context_json: Option<Value>,
     conversation_id: Option<String>,
     client_request_id: Option<String>,
-    use_web_search: bool,
 }
 
 async fn extract_multipart_fields(
     mut multipart: Multipart,
 ) -> Result<ParsedMultipart, (StatusCode, Json<Value>)> {
     let mut out = ParsedMultipart {
-        generic_bytes: None,
-        generic_filename: None,
-        generic_ct: None,
+        generic_images: Vec::new(),
         plant_bytes: None,
         plant_filename: None,
         plant_ct: None,
@@ -200,7 +176,6 @@ async fn extract_multipart_fields(
         context_json: None,
         conversation_id: None,
         client_request_id: None,
-        use_web_search: false,
     };
 
     loop {
@@ -221,9 +196,9 @@ async fn extract_multipart_fields(
         };
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
-            "image" | "file" | "photo" => {
-                out.generic_filename = field.file_name().map(|s| s.to_string());
-                out.generic_ct = field.content_type().map(|s| s.to_string());
+            "image" | "images" | "file" | "files" | "photo" => {
+                let fname = field.file_name().map(|s| s.to_string());
+                let ctype = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
                     let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
                         StatusCode::PAYLOAD_TOO_LARGE
@@ -236,7 +211,19 @@ async fn extract_multipart_fields(
                     )
                 })?;
                 if !bytes.is_empty() {
-                    out.generic_bytes = Some(bytes.to_vec());
+                    if out.generic_images.len() >= MAX_MULTI_IMAGES {
+                        return Err((
+                            StatusCode::BAD_REQUEST,
+                            Json(
+                                json!({"detail": {"error": "validation_error", "message": format!("A maximum of {MAX_MULTI_IMAGES} images may be uploaded in a single message.")}}),
+                            ),
+                        ));
+                    }
+                    out.generic_images.push(UploadedRawImage {
+                        bytes: bytes.to_vec(),
+                        filename: fname,
+                        content_type: ctype,
+                    });
                 }
             }
             "plant_image" => {
@@ -304,12 +291,6 @@ async fn extract_multipart_fields(
                     }
                 }
             }
-            "use_web_search" => {
-                if let Ok(val) = field.text().await {
-                    out.use_web_search =
-                        val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
-                }
-            }
             _ => {}
         }
     }
@@ -329,10 +310,8 @@ async fn parse_multipart_and_run(
     let cancel_flag = orch.register_execution(&req_key);
 
     let res = orch
-        .run_analysis_universal(
-            mp.generic_bytes,
-            mp.generic_filename,
-            mp.generic_ct,
+        .run_analysis_multi_universal(
+            mp.generic_images,
             mp.plant_bytes,
             mp.plant_filename,
             mp.plant_ct,
@@ -341,7 +320,6 @@ async fn parse_multipart_and_run(
             mp.skin_ct,
             mp.text,
             mp.context_json,
-            mp.use_web_search,
             mp.conversation_id,
             Some(req_key.clone()),
             Some(cancel_flag),
@@ -402,10 +380,8 @@ async fn chat_stream(
 
     tokio::spawn(async move {
         let res = orch_bg
-            .run_analysis_universal(
-                mp.generic_bytes,
-                mp.generic_filename,
-                mp.generic_ct,
+            .run_analysis_multi_universal(
+                mp.generic_images,
                 mp.plant_bytes,
                 mp.plant_filename,
                 mp.plant_ct,
@@ -414,7 +390,6 @@ async fn chat_stream(
                 mp.skin_ct,
                 mp.text,
                 mp.context_json,
-                mp.use_web_search,
                 mp.conversation_id,
                 Some(req_bg.clone()),
                 Some(flag_bg),
@@ -510,7 +485,6 @@ async fn chat_json(
         None,
         None,
         Some(payload.message),
-        payload.use_web_search,
         payload.conversation_id,
     )
     .await
@@ -574,16 +548,6 @@ async fn chat_reset(
 ) -> Json<Value> {
     let _ = orch.db.clear_session(&q.conversation_id).await;
     Json(json!({"cleared": true, "conversation_id": q.conversation_id}))
-}
-
-async fn external_research(
-    State(orch): State<Arc<Orchestrator>>,
-    Json(payload): Json<ResearchRequest>,
-) -> Result<Json<ResearchResponse>, (StatusCode, Json<Value>)> {
-    orch.run_external_research(payload.url.as_deref(), payload.query.as_deref())
-        .await
-        .map(Json)
-        .map_err(map_orch_error)
 }
 
 #[derive(Deserialize)]

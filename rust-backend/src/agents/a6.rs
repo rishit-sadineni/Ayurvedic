@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::agents::a4::A4Result;
 use crate::agents::a5::A5Result;
-use crate::knowledge::{KnowledgeBase, MappedSpeciesEntry};
+use crate::knowledge::{
+    lookup_ayurvedic_skin_concept, skin_condition_keywords, AyurvedicSkinConcept, KnowledgeBase,
+    MappedSpeciesEntry,
+};
 use crate::logging::ExecutionTracker;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -13,9 +16,23 @@ pub struct PerPlantMappingEntry {
     pub region_label: Option<String>,
     pub scientific_name: Option<String>,
     pub common_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ayurvedic_name: Option<String>,
+    #[serde(default)]
+    pub is_primary_plant: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plant_parts_used: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition_relevance: Option<String>,
     pub confidence_score: Option<f32>,
     pub is_uncertain: bool,
     pub traditional_uses: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin_applications: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation_methods: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub administration_route: Option<String>,
     pub evidence_status: String,
     pub source_details: String,
     pub contraindications: String,
@@ -30,6 +47,8 @@ pub struct A6Output {
     pub queried_plants: Vec<String>,
     pub queried_symptoms: Vec<String>,
     pub queried_skin_conditions: Vec<String>,
+    #[serde(default)]
+    pub ayurvedic_concepts: Vec<AyurvedicSkinConcept>,
     pub matched_records: Vec<MappedSpeciesEntry>,
     #[serde(default)]
     pub per_plant_mappings: Vec<PerPlantMappingEntry>,
@@ -43,6 +62,7 @@ fn map_individual_species(
     sci: &str,
     common_fallback: Option<&str>,
     confidence_score: Option<f32>,
+    is_primary_plant: bool,
     symptoms: &[String],
     skin_ids: &[String],
     urgencies: &[String],
@@ -114,14 +134,142 @@ fn map_individual_species(
         }
     }
 
+    let ayurvedic_name = mono
+        .map(|m| m.ayurvedic_name.clone())
+        .filter(|s| !s.is_empty());
+
+    let skin_applications = mono
+        .map(|m| {
+            let skin_syms: Vec<String> = m
+                .associated_symptoms
+                .iter()
+                .filter(|s| {
+                    let low = s.to_ascii_lowercase();
+                    [
+                        "skin",
+                        "rash",
+                        "itch",
+                        "acne",
+                        "fungal",
+                        "eczema",
+                        "psoriasis",
+                        "scal",
+                        "redness",
+                        "boil",
+                        "wound",
+                        "burn",
+                        "irritat",
+                        "bite",
+                    ]
+                    .iter()
+                    .any(|kw| low.contains(kw))
+                })
+                .cloned()
+                .collect();
+            if !skin_syms.is_empty() {
+                skin_syms.join(", ")
+            } else {
+                rec_opt
+                    .as_ref()
+                    .map(|r| r.health_conditions.clone())
+                    .unwrap_or_default()
+            }
+        })
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            rec_opt
+                .as_ref()
+                .map(|r| r.health_conditions.clone())
+                .filter(|s| !s.is_empty())
+        });
+
+    let preparation_methods = mono
+        .map(|m| m.preparation_methods.clone())
+        .filter(|s| !s.is_empty());
+    let administration_route = mono
+        .map(|m| m.administration_route.clone())
+        .filter(|s| !s.is_empty());
+    let plant_parts_used: Vec<String> = mono
+        .map(|m| {
+            m.plant_parts_used
+                .iter()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let mut cond_terms: Vec<String> = Vec::new();
+    for cid in skin_ids {
+        for &kw in skin_condition_keywords(cid) {
+            if kw != "skin" && !cond_terms.iter().any(|t| t == kw) {
+                cond_terms.push(kw.to_string());
+            }
+        }
+    }
+    for sym in symptoms {
+        let low = sym.trim().to_ascii_lowercase();
+        if low.len() >= 3
+            && !matches!(
+                low.as_str(),
+                "skin" | "plant" | "plants" | "help" | "other" | "better"
+            )
+            && !cond_terms.iter().any(|t| t == &low)
+        {
+            cond_terms.push(low);
+        }
+    }
+    let condition_relevance = if cond_terms.is_empty() {
+        None
+    } else {
+        let corpus = format!(
+            "{} {} {}",
+            mono.map(|m| m.associated_symptoms.join(" "))
+                .unwrap_or_default(),
+            trad_uses,
+            rec_opt
+                .as_ref()
+                .map(|r| r.health_conditions.as_str())
+                .unwrap_or("")
+        )
+        .to_ascii_lowercase();
+        let matched_kws: Vec<String> = cond_terms
+            .iter()
+            .filter(|kw| corpus.contains(kw.as_str()))
+            .cloned()
+            .collect();
+        if skin_ids.iter().any(|c| {
+            matches!(
+                c.as_str(),
+                "COND_DRUG_RASH" | "COND_HERPES" | "COND_IMPETIGO_BACTERIAL"
+            )
+        }) {
+            Some("Unsuitable for self-treatment — acute condition requires medical evaluation; do not apply topical herbal preparations.".into())
+        } else if !matched_kws.is_empty() {
+            Some(format!(
+                "Documented traditional/catalog match for condition keywords: {}",
+                matched_kws.join(", ")
+            ))
+        } else {
+            Some("No direct match for this skin condition in local monograph/catalog (general medicinal plant only — verify external research before suggesting use).".into())
+        }
+    };
+
     let entry = PerPlantMappingEntry {
         plant_index,
         region_label,
         scientific_name: Some(sci.to_string()),
         common_name: common_out,
+        ayurvedic_name,
+        is_primary_plant,
+        plant_parts_used,
+        condition_relevance,
         confidence_score,
         is_uncertain: false,
         traditional_uses: trad_uses,
+        skin_applications,
+        preparation_methods,
+        administration_route,
         evidence_status,
         source_details,
         contraindications,
@@ -187,6 +335,7 @@ pub fn run_a6(
                         sci,
                         dp.predicted_common_name.as_deref(),
                         dp.confidence_score,
+                        true,
                         &symptoms,
                         &skin_ids,
                         &urgencies,
@@ -219,9 +368,16 @@ pub fn run_a6(
                         region_label: Some(dp.region_label.clone()),
                         scientific_name: None,
                         common_name: dp.taxonomic_group.clone(),
+                        ayurvedic_name: None,
+                        is_primary_plant: true,
+                        plant_parts_used: Vec::new(),
+                        condition_relevance: None,
                         confidence_score: dp.confidence_score,
                         is_uncertain: true,
                         traditional_uses: "Withheld — plant identification in this image region is uncertain.".into(),
+                        skin_applications: None,
+                        preparation_methods: None,
+                        administration_route: None,
                         evidence_status: "unidentified_region".into(),
                         source_details: "BioCLIP 2.5 open-set region check (not matched in 391-species catalog)".into(),
                         contraindications: "Do not ingest or apply an unidentified specimen.".into(),
@@ -250,19 +406,52 @@ pub fn run_a6(
         }
     }
 
-    let (matched_records, safety_notices, source_references) =
-        if !multi_records.is_empty() || !per_plant_mappings.is_empty() {
-            (multi_records, multi_notices, multi_sources)
-        } else {
-            let mapped = kb
-                .map_plants_and_symptoms(&plants, &symptoms, &skin_ids, &urgencies, &red_flags, 6);
-            for (idx, rec) in mapped.matched_species.iter().take(3).enumerate() {
+    let mut ayurvedic_concepts = Vec::new();
+    for cid in &skin_ids {
+        if let Some(concept) = lookup_ayurvedic_skin_concept(cid) {
+            if !ayurvedic_concepts
+                .iter()
+                .any(|c: &AyurvedicSkinConcept| c.condition_id == concept.condition_id)
+            {
+                ayurvedic_concepts.push(concept);
+            }
+        }
+    }
+    if ayurvedic_concepts.is_empty() {
+        if let Some(top_name) = a4
+            .and_then(|r| r.skin_analysis.as_ref())
+            .and_then(|sa| sa.top_prediction.as_deref())
+        {
+            if let Some(concept) = lookup_ayurvedic_skin_concept(top_name) {
+                ayurvedic_concepts.push(concept);
+            }
+        }
+    }
+
+    let (matched_records, mut safety_notices, source_references) = if !multi_records.is_empty()
+        || !per_plant_mappings.is_empty()
+    {
+        if !skin_ids.is_empty() || !symptoms.is_empty() {
+            let extra_alt =
+                kb.map_plants_and_symptoms(&[], &symptoms, &skin_ids, &urgencies, &red_flags, 4);
+            let mut alt_idx = per_plant_mappings.len();
+            for rec in extra_alt.matched_species {
+                if per_plant_mappings.iter().any(|e| {
+                    e.scientific_name
+                        .as_deref()
+                        .map(|s| s.eq_ignore_ascii_case(&rec.scientific_name))
+                        .unwrap_or(false)
+                }) {
+                    continue;
+                }
+                alt_idx += 1;
                 let (entry, _, _, _) = map_individual_species(
-                    idx + 1,
-                    None,
+                    alt_idx,
+                    Some("Condition-matched local alternative".into()),
                     &rec.scientific_name,
                     Some(&rec.common_name),
-                    a5.and_then(|r| r.confidence_score),
+                    None,
+                    false,
                     &symptoms,
                     &skin_ids,
                     &urgencies,
@@ -270,13 +459,63 @@ pub fn run_a6(
                     kb,
                 );
                 per_plant_mappings.push(entry);
+                if alt_idx >= per_plant_mappings.len().saturating_add(1)
+                    && per_plant_mappings
+                        .iter()
+                        .filter(|e| !e.is_primary_plant)
+                        .count()
+                        >= 2
+                {
+                    break;
+                }
             }
-            (
-                mapped.matched_species,
-                mapped.safety_notices,
-                mapped.source_references,
-            )
-        };
+        }
+        (multi_records, multi_notices, multi_sources)
+    } else {
+        let mapped =
+            kb.map_plants_and_symptoms(&plants, &symptoms, &skin_ids, &urgencies, &red_flags, 6);
+        for (idx, rec) in mapped.matched_species.iter().take(4).enumerate() {
+            let is_primary = rec
+                .matched_by
+                .iter()
+                .any(|m| m.starts_with("identified_plant:"));
+            let (entry, _, _, _) = map_individual_species(
+                idx + 1,
+                if !is_primary && (!skin_ids.is_empty() || !symptoms.is_empty()) {
+                    Some("Condition-matched local alternative".into())
+                } else {
+                    None
+                },
+                &rec.scientific_name,
+                Some(&rec.common_name),
+                if is_primary {
+                    a5.and_then(|r| r.confidence_score)
+                } else {
+                    None
+                },
+                is_primary,
+                &symptoms,
+                &skin_ids,
+                &urgencies,
+                &red_flags,
+                kb,
+            );
+            per_plant_mappings.push(entry);
+        }
+        (
+            mapped.matched_species,
+            mapped.safety_notices,
+            mapped.source_references,
+        )
+    };
+
+    for concept in &ayurvedic_concepts {
+        if !concept.self_treatment_appropriate
+            && !safety_notices.contains(&concept.botanical_guidance_note)
+        {
+            safety_notices.push(concept.botanical_guidance_note.clone());
+        }
+    }
 
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
@@ -299,6 +538,7 @@ pub fn run_a6(
         queried_plants: plants,
         queried_symptoms: symptoms,
         queried_skin_conditions: skin_ids,
+        ayurvedic_concepts,
         matched_records,
         per_plant_mappings,
         safety_notices,

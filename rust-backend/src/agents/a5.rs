@@ -103,6 +103,40 @@ pub fn run_a5(
         }
     };
 
+    finalize_a5_result(payload, &decoded_img, cls, engine, kb, tracker_opt)
+}
+
+/// Complete A5 using an already-executed single-pass BioCLIP classification + decoded image,
+/// eliminating duplicate ViT-H visual encoder forward passes.
+pub fn run_a5_with_precomputed(
+    payload: &A5PayloadMeta,
+    decoded_img: &image::DynamicImage,
+    cls: crate::models::bioclip::BioClipClassificationResult,
+    bioclip_engine: &BioClipEngine,
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A5Result, String> {
+    let mut tracker_opt = tracker;
+    if let Some(t) = tracker_opt.as_deref_mut() {
+        t.record_agent_stage(
+            "A5",
+            "STARTED",
+            "REAL_MODEL",
+            "Finalizing A5 from single-pass BioCLIP 2.5 ONNX result",
+            None,
+        );
+    }
+    finalize_a5_result(payload, decoded_img, cls, bioclip_engine, kb, tracker_opt)
+}
+
+fn finalize_a5_result(
+    _payload: &A5PayloadMeta,
+    decoded_img: &image::DynamicImage,
+    cls: crate::models::bioclip::BioClipClassificationResult,
+    engine: &BioClipEngine,
+    kb: &KnowledgeBase,
+    mut tracker_opt: Option<&mut ExecutionTracker>,
+) -> Result<A5Result, String> {
     let top = cls.predictions.first();
     let second_prob = cls.predictions.get(1).map(|p| p.confidence).unwrap_or(0.0);
     let top_prob = top.map(|p| p.confidence).unwrap_or(0.0);

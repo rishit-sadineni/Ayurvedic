@@ -530,13 +530,6 @@
     }
     .addBtn:hover { background: var(--dsw-alias-interactive-bg-hover-solid); }
 
-    .webPill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-      border-radius: 999px; background: var(--dsw-specific-selector); border: 0.5px solid var(--dsw-alias-border-l2);
-      font-size: 12.5px; color: var(--dsw-alias-label-secondary); cursor: pointer; user-select: none;
-    }
-    .webPill input { accent-color: var(--dsw-alias-state-business-primary); margin: 0; }
-
     .sendBtn {
       display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: none; border-radius: 999px;
       background: var(--dsw-alias-button-info-fill); color: var(--dsw-alias-label-on-color); cursor: pointer;
@@ -617,8 +610,7 @@
                       <div id="sampleMenuList"></div>
                     </div>
                   </div>
-                  <input type="file" id="universalImageInput" accept="image/*" hidden />
-                  <label class="webPill" title="When ON, enriches local datasets and SQLite RAG with public GBIF, PubMed, and Wikipedia sources"><input type="checkbox" id="webSearchCheck" /> Web Search</label>
+                  <input type="file" id="universalImageInput" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden />
                 </div>
                 <div class="trailing">
                   <button type="button" id="sendBtn" class="sendBtn" aria-label="Send" disabled></button>
@@ -960,9 +952,37 @@
         return '<div class="result-card sources"><div class="result-card-title"><span>Sources</span></div><ul class="clean-list">' + lis + '</ul></div>';
       }
 
+      function renderMultiImageCard(imageAnalyses) {
+        if (!Array.isArray(imageAnalyses) || imageAnalyses.length < 2) return '';
+        const itemsHtml = imageAnalyses.map(item => {
+          const confStr = item.confidence != null ? (Number(item.confidence) * 100).toFixed(1) + '%' : '';
+          const badge = item.is_unsupported
+            ? 'Unsupported / Rejected'
+            : (item.label ? (item.label + (confStr ? ' · ' + confStr : '')) : (item.is_uncertain ? 'Uncertain' : item.detected_domain));
+          const warnCls = (item.is_uncertain || item.is_unsupported) ? 'warn' : '';
+          return '<div class="multi-plant-item">' +
+            '<div class="result-card-title"><span>Image ' + escapeHtml(item.image_index) + ': ' + escapeHtml(item.filename || 'photo') + '</span>' +
+            '<span class="conf-pill ' + warnCls + '">' + escapeHtml(badge) + '</span></div>' +
+            '<div class="kv-grid">' +
+            '<div><strong>Domain:</strong> ' + escapeHtml(item.detected_domain || 'Unknown') + '</div>' +
+            '<div><strong>Model:</strong> ' + escapeHtml(item.model_used || 'Router') + '</div>' +
+            (item.common_name ? '<div><strong>Common Name:</strong> ' + escapeHtml(item.common_name) + '</div>' : '') +
+            (item.clinical_group ? '<div><strong>Clinical Group:</strong> ' + escapeHtml(item.clinical_group) + '</div>' : '') +
+            '</div>' +
+            (item.summary ? '<div class="muted" style="margin-top:4px;">' + escapeHtml(item.summary) + '</div>' : '') +
+            '</div>';
+        }).join('');
+        return '<div class="result-card plant"><div class="result-card-title"><span>Multi-Image Analysis (' +
+          imageAnalyses.length + ' images)</span><span class="conf-pill">BioCLIP 2.5 + DenseNet201</span></div>' +
+          '<div class="multi-plant-grid">' + itemsHtml + '</div></div>';
+      }
+
       /* App State & DOM */
       const STORAGE_CONV_KEY = 'ayurvedic_conversation_id';
       const STORAGE_THEME_KEY = 'dsh_theme';
+      const MAX_UPLOAD_IMAGES = 6;
+      const MAX_SINGLE_IMAGE_BYTES = 10 * 1024 * 1024;
+      const MAX_TOTAL_UPLOAD_BYTES = 24 * 1024 * 1024;
       const state = {
         conversationId: localStorage.getItem(STORAGE_CONV_KEY) || null,
         turns: [],
@@ -970,7 +990,7 @@
         statusText: 'Analyzing...',
         activeRequestId: null,
         abortController: null,
-        imageFile: null,
+        imageFiles: [],
         plantFile: null,
         skinFile: null,
       };
@@ -986,7 +1006,6 @@
       const universalImageInput = document.getElementById('universalImageInput');
       const sampleMenuContainer = document.getElementById('sampleMenuContainer');
       const sampleMenuList = document.getElementById('sampleMenuList');
-      const webSearchCheck = document.getElementById('webSearchCheck');
       const sendBtn = document.getElementById('sendBtn');
       const newChatBtn = document.getElementById('newChatBtn');
       const themeBtn = document.getElementById('themeBtn');
@@ -1076,10 +1095,15 @@
           aRoot.appendChild(mdDiv);
 
           const cardsHtml =
-            (turn.plant_identification
-              ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
-              : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
-            renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping) +
+            (Array.isArray(turn.image_analyses) && turn.image_analyses.length >= 2
+              ? renderMultiImageCard(turn.image_analyses) +
+                (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length
+                  ? renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping)
+                  : '')
+              : ((turn.plant_identification
+                  ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
+                  : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
+                renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping))) +
             renderSourcesCard(turn.sources) +
             ((turn.safety_notices && turn.safety_notices[0]) ? '<div class="safety-note">' + escapeHtml(turn.safety_notices[0]) + '</div>' : '');
           if (cardsHtml) {
@@ -1133,13 +1157,39 @@
         });
       });
 
+      function formatBytes(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+        return (n / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
       function renderAttachments() {
         attachmentRail.innerHTML = '';
-        const items = [];
-        if (state.imageFile) items.push({ kind: 'Image', key: 'imageFile', file: state.imageFile });
-        if (state.plantFile) items.push({ kind: 'Leaf', key: 'plantFile', file: state.plantFile });
-        if (state.skinFile) items.push({ kind: 'Skin', key: 'skinFile', file: state.skinFile });
-        items.forEach(item => {
+        state.imageFiles.forEach((file, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'attachmentChip';
+          const img = document.createElement('img');
+          const url = URL.createObjectURL(file);
+          img.src = url;
+          img.onload = () => URL.revokeObjectURL(url);
+          const span = document.createElement('span');
+          const prefix = state.imageFiles.length > 1 ? ('Image ' + (idx + 1) + ': ') : '';
+          span.textContent = prefix + file.name + ' (' + formatBytes(file.size) + ')';
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'attachmentRemove';
+          rm.title = 'Remove image';
+          rm.textContent = '×';
+          rm.addEventListener('click', () => { state.imageFiles.splice(idx, 1); renderAttachments(); updateSendState(); });
+          chip.appendChild(img);
+          chip.appendChild(span);
+          chip.appendChild(rm);
+          attachmentRail.appendChild(chip);
+        });
+        const legacy = [];
+        if (state.plantFile) legacy.push({ kind: 'Leaf', key: 'plantFile', file: state.plantFile });
+        if (state.skinFile) legacy.push({ kind: 'Skin', key: 'skinFile', file: state.skinFile });
+        legacy.forEach(item => {
           const chip = document.createElement('div');
           chip.className = 'attachmentChip';
           const img = document.createElement('img');
@@ -1147,7 +1197,7 @@
           img.src = url;
           img.onload = () => URL.revokeObjectURL(url);
           const span = document.createElement('span');
-          span.textContent = (items.length > 1 ? item.kind + ': ' : '') + item.file.name;
+          span.textContent = item.kind + ': ' + item.file.name;
           const rm = document.createElement('button');
           rm.type = 'button';
           rm.className = 'attachmentRemove';
@@ -1197,10 +1247,34 @@
         });
       }
 
-      async function attachIncomingImage(blob, nameHint) {
-        if (!blob) return;
-        const file = await normalizeImageFileForBackend(blob, nameHint);
-        state.imageFile = file;
+      function showAttachmentWarning(msg) {
+        dockInfo.textContent = msg;
+        setTimeout(() => {
+          dockInfo.textContent = 'BioCLIP 2.5 + DenseNet201 · Multi-image upload (up to ' + MAX_UPLOAD_IMAGES + ' images) · Not for medical diagnosis';
+        }, 4500);
+      }
+
+      async function attachIncomingImages(blobsOrFiles) {
+        const list = Array.from(blobsOrFiles || []).filter(Boolean);
+        if (!list.length) return;
+        let currentTotal = state.imageFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+        for (const blob of list) {
+          if (state.imageFiles.length >= MAX_UPLOAD_IMAGES) {
+            showAttachmentWarning('Limit reached: maximum ' + MAX_UPLOAD_IMAGES + ' images per message.');
+            break;
+          }
+          if (blob.size > MAX_SINGLE_IMAGE_BYTES) {
+            showAttachmentWarning('Skipped "' + (blob.name || 'image') + '": exceeds 10 MB per-image limit.');
+            continue;
+          }
+          const file = await normalizeImageFileForBackend(blob, blob.name);
+          if (currentTotal + file.size > MAX_TOTAL_UPLOAD_BYTES) {
+            showAttachmentWarning('Skipped "' + file.name + '": total upload limit (24 MB) exceeded.');
+            continue;
+          }
+          currentTotal += file.size;
+          state.imageFiles.push(file);
+        }
         state.plantFile = null;
         state.skinFile = null;
         renderAttachments();
@@ -1250,7 +1324,7 @@
         if (sampleBtn) {
           attachMenu.hidden = true;
           addBtn.setAttribute('aria-expanded', 'false');
-          state.imageFile = null;
+          state.imageFiles = [];
           loadCoordinatedSample(sampleBtn.getAttribute('data-sample-id'));
           return;
         }
@@ -1278,8 +1352,8 @@
       }).catch(() => {});
 
       universalImageInput.addEventListener('change', () => {
-        if (universalImageInput.files && universalImageInput.files[0]) {
-          attachIncomingImage(universalImageInput.files[0], universalImageInput.files[0].name);
+        if (universalImageInput.files && universalImageInput.files.length) {
+          attachIncomingImages(universalImageInput.files);
           universalImageInput.value = '';
         }
       });
@@ -1289,7 +1363,7 @@
         draftInput.style.height = Math.min(draftInput.scrollHeight, 336) + 'px';
       }
       function updateSendState() {
-        const hasContent = draftInput.value.trim().length > 0 || state.imageFile || state.plantFile || state.skinFile;
+        const hasContent = draftInput.value.trim().length > 0 || state.imageFiles.length > 0 || state.plantFile || state.skinFile;
         sendBtn.disabled = !state.sending && !hasContent;
         sendBtn.setAttribute('data-sending', state.sending ? 'true' : 'false');
         sendBtn.setAttribute('aria-label', state.sending ? 'Stop analysis' : 'Send');
@@ -1316,35 +1390,34 @@
       draftInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          const hasContent = draftInput.value.trim().length > 0 || state.imageFile || state.plantFile || state.skinFile;
+          const hasContent = draftInput.value.trim().length > 0 || state.imageFiles.length > 0 || state.plantFile || state.skinFile;
           if (!state.sending && hasContent) submitChat();
         }
       });
 
-      // Clipboard image copy-paste (Ctrl+V) from screenshots, browsers, or editors
+      // Clipboard image copy-paste (Ctrl+V) from screenshots, browsers, or editors (supports multi-file)
       document.addEventListener('paste', (e) => {
         const cd = e.clipboardData;
         if (!cd) return;
-        let imgBlob = null;
+        const pasted = [];
         if (cd.items) {
           for (const item of cd.items) {
             if (item.kind === 'file' && String(item.type || '').startsWith('image/')) {
-              imgBlob = item.getAsFile();
-              if (imgBlob) break;
+              const f = item.getAsFile();
+              if (f) pasted.push(new File([f], f.name || ('pasted-' + Date.now() + '.png'), { type: f.type || 'image/png' }));
             }
           }
         }
-        if (!imgBlob && cd.files && cd.files.length) {
+        if (!pasted.length && cd.files && cd.files.length) {
           for (const f of cd.files) {
             if (String(f.type || '').startsWith('image/')) {
-              imgBlob = f;
-              break;
+              pasted.push(f);
             }
           }
         }
-        if (imgBlob) {
+        if (pasted.length) {
           e.preventDefault();
-          attachIncomingImage(imgBlob, imgBlob.name || ('pasted-' + Date.now() + '.png'));
+          attachIncomingImages(pasted);
         }
       });
 
@@ -1373,12 +1446,8 @@
           inputCardEl.classList.remove('dragOver');
           const files = e.dataTransfer && e.dataTransfer.files;
           if (!files || !files.length) return;
-          for (const f of files) {
-            if (String(f.type || '').startsWith('image/')) {
-              attachIncomingImage(f, f.name);
-              break;
-            }
-          }
+          const dropped = Array.from(files).filter(f => String(f.type || '').startsWith('image/'));
+          if (dropped.length) attachIncomingImages(dropped);
         });
       }
 
@@ -1394,19 +1463,26 @@
 
       async function submitChat() {
         const text = draftInput.value.trim();
-        const imgFile = state.imageFile;
+        const imgFiles = state.imageFiles.slice();
         const pFile = state.plantFile;
         const sFile = state.skinFile;
-        if ((!text && !imgFile && !pFile && !sFile) || state.sending) return;
+        if ((!text && !imgFiles.length && !pFile && !sFile) || state.sending) return;
 
         const atts = [];
-        if (imgFile) atts.push({ kind: 'Image', name: imgFile.name, preview: await fileToDataUrl(imgFile) });
+        for (let i = 0; i < imgFiles.length; i++) {
+          const f = imgFiles[i];
+          atts.push({
+            kind: imgFiles.length > 1 ? ('Image ' + (i + 1)) : 'Image',
+            name: f.name,
+            preview: await fileToDataUrl(f),
+          });
+        }
         if (pFile) atts.push({ kind: 'Leaf', name: pFile.name, preview: await fileToDataUrl(pFile) });
         if (sFile) atts.push({ kind: 'Skin', name: sFile.name, preview: await fileToDataUrl(sFile) });
         state.turns.push({ role: 'user', text, attachments: atts });
 
         draftInput.value = '';
-        state.imageFile = null;
+        state.imageFiles = [];
         state.plantFile = null;
         state.skinFile = null;
         autoResizeDraft();
@@ -1417,18 +1493,17 @@
         state.sending = true;
         state.activeRequestId = reqId;
         state.abortController = controller;
-        state.statusText = 'Analyzing...';
+        state.statusText = imgFiles.length > 1 ? ('Analyzing ' + imgFiles.length + ' images...') : 'Analyzing...';
         updateSendState();
         renderChat();
 
         const fd = new FormData();
         if (text) fd.append('message', text);
-        if (imgFile) fd.append('image', imgFile);
+        imgFiles.forEach(f => fd.append('image', f));
         if (pFile) fd.append('plant_image', pFile);
         if (sFile) fd.append('skin_image', sFile);
         if (state.conversationId) fd.append('conversation_id', state.conversationId);
         fd.append('client_request_id', reqId);
-        fd.append('use_web_search', webSearchCheck.checked ? 'true' : 'false');
 
         try {
           const res = await fetch('/api/v1/chat/stream', {
@@ -1515,6 +1590,7 @@
             state.turns.push({
               role: 'assistant',
               answer: finalData.answer || '',
+              image_analyses: finalData.image_analyses || [],
               plant_identification: finalData.plant_identification || null,
               symptom_analysis: finalData.symptom_analysis || null,
               knowledge_mapping: finalData.knowledge_mapping || null,
@@ -1561,7 +1637,7 @@
         state.conversationId = null;
         localStorage.removeItem(STORAGE_CONV_KEY);
         state.turns = [];
-        state.imageFile = null;
+        state.imageFiles = [];
         state.plantFile = null;
         state.skinFile = null;
         renderAttachments();
@@ -1586,6 +1662,7 @@
             : {
                 role: 'assistant',
                 answer: m.content || '',
+                image_analyses: Array.isArray(m.image_analyses) ? m.image_analyses : [],
                 plant_identification: m.plant_identification || null,
                 symptom_analysis: m.symptom_analysis || null,
                 knowledge_mapping: m.knowledge_mapping || null,
@@ -1602,7 +1679,7 @@
         const parts = [
           m.plant_bioclip_2_5 ? 'BioCLIP 2.5 Ready' : 'BioCLIP Unavailable',
           m.skin_densenet201_onnx ? 'DenseNet201 Ready' : 'DenseNet201 Unavailable',
-          (ds.plant_species || 391) + ' Species · Local Q&A & Web Search · Not for medical diagnosis',
+          (ds.plant_species || 391) + ' Species · Local Datasets & Hybrid RAG · Not for medical diagnosis',
         ];
         dockInfo.textContent = parts.join(' · ');
       }).catch(() => { dockInfo.textContent = 'Backend unreachable'; });

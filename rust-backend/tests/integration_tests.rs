@@ -305,23 +305,35 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         .unwrap();
     assert_eq!(r_503.status(), StatusCode::SERVICE_UNAVAILABLE);
 
-    // Research endpoint SSRF validation check
-    let r_ssrf = app
+    // Web Search / external research endpoint removed -> 404 Not Found
+    let r_res_gone = app
         .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/research")
                 .header("content-type", "application/json")
-                .body(Body::from(r#"{"url":"http://127.0.0.1:8000/secret"}"#))
+                .body(Body::from(r#"{"query":"neem"}"#))
                 .unwrap(),
         )
         .await
         .unwrap();
-    assert_eq!(r_ssrf.status(), StatusCode::OK);
-    let ssrf_bytes = r_ssrf.into_body().collect().await.unwrap().to_bytes();
-    let ssrf_val: Value = serde_json::from_slice(&ssrf_bytes).unwrap();
-    assert!(!ssrf_val["errors"].as_array().unwrap().is_empty());
+    assert_eq!(r_res_gone.status(), StatusCode::NOT_FOUND);
+
+    let r_tools = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/tools/status")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_tools.status(), StatusCode::OK);
+    let tv: Value =
+        serde_json::from_slice(&r_tools.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(tv["web_search_enabled"], false);
 
     // DSH Sample Cases API checks
     let r_samples = app
@@ -417,7 +429,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            false,
             None,
         )
         .await
@@ -438,7 +449,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("Tell me more about that plant".into()),
-            false,
             Some(cid),
         )
         .await
@@ -455,7 +465,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             Some("skin.jpg".into()),
             None,
             Some("tender pimples on face".into()),
-            false,
             None,
         )
         .await
@@ -475,7 +484,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             Some("skin.jpg".into()),
             None,
             Some("redness and acne".into()),
-            false,
             None,
         )
         .await
@@ -515,7 +523,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("what beficts or diesese can i use this for".into()),
-            false,
             None,
         )
         .await
@@ -537,7 +544,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            false,
             None,
         )
         .await
@@ -557,7 +563,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What diseases can I use it for?".into()),
-            false,
             Some(m_cid.clone()),
         )
         .await
@@ -576,7 +581,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What are its medicinal uses?".into()),
-            false,
             Some(m_cid.clone()),
         )
         .await
@@ -595,7 +599,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What about its leaves?".into()),
-            false,
             Some(m_cid.clone()),
         )
         .await
@@ -614,7 +617,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("Which part of this plant is traditionally used?".into()),
-            false,
             Some(m_cid.clone()),
         )
         .await
@@ -655,7 +657,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             Some("acne.jpg".into()),
             None,
             None,
-            false,
             None,
         )
         .await
@@ -674,7 +675,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What does this condition mean?".into()),
-            false,
             Some(s_cid.clone()),
         )
         .await
@@ -693,7 +693,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("painful blisters with fever and rapidly spreading redness".into()),
-            false,
             None,
         )
         .await
@@ -708,7 +707,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What should I watch out for?".into()),
-            false,
             Some(sym_cid.clone()),
         )
         .await
@@ -730,7 +728,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("Explain Java constructors.".into()),
-            false,
             None,
         )
         .await
@@ -750,7 +747,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What are its medicinal uses?".into()),
-            false,
             None,
         )
         .await
@@ -776,7 +772,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What are its medicinal uses?".into()),
-            false,
             Some(m_cid.clone()),
         )
         .await
@@ -798,7 +793,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            false,
             None,
         )
         .await
@@ -818,7 +812,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            false,
             Some(sw_cid.clone()),
         )
         .await
@@ -837,7 +830,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("What are its medicinal uses?".into()),
-            false,
             Some(sw_cid.clone()),
         )
         .await
@@ -860,7 +852,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("Tell me the advantages of this.".into()),
-            false,
             None,
         )
         .await
@@ -901,7 +892,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            false,
             None,
         )
         .await
@@ -920,7 +910,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             Some("blurry_skin.png".into()),
             None,
             None,
-            false,
             None,
         )
         .await
@@ -948,7 +937,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             Some("solid_obj.png".into()),
             None,
             None,
-            false,
             None,
         )
         .await
@@ -1059,7 +1047,6 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             Some("Identify all plants in this photo".into()),
-            false,
             None,
         )
         .await
@@ -1779,7 +1766,6 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
         format_hybrid_rag_for_prompt, rank_rag_chunks, retrieve_hybrid_botanical_rag,
         OpenWorldBotanicalProfile, RagEvidenceChunk,
     };
-    use ayurvedic_rust_backend::tools::WebTools;
 
     let root = project_root();
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -1863,8 +1849,6 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
             Some("I have a cough. How is this plant traditionally used?"),
             &kb,
             &db,
-            &WebTools::new(),
-            false,
         )
         .await;
         assert_eq!(rag.plant_profiles.len(), 1);
@@ -2092,7 +2076,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("What is 15 * 4?".into()),
-            false,
             None,
         )
         .await
@@ -2118,7 +2101,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("Identify this plant and summarize uses".into()),
-            false,
             None,
         )
         .await
@@ -2140,7 +2122,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("What about its leaves?".into()),
-            false,
             Some(p_cid),
         )
         .await
@@ -2158,7 +2139,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("Severe itchy red rash on arm with fever".into()),
-            false,
             None,
         )
         .await
@@ -2185,7 +2165,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             Some("skin.jpg".into()),
             None,
             Some("What does this look like?".into()),
-            false,
             None,
         )
         .await
@@ -2206,7 +2185,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("What red flags should I watch out for?".into()),
-            false,
             Some(r_skin.conversation_id.clone()),
         )
         .await
@@ -2224,7 +2202,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             Some("skin.jpg".into()),
             None,
             Some("itching and acne".into()),
-            false,
             None,
         )
         .await
@@ -2263,7 +2240,6 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("Explain recursion in C".into()),
-            false,
             None,
         )
         .await
@@ -2321,8 +2297,9 @@ fn test_universal_image_domain_router_unit_and_frontend_html() {
         "Separate skin attach option must be removed"
     );
     assert!(html.contains("universalImageInput"));
-    assert!(html.contains("fd.append('image', imgFile)"));
-    assert!(html.contains("webSearchCheck"));
+    assert!(html.contains("fd.append('image',"));
+    assert!(!html.contains("webSearchCheck"));
+    assert!(!html.contains("Web Search"));
 }
 
 #[tokio::test]
@@ -2456,7 +2433,7 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
         .iter()
         .any(|s| s == "WebSearch"));
 
-    // 9a. Botanical query with Web Search OFF uses local KB/Dataset 4 only (no WebSearch step)
+    // 9a. Botanical & ordinary questions strictly stay local (no WebSearch or external_research)
     let r_bot_off = app
         .clone()
         .oneshot(
@@ -2465,7 +2442,7 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
                 .uri("/api/v1/chat/json")
                 .header("content-type", "application/json")
                 .body(Body::from(
-                    r#"{"message":"What are the benefits of Azadirachta indica?","use_web_search":false}"#,
+                    r#"{"message":"What are the benefits of Azadirachta indica?"}"#,
                 ))
                 .unwrap(),
         )
@@ -2480,6 +2457,30 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
         .unwrap()
         .iter()
         .any(|s| s == "WebSearch"));
+
+    let r_no_ext = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"Tell me about photosynthesis today"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_no_ext.status(), StatusCode::OK);
+    let v_no_ext: Value =
+        serde_json::from_slice(&r_no_ext.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_no_ext["routing_mode"], "general_chat");
+    assert!(!v_no_ext["execution_flow"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s == "WebSearch" || s == "WebsiteReader"));
 
     // Skip ONNX-dependent uploads in CI if model files aren't downloaded
     if state.bioclip_engine.is_none() || state.skin_engine.is_none() {
@@ -2643,4 +2644,614 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
         .unwrap()
         .to_lowercase()
         .contains("clearer"));
+}
+
+#[tokio::test]
+async fn test_multi_image_mixed_gemini_continuity_and_503_fallback() {
+    use axum::routing::post;
+    use axum::{Json as AxumJson, Router as AxumRouter};
+    use std::sync::{Arc, Mutex};
+
+    let root = project_root();
+    let html = std::fs::read_to_string(root.join("frontend/index.html")).unwrap();
+    assert!(html.contains(r#"id="universalImageInput""#));
+    assert!(html.contains("multiple"));
+    assert!(html.contains("MAX_UPLOAD_IMAGES = 6"));
+    assert_eq!(html.matches("data-attach-target=").count(), 1);
+
+    let tmp = tempfile::tempdir().expect("tempdir");
+
+    #[derive(Default)]
+    struct MixedStubState {
+        force_503: bool,
+        requests: Vec<Value>,
+    }
+    let stub_state = Arc::new(Mutex::new(MixedStubState::default()));
+    let stub_ref = stub_state.clone();
+
+    let stub_app = AxumRouter::new().route(
+        "/v1beta/models/{model_and_action}",
+        post(
+            move |axum::extract::Path(_path): axum::extract::Path<String>,
+                  AxumJson(body): AxumJson<Value>| {
+                let st = stub_ref.clone();
+                async move {
+                    let mut guard = st.lock().unwrap();
+                    guard.requests.push(body.clone());
+                    if guard.force_503 {
+                        return axum::response::Response::builder()
+                            .status(StatusCode::SERVICE_UNAVAILABLE)
+                            .body(Body::from(r#"{"error":{"message":"backend 503 overload"}}"#))
+                            .unwrap();
+                    }
+                    drop(guard);
+
+                    let sys = body
+                        .pointer("/systemInstruction/parts/0/text")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    let turns = body["contents"].as_array().cloned().unwrap_or_default();
+                    let last_parts = turns
+                        .last()
+                        .and_then(|t| t["parts"].as_array())
+                        .cloned()
+                        .unwrap_or_default();
+                    let img_count = last_parts
+                        .iter()
+                        .filter(|p| p.get("inline_data").is_some())
+                        .count();
+                    let has_bd = sys.contains("Uploaded Images Breakdown");
+                    let reply = format!(
+                        "Gemini synthesis (inline_images={img_count}, breakdown={has_bd}): Reviewed your uploaded plant and skin findings with Dataset 4 precautions."
+                    );
+                    let json_body = serde_json::json!({
+                        "candidates": [{"content": {"parts": [{"text": reply}]}}]
+                    });
+                    axum::response::Response::builder()
+                        .status(StatusCode::OK)
+                        .header("content-type", "application/json")
+                        .body(Body::from(json_body.to_string()))
+                        .unwrap()
+                }
+            },
+        ),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let stub_addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, stub_app).await.unwrap();
+    });
+
+    let mut cfg = AppConfig::from_root(&root);
+    cfg.sqlite_path = tmp.path().join("multi_test.sqlite");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("MULTI_TEST_KEY".into());
+    cfg.gemini_model = "gemini-3.1-flash-lite-preview".into();
+    cfg.gemini_api_base_url = format!("http://{stub_addr}");
+
+    let state = build_app_state(cfg, true, true).await;
+    if state.bioclip_engine.is_none() || state.skin_engine.is_none() {
+        eprintln!("Skipping ONNX-dependent multi-image test because ONNX engines are unavailable");
+        return;
+    }
+    let app = build_router(state);
+
+    async fn post_multi_images(
+        app_c: axum::Router,
+        imgs: Vec<(&str, Vec<u8>)>,
+        msg: Option<&str>,
+        cid: Option<&str>,
+    ) -> (StatusCode, Value) {
+        let b = "----MULTI987654";
+        let mut body = Vec::new();
+        for (fname, bytes) in imgs {
+            let ct = if fname.ends_with(".png") {
+                "image/png"
+            } else {
+                "image/jpeg"
+            };
+            body.extend_from_slice(
+                format!(
+                    "--{b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{fname}\"\r\nContent-Type: {ct}\r\n\r\n"
+                )
+                .as_bytes(),
+            );
+            body.extend_from_slice(&bytes);
+            body.extend_from_slice(b"\r\n");
+        }
+        if let Some(m) = msg {
+            body.extend_from_slice(
+                format!("--{b}\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\n{m}\r\n")
+                    .as_bytes(),
+            );
+        }
+        if let Some(c) = cid {
+            body.extend_from_slice(
+                format!(
+                    "--{b}\r\nContent-Disposition: form-data; name=\"conversation_id\"\r\n\r\n{c}\r\n"
+                )
+                .as_bytes(),
+            );
+        }
+        body.extend_from_slice(
+            format!(
+                "--{b}\r\nContent-Disposition: form-data; name=\"use_web_search\"\r\n\r\nfalse\r\n--{b}--\r\n"
+            )
+            .as_bytes(),
+        );
+        let res = app_c
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat")
+                    .header("content-type", format!("multipart/form-data; boundary={b}"))
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let st = res.status();
+        let raw = res.into_body().collect().await.unwrap().to_bytes();
+        (st, serde_json::from_slice::<Value>(&raw).unwrap())
+    }
+
+    let tulsi = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg"),
+    )
+    .unwrap();
+    let neem = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+    let acne =
+        std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg"))
+            .unwrap();
+    let rash = std::fs::read(
+        root.join("skin_condition_dataset/images/test/COND_DRUG_RASH/SKIN_01467.jpg"),
+    )
+    .unwrap();
+
+    // TEST 3: Upload multiple plant images together -> concurrent BioCLIP + 2 per-image results
+    let (st3, v3) = post_multi_images(
+        app.clone(),
+        vec![("tulsi.jpg", tulsi.clone()), ("neem.jpg", neem.clone())],
+        Some("Identify both plants."),
+        None,
+    )
+    .await;
+    assert_eq!(st3, StatusCode::OK);
+    assert_eq!(v3["routing_mode"], "plant_only");
+    let arr3 = v3["image_analyses"].as_array().unwrap();
+    assert_eq!(arr3.len(), 2);
+    assert_eq!(arr3[0]["label"], "Ocimum tenuiflorum");
+    assert_eq!(arr3[1]["label"], "Azadirachta indica");
+    assert_eq!(
+        v3["plant_identification"]["detected_plants"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    // TEST 4: Upload multiple skin images together -> concurrent DenseNet201
+    let (st4, v4) = post_multi_images(
+        app.clone(),
+        vec![("acne.jpg", acne.clone()), ("skin2.jpg", rash)],
+        Some("Check both skin images."),
+        None,
+    )
+    .await;
+    assert_eq!(st4, StatusCode::OK);
+    assert_eq!(v4["routing_mode"], "symptoms_only");
+    let arr4 = v4["image_analyses"].as_array().unwrap();
+    assert_eq!(arr4.len(), 2);
+    assert_eq!(arr4[0]["model_used"], "DenseNet201 ONNX");
+    assert_eq!(arr4[1]["model_used"], "DenseNet201 ONNX");
+
+    // TEST 5 + TEST 7: Mixed Tulsi (Image 1) + Acne skin (Image 2) + question connecting them
+    let (st5, v5) = post_multi_images(
+        app.clone(),
+        vec![("tulsi.jpg", tulsi.clone()), ("acne.jpg", acne.clone())],
+        Some("Can this plant help with the skin condition shown in the second image?"),
+        None,
+    )
+    .await;
+    assert_eq!(st5, StatusCode::OK);
+    assert_eq!(v5["routing_mode"], "combined");
+    let arr5 = v5["image_analyses"].as_array().unwrap();
+    assert_eq!(arr5.len(), 2);
+    assert_eq!(arr5[0]["detected_domain"], "Plant");
+    assert_eq!(arr5[0]["label"], "Ocimum tenuiflorum");
+    assert_eq!(arr5[1]["detected_domain"], "Human skin");
+    assert_eq!(arr5[1]["label"], "Acne");
+    assert!(v5["answer"]
+        .as_str()
+        .unwrap()
+        .contains("inline_images=2, breakdown=true"));
+    let mixed_cid = v5["conversation_id"].as_str().unwrap().to_string();
+
+    // TEST 8: Follow-up on same conversation_id without re-uploading images
+    let fu_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What precautions should I take for both?",
+                        "conversation_id": mixed_cid,
+                        "use_web_search": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fu_resp.status(), StatusCode::OK);
+    let v_fu: Value =
+        serde_json::from_slice(&fu_resp.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let ctx_summary = v_fu["execution_trace"]["agents"]["ContextResolver"]["summary"]
+        .as_str()
+        .unwrap_or("");
+    assert!(
+        ctx_summary.contains("Ocimum tenuiflorum"),
+        "expected Ocimum tenuiflorum in ContextResolver summary: {ctx_summary}"
+    );
+    assert!(
+        ctx_summary.contains("Acne"),
+        "expected Acne in ContextResolver summary: {ctx_summary}"
+    );
+
+    // TEST 6: Plant + Skin + Unsupported checkerboard image together -> Image 3 rejected safely, Image 1+2 kept
+    let mut unrel = RgbImage::new(224, 224);
+    for (x, y, px) in unrel.enumerate_pixels_mut() {
+        let val = if (x / 16 + y / 16) % 2 == 0 { 235 } else { 20 };
+        *px = image::Rgb([val, val, val]);
+    }
+    let mut u_buf = Cursor::new(Vec::new());
+    DynamicImage::ImageRgb8(unrel)
+        .write_to(&mut u_buf, ImageFormat::Png)
+        .unwrap();
+    let (st6, v6) = post_multi_images(
+        app.clone(),
+        vec![
+            ("neem.jpg", neem.clone()),
+            ("acne.jpg", acne.clone()),
+            ("unrelated.png", u_buf.into_inner()),
+        ],
+        Some("Analyze all three uploads."),
+        None,
+    )
+    .await;
+    assert_eq!(st6, StatusCode::OK);
+    assert_eq!(v6["routing_mode"], "combined");
+    let arr6 = v6["image_analyses"].as_array().unwrap();
+    assert_eq!(arr6.len(), 3);
+    assert_eq!(arr6[0]["label"], "Azadirachta indica");
+    assert_eq!(arr6[1]["label"], "Acne");
+    assert_eq!(arr6[2]["is_unsupported"], true);
+
+    // TEST 9b: Enforce > 6 image cap safely with 400 Bad Request
+    let (st_cap, _) = post_multi_images(
+        app.clone(),
+        vec![
+            ("1.jpg", neem.clone()),
+            ("2.jpg", neem.clone()),
+            ("3.jpg", neem.clone()),
+            ("4.jpg", neem.clone()),
+            ("5.jpg", neem.clone()),
+            ("6.jpg", neem.clone()),
+            ("7.jpg", neem.clone()),
+        ],
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st_cap, StatusCode::BAD_REQUEST);
+
+    // TEST 10: Persistent Gemini HTTP 503 -> falls back cleanly to local BioCLIP + A3/Dataset 4
+    stub_state.lock().unwrap().force_503 = true;
+    let (st10, v10) = post_multi_images(
+        app,
+        vec![("tulsi.jpg", tulsi)],
+        Some("Identify this plant."),
+        None,
+    )
+    .await;
+    assert_eq!(st10, StatusCode::OK);
+    assert!(v10["llm_provider"]
+        .as_str()
+        .unwrap()
+        .contains("google_gemini_error"));
+    assert!(v10["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Ocimum tenuiflorum"));
+}
+
+#[tokio::test]
+async fn test_ayurvedic_grounded_response_pipeline() {
+    let root = project_root();
+    let tmp = tempfile::tempdir().expect("tempdir");
+
+    #[derive(Default)]
+    struct PromptCapture {
+        last_system: String,
+    }
+    let captured = std::sync::Arc::new(std::sync::Mutex::new(PromptCapture::default()));
+    let cap_clone = captured.clone();
+
+    let stub_app = axum::Router::new().route(
+        "/v1beta/models/{model_and_action}",
+        axum::routing::post(
+            move |axum::extract::Path(_path): axum::extract::Path<String>,
+                  axum::Json(payload): axum::Json<Value>| {
+                let st = cap_clone.clone();
+                async move {
+                    let sys = payload
+                        .pointer("/systemInstruction/parts/0/text")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    st.lock().unwrap().last_system = sys.clone();
+                    let has_drug_rash =
+                        sys.contains("Drug Rash / Eruption") || sys.contains("COND_DRUG_RASH");
+                    let has_7sec = sys.contains("Identified Plant:")
+                        && sys.contains("Can This Plant Help?")
+                        && sys.contains("How Is It Traditionally Used?")
+                        && sys.contains("Other Suitable Plants:")
+                        && sys.contains("Research Evidence:")
+                        && sys.contains("Practical Recommendation:")
+                        && sys.contains("Safety:");
+                    let reply = format!(
+                    "Gemini Ayurveda Reply (has_7sec={has_7sec}, has_drug_rash={has_drug_rash})"
+                );
+                    let json_body = serde_json::json!({
+                        "candidates": [{"content": {"parts": [{"text": reply}]}}]
+                    });
+                    axum::response::Response::builder()
+                        .status(StatusCode::OK)
+                        .header("content-type", "application/json")
+                        .body(Body::from(json_body.to_string()))
+                        .unwrap()
+                }
+            },
+        ),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let stub_addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, stub_app).await.unwrap();
+    });
+
+    let mut cfg = AppConfig::from_root(&root);
+    cfg.sqlite_path = tmp.path().join("ayurveda_prompt_test.sqlite");
+    cfg.artifacts_dir = tmp.path().join("artifacts");
+    cfg.logs_dir = tmp.path().join("logs");
+    cfg.gemini_api_key = Some("AYUR_TEST_KEY".into());
+    cfg.gemini_model = "gemini-3.1-flash-lite-preview".into();
+    cfg.gemini_api_base_url = format!("http://{stub_addr}");
+
+    let state = build_app_state(cfg, true, true).await;
+    if state.bioclip_engine.is_none() || state.skin_engine.is_none() {
+        eprintln!(
+            "Skipping ONNX-dependent Ayurveda pipeline test because ONNX engines are unavailable"
+        );
+        return;
+    }
+    let app = build_router(state);
+
+    async fn post_images(
+        app_c: axum::Router,
+        imgs: Vec<(&str, Vec<u8>)>,
+        msg: &str,
+    ) -> (StatusCode, Value) {
+        let b = "----AYUR12345";
+        let mut body = Vec::new();
+        for (fname, bytes) in imgs {
+            body.extend_from_slice(
+                format!(
+                    "--{b}\r\nContent-Disposition: form-data; name=\"images\"; filename=\"{fname}\"\r\nContent-Type: image/jpeg\r\n\r\n"
+                )
+                .as_bytes(),
+            );
+            body.extend_from_slice(&bytes);
+            body.extend_from_slice(b"\r\n");
+        }
+        body.extend_from_slice(
+            format!(
+                "--{b}\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\n{msg}\r\n--{b}--\r\n"
+            )
+            .as_bytes(),
+        );
+        let res = app_c
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat")
+                    .header("content-type", format!("multipart/form-data; boundary={b}"))
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let st = res.status();
+        let raw = res.into_body().collect().await.unwrap().to_bytes();
+        (st, serde_json::from_slice::<Value>(&raw).unwrap())
+    }
+
+    let rash = std::fs::read(
+        root.join("skin_condition_dataset/images/test/COND_DRUG_RASH/SKIN_01467.jpg"),
+    )
+    .unwrap();
+    let acne =
+        std::fs::read(root.join("skin_condition_dataset/images/test/COND_ACNE/SKIN_00527.jpg"))
+            .unwrap();
+    let neem = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Azadirachta_indica/LEAF_03829.jpg"),
+    )
+    .unwrap();
+
+    // 1. Skin-only COND_DRUG_RASH -> Ayurvedic Clinical Perspective + Dataset 4 Adverse Drug Reaction + suppressed plant list
+    let (st_rash, v_rash) = post_images(
+        app.clone(),
+        vec![("rash.jpg", rash)],
+        "What is this rash and can I use herbs on it?",
+    )
+    .await;
+    assert_eq!(st_rash, StatusCode::OK);
+    let sys_rash = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_rash.contains("Ayurvedic Clinical Perspective"),
+        "missing Ayurvedic Clinical Perspective:\n{sys_rash}"
+    );
+    assert!(
+        sys_rash.contains("Self-treatment appropriate: false"),
+        "Drug Rash must mark self_treatment_appropriate=false"
+    );
+    assert!(
+        sys_rash.contains("NEVER diagnose a Dosha imbalance"),
+        "missing Dosha photo safety rule"
+    );
+    assert!(
+        sys_rash.contains("Adverse Drug Reaction") || sys_rash.contains("Dataset 4"),
+        "missing automatic Dataset 4 retrieval for skin-only upload:\n{sys_rash}"
+    );
+    assert!(
+        !sys_rash.contains("Botanical Monograph & Safety Mapping"),
+        "Drug Rash should NOT auto-suggest herbal monographs:\n{sys_rash}"
+    );
+    assert!(v_rash["answer"]
+        .as_str()
+        .unwrap()
+        .contains("has_7sec=true, has_drug_rash=true"));
+
+    // 2. Skin-only COND_ACNE -> Mukhadushika + curated Neem/Turmeric/Aloe monographs with Ayurvedic names & contraindications
+    let (st_acne, v_acne) = post_images(
+        app.clone(),
+        vec![("acne.jpg", acne.clone())],
+        "Explain this skin condition from an Ayurvedic perspective.",
+    )
+    .await;
+    assert_eq!(st_acne, StatusCode::OK);
+    let sys_acne = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_acne.contains("Mukhadushika"),
+        "missing Mukhadushika:\n{sys_acne}"
+    );
+    assert!(
+        sys_acne.contains("Botanical Monograph & Safety Mapping"),
+        "Acne should inject curated Ayurvedic monographs:\n{sys_acne}"
+    );
+    assert!(
+        sys_acne.contains("Ayurvedic Name:"),
+        "missing Ayurvedic Name field in monograph prompt"
+    );
+    assert!(
+        sys_acne.contains("Acne Vulgaris") || sys_acne.contains("Dataset 4"),
+        "missing Dataset 4 retrieval for Acne:\n{sys_acne}"
+    );
+    assert!(v_acne["answer"].as_str().unwrap().contains("has_7sec=true"));
+
+    // 3. Mixed Neem plant + Acne skin -> combines Neem Nimba monograph + Mukhadushika
+    let (st_mix, v_mix) = post_images(
+        app.clone(),
+        vec![("neem.jpg", neem), ("acne.jpg", acne.clone())],
+        "Can this leaf help this skin issue?",
+    )
+    .await;
+    assert_eq!(st_mix, StatusCode::OK);
+    assert_eq!(v_mix["routing_mode"], "combined");
+    let sys_mix = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_mix.contains("Nimba"),
+        "missing Neem Ayurvedic name Nimba:\n{sys_mix}"
+    );
+    assert!(
+        sys_mix.contains("PRIMARY_IDENTIFIED_OR_QUERIED_PLANT"),
+        "missing primary plant role marker:\n{sys_mix}"
+    );
+    assert!(
+        sys_mix.contains("Parts Used:"),
+        "missing plant parts used in prompt:\n{sys_mix}"
+    );
+    assert!(
+        sys_mix.contains("Mukhadushika"),
+        "missing Acne Ayurvedic concept Mukhadushika:\n{sys_mix}"
+    );
+
+    // 3b. Mixed Tulsi + Acne skin -> Tulsi flagged as non-Acne-matched primary plant, Neem/Turmeric/Aloe listed as CONDITION_MATCHED_ALTERNATIVE
+    let tulsi = std::fs::read(
+        root.join("medicinal_plant_dataset/images/test/Ocimum_tenuiflorum/LEAF_04218.jpg"),
+    )
+    .unwrap();
+    let (st_tulsi_acne, v_tulsi_acne) = post_images(
+        app.clone(),
+        vec![("tulsi.jpg", tulsi), ("acne.jpg", acne)],
+        "Can this plant help with my acne and what other plants are better?",
+    )
+    .await;
+    assert_eq!(st_tulsi_acne, StatusCode::OK);
+    assert_eq!(v_tulsi_acne["routing_mode"], "combined");
+    let sys_ta = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_ta.contains("Ocimum tenuiflorum"),
+        "missing Tulsi species in prompt:\n{sys_ta}"
+    );
+    assert!(
+        sys_ta.contains("No direct match for this skin condition in local monograph/catalog"),
+        "Tulsi should NOT falsely claim direct Acne suitability:\n{sys_ta}"
+    );
+    assert!(
+        sys_ta.contains("CONDITION_MATCHED_ALTERNATIVE"),
+        "missing curated alternative plants for Acne:\n{sys_ta}"
+    );
+
+    // 4. General Ayurvedic concept question -> routes through botanical_query + Gemini
+    let res_tridosha = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What is the Ayurvedic concept of Tridosha?",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_tridosha.status(), StatusCode::OK);
+    let v_tri: Value =
+        serde_json::from_slice(&res_tridosha.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    assert_eq!(v_tri["routing_mode"], "botanical_query");
+    let sys_tri = captured.lock().unwrap().last_system.clone();
+    assert!(
+        !sys_tri.contains("1. **Image Analysis**"),
+        "Text-only Tridosha question must not force Image Analysis heading:\n{sys_tri}"
+    );
+    assert!(
+        sys_tri.contains("LEVEL 2 — Gemini General Knowledge Fallback")
+            && sys_tri.contains("LEVEL 3 — Insufficient Information")
+            && sys_tri.contains("Source Transparency"),
+        "Missing 3-level fallback / source transparency directives:\n{sys_tri}"
+    );
+    assert!(
+        sys_tri.contains("Dataset 4 (symptom_text_dataset): NO MATCHING RECORDS FOUND"),
+        "Tridosha query should explicitly tell Gemini Dataset 4 has no match:\n{sys_tri}"
+    );
+    assert!(
+        sys_tri.contains("Other Local Knowledge (391-species catalog, plants_kb.json monographs, SQLite Hybrid RAG): NO DIRECT MATCHING ENTRIES FOUND"),
+        "Tridosha query should explicitly report no local catalog match so Gemini uses Level 2 fallback:\n{sys_tri}"
+    );
 }

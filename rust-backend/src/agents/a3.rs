@@ -247,6 +247,18 @@ pub fn run_a3(
         }
     }
 
+    if !a6.ayurvedic_concepts.is_empty() {
+        for c in &a6.ayurvedic_concepts {
+            lines.push(format!(
+                "Ayurvedic perspective ({}): {} Traditional Dosha lens (conceptual only, never diagnosed from image): {}. {}",
+                c.clinical_name,
+                c.ayurvedic_concept,
+                c.traditional_dosha_lens,
+                c.botanical_guidance_note
+            ));
+        }
+    }
+
     if !a6.matched_records.is_empty() && a5.is_none() {
         let mut refs = Vec::new();
         for rec in a6.matched_records.iter().take(2) {
@@ -260,9 +272,10 @@ pub fn run_a3(
             refs.join("\n- ")
         ));
     } else if a6.matched_records.is_empty()
+        && a6.ayurvedic_concepts.is_empty()
         && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query")
     {
-        lines.push("No matching traditional entries found in the 391-species catalog.".into());
+        lines.push("No direct entry found in the local 391-species catalog or Dataset 4 for this query; provide established general knowledge clearly distinguished from local datasets, or state what is insufficiently supported.".into());
     }
 
     let mut ext_sources = Vec::new();

@@ -115,6 +115,11 @@ pub struct BioClipClassificationResult {
     pub domain_observation: ImageDomainObservation,
 }
 
+pub struct BioClipSinglePassInspection {
+    pub decoded_image: DynamicImage,
+    pub classification: BioClipClassificationResult,
+}
+
 fn bytes_to_unicode() -> HashMap<u8, char> {
     let mut bs: Vec<u8> = (b'!'..=b'~')
         .chain(0xA1u8..=0xACu8)
@@ -580,6 +585,22 @@ impl BioClipEngine {
         let img = image::open(path)
             .map_err(|e| BioClipError::Image(format!("Failed to open {}: {e}", path.display())))?;
         self.predict_image(&img, top_k)
+    }
+
+    /// Decode once and execute a single BioCLIP 2.5 ViT-H visual pass yielding BOTH
+    /// zero-shot domain/OOD observations and the 391-species classification logits.
+    pub fn inspect_bytes_single_pass(
+        &self,
+        image_bytes: &[u8],
+        top_k: usize,
+    ) -> Result<BioClipSinglePassInspection, BioClipError> {
+        let decoded_image = image::load_from_memory(image_bytes)
+            .map_err(|e| BioClipError::Image(format!("Failed to decode image bytes: {e}")))?;
+        let classification = self.predict_image(&decoded_image, top_k)?;
+        Ok(BioClipSinglePassInspection {
+            decoded_image,
+            classification,
+        })
     }
 
     /// Shared zero-shot domain + botanical group + observable skin-feature assessment using BioCLIP 2.5 base encoder.

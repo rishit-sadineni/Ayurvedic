@@ -103,6 +103,12 @@ pub struct PlantMonographRecord {
     #[serde(default)]
     pub ayurvedic_name: String,
     #[serde(default)]
+    pub sanskrit_name: String,
+    #[serde(default)]
+    pub plant_parts_used: Vec<String>,
+    #[serde(default)]
+    pub associated_symptoms: Vec<String>,
+    #[serde(default)]
     pub traditional_uses: String,
     #[serde(default)]
     pub preparation_methods: String,
@@ -122,6 +128,17 @@ pub struct PlantMonographRecord {
     pub source_details: String,
     #[serde(default)]
     pub verification_status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AyurvedicSkinConcept {
+    pub condition_id: String,
+    pub clinical_name: String,
+    pub ayurvedic_concept: String,
+    pub traditional_dosha_lens: String,
+    pub dataset4_query_terms: String,
+    pub self_treatment_appropriate: bool,
+    pub botanical_guidance_note: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -406,6 +423,14 @@ impl KnowledgeBase {
         let mut matched_species: Vec<MappedSpeciesEntry> = Vec::new();
         let mut seen_sci: HashSet<String> = HashSet::new();
 
+        let allow_condition_plant_suggestions = !skin_condition_ids.iter().any(|cid| {
+            matches!(
+                cid.as_str(),
+                "COND_DRUG_RASH" | "COND_HERPES" | "COND_IMPETIGO_BACTERIAL"
+            )
+        });
+
+        // 1. Always map plants explicitly uploaded or requested by name
         for pname in plant_names {
             if pname.trim().is_empty() {
                 continue;
@@ -421,38 +446,94 @@ impl KnowledgeBase {
             }
         }
 
-        if !search_terms.is_empty() && !self.species.is_empty() {
-            let mut scored: Vec<(usize, &SpeciesRecord, Vec<String>)> = Vec::new();
-            for sp in &self.species {
-                if seen_sci.contains(&sp.scientific_name) {
+        // 2. When self-care educational botanical mapping is appropriate, prioritize verified
+        //    Ayurvedic monographs (`ayurvedic_kb/plants_kb.json`) whose `associated_symptoms` match.
+        if allow_condition_plant_suggestions && !search_terms.is_empty() && !self.species.is_empty()
+        {
+            let mut mono_scored: Vec<(usize, &PlantMonographRecord, Vec<String>)> = Vec::new();
+            for mono in self.monographs.values() {
+                if seen_sci.contains(&mono.scientific_name)
+                    || mono.verification_status != "verified_reference_monograph"
+                {
                     continue;
                 }
-                let uses_low =
-                    format!("{} {}", sp.medicinal_uses, sp.health_conditions).to_ascii_lowercase();
+                let syms_low = mono.associated_symptoms.join(" ").to_ascii_lowercase();
+                let uses_low = format!("{syms_low} {}", mono.traditional_uses).to_ascii_lowercase();
                 let hits: Vec<String> = search_terms
                     .iter()
-                    .filter(|term| uses_low.contains(term.as_str()))
+                    .filter(|term| {
+                        syms_low.contains(term.as_str()) || uses_low.contains(term.as_str())
+                    })
                     .cloned()
                     .collect();
                 if !hits.is_empty() {
-                    let bonus = if uses_low.contains("wild flora") {
-                        0
+                    let sym_bonus = if search_terms.iter().any(|t| syms_low.contains(t.as_str())) {
+                        3
                     } else {
-                        1
+                        0
                     };
-                    scored.push((hits.len() * 2 + bonus, sp, hits));
+                    mono_scored.push((hits.len() * 2 + sym_bonus, mono, hits));
                 }
             }
-            scored.sort_by(|a, b| b.0.cmp(&a.0));
-            let remaining = limit.saturating_sub(matched_species.len()).max(1);
-            for (_, sp, hits) in scored.into_iter().take(remaining) {
-                seen_sci.insert(sp.scientific_name.clone());
-                let tags = hits
-                    .into_iter()
-                    .take(4)
-                    .map(|h| format!("use_keyword:{h}"))
-                    .collect();
-                matched_species.push(to_mapped_entry(sp, tags));
+            mono_scored.sort_by(|a, b| {
+                b.0.cmp(&a.0)
+                    .then_with(|| a.1.scientific_name.cmp(&b.1.scientific_name))
+            });
+
+            for (_, mono, hits) in mono_scored {
+                if matched_species.len() >= limit {
+                    break;
+                }
+                if let Some(sp) = self.species.iter().find(|s| {
+                    s.scientific_name
+                        .eq_ignore_ascii_case(&mono.scientific_name)
+                }) {
+                    if seen_sci.insert(sp.scientific_name.clone()) {
+                        let tags = hits
+                            .into_iter()
+                            .take(4)
+                            .map(|h| format!("monograph_symptom:{h}"))
+                            .collect();
+                        let mut entry = to_mapped_entry(sp, tags);
+                        entry.knowledge_source =
+                            "ayurvedic_kb/plants_kb.json + species_catalog.csv".into();
+                        matched_species.push(entry);
+                    }
+                }
+            }
+
+            // Fill remaining slots from curated non-generic species_catalog.csv entries
+            if matched_species.len() < limit {
+                let mut scored: Vec<(usize, &SpeciesRecord, Vec<String>)> = Vec::new();
+                for sp in &self.species {
+                    if seen_sci.contains(&sp.scientific_name) {
+                        continue;
+                    }
+                    let uses_low = format!("{} {}", sp.medicinal_uses, sp.health_conditions)
+                        .to_ascii_lowercase();
+                    if uses_low.contains("wild flora") {
+                        continue;
+                    }
+                    let hits: Vec<String> = search_terms
+                        .iter()
+                        .filter(|term| uses_low.contains(term.as_str()))
+                        .cloned()
+                        .collect();
+                    if !hits.is_empty() {
+                        scored.push((hits.len() * 2, sp, hits));
+                    }
+                }
+                scored.sort_by(|a, b| b.0.cmp(&a.0));
+                let remaining = limit.saturating_sub(matched_species.len());
+                for (_, sp, hits) in scored.into_iter().take(remaining) {
+                    seen_sci.insert(sp.scientific_name.clone());
+                    let tags = hits
+                        .into_iter()
+                        .take(4)
+                        .map(|h| format!("use_keyword:{h}"))
+                        .collect();
+                    matched_species.push(to_mapped_entry(sp, tags));
+                }
             }
         }
 
@@ -575,7 +656,7 @@ fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
     }
 }
 
-fn skin_condition_keywords(cid: &str) -> &'static [&'static str] {
+pub(crate) fn skin_condition_keywords(cid: &str) -> &'static [&'static str] {
     match cid {
         "COND_ACNE" => &["acne", "antibacterial", "antimicrobial", "skin"],
         "COND_CONTACT_DERMATITIS" => &[
@@ -603,11 +684,129 @@ fn skin_condition_keywords(cid: &str) -> &'static [&'static str] {
 
 fn high_risk_skin_warning(cid: &str) -> Option<&'static str> {
     match cid {
-        "COND_DRUG_RASH" => Some("Drug-induced eruptions can progress rapidly; review recent medications promptly with a physician."),
+        "COND_DRUG_RASH" => Some("Drug-induced eruptions can progress rapidly; stop self-treating with herbal pastes or oils, avoid changing medications on your own, and seek prompt medical review for any rash starting after a medicine (especially with fever, mucosal sores, or blisters)."),
         "COND_HERPES" => Some("Suspected herpes simplex/zoster vesicles require timely medical evaluation; avoid unverified topical pastes on open blisters."),
         "COND_IMPETIGO_BACTERIAL" => Some("Suspected bacterial skin infection (impetigo) may require prescription antimicrobial therapy; avoid applying unsterile plant pastes to weeping lesions."),
         _ => None,
     }
+}
+
+/// Traditional Ayurvedic conceptual mapping for the 12 DenseNet201 skin categories.
+/// Always framed as traditional educational perspective — NEVER as a clinical or photo-based Dosha diagnosis.
+pub fn lookup_ayurvedic_skin_concept(condition_id_or_name: &str) -> Option<AyurvedicSkinConcept> {
+    let key = condition_id_or_name.trim().to_ascii_uppercase();
+    let concept = match key.as_str() {
+        "COND_ACNE" | "ACNE" => AyurvedicSkinConcept {
+            condition_id: "COND_ACNE".into(),
+            clinical_name: "Acne".into(),
+            ayurvedic_concept: "Traditional texts describe similar facial comedonal/pustular presentations under Mukhadushika / Yauvanapidika (Kshudra Kushtha group).".into(),
+            traditional_dosha_lens: "Classically discussed through Kapha (excess sebum/congestion), Pitta (redness/heat), and Vata (scarring) concepts with Rakta (blood-tissue) heat — used educationally, never diagnosed from a photo.".into(),
+            dataset4_query_terms: "Acne Vulgaris acne pimples skin rash".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Traditional external hygiene/soothing herbs (such as Nimba/Neem or Kumari/Aloe in curated monographs) are studied alongside gentle skincare; persistent, cystic, or scarring acne warrants dermatologist care.".into(),
+        },
+        "COND_CONTACT_DERMATITIS" | "CONTACT DERMATITIS" => AyurvedicSkinConcept {
+            condition_id: "COND_CONTACT_DERMATITIS".into(),
+            clinical_name: "Contact Dermatitis".into(),
+            ayurvedic_concept: "Comparable to Agantuja Twak Vikara (external contact-triggered skin irritation) showing Kandu (itching), Raga (redness), or Shotha (swelling).".into(),
+            traditional_dosha_lens: "Traditionally viewed through Pitta (heat/erythema) and Kapha (pruritus/oozing) reactivity following external trigger exposure, without diagnosing Dosha imbalance from an image.".into(),
+            dataset4_query_terms: "Allergy dermatitis rash itching redness".into(),
+            self_treatment_appropriate: false,
+            botanical_guidance_note: "Primary step is identifying and removing the offending allergen/irritant. Even natural plant pastes or essential oils can worsen sensitized contact dermatitis unless patch-tested or clinician-approved.".into(),
+        },
+        "COND_DRUG_RASH" | "DRUG RASH / ERUPTION" => AyurvedicSkinConcept {
+            condition_id: "COND_DRUG_RASH".into(),
+            clinical_name: "Drug Rash / Eruption".into(),
+            ayurvedic_concept: "An acute medication-triggered skin reaction has NO benign traditional herbal cure; in classical framing, exogenous chemical/iatrogenic triggers resemble Agantuja Rakta-Pitta / Visha-like systemic reactivity requiring immediate trigger review.".into(),
+            traditional_dosha_lens: "Conceptual Pitta-Rakta heat/systemic hypersensitivity lens only — strictly NOT a standalone Dosha diagnosis and NEVER treatable by self-prescribed Dosha balancing from a photograph.".into(),
+            dataset4_query_terms: "Adverse Drug Reaction Stevens-Johnson Syndrome rash allergy".into(),
+            self_treatment_appropriate: false,
+            botanical_guidance_note: "Self-treatment with Ayurvedic pastes, oils, or oral herbs is INAPPROPRIATE for a suspected drug eruption: herbs can obscure evolving signs, irritate inflamed skin, or interact with medications. Seek urgent physician evaluation.".into(),
+        },
+        "COND_ECZEMA_ATOPIC_DERMATITIS" | "ECZEMA / ATOPIC DERMATITIS" => AyurvedicSkinConcept {
+            condition_id: "COND_ECZEMA_ATOPIC_DERMATITIS".into(),
+            clinical_name: "Eczema / Atopic Dermatitis".into(),
+            ayurvedic_concept: "Often compared in classical Ayurveda with Vicharchika (under Kshudra Kushtha), marked by Kandu (itching), Pidika (papules), Shyava (discoloration), or Srava/Rukshata (oozing or dryness).".into(),
+            traditional_dosha_lens: "Traditionally discussed as a Kapha-Pitta-Vata interplay depending on weeping vs. dry scaling — presented conceptually only, never diagnosed from a photograph.".into(),
+            dataset4_query_terms: "Eczema itching dry rash skin dermatitis".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Focus on fragrance-free barrier hydration and trigger avoidance; documented soothing herbs are secondary educational references only and require patch-testing before use on broken skin.".into(),
+        },
+        "COND_FOLLICULITIS" | "FOLLICULITIS" => AyurvedicSkinConcept {
+            condition_id: "COND_FOLLICULITIS".into(),
+            clinical_name: "Folliculitis".into(),
+            ayurvedic_concept: "Conceptually parallels localized Romakoopa Shotha / small Pitika (follicular inflammation around hair shafts).".into(),
+            traditional_dosha_lens: "Traditional Pitta-Kapha heat and localized pore congestion lens (educational framing, not an image-based Dosha diagnosis).".into(),
+            dataset4_query_terms: "Folliculitis skin pustules infection rash".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Avoid heavy oils or occlusive herbal pastes that can plug follicles further; gentle cleansing and medical review for spreading/recurrent lesions are advised.".into(),
+        },
+        "COND_FUNGAL_TINEA" | "FUNGAL INFECTION (TINEA)" => AyurvedicSkinConcept {
+            condition_id: "COND_FUNGAL_TINEA".into(),
+            clinical_name: "Fungal Infection (Tinea)".into(),
+            ayurvedic_concept: "Closely resembles Dadru Mandala (classified under Kushtha / Kshudra Kushtha) characterized by raised circular erythematous patches (Mandala), Kandu (itching), and scaling.".into(),
+            traditional_dosha_lens: "Classically framed around Kapha-Pitta predominance and superficial Twak-Rakta involvement — educational framework only.".into(),
+            dataset4_query_terms: "Fungal Skin Infection Tinea corporis Tinea versicolor itching".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "While Nimba (Neem) and Haridra (Turmeric) appear in traditional external cleansing literature, confirmed tinea typically requires targeted clinical antifungal therapy and keeping skin dry to prevent recurrence.".into(),
+        },
+        "COND_HERPES" | "HERPES (SIMPLEX / ZOSTER)" => AyurvedicSkinConcept {
+            condition_id: "COND_HERPES".into(),
+            clinical_name: "Herpes (Simplex / Zoster)".into(),
+            ayurvedic_concept: "Grouped painful/burning fluid blisters resemble classical descriptions of Visarpa (acute spreading vesicular eruption) or Pittaja Kaksha (especially dermatomal zoster).".into(),
+            traditional_dosha_lens: "Traditional Pitta-Rakta acute heat and Vata neural burning lens — strictly educational context, never an image diagnosis.".into(),
+            dataset4_query_terms: "Herpes Zoster (Shingles) vesicles burning rash".into(),
+            self_treatment_appropriate: false,
+            botanical_guidance_note: "Do NOT apply herbal pastes onto open vesicles; timely prescription antiviral evaluation (within 72 hours for shingles) is critical to reduce pain and complications.".into(),
+        },
+        "COND_IMPETIGO_BACTERIAL" | "IMPETIGO / BACTERIAL" => AyurvedicSkinConcept {
+            condition_id: "COND_IMPETIGO_BACTERIAL".into(),
+            clinical_name: "Impetigo / Bacterial".into(),
+            ayurvedic_concept: "Superficial weeping/crusted bacterial lesions correspond in traditional discussion to Vrana-upadrava / Puya-yukta Twak Vikara (exudative infected skin lesions).".into(),
+            traditional_dosha_lens: "Traditional Pitta-Kapha (exudation and warmth) conceptual framing — educational only.".into(),
+            dataset4_query_terms: "Impetigo skin infection crusting urgent".into(),
+            self_treatment_appropriate: false,
+            botanical_guidance_note: "Bacterial impetigo is contagious and commonly requires prescribed topical/oral antibiotics. Do not cover weeping or crusted sores with unsterile herbal pastes.".into(),
+        },
+        "COND_INSECT_BITE" | "INSECT BITE" => AyurvedicSkinConcept {
+            condition_id: "COND_INSECT_BITE".into(),
+            clinical_name: "Insect Bite".into(),
+            ayurvedic_concept: "Discussed classically under Kita Damsha (localized bite/sting skin reaction with swelling, warmth, or itching).".into(),
+            traditional_dosha_lens: "Traditional Pitta-Vata localized reactive heat and swelling concept — educational only.".into(),
+            dataset4_query_terms: "Allergy insect bite swelling itching rash".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Cool compresses and clean intact skin care are supportive; monitor closely for spreading warmth/pus or systemic allergy signs (hives, breathing trouble).".into(),
+        },
+        "COND_PSORIASIS" | "PSORIASIS" => AyurvedicSkinConcept {
+            condition_id: "COND_PSORIASIS".into(),
+            clinical_name: "Psoriasis".into(),
+            ayurvedic_concept: "Well-demarcated dry silvery plaques align classically with Ekakushtha and Kitibha (Kshudra Kushtha), noted for matsyashakalopama (fish-scale-like) flaking and Aswedana (reduced sweating).".into(),
+            traditional_dosha_lens: "Traditionally framed around Vata-Kapha predominance affecting Twak and Rakta — strictly conceptual, not diagnosed from an image.".into(),
+            dataset4_query_terms: "Plaque Psoriasis Psoriasis scaling skin".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Psoriasis is an immune-mediated chronic condition; moisturizing oils/barrier support and dermatologist-supervised care remain primary, with documented herbs discussed only as supportive literature.".into(),
+        },
+        "COND_URTICARIA" | "URTICARIA (HIVES)" => AyurvedicSkinConcept {
+            condition_id: "COND_URTICARIA".into(),
+            clinical_name: "Urticaria (Hives)".into(),
+            ayurvedic_concept: "Transient raised itchy wheals closely parallel classical Sheetapitta, Udarda, and Kotha in Ayurveda.".into(),
+            traditional_dosha_lens: "Traditionally described through Vata-Kapha provocation plus Pitta/Rakta warmth (especially after cold/food/medication triggers) — educational only.".into(),
+            dataset4_query_terms: "Allergy urticaria hives itching swelling".into(),
+            self_treatment_appropriate: true,
+            botanical_guidance_note: "Identify triggers cleanly; seek emergency care immediately if hives accompany lip/tongue swelling, throat tightness, dizziness, or difficulty breathing.".into(),
+        },
+        "COND_VITILIGO" | "VITILIGO" => AyurvedicSkinConcept {
+            condition_id: "COND_VITILIGO".into(),
+            clinical_name: "Vitiligo".into(),
+            ayurvedic_concept: "Smooth depigmented patches are described in classical texts as Shvitra / Kilasa involving localized pigment tissue variation.".into(),
+            traditional_dosha_lens: "Classically discussed via Bhrajaka Pitta (skin pigmentation function) alongside Vata/Kapha/Pitta subtypes — conceptual only, never diagnosed from a photo.".into(),
+            dataset4_query_terms: "Vitiligo pigment skin depigmentation".into(),
+            self_treatment_appropriate: false,
+            botanical_guidance_note: "Consult a dermatologist for confirmation and photoprotection guidance; avoid unverified irritating herbal applications (such as strong photosensitizing preparations) without specialist supervision.".into(),
+        },
+        _ => return None,
+    };
+    Some(concept)
 }
 
 #[derive(Debug, Deserialize)]
@@ -816,4 +1015,71 @@ fn load_plants_kb_json(path: &Path) -> HashMap<String, PlantMonographRecord> {
         }
     }
     map
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn workspace_root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .to_path_buf()
+    }
+
+    #[test]
+    fn test_drug_rash_ayurvedic_concept_and_plant_suppression() {
+        let concept = lookup_ayurvedic_skin_concept("COND_DRUG_RASH").expect("drug rash concept");
+        assert!(!concept.self_treatment_appropriate);
+        assert!(concept.ayurvedic_concept.contains("Rakta"));
+        assert!(concept
+            .botanical_guidance_note
+            .to_ascii_lowercase()
+            .contains("paste"));
+
+        let cfg = AppConfig::from_root(&workspace_root());
+        let kb = KnowledgeBase::load(&cfg);
+        let res = kb.map_plants_and_symptoms(&[], &[], &["COND_DRUG_RASH".into()], &[], &[], 5);
+        assert!(
+            res.matched_species.is_empty(),
+            "Drug Rash must NOT auto-recommend unrelated catalog/wild-flora plants: {:?}",
+            res.matched_species
+                .iter()
+                .map(|s| &s.scientific_name)
+                .collect::<Vec<_>>()
+        );
+        assert!(res
+            .safety_notices
+            .iter()
+            .any(|n| n.contains("Drug-induced eruptions can progress rapidly")));
+    }
+
+    #[test]
+    fn test_acne_curated_monograph_mapping() {
+        let concept = lookup_ayurvedic_skin_concept("COND_ACNE").expect("acne concept");
+        assert!(concept.self_treatment_appropriate);
+        assert!(concept.ayurvedic_concept.contains("Mukhadushika"));
+
+        let cfg = AppConfig::from_root(&workspace_root());
+        let kb = KnowledgeBase::load(&cfg);
+        let res = kb.map_plants_and_symptoms(&[], &[], &["COND_ACNE".into()], &[], &[], 5);
+        assert!(!res.matched_species.is_empty());
+        for sp in &res.matched_species {
+            assert!(
+                !sp.medicinal_uses
+                    .to_ascii_lowercase()
+                    .contains("wild flora"),
+                "Skin recommendations must not pull uncurated wild flora: {} -> {}",
+                sp.scientific_name,
+                sp.medicinal_uses
+            );
+            assert!(
+                kb.lookup_monograph(&sp.scientific_name).is_some(),
+                "Curated Acne mapping should come from plants_kb.json: {}",
+                sp.scientific_name
+            );
+        }
+    }
 }

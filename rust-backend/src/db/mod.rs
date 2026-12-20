@@ -41,6 +41,30 @@ pub struct UploadedImageRef {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct StoredImageFinding {
+    #[serde(default)]
+    pub image_index: usize,
+    #[serde(default)]
+    pub filename: String,
+    #[serde(default)]
+    pub detected_domain: String,
+    #[serde(default)]
+    pub model_used: String,
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub common_name: Option<String>,
+    #[serde(default)]
+    pub confidence: Option<f32>,
+    #[serde(default)]
+    pub is_uncertain: bool,
+    #[serde(default)]
+    pub is_unsupported: bool,
+    #[serde(default)]
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SessionAnalysisContext {
     #[serde(default)]
     pub routing_mode: Option<String>,
@@ -48,6 +72,8 @@ pub struct SessionAnalysisContext {
     pub previous_intent: Option<String>,
     #[serde(default)]
     pub uploaded_images: Vec<UploadedImageRef>,
+    #[serde(default)]
+    pub last_image_analyses: Vec<StoredImageFinding>,
     #[serde(default)]
     pub predicted_plant: Option<String>,
     #[serde(default)]

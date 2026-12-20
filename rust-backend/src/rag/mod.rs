@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::api::schemas::SourceLink;
 use crate::db::Database;
 use crate::knowledge::{tokenize_text, KnowledgeBase, SymptomRetrievalResult};
-use crate::tools::{GbifTaxonProfile, PubMedArticle, WebTools, WikipediaSummary};
+use crate::tools::PubMedArticle;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct OpenWorldBotanicalProfile {
@@ -146,9 +146,8 @@ pub fn rank_rag_chunks(
     chunks
 }
 
-/// Execute end-to-end Hybrid RAG retrieval across Dataset 4, 391-species KB,
-/// SQLite persistent RAG storage, GBIF, Wikipedia, PubMed, and public monographs.
-#[allow(clippy::too_many_arguments)]
+/// Execute local Hybrid RAG retrieval across Dataset 4, 391-species KB,
+/// monographs, and SQLite persistent RAG storage (no external web requests).
 pub async fn retrieve_hybrid_botanical_rag(
     plant_names: &[String],
     common_hints: &[String],
@@ -156,8 +155,6 @@ pub async fn retrieve_hybrid_botanical_rag(
     condition_or_query: Option<&str>,
     kb: &KnowledgeBase,
     db: &Database,
-    web_tools: &WebTools,
-    allow_live_external: bool,
 ) -> HybridRagResult {
     let mut out = HybridRagResult {
         queried_plants: plant_names.to_vec(),
@@ -170,7 +167,6 @@ pub async fn retrieve_hybrid_botanical_rag(
 
     let query_str = condition_or_query.unwrap_or("").trim();
     let mut candidate_chunks: Vec<RagEvidenceChunk> = Vec::new();
-    let mut seen_urls: HashSet<String> = HashSet::new();
 
     // 1. Dataset 4 clinical symptom / urgency / red-flag retrieval whenever health terms or symptoms appear
     if !query_str.is_empty() {
@@ -354,250 +350,18 @@ pub async fn retrieve_hybrid_botanical_rag(
             }
         }
 
-        // 2c. Live external open-world retrieval (GBIF + Wikipedia + PubMed + DDG plant-condition query)
-        let need_profile_enrichment = profile.geographic_distribution.is_empty()
-            || profile.external_summary.is_empty()
-            || profile.family.is_none()
-            || profile.literature_papers.is_empty();
-        let has_condition_focus =
-            !query_str.is_empty() && query_str.split_whitespace().count() >= 2;
-
-        if allow_live_external && (need_profile_enrichment || has_condition_focus) {
-            let lookup_name = if canonical_sci.is_empty() {
-                common_hint
-            } else {
-                canonical_sci.as_str()
-            };
-            let pubmed_query = if has_condition_focus {
-                format!(
-                    "(\"{lookup_name}\" OR \"{}\") AND (({}) OR traditional OR medicinal OR pharmacology OR safety)",
-                    common_hint,
-                    query_str
-                )
-            } else {
-                format!("\"{lookup_name}\" AND (medicinal OR traditional OR ethnobotany OR pharmacology OR toxicity)")
-            };
-            let ddg_query = if has_condition_focus {
-                format!("{lookup_name} {common_hint} traditional preparation uses safety contraindications {query_str}")
-            } else {
-                format!("{lookup_name} {common_hint} botanical distribution traditional medicinal preparation contraindications")
-            };
-
-            let (gbif_res, wiki_res, pubmed_res, web_res) = tokio::join!(
-                async {
-                    if need_profile_enrichment {
-                        web_tools.fetch_gbif_taxon(lookup_name).await.ok()
-                    } else {
-                        None
-                    }
-                },
-                async {
-                    if profile.external_summary.is_empty() {
-                        web_tools.fetch_wikipedia_botanical(lookup_name).await.ok()
-                    } else {
-                        None
-                    }
-                },
-                web_tools.search_pubmed_literature(&pubmed_query, 4),
-                web_tools.search(&ddg_query, 4),
-            );
-
-            let mut new_chunks_for_db: Vec<(
-                String,
-                String,
-                String,
-                String,
-                String,
-                Option<String>,
-            )> = Vec::new();
-
-            if let Some(gbif) = gbif_res {
-                apply_gbif_to_profile(&mut profile, &gbif);
-                let chunk_txt = format!(
-                    "Taxonomy: Kingdom {}, Phylum {}, Class {}, Order {}, Family {}, Genus {}. Common names: {}. Geographic distribution: {}.",
-                    gbif.kingdom.as_deref().unwrap_or("Plantae"),
-                    gbif.phylum.as_deref().unwrap_or("—"),
-                    gbif.class_name.as_deref().unwrap_or("—"),
-                    gbif.order.as_deref().unwrap_or("—"),
-                    gbif.family.as_deref().unwrap_or("—"),
-                    gbif.genus.as_deref().unwrap_or("—"),
-                    gbif.common_names.join(", "),
-                    gbif.geographic_distribution.join(", ")
-                );
-                let cid_key = format!(
-                    "gbif_{}",
-                    canonical_sci.to_ascii_lowercase().replace(' ', "_")
-                );
-                new_chunks_for_db.push((
-                    cid_key.clone(),
-                    canonical_sci.clone(),
-                    "gbif_taxonomy".into(),
-                    format!("GBIF Taxonomy & Distribution: {}", gbif.canonical_name),
-                    chunk_txt.clone(),
-                    Some(gbif.source_url.clone()),
-                ));
-                candidate_chunks.push(RagEvidenceChunk {
-                    chunk_id: cid_key,
-                    source_type: "gbif_taxonomy".into(),
-                    title: format!("GBIF Backbone: {}", gbif.canonical_name),
-                    content: chunk_txt,
-                    score: 1.0,
-                    source_url: Some(gbif.source_url.clone()),
-                });
-                push_source(
-                    &mut out.sources,
-                    &mut seen_urls,
-                    format!("GBIF Taxonomy: {}", gbif.canonical_name),
-                    gbif.source_url,
-                    "gbif_api",
-                    None,
-                );
-            }
-
-            if let Some(wiki) = wiki_res {
-                apply_wiki_to_profile(&mut profile, &wiki);
-                let cid_key = format!(
-                    "wiki_{}",
-                    canonical_sci.to_ascii_lowercase().replace(' ', "_")
-                );
-                new_chunks_for_db.push((
-                    cid_key.clone(),
-                    canonical_sci.clone(),
-                    "wikipedia_botany".into(),
-                    wiki.title.clone(),
-                    wiki.summary.clone(),
-                    Some(wiki.url.clone()),
-                ));
-                candidate_chunks.push(RagEvidenceChunk {
-                    chunk_id: cid_key,
-                    source_type: "wikipedia_botany".into(),
-                    title: format!("Wikipedia Botany: {}", wiki.title),
-                    content: wiki.summary.clone(),
-                    score: 0.95,
-                    source_url: Some(wiki.url.clone()),
-                });
-                push_source(
-                    &mut out.sources,
-                    &mut seen_urls,
-                    wiki.title,
-                    wiki.url,
-                    "wikipedia_rest",
-                    Some(wiki.summary.chars().take(180).collect()),
-                );
-            }
-
-            if let Ok(papers) = pubmed_res {
-                for art in papers {
-                    if !profile.literature_papers.iter().any(|p| p.pmid == art.pmid) {
-                        profile.literature_papers.push(art.clone());
-                    }
-                    if !out.pubmed_papers.iter().any(|p| p.pmid == art.pmid) {
-                        out.pubmed_papers.push(art.clone());
-                    }
-                    let txt = format!(
-                        "Published research (PMID {}): {} Journal: {} ({})",
-                        art.pmid, art.title, art.journal, art.pubdate
-                    );
-                    let cid_key = format!("pmid_{}", art.pmid);
-                    new_chunks_for_db.push((
-                        cid_key.clone(),
-                        canonical_sci.clone(),
-                        "pubmed_research".into(),
-                        art.title.clone(),
-                        txt.clone(),
-                        Some(art.url.clone()),
-                    ));
-                    candidate_chunks.push(RagEvidenceChunk {
-                        chunk_id: cid_key,
-                        source_type: "pubmed_research".into(),
-                        title: format!("PubMed PMID {}: {}", art.pmid, art.title),
-                        content: txt,
-                        score: 1.05,
-                        source_url: Some(art.url.clone()),
-                    });
-                    push_source(
-                        &mut out.sources,
-                        &mut seen_urls,
-                        art.title,
-                        art.url,
-                        "pubmed_eutilities",
-                        Some(format!("{} ({})", art.journal, art.pubdate)),
-                    );
-                }
-            }
-
-            if let Ok(sr) = web_res {
-                for item in sr.results.iter().take(3) {
-                    let cid_key = format!(
-                        "web_{}",
-                        item.url
-                            .len()
-                            .saturating_mul(31)
-                            .wrapping_add(item.title.len())
-                    );
-                    new_chunks_for_db.push((
-                        cid_key.clone(),
-                        canonical_sci.clone(),
-                        "external_monograph".into(),
-                        item.title.clone(),
-                        item.snippet.clone(),
-                        Some(item.url.clone()),
-                    ));
-                    candidate_chunks.push(RagEvidenceChunk {
-                        chunk_id: cid_key,
-                        source_type: "external_monograph".into(),
-                        title: item.title.clone(),
-                        content: item.snippet.clone(),
-                        score: 0.85,
-                        source_url: Some(item.url.clone()),
-                    });
-                    push_source(
-                        &mut out.sources,
-                        &mut seen_urls,
-                        item.title.clone(),
-                        item.url.clone(),
-                        &item.domain,
-                        Some(item.snippet.clone()),
-                    );
-                }
-                if let Some(first) = sr.results.first() {
-                    if let Ok(page) = web_tools.fetch_page(&first.url).await {
-                        let snippet: String = page.extracted_text.chars().take(1200).collect();
-                        if !snippet.trim().is_empty() {
-                            candidate_chunks.push(RagEvidenceChunk {
-                                chunk_id: format!("page_{}", first.url.len()),
-                                source_type: "external_monograph".into(),
-                                title: page.title.clone(),
-                                content: snippet,
-                                score: 0.92,
-                                source_url: Some(page.final_url.clone()),
-                            });
-                        }
-                    }
-                }
-            }
-
-            profile.updated_at = Utc::now().to_rfc3339();
-            if let Ok(val) = serde_json::to_value(&profile) {
-                let primary_common = profile
-                    .common_names
-                    .first()
-                    .map(String::as_str)
-                    .unwrap_or("");
-                let _ = db
-                    .upsert_botanical_rag_profile(&canonical_sci, primary_common, &val)
-                    .await;
-            }
-            if !new_chunks_for_db.is_empty() {
-                let _ = db.upsert_rag_chunks(&new_chunks_for_db).await;
-            }
-        }
-
         out.plant_profiles.push(profile);
     }
 
-    // 3. Always add top general matching species / Dataset 4 snippets if plant_names was empty
-    if plant_names.is_empty() && !query_str.is_empty() {
+    // 3. Add top general matching species snippets when plant_names is empty,
+    //    except when the clinical query represents an acute contraindicated skin pattern.
+    let q_low = query_str.to_ascii_lowercase();
+    let skip_auto_plants = q_low.contains("adverse drug reaction")
+        || q_low.contains("drug rash")
+        || q_low.contains("stevens-johnson")
+        || q_low.contains("herpes")
+        || q_low.contains("impetigo");
+    if plant_names.is_empty() && !query_str.is_empty() && !skip_auto_plants {
         let local_matches =
             kb.map_plants_and_symptoms(&[], &[query_str.to_string()], &[], &[], &[], 3);
         for sp in local_matches.matched_species {
@@ -633,61 +397,225 @@ pub async fn retrieve_hybrid_botanical_rag(
     out
 }
 
-fn push_source(
-    sources: &mut Vec<SourceLink>,
-    seen: &mut HashSet<String>,
-    title: String,
-    url: String,
-    source_tag: &str,
-    snippet: Option<String>,
+/// Enrich a local HybridRagResult with peer-reviewed external Ayurvedic/dermatological research
+/// from PubMed & EuropePMC (strictly filtered for plant + condition relevance and cached to SQLite).
+pub async fn enrich_hybrid_rag_with_external_research(
+    rag: &mut HybridRagResult,
+    web_tools: &crate::tools::WebTools,
+    db: &Database,
+    primary_plants: &[String],
+    skin_condition_names: &[String],
+    self_treatment_appropriate: bool,
+    topic_query: Option<&str>,
 ) {
-    if url.trim().is_empty() || !seen.insert(url.clone()) {
+    let mut cond_terms: Vec<String> = Vec::new();
+    for cname in skin_condition_names {
+        let low = cname.trim().to_ascii_lowercase();
+        if low.contains("acne") {
+            cond_terms.extend(["acne".into(), "acne vulgaris".into()]);
+        } else if low.contains("psoriasis") {
+            cond_terms.push("psoriasis".into());
+        } else if low.contains("eczema") || low.contains("atopic") {
+            cond_terms.extend(["eczema".into(), "atopic dermatitis".into()]);
+        } else if low.contains("urticaria") || low.contains("hives") {
+            cond_terms.push("urticaria".into());
+        } else if low.contains("fungal") || low.contains("tinea") {
+            cond_terms.extend([
+                "tinea".into(),
+                "dermatophytosis".into(),
+                "antifungal".into(),
+            ]);
+        } else if low.contains("drug rash") || low.contains("eruption") {
+            cond_terms.extend(["drug eruption".into(), "adverse drug reaction".into()]);
+        } else if low.contains("contact dermatitis") {
+            cond_terms.push("contact dermatitis".into());
+        } else if low.contains("folliculitis") {
+            cond_terms.push("folliculitis".into());
+        } else if low.contains("herpes") {
+            cond_terms.extend(["herpes".into(), "herpes zoster".into()]);
+        } else if low.contains("impetigo") {
+            cond_terms.push("impetigo".into());
+        } else if low.contains("vitiligo") {
+            cond_terms.push("vitiligo".into());
+        } else if low.contains("insect bite") {
+            cond_terms.extend(["insect bite".into(), "pruritus".into()]);
+        } else if !low.is_empty() {
+            cond_terms.push(low);
+        }
+    }
+
+    let topic_low = topic_query.unwrap_or("").to_ascii_lowercase();
+    let topic_asks_research_or_skin = [
+        "research",
+        "study",
+        "studies",
+        "clinical",
+        "evidence",
+        "trial",
+        "pubmed",
+        "journal",
+        "ayush",
+        "skin",
+        "rash",
+        "acne",
+        "eczema",
+        "psoriasis",
+        "urticaria",
+        "fungal",
+        "tinea",
+    ]
+    .iter()
+    .any(|kw| topic_low.contains(kw));
+
+    if primary_plants.is_empty() && cond_terms.is_empty() && !topic_asks_research_or_skin {
         return;
     }
-    sources.push(SourceLink {
-        title,
-        url: Some(url),
-        source: Some(source_tag.into()),
-        snippet,
-    });
-}
 
-fn apply_gbif_to_profile(p: &mut OpenWorldBotanicalProfile, g: &GbifTaxonProfile) {
-    if !g.canonical_name.is_empty() && p.scientific_name.is_empty() {
-        p.scientific_name = g.canonical_name.clone();
-    }
-    p.kingdom = g.kingdom.clone().or(p.kingdom.take());
-    p.phylum = g.phylum.clone().or(p.phylum.take());
-    p.class_name = g.class_name.clone().or(p.class_name.take());
-    p.order = g.order.clone().or(p.order.take());
-    p.family = p.family.take().or_else(|| g.family.clone());
-    p.genus = p.genus.take().or_else(|| g.genus.clone());
-    for cn in &g.common_names {
-        if !p.common_names.iter().any(|x| x.eq_ignore_ascii_case(cn)) {
-            p.common_names.push(cn.clone());
+    let mut fetched: Vec<PubMedArticle> = Vec::new();
+    let mut seen_urls: HashSet<String> = HashSet::new();
+
+    if !primary_plants.is_empty() && !cond_terms.is_empty() {
+        // Run plant+condition paper lookup AND condition-alternative plant research concurrently
+        let alt_fut = async {
+            if self_treatment_appropriate {
+                web_tools
+                    .search_ayurvedic_research(&[], &cond_terms, None, true, 3)
+                    .await
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            }
+        };
+        let (pair_res, alt_res) = tokio::join!(
+            web_tools.search_ayurvedic_research(primary_plants, &cond_terms, None, true, 3),
+            alt_fut
+        );
+        if let Ok(list) = pair_res {
+            for mut art in list {
+                art.relevance_note = format!(
+                    "Specific research on {} + {}: {}",
+                    primary_plants.join("/"),
+                    skin_condition_names.join("/"),
+                    art.study_type
+                );
+                if seen_urls.insert(art.url.clone()) {
+                    fetched.push(art);
+                }
+            }
         }
-    }
-    for d in &g.geographic_distribution {
-        if !p
-            .geographic_distribution
-            .iter()
-            .any(|x| x.eq_ignore_ascii_case(d))
+        for mut art in alt_res {
+            art.relevance_note = format!(
+                "Condition-relevant Ayurvedic/plant study for {}: {}",
+                skin_condition_names.join("/"),
+                art.study_type
+            );
+            if seen_urls.insert(art.url.clone()) {
+                fetched.push(art);
+            }
+        }
+    } else if !cond_terms.is_empty() {
+        let topic_hint = if self_treatment_appropriate {
+            None
+        } else {
+            Some("clinical diagnosis safety")
+        };
+        if let Ok(list) = web_tools
+            .search_ayurvedic_research(&[], &cond_terms, topic_hint, true, 4)
+            .await
         {
-            p.geographic_distribution.push(d.clone());
+            for art in list {
+                if seen_urls.insert(art.url.clone()) {
+                    fetched.push(art);
+                }
+            }
+        }
+    } else if !primary_plants.is_empty() {
+        let tq = topic_query.filter(|_| topic_asks_research_or_skin);
+        if let Ok(list) = web_tools
+            .search_ayurvedic_research(primary_plants, &[], tq, false, 3)
+            .await
+        {
+            for art in list {
+                if seen_urls.insert(art.url.clone()) {
+                    fetched.push(art);
+                }
+            }
+        }
+    } else if topic_asks_research_or_skin {
+        if let Ok(list) = web_tools
+            .search_ayurvedic_research(&[], &[], topic_query, false, 3)
+            .await
+        {
+            for art in list {
+                if seen_urls.insert(art.url.clone()) {
+                    fetched.push(art);
+                }
+            }
         }
     }
-    if !p.sources.contains(&g.source_url) {
-        p.sources.push(g.source_url.clone());
-    }
-}
 
-fn apply_wiki_to_profile(p: &mut OpenWorldBotanicalProfile, w: &WikipediaSummary) {
-    if p.external_summary.is_empty() {
-        p.external_summary = w.summary.chars().take(1200).collect();
+    if fetched.is_empty() {
+        rag.retrieval_notes.push(
+            "External Ayurvedic/PubMed research query returned 0 matching peer-reviewed articles (or external network unavailable).".into(),
+        );
+        return;
     }
-    if !p.sources.contains(&w.url) {
-        p.sources.push(w.url.clone());
+
+    let entity_key = primary_plants
+        .first()
+        .cloned()
+        .or_else(|| skin_condition_names.first().cloned())
+        .unwrap_or_else(|| "ayurveda_research".into());
+
+    let mut db_chunks: Vec<(String, String, String, String, String, Option<String>)> = Vec::new();
+    for art in fetched {
+        rag.sources.push(SourceLink {
+            title: format!("{} ({} {})", art.title, art.journal, art.pubdate),
+            url: Some(art.url.clone()),
+            source: Some("pubmed_ayurveda_research".into()),
+            snippet: if art.abstract_snippet.is_empty() {
+                Some(art.relevance_note.clone())
+            } else {
+                Some(art.abstract_snippet.clone())
+            },
+        });
+        rag.ranked_chunks.push(RagEvidenceChunk {
+            chunk_id: format!("ext_{}", art.pmid),
+            source_type: "pubmed_research".into(),
+            title: art.title.clone(),
+            content: if art.abstract_snippet.is_empty() {
+                format!("{} — {} ({})", art.relevance_note, art.journal, art.pubdate)
+            } else {
+                format!(
+                    "[{}] {} ({}, {}): {}",
+                    art.study_type,
+                    art.journal,
+                    art.pubdate,
+                    art.relevance_note,
+                    art.abstract_snippet
+                )
+            },
+            score: 1.25,
+            source_url: Some(art.url.clone()),
+        });
+        db_chunks.push((
+            format!("ext_{}", art.pmid),
+            entity_key.clone(),
+            "pubmed_research".into(),
+            art.title.clone(),
+            art.abstract_snippet.clone(),
+            Some(art.url.clone()),
+        ));
+        rag.pubmed_papers.push(art);
     }
+
+    if !db_chunks.is_empty() {
+        let _ = db.upsert_rag_chunks(&db_chunks).await;
+    }
+    rag.retrieval_notes.push(format!(
+        "Retrieved {} relevant peer-reviewed Ayurvedic/dermatological study record(s) from EuropePMC/PubMed.",
+        rag.pubmed_papers.len()
+    ));
 }
 
 /// Format structured Hybrid RAG dossier cleanly for Gemini prompt grounding or API metadata.
@@ -765,16 +693,31 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
         let pubs: Vec<String> = rag
             .pubmed_papers
             .iter()
-            .take(4)
+            .take(5)
             .map(|a| {
+                let st = if a.study_type.is_empty() {
+                    "Peer-Reviewed"
+                } else {
+                    a.study_type.as_str()
+                };
+                let rel = if a.relevance_note.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | {}", a.relevance_note)
+                };
+                let abs = if a.abstract_snippet.is_empty() {
+                    String::new()
+                } else {
+                    format!("\n  Abstract finding: {}", a.abstract_snippet)
+                };
                 format!(
-                    "- [PMID {}] {} — {} ({}) {}",
+                    "- [{st}{rel} | ID {}] {} — {} ({}) {}{abs}",
                     a.pmid, a.title, a.journal, a.pubdate, a.url
                 )
             })
             .collect();
         parts.push(format!(
-            "Published Peer-Reviewed Literature (PubMed):\n{}",
+            "External Peer-Reviewed Ayurvedic & Clinical Research (PubMed / EuropePMC):\n{}",
             pubs.join("\n")
         ));
     }

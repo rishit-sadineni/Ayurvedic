@@ -847,9 +847,125 @@ impl WebTools {
                 journal,
                 pubdate,
                 url: format!("https://pubmed.ncbi.nlm.nih.gov/{pmid}/"),
+                abstract_snippet: String::new(),
+                study_type: "PubMed Indexed".into(),
+                relevance_note: String::new(),
             });
         }
         Ok(articles)
+    }
+
+    /// Search peer-reviewed Ayurvedic & dermatological literature using EuropePMC (with full abstracts &
+    /// PubMed/PMC/AYUSH journal indexing) and PubMed E-utilities fallback, strictly filtering out unrelated papers.
+    pub async fn search_ayurvedic_research(
+        &self,
+        plant_terms: &[String],
+        condition_terms: &[String],
+        topic_query: Option<&str>,
+        require_condition_match: bool,
+        max_results: usize,
+    ) -> Result<Vec<PubMedArticle>, String> {
+        let mut clauses: Vec<String> = Vec::new();
+        let clean_plants: Vec<String> = plant_terms
+            .iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let clean_conds: Vec<String> = condition_terms
+            .iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        if !clean_plants.is_empty() {
+            let p_or: Vec<String> = clean_plants
+                .iter()
+                .take(3)
+                .map(|p| format!("\"{p}\""))
+                .collect();
+            clauses.push(format!("({})", p_or.join(" OR ")));
+        }
+        if !clean_conds.is_empty() {
+            let c_or: Vec<String> = clean_conds
+                .iter()
+                .take(4)
+                .map(|c| format!("\"{c}\""))
+                .collect();
+            clauses.push(format!("({})", c_or.join(" OR ")));
+        } else if let Some(tq) = topic_query.map(str::trim).filter(|s| !s.is_empty()) {
+            let sanitized = sanitize_search_query(tq).map_err(|e| e.to_string())?;
+            clauses.push(format!("({sanitized})"));
+        }
+
+        if clauses.is_empty() {
+            return Ok(Vec::new());
+        }
+        if clean_plants.is_empty() && topic_query.is_none() {
+            // Alternative-plant / condition searches must specifically target Ayurvedic/herbal plant literature
+            clauses.push(
+                "(Ayurveda OR AYUSH OR herbal OR \"medicinal plant\" OR phytotherapy)".into(),
+            );
+        } else {
+            clauses.push(
+                "(Ayurveda OR herbal OR \"medicinal plant\" OR dermatology OR \"clinical trial\" OR \"systematic review\")".into(),
+            );
+        }
+        let final_q = sanitize_search_query(&clauses.join(" AND ")).map_err(|e| e.to_string())?;
+
+        let mut epmc_url =
+            Url::parse("https://www.ebi.ac.uk/europepmc/webservices/rest/search").expect("valid");
+        epmc_url
+            .query_pairs_mut()
+            .append_pair("query", &final_q)
+            .append_pair("format", "json")
+            .append_pair("resultType", "core")
+            .append_pair(
+                "pageSize",
+                &max_results.saturating_mul(3).clamp(6, 15).to_string(),
+            );
+
+        let mut hits = Vec::new();
+        if let Ok(resp) = self
+            .client
+            .get(epmc_url)
+            .timeout(Duration::from_secs(6))
+            .header("User-Agent", "AyurvedicClinicalResearch/1.0")
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(body_text) = resp.text().await {
+                    hits = parse_europepmc_json(
+                        &body_text,
+                        &clean_plants,
+                        &clean_conds,
+                        require_condition_match,
+                        max_results,
+                    );
+                }
+            }
+        }
+
+        if hits.is_empty() {
+            if let Ok(pm) = self.search_pubmed_literature(&final_q, max_results).await {
+                for art in pm {
+                    let t_low = art.title.to_ascii_lowercase();
+                    let p_ok = clean_plants.is_empty()
+                        || clean_plants
+                            .iter()
+                            .any(|p| t_low.contains(&p.to_ascii_lowercase()));
+                    let c_ok = !require_condition_match
+                        || clean_conds.is_empty()
+                        || clean_conds
+                            .iter()
+                            .any(|c| t_low.contains(&c.to_ascii_lowercase()));
+                    if p_ok && c_ok {
+                        hits.push(art);
+                    }
+                }
+            }
+        }
+        Ok(hits)
     }
 }
 
@@ -883,6 +999,212 @@ pub struct PubMedArticle {
     pub journal: String,
     pub pubdate: String,
     pub url: String,
+    #[serde(default)]
+    pub abstract_snippet: String,
+    #[serde(default)]
+    pub study_type: String,
+    #[serde(default)]
+    pub relevance_note: String,
+}
+
+fn strip_simple_xml_tags(input: &str) -> String {
+    let re = Regex::new(r"<[^>]+>").expect("valid");
+    let stripped = re.replace_all(input, " ");
+    stripped.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Parse EuropePMC `/rest/search` JSON, enforcing plant+condition relevance and journal credibility weighting.
+pub fn parse_europepmc_json(
+    raw: &str,
+    plant_terms: &[String],
+    condition_terms: &[String],
+    require_condition_match: bool,
+    max_results: usize,
+) -> Vec<PubMedArticle> {
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return Vec::new();
+    };
+    let Some(items) = val.pointer("/resultList/result").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+
+    let p_lows: Vec<String> = plant_terms
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| s.len() >= 3)
+        .collect();
+    let c_lows: Vec<String> = condition_terms
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| s.len() >= 3)
+        .collect();
+
+    let mut scored: Vec<(i32, PubMedArticle)> = Vec::new();
+    for item in items {
+        let title = strip_simple_xml_tags(item.get("title").and_then(|v| v.as_str()).unwrap_or(""));
+        if title.is_empty() {
+            continue;
+        }
+        let abs_raw = item
+            .get("abstractText")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let abs_clean = strip_simple_xml_tags(abs_raw);
+        let title_low = title.to_ascii_lowercase();
+        let corpus = format!("{title_low} {}", abs_clean.to_ascii_lowercase());
+
+        // Reject unrelated plant-only papers (e.g. crop yield / unrelated chemistry) when a condition is given
+        let plant_hits = p_lows
+            .iter()
+            .filter(|p| corpus.contains(p.as_str()))
+            .count();
+        if !p_lows.is_empty() && plant_hits == 0 {
+            continue;
+        }
+        let cond_hits = c_lows
+            .iter()
+            .filter(|c| corpus.contains(c.as_str()))
+            .count();
+        if require_condition_match && !c_lows.is_empty() && cond_hits == 0 {
+            continue;
+        }
+
+        let pmid = item
+            .get("pmid")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let pmcid = item
+            .get("pmcid")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let doi = item
+            .get("doi")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+
+        let url = if !pmid.is_empty() {
+            format!("https://pubmed.ncbi.nlm.nih.gov/{pmid}/")
+        } else if !pmcid.is_empty() {
+            format!("https://europepmc.org/article/PMC/{pmcid}")
+        } else if !doi.is_empty() {
+            format!("https://doi.org/{doi}")
+        } else {
+            continue;
+        };
+
+        let journal = item
+            .pointer("/journalInfo/journal/title")
+            .or_else(|| item.get("journalTitle"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("Peer-Reviewed Biomedical Literature")
+            .trim()
+            .to_string();
+        let pubdate = item
+            .get("pubYear")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+
+        let pub_types: Vec<String> = item
+            .pointer("/pubTypeList/pubType")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.to_ascii_lowercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let study_type = if pub_types
+            .iter()
+            .any(|t| t.contains("systematic review") || t.contains("meta-analysis"))
+            || title_low.contains("systematic review")
+            || title_low.contains("meta-analysis")
+        {
+            "Systematic Review / Meta-Analysis".to_string()
+        } else if pub_types
+            .iter()
+            .any(|t| t.contains("randomized") || t.contains("clinical trial"))
+            || corpus.contains("randomized controlled trial")
+            || corpus.contains("clinical trial")
+        {
+            "Clinical Trial / Study".to_string()
+        } else if pub_types.iter().any(|t| t.contains("review")) {
+            "Review Article".to_string()
+        } else {
+            "Peer-Reviewed Research".to_string()
+        };
+
+        let j_low = journal.to_ascii_lowercase();
+        let mut score = (plant_hits as i32 * 4) + (cond_hits as i32 * 5);
+        if p_lows.iter().any(|p| title_low.contains(p.as_str())) {
+            score += 4;
+        }
+        if c_lows.iter().any(|c| title_low.contains(c.as_str())) {
+            score += 5;
+        }
+        if j_low.contains("ayurved")
+            || j_low.contains("ayu")
+            || j_low.contains("ethnopharmacol")
+            || j_low.contains("dermatol")
+            || j_low.contains("integr")
+            || j_low.contains("phytother")
+            || j_low.contains("traditional")
+        {
+            score += 4;
+        }
+        if study_type.starts_with("Systematic Review") || study_type.starts_with("Clinical Trial") {
+            score += 4;
+        }
+
+        let abstract_snippet = if abs_clean.chars().count() > 360 {
+            let clip: String = abs_clean.chars().take(357).collect();
+            format!("{clip}...")
+        } else {
+            abs_clean
+        };
+
+        let relevance_note = if !c_lows.is_empty() && !p_lows.is_empty() {
+            format!("Matches plant + condition literature ({study_type})")
+        } else if !c_lows.is_empty() {
+            format!("Condition-relevant plant research ({study_type})")
+        } else {
+            format!("Botanical/Ayurvedic literature ({study_type})")
+        };
+
+        scored.push((
+            score,
+            PubMedArticle {
+                pmid: if !pmid.is_empty() {
+                    pmid
+                } else if !pmcid.is_empty() {
+                    pmcid
+                } else {
+                    doi
+                },
+                title,
+                journal,
+                pubdate,
+                url,
+                abstract_snippet,
+                study_type,
+                relevance_note,
+            },
+        ));
+    }
+
+    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    scored
+        .into_iter()
+        .take(max_results)
+        .map(|(_, a)| a)
+        .collect()
 }
 
 pub fn parse_ddg_html(html_str: &str, max_results: usize) -> Vec<SearchResultItem> {
@@ -936,4 +1258,48 @@ pub fn parse_ddg_html(html_str: &str, max_results: usize) -> Vec<SearchResultIte
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_europepmc_filters_unrelated_papers_and_ranks_relevant() {
+        let sample = serde_json::json!({
+            "resultList": {
+                "result": [
+                    {
+                        "pmid": "11111111",
+                        "title": "Agricultural fertilizer yield of Ocimum tenuiflorum crops",
+                        "journalInfo": {"journal": {"title": "Agronomy Today"}},
+                        "pubYear": "2023",
+                        "abstractText": "Nitrogen soil fertilizer increased leaf biomass."
+                    },
+                    {
+                        "pmid": "22222222",
+                        "title": "Randomized controlled clinical trial of Azadirachta indica extract in acne vulgaris",
+                        "journalInfo": {"journal": {"title": "Journal of Ayurveda and Integrative Medicine"}},
+                        "pubYear": "2024",
+                        "pubTypeList": {"pubType": ["Clinical Trial", "Journal Article"]},
+                        "abstractText": "Patients with facial <i>acne</i> showed inflammatory lesion reduction with topical Azadirachta indica."
+                    }
+                ]
+            }
+        })
+        .to_string();
+
+        let filtered = parse_europepmc_json(
+            &sample,
+            &["Azadirachta indica".into(), "Ocimum tenuiflorum".into()],
+            &["acne".into()],
+            true,
+            5,
+        );
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].pmid, "22222222");
+        assert_eq!(filtered[0].study_type, "Clinical Trial / Study");
+        assert!(filtered[0].abstract_snippet.contains("facial acne"));
+        assert!(!filtered[0].abstract_snippet.contains("<i>"));
+    }
 }

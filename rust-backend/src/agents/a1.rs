@@ -83,7 +83,6 @@ pub struct A1Output {
     pub validation_status: String,
     pub has_oversized_input: bool,
     pub routing_mode: String,
-    pub needs_web_search: bool,
     pub available_modalities: AvailableModalities,
     pub plant_image: Option<ImagePayloadMeta>,
     pub skin_image: Option<ImagePayloadMeta>,
@@ -356,7 +355,7 @@ pub fn classify_text_intent(
     text: &str,
     has_plant_image: bool,
     has_skin_image: bool,
-) -> (String, bool, Vec<String>) {
+) -> (String, Vec<String>) {
     let url_re = Regex::new(r"(?i)https?://\S+").expect("valid");
     let urls: Vec<String> = url_re
         .find_iter(text)
@@ -367,7 +366,7 @@ pub fn classify_text_intent(
         r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
     ).expect("valid");
     let plant_re = Regex::new(
-        r"(?i)\b(?:ayurved|ayurvedic|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
+        r"(?i)\b(?:ayurved|ayurvedic|ayurveda|tridosha|dosha|doshas|vata|pitta|kapha|prakriti|kushtha|vicharchika|mukhadushika|dadru|visarpa|sheetapitta|shvitra|ekakushtha|rasayana|churna|kwatha|lepa|taila|ghrita|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
     ).expect("valid");
     let latin_binomial_re = Regex::new(
         r"\b[A-Z][a-z]{2,}\s+(?:[a-z-]+(?:folia|flora|indica|sativa|sativum|officinalis|angustifolia|chamomilla|vulgaris|purpurea|biloba|deliciosa|sinensis|verum|globulus|canina|rubiginosa|alba|nigra|rubra|piperita|rosmarinus|nucifera|chinensis|asiatica|tenuiflorum)|sp\.|spp\.)\b",
@@ -375,26 +374,18 @@ pub fn classify_text_intent(
     let code_math_re = Regex::new(
         r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|c|sql|html|css|constructor|inheritance|polymorphism|class|function|method|loop|array|algorithm|code|program|script|compile|syntax|equation|integral|derivative|matrix|algebra|calculus|prime|snippet)\b|line\s+by\s+line|\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+)",
     ).expect("valid");
-    let web_re = Regex::new(
-        r"(?i)\b(?:search\s+the\s+web|web\s+search|look\s+up\s+online|latest|recent|current|news|today|2025|2026|website|webpage|pubmed|nccih|wikipedia|source\s+link)\b",
-    ).expect("valid");
 
     if has_plant_image && (has_skin_image || !text.is_empty()) {
         if has_skin_image || (sym_re.is_match(text) && !plant_re.is_match(text)) {
-            return ("combined".into(), false, urls);
+            return ("combined".into(), urls);
         }
-        return ("plant_only".into(), false, urls);
+        return ("plant_only".into(), urls);
     }
     if has_plant_image {
-        return ("plant_only".into(), false, urls);
+        return ("plant_only".into(), urls);
     }
     if has_skin_image {
-        return ("symptoms_only".into(), false, urls);
-    }
-
-    let wants_web = !urls.is_empty() || web_re.is_match(text);
-    if !urls.is_empty() && !sym_re.is_match(text) {
-        return ("external_research".into(), true, urls);
+        return ("symptoms_only".into(), urls);
     }
 
     let has_sym = sym_re.is_match(text);
@@ -403,16 +394,16 @@ pub fn classify_text_intent(
     let has_code_math = code_math_re.is_match(text);
 
     if has_code_math && !has_sym && !has_plant {
-        return ("general_chat".into(), wants_web, urls);
+        return ("general_chat".into(), urls);
     }
     if has_plant && !has_code_math {
-        return ("botanical_query".into(), wants_web, urls);
+        return ("botanical_query".into(), urls);
     }
     if has_sym {
-        return ("symptoms_only".into(), wants_web, urls);
+        return ("symptoms_only".into(), urls);
     }
 
-    ("general_chat".into(), wants_web, urls)
+    ("general_chat".into(), urls)
 }
 
 pub fn run_a1(
@@ -536,8 +527,8 @@ pub fn run_a1(
         list: modality_list,
     };
 
-    let (routing_mode, needs_web_search, detected_urls) = if !errors.is_empty() {
-        ("invalid".into(), false, Vec::new())
+    let (routing_mode, detected_urls) = if !errors.is_empty() {
+        ("invalid".into(), Vec::new())
     } else {
         classify_text_intent(
             normalized_text.as_deref().unwrap_or(""),
@@ -595,7 +586,6 @@ pub fn run_a1(
         validation_status,
         has_oversized_input,
         routing_mode,
-        needs_web_search,
         available_modalities,
         plant_image: plant_meta,
         skin_image: skin_meta,

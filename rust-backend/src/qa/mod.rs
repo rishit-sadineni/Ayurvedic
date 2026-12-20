@@ -1,5 +1,4 @@
 //! Deterministic local question-answering system (arithmetic, greetings, identity, FAQs, programming KB).
-//! Explicitly reports limitations and uses public web search fallback when external information is needed.
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -44,7 +43,7 @@ pub fn answer_deterministic(
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "greeting".into(),
-            answer: "Hello! I am your Ayurvedic & Botanical Decision-Support Assistant. You can upload a medicinal plant/leaf photo, upload a skin condition photo, describe symptoms, ask about medicinal plants, search public websites, or ask basic math and programming reference questions.".into(),
+            answer: "Hello! I am your Ayurvedic & Botanical Decision-Support Assistant. You can upload medicinal plant or skin photos, describe symptoms, ask about medicinal plants, or ask math and programming reference questions.".into(),
             needs_web_search: false,
             topic: None,
         };
@@ -59,7 +58,7 @@ pub fn answer_deterministic(
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "identity".into(),
-            answer: "I am the Ayurvedic AI Assistant (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, public web search, and a deterministic local Q&A knowledge base (note: general Q&A uses local rules and web search rather than a generative LLM).".into(),
+            answer: "I am the Ayurvedic AI Assistant (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, and a local Q&A knowledge base paired with Google Gemini.".into(),
             needs_web_search: false,
             topic: Some("assistant_identity".into()),
         };
@@ -85,9 +84,9 @@ pub fn answer_deterministic(
                 }
                 return DeterministicQaOutcome {
                     answered_locally: false,
-                    category: "general_followup_web".into(),
+                    category: "general_followup".into(),
                     answer: String::new(),
-                    needs_web_search: true,
+                    needs_web_search: false,
                     topic: Some(topic.clone()),
                 };
             }
@@ -181,12 +180,12 @@ pub fn answer_deterministic(
         };
     }
 
-    // 7. Unknown general question -> delegate to public web search & page extraction (honest, no hallucination).
+    // 7. General question -> handled by local datasets or Gemini.
     DeterministicQaOutcome {
         answered_locally: false,
-        category: "web_fallback".into(),
+        category: "llm_general".into(),
         answer: String::new(),
-        needs_web_search: true,
+        needs_web_search: false,
         topic: Some(trimmed.to_string()),
     }
 }

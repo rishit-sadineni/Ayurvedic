@@ -85,7 +85,7 @@ pub fn resolve_conversation_references(
     }
 
     let ref_re = Regex::new(
-        r"(?i)\b(?:it|its|this|that|these|those|the\s+plant|this\s+plant|that\s+plant|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|this\s+flower|that\s+flower|this\s+tree|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about|where\s+does\s+it\s+grow)\b",
+        r"(?i)\b(?:it|its|this|that|these|those|both|the\s+plant|this\s+plant|that\s+plant|the\s+plants|the\s+herb|this\s+herb|that\s+herb|this\s+species|that\s+species|this\s+flower|that\s+flower|this\s+tree|the\s+leaf|its\s+leaf|its\s+leaves|the\s+leaves|this\s+condition|that\s+condition|this\s+disease|that\s+disease|this\s+rash|that\s+rash|previous\s+image|last\s+image|first\s+image|second\s+image|third\s+image|image\s*1|image\s*2|image\s*3|plant\s+you\s+identified|condition\s+you\s+identified|earlier|previous|above|same\s+plant|what\s+did\s+we\s+find|remind\s+me|watch\s+out|red\s+flag|warning\s+sign|in\s+more\s+detail|more\s+details|explain\s+that|elaborate|tell\s+me\s+more|what\s+about|where\s+does\s+it\s+grow)\b",
     )
     .expect("valid");
 
@@ -148,6 +148,125 @@ pub fn resolve_conversation_references(
     let prev_was_general = prev_intent == "general_chat" || prev_intent == "external_research";
     let prev_was_skin_or_sym = prev_intent == "symptoms_only" || prev_intent == "symptoms_followup";
     let prev_was_plant = prev_intent == "plant_only" || prev_intent == "botanical_query";
+
+    // Gather all active plants from multi-image context + catalog matches
+    let mut all_session_plants: Vec<String> = Vec::new();
+    for item in &ctx.last_image_analyses {
+        if item.detected_domain == "Plant" && !item.is_unsupported {
+            if let Some(ref lbl) = item.label {
+                if !lbl.is_empty()
+                    && !all_session_plants
+                        .iter()
+                        .any(|p| p.eq_ignore_ascii_case(lbl))
+                {
+                    all_session_plants.push(lbl.clone());
+                }
+            }
+        }
+    }
+    if let Some(ref sci) = latest_plant {
+        if !all_session_plants
+            .iter()
+            .any(|p| p.eq_ignore_ascii_case(sci))
+        {
+            all_session_plants.insert(0, sci.clone());
+        }
+    }
+
+    // Ordinal reference resolution for multi-image turns ("first image", "image 2", "second photo")
+    let ordinal_idx = if low.contains("first image")
+        || low.contains("image 1")
+        || low.contains("1st image")
+    {
+        Some(1usize)
+    } else if low.contains("second image") || low.contains("image 2") || low.contains("2nd image") {
+        Some(2usize)
+    } else if low.contains("third image") || low.contains("image 3") || low.contains("3rd image") {
+        Some(3usize)
+    } else {
+        None
+    };
+
+    // Mixed plant + skin follow-up (or connecting Image 1 plant with Image 2 skin without re-uploading)
+    let mentions_both = low.contains("both")
+        || low.contains("these images")
+        || low.contains("all images")
+        || (has_plant
+            && has_skin
+            && (explicit_plant_word || mentions_plant_use)
+            && (mentions_skin_meaning
+                || mentions_red_flags
+                || prev_intent == "combined"
+                || low.contains("skin")
+                || low.contains("condition")));
+
+    if mentions_both && has_plant && has_skin {
+        let skin_name = ctx.skin_top_prediction.clone().unwrap_or_default();
+        let combined_label = format!("{} + {}", all_session_plants.join(", "), skin_name);
+        return ResolvedContext {
+            is_followup: true,
+            resolved_entity: Some(combined_label.clone()),
+            resolved_entity_kind: Some("mixed_plant_skin".into()),
+            focus: FollowUpFocus::SkinBotanicalSupport,
+            expanded_query: format!(
+                "{trimmed} [resolved session context: plants={}; skin={skin_name}]",
+                all_session_plants.join(", ")
+            ),
+            override_routing_mode: Some("symptoms_followup".into()),
+            target_plants: all_session_plants,
+            target_skin_name: Some(skin_name),
+            target_skin_condition_id: ctx.skin_top_condition_id.clone(),
+            target_symptoms: ctx.identified_symptoms.clone(),
+        };
+    }
+
+    if let Some(ord) = ordinal_idx {
+        if let Some(found) = ctx
+            .last_image_analyses
+            .iter()
+            .find(|f| f.image_index == ord)
+        {
+            if found.detected_domain == "Plant" && !found.is_unsupported {
+                if let Some(ref sci) = found.label {
+                    let focus = classify_plant_question_focus(trimmed);
+                    return ResolvedContext {
+                        is_followup: true,
+                        resolved_entity: Some(sci.clone()),
+                        resolved_entity_kind: Some("plant".into()),
+                        focus,
+                        expanded_query: format!("{trimmed} [resolved Image {ord}: {sci}]"),
+                        override_routing_mode: Some("botanical_query".into()),
+                        target_plants: vec![sci.clone()],
+                        target_skin_name: ctx.skin_top_prediction.clone(),
+                        target_skin_condition_id: ctx.skin_top_condition_id.clone(),
+                        target_symptoms: ctx.identified_symptoms.clone(),
+                    };
+                }
+            } else if found.detected_domain == "Human skin" && !found.is_unsupported {
+                let skin_name = found
+                    .label
+                    .clone()
+                    .or_else(|| ctx.skin_top_prediction.clone())
+                    .unwrap_or_else(|| "uploaded skin image".into());
+                return ResolvedContext {
+                    is_followup: true,
+                    resolved_entity: Some(skin_name.clone()),
+                    resolved_entity_kind: Some("skin".into()),
+                    focus: if mentions_red_flags {
+                        FollowUpFocus::SkinRedFlags
+                    } else {
+                        FollowUpFocus::SkinConditionMeaning
+                    },
+                    expanded_query: format!("{trimmed} [resolved Image {ord}: {skin_name}]"),
+                    override_routing_mode: Some("symptoms_followup".into()),
+                    target_plants: all_session_plants,
+                    target_skin_name: Some(skin_name),
+                    target_skin_condition_id: ctx.skin_top_condition_id.clone(),
+                    target_symptoms: ctx.identified_symptoms.clone(),
+                };
+            }
+        }
+    }
 
     // 1. General follow-up ("Explain that in more detail.") when previous turn was general QA/research
     if (mentions_general_detail && prev_was_general)

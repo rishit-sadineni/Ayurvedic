@@ -490,7 +490,6 @@ async fn test_sse_streaming_cancellation_rich_history_and_octet_stream_mime() {
             None,
             Some("1 + 1".into()),
             None,
-            false,
             Some(cid.clone()),
             Some("cancel_req_42".into()),
             Some(cancel_flag),

@@ -12,6 +12,9 @@ use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use image::codecs::jpeg::JpegEncoder;
+use image::imageops::FilterType;
+use image::GenericImageView;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -95,12 +98,52 @@ pub fn infer_image_mime(bytes: &[u8], declared: Option<&str>) -> String {
         .unwrap_or_else(|| "image/png".into())
 }
 
+/// Downscale oversized multi-megabyte uploads to <= 768px JPEG before sending to Gemini Vision,
+/// slashing multimodal network/encode latency while BioCLIP & DenseNet201 keep raw full-res bytes.
+pub fn prepare_image_part_for_gemini(bytes: &[u8], mime_hint: Option<&str>) -> GeminiImagePart {
+    let raw_mime = infer_image_mime(bytes, mime_hint);
+    const MAX_DIM: u32 = 768;
+    const MAX_RAW_BYTES: usize = 160 * 1024;
+    if let Ok(img) = image::load_from_memory(bytes) {
+        let (w, h) = img.dimensions();
+        if w > MAX_DIM || h > MAX_DIM || bytes.len() > MAX_RAW_BYTES {
+            let resized = if w > MAX_DIM || h > MAX_DIM {
+                img.resize(MAX_DIM, MAX_DIM, FilterType::Triangle)
+            } else {
+                img
+            };
+            let rgb = resized.to_rgb8();
+            let mut out = Vec::with_capacity(64 * 1024);
+            if JpegEncoder::new_with_quality(&mut out, 82)
+                .encode(
+                    rgb.as_raw(),
+                    rgb.width(),
+                    rgb.height(),
+                    image::ExtendedColorType::Rgb8,
+                )
+                .is_ok()
+                && !out.is_empty()
+                && out.len() < bytes.len()
+            {
+                return GeminiImagePart {
+                    mime_type: "image/jpeg".into(),
+                    bytes: out,
+                };
+            }
+        }
+    }
+    GeminiImagePart {
+        mime_type: raw_mime,
+        bytes: bytes.to_vec(),
+    }
+}
+
 impl GeminiClient {
     pub fn from_config(cfg: &AppConfig) -> Self {
         let http = Client::builder()
             .connect_timeout(Duration::from_secs(10))
-            .pool_idle_timeout(Duration::from_secs(15))
-            .pool_max_idle_per_host(2)
+            .pool_idle_timeout(Duration::from_secs(30))
+            .pool_max_idle_per_host(4)
             .tcp_keepalive(Duration::from_secs(30))
             .build()
             .unwrap_or_else(|_| Client::new());
@@ -233,15 +276,15 @@ impl GeminiClient {
 
     fn retry_delay(attempt: usize, retry_after_hdr: Option<&str>) -> Duration {
         if let Some(secs) = retry_after_hdr.and_then(|v| v.trim().parse::<u64>().ok()) {
-            return Duration::from_secs(secs.clamp(1, 5));
+            return Duration::from_secs(secs.clamp(1, 3));
         }
-        let exp_ms = 400u64.saturating_mul(1u64 << attempt.min(3));
+        let exp_ms = 250u64.saturating_mul(1u64 << attempt.min(2));
         let sub_ms = (std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.subsec_millis() as u64)
             .unwrap_or(0))
-            % 200;
-        Duration::from_millis((exp_ms + sub_ms).min(3000))
+            % 120;
+        Duration::from_millis((exp_ms + sub_ms).min(1500))
     }
 
     async fn sleep_cancellable(delay: Duration, cancel_flag: Option<&Arc<AtomicBool>>) -> bool {
@@ -284,7 +327,7 @@ impl GeminiClient {
         let body =
             Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
-        let max_attempts = 4usize;
+        let max_attempts = 3usize;
         for attempt in 0..max_attempts {
             if cancel_flag
                 .map(|f| f.load(Ordering::SeqCst))
@@ -398,7 +441,7 @@ impl GeminiClient {
         let body =
             Self::build_request_body(system_instruction, turns, temperature, max_output_tokens);
 
-        let max_attempts = 4usize;
+        let max_attempts = 3usize;
         for attempt in 0..max_attempts {
             if cancel_flag
                 .map(|f| f.load(Ordering::SeqCst))
@@ -610,14 +653,11 @@ Rules: \
                 .unwrap_or_default()
         );
 
-        let mime = infer_image_mime(image_bytes, mime_hint);
+        let img_part = prepare_image_part_for_gemini(image_bytes, mime_hint);
         let turns = vec![GeminiTurn {
             role: "user".into(),
             text: prompt,
-            images: vec![GeminiImagePart {
-                mime_type: mime,
-                bytes: image_bytes.to_vec(),
-            }],
+            images: vec![img_part],
         }];
 
         let raw = self
