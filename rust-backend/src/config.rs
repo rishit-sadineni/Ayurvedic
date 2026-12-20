@@ -72,7 +72,7 @@ impl AppConfig {
         let sqlite_path = std::env::var("RUST_SQLITE_PATH")
             .map(PathBuf::from)
             .unwrap_or_else(|_| data_dir.join("rust_backend.sqlite"));
-        let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+        let host = std::env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
         let port = std::env::var("PORT")
             .ok()
             .and_then(|v| v.parse::<u16>().ok())
@@ -106,10 +106,16 @@ impl AppConfig {
                 .join("bioclip_2_5_ayurvedic")
                 .join("models")
                 .join("onnx"),
-            skin_onnx_dir: root
-                .join("skin_condition_dataset")
-                .join("models")
-                .join("onnx"),
+            skin_onnx_dir: std::env::var("SKIN_ONNX_DIR")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    root.join("skin_condition_dataset")
+                        .join("models")
+                        .join("onnx")
+                }),
             samples_dir: root.join("samples"),
             data_dir,
             sqlite_path,

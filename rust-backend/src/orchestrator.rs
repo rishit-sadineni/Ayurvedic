@@ -18,8 +18,8 @@ use uuid::Uuid;
 use crate::agents::a1::{precheck_uploaded_image, run_a1, ImagePayloadMeta};
 use crate::agents::a2::{run_a2_with_context, A4PayloadMeta, A5PayloadMeta};
 use crate::agents::a3::run_a3;
-use crate::agents::a4::{run_a4, A4Result};
-use crate::agents::a5::{run_a5, run_a5_with_precomputed, A5Result};
+use crate::agents::a4::{run_a4, run_a4_with_domain, A4Result};
+use crate::agents::a5::{run_a5_with_domain, run_a5_with_precomputed_and_domain, A5Result};
 use crate::agents::a6::{run_a6, A6Output};
 use crate::api::schemas::{ChatAnalysisResponse, PerImageAnalysisResult, SourceLink};
 use crate::config::AppConfig;
@@ -35,9 +35,13 @@ use crate::llm::gemini::{
 };
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::{BioClipClassificationResult, BioClipEngine};
+use crate::models::decode_image_with_exif;
+use crate::models::plant_domain::{PlantDomainEngine, PlantDomainPrediction};
 use crate::models::skin::SkinEngine;
 use crate::multi_plant::DetectedPlantRegion;
-use crate::ood_local::{route_uploaded_image_domain, AutoImageRoutingDecision, AutoImageTarget};
+use crate::ood_local::{
+    route_uploaded_image_domain_with_detector, AutoImageRoutingDecision, AutoImageTarget,
+};
 use crate::rag::{
     enrich_hybrid_rag_with_external_research, format_hybrid_rag_for_prompt, rag_metadata_json,
     retrieve_hybrid_botanical_rag, HybridRagResult,
@@ -144,6 +148,7 @@ pub struct Orchestrator {
     pub kb: Arc<KnowledgeBase>,
     pub skin_engine: Option<Arc<SkinEngine>>,
     pub bioclip_engine: Option<Arc<BioClipEngine>>,
+    pub domain_engine: Option<Arc<PlantDomainEngine>>,
     pub gemini_client: GeminiClient,
     pub web_tools: WebTools,
     pub active_runs: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
@@ -158,6 +163,17 @@ impl Orchestrator {
         skin_engine: Option<Arc<SkinEngine>>,
         bioclip_engine: Option<Arc<BioClipEngine>>,
     ) -> Self {
+        Self::new_with_domain(config, db, kb, skin_engine, bioclip_engine, None)
+    }
+
+    pub fn new_with_domain(
+        config: AppConfig,
+        db: Database,
+        kb: Arc<KnowledgeBase>,
+        skin_engine: Option<Arc<SkinEngine>>,
+        bioclip_engine: Option<Arc<BioClipEngine>>,
+        domain_engine: Option<Arc<PlantDomainEngine>>,
+    ) -> Self {
         let gemini_client = GeminiClient::from_config(&config);
         let web_tools = WebTools::new();
         Self {
@@ -166,6 +182,7 @@ impl Orchestrator {
             kb,
             skin_engine,
             bioclip_engine,
+            domain_engine,
             gemini_client,
             web_tools,
             active_runs: Arc::new(Mutex::new(HashMap::new())),
@@ -1405,9 +1422,17 @@ impl Orchestrator {
                 let payload = a2_bundle.output.a5_payload.clone().expect("a5 payload");
                 let bytes = a2_bundle.plant_image_bytes.clone();
                 let engine = self.bioclip_engine.clone();
+                let dom_eng = self.domain_engine.clone();
                 let kb = self.kb.clone();
                 let r5 = match tokio::task::spawn_blocking(move || {
-                    run_a5(&payload, bytes.as_deref(), engine.as_deref(), &kb, None)
+                    run_a5_with_domain(
+                        &payload,
+                        bytes.as_deref(),
+                        engine.as_deref(),
+                        dom_eng.as_deref(),
+                        &kb,
+                        None,
+                    )
                 })
                 .await
                 .map_err(|e| OrchestratorError::Internal(e.to_string()))?
@@ -1449,17 +1474,23 @@ impl Orchestrator {
                 };
                 let engine = self.skin_engine.clone();
                 let bio = self.bioclip_engine.clone();
+                let dom_eng = self.domain_engine.clone();
                 let kb = self.kb.clone();
                 let r4 = match tokio::task::spawn_blocking(move || {
+                    let dom_pred = bytes
+                        .as_deref()
+                        .zip(dom_eng.as_deref())
+                        .and_then(|(b, de)| de.predict_bytes(b).ok());
                     let skin_obs = bytes
                         .as_deref()
                         .zip(bio.as_deref())
                         .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
-                    run_a4(
+                    run_a4_with_domain(
                         &payload,
                         bytes.as_deref(),
                         engine.as_deref(),
                         skin_obs.as_ref(),
+                        dom_pred.as_ref(),
                         &kb,
                         None,
                     )
@@ -1511,29 +1542,43 @@ impl Orchestrator {
                 };
                 let e4 = self.skin_engine.clone();
                 let bio4 = self.bioclip_engine.clone();
+                let dom4 = self.domain_engine.clone();
                 let kb4 = self.kb.clone();
 
                 let p5 = a2_bundle.output.a5_payload.clone().expect("a5 payload");
                 let b5 = a2_bundle.plant_image_bytes.clone();
                 let e5 = self.bioclip_engine.clone();
+                let dom5 = self.domain_engine.clone();
                 let kb5 = self.kb.clone();
 
                 let h4 = tokio::task::spawn_blocking(move || {
+                    let dom_pred = b4
+                        .as_deref()
+                        .zip(dom4.as_deref())
+                        .and_then(|(b, de)| de.predict_bytes(b).ok());
                     let skin_obs = b4
                         .as_deref()
                         .zip(bio4.as_deref())
                         .and_then(|(b, be)| be.observe_domain_bytes(b).ok());
-                    run_a4(
+                    run_a4_with_domain(
                         &p4,
                         b4.as_deref(),
                         e4.as_deref(),
                         skin_obs.as_ref(),
+                        dom_pred.as_ref(),
                         &kb4,
                         None,
                     )
                 });
                 let h5 = tokio::task::spawn_blocking(move || {
-                    run_a5(&p5, b5.as_deref(), e5.as_deref(), &kb5, None)
+                    run_a5_with_domain(
+                        &p5,
+                        b5.as_deref(),
+                        e5.as_deref(),
+                        dom5.as_deref(),
+                        &kb5,
+                        None,
+                    )
                 });
                 let (res4, res5) = tokio::join!(h4, h5);
                 let r4 = match res4.map_err(|e| OrchestratorError::Internal(e.to_string()))? {
@@ -2509,13 +2554,15 @@ impl Orchestrator {
             pre_meta: ImagePayloadMeta,
             decoded_img: image::DynamicImage,
             cls: BioClipClassificationResult,
+            domain_pred: Option<PlantDomainPrediction>,
             decision: AutoImageRoutingDecision,
         }
 
-        // 2. Concurrent single-pass DomainRouter + BioCLIP inspection across all images
+        // 2. Concurrent single-pass DomainRouter (PlantDomainNet + BioCLIP) across all images
         let mut dom_set = JoinSet::new();
         for (idx, raw, pre_meta) in prechecked {
             let bio = bio_engine.clone();
+            let dom = self.domain_engine.clone();
             let cache = self.bioclip_cache.clone();
             dom_set.spawn(async move {
                 tokio::task::spawn_blocking(move || -> Result<DomainInspectedItem, String> {
@@ -2525,7 +2572,7 @@ impl Orchestrator {
 
                     let cached = cache.lock().ok().and_then(|c| c.get(&key));
                     let (decoded_img, cls) = if let Some(c_cls) = cached {
-                        let img = image::load_from_memory(&raw.bytes)
+                        let img = decode_image_with_exif(&raw.bytes)
                             .map_err(|e| format!("Failed to decode image bytes: {e}"))?;
                         (img, c_cls)
                     } else {
@@ -2537,13 +2584,20 @@ impl Orchestrator {
                         }
                         (single.decoded_image, single.classification)
                     };
-                    let decision = route_uploaded_image_domain(&cls.domain_observation);
+                    let domain_pred = dom
+                        .as_deref()
+                        .and_then(|de| de.predict_image(&decoded_img).ok());
+                    let decision = route_uploaded_image_domain_with_detector(
+                        domain_pred.as_ref(),
+                        Some(&cls.domain_observation),
+                    );
                     Ok(DomainInspectedItem {
                         idx,
                         raw,
                         pre_meta,
                         decoded_img,
                         cls,
+                        domain_pred,
                         decision,
                     })
                 })
@@ -2836,6 +2890,7 @@ impl Orchestrator {
                     let kb = self.kb.clone();
                     let img = item.decoded_img.clone();
                     let cls = item.cls.clone();
+                    let dom_pred = item.domain_pred.clone();
                     let payload = A5PayloadMeta {
                         plant_image_meta: None,
                         plant_image_path: None,
@@ -2844,7 +2899,9 @@ impl Orchestrator {
                     };
                     inf_set.spawn(async move {
                         let r5 = tokio::task::spawn_blocking(move || {
-                            run_a5_with_precomputed(&payload, &img, cls, &bio, &kb, None)
+                            run_a5_with_precomputed_and_domain(
+                                &payload, &img, cls, dom_pred, &bio, &kb, None,
+                            )
                         })
                         .await
                         .map_err(|e| e.to_string())??;
@@ -2860,6 +2917,7 @@ impl Orchestrator {
                     let skin_eng = self.skin_engine.clone();
                     let kb = self.kb.clone();
                     let obs = item.cls.domain_observation.clone();
+                    let dom_pred = item.domain_pred.clone();
                     let sym_for_skin = if Some(idx) == first_skin_idx {
                         clean_user_text.clone()
                     } else {
@@ -2881,11 +2939,12 @@ impl Orchestrator {
                     };
                     inf_set.spawn(async move {
                         let r4 = tokio::task::spawn_blocking(move || {
-                            run_a4(
+                            run_a4_with_domain(
                                 &payload,
                                 Some(bytes.as_slice()),
                                 skin_eng.as_deref(),
                                 Some(&obs),
+                                dom_pred.as_ref(),
                                 &kb,
                                 None,
                             )

@@ -9,8 +9,10 @@ use crate::agents::a2::A5PayloadMeta;
 use crate::knowledge::KnowledgeBase;
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::{BioClipEngine, PlantPrediction};
+use crate::models::decode_image_with_exif;
+use crate::models::plant_domain::{PlantDomainEngine, PlantDomainPrediction};
 use crate::multi_plant::{detect_multi_plant_regions, DetectedPlantRegion};
-use crate::ood_local::{evaluate_plant_ood, ImageDomain, UnifiedOodAssessment};
+use crate::ood_local::{evaluate_plant_ood_with_detector, ImageDomain, UnifiedOodAssessment};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A5Result {
@@ -32,6 +34,8 @@ pub struct A5Result {
     pub detected_plants: Vec<DetectedPlantRegion>,
     pub leaf_details: Option<Value>,
     #[serde(default)]
+    pub domain_prediction: Option<PlantDomainPrediction>,
+    #[serde(default)]
     pub ood_assessment: Option<UnifiedOodAssessment>,
     pub notes: String,
 }
@@ -43,13 +47,24 @@ pub fn run_a5(
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A5Result, String> {
+    run_a5_with_domain(payload, plant_bytes, bioclip_engine, None, kb, tracker)
+}
+
+pub fn run_a5_with_domain(
+    payload: &A5PayloadMeta,
+    plant_bytes: Option<&[u8]>,
+    bioclip_engine: Option<&BioClipEngine>,
+    domain_engine: Option<&PlantDomainEngine>,
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A5Result, String> {
     let mut tracker_opt = tracker;
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
             "A5",
             "STARTED",
             "REAL_MODEL",
-            "Starting BioCLIP 2.5 ONNX 391-species identification",
+            "Starting PlantDomainNet + BioCLIP 2.5 ONNX 391-species identification",
             None,
         );
     }
@@ -63,7 +78,7 @@ pub fn run_a5(
     })?;
 
     let decoded_img = if let Some(bytes) = plant_bytes {
-        match image::load_from_memory(bytes) {
+        match decode_image_with_exif(bytes) {
             Ok(img) => img,
             Err(e) => {
                 let err = format!("Failed to decode plant image bytes: {e}");
@@ -74,7 +89,10 @@ pub fn run_a5(
             }
         }
     } else if let Some(path_str) = &payload.plant_image_path {
-        match image::open(Path::new(path_str)) {
+        match std::fs::read(Path::new(path_str))
+            .map_err(|e| e.to_string())
+            .and_then(|b| decode_image_with_exif(&b))
+        {
             Ok(img) => img,
             Err(e) => {
                 let err = format!("Failed to open {}: {e}", path_str);
@@ -92,6 +110,8 @@ pub fn run_a5(
         return Err(err);
     };
 
+    let domain_pred = domain_engine.and_then(|de| de.predict_image(&decoded_img).ok());
+
     let cls = match engine.predict_image(&decoded_img, 5) {
         Ok(c) => c,
         Err(e) => {
@@ -103,7 +123,15 @@ pub fn run_a5(
         }
     };
 
-    finalize_a5_result(payload, &decoded_img, cls, engine, kb, tracker_opt)
+    finalize_a5_result(
+        payload,
+        &decoded_img,
+        cls,
+        domain_pred,
+        engine,
+        kb,
+        tracker_opt,
+    )
 }
 
 /// Complete A5 using an already-executed single-pass BioCLIP classification + decoded image,
@@ -116,23 +144,44 @@ pub fn run_a5_with_precomputed(
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A5Result, String> {
+    run_a5_with_precomputed_and_domain(payload, decoded_img, cls, None, bioclip_engine, kb, tracker)
+}
+
+pub fn run_a5_with_precomputed_and_domain(
+    payload: &A5PayloadMeta,
+    decoded_img: &image::DynamicImage,
+    cls: crate::models::bioclip::BioClipClassificationResult,
+    domain_pred: Option<PlantDomainPrediction>,
+    bioclip_engine: &BioClipEngine,
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A5Result, String> {
     let mut tracker_opt = tracker;
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
             "A5",
             "STARTED",
             "REAL_MODEL",
-            "Finalizing A5 from single-pass BioCLIP 2.5 ONNX result",
+            "Finalizing A5 from single-pass PlantDomainNet + BioCLIP 2.5 ONNX result",
             None,
         );
     }
-    finalize_a5_result(payload, decoded_img, cls, bioclip_engine, kb, tracker_opt)
+    finalize_a5_result(
+        payload,
+        decoded_img,
+        cls,
+        domain_pred,
+        bioclip_engine,
+        kb,
+        tracker_opt,
+    )
 }
 
 fn finalize_a5_result(
     _payload: &A5PayloadMeta,
     decoded_img: &image::DynamicImage,
     cls: crate::models::bioclip::BioClipClassificationResult,
+    domain_pred: Option<PlantDomainPrediction>,
     engine: &BioClipEngine,
     kb: &KnowledgeBase,
     mut tracker_opt: Option<&mut ExecutionTracker>,
@@ -144,12 +193,13 @@ fn finalize_a5_result(
     let sci_name = top.map(|p| p.botanical_name.clone()).unwrap_or_default();
     let common_name = top.map(|p| p.common_name.clone()).unwrap_or_default();
 
-    let mut decision = evaluate_plant_ood(
+    let mut decision = evaluate_plant_ood_with_detector(
         top.map(|p| p.botanical_name.as_str()),
         top.map(|p| p.common_name.as_str()),
         top_prob,
         domain_score,
         &cls.domain_observation,
+        domain_pred.as_ref(),
     );
 
     let detected_plants =
@@ -345,6 +395,7 @@ fn finalize_a5_result(
         },
         detected_plants,
         leaf_details,
+        domain_prediction: domain_pred,
         ood_assessment: Some(decision.assessment),
         notes: decision.note,
     })

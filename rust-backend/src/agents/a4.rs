@@ -14,8 +14,9 @@ use crate::agents::a4_fusion::{
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::ImageDomainObservation;
+use crate::models::plant_domain::PlantDomainPrediction;
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
-use crate::ood_local::{evaluate_skin_ood, UnifiedOodAssessment};
+use crate::ood_local::{evaluate_skin_ood_with_detector, UnifiedOodAssessment};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A4Result {
@@ -47,13 +48,34 @@ pub fn run_a4(
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
+    run_a4_with_domain(
+        payload,
+        skin_bytes,
+        skin_engine,
+        skin_domain_obs,
+        None,
+        kb,
+        tracker,
+    )
+}
+
+pub fn run_a4_with_domain(
+    payload: &A4PayloadMeta,
+    skin_bytes: Option<&[u8]>,
+    skin_engine: Option<&SkinEngine>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
+    domain_pred: Option<&PlantDomainPrediction>,
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A4Result, String> {
     let skin_provider = skin_engine.map(|e| e as &dyn SkinClassifierProvider);
     let sym_fallback = DatasetSymptomFallbackProvider { kb };
-    run_a4_with_providers(
+    run_a4_with_providers_and_domain(
         payload,
         skin_bytes,
         skin_provider,
         skin_domain_obs,
+        domain_pred,
         Some(&sym_fallback),
         tracker,
     )
@@ -64,6 +86,26 @@ pub fn run_a4_with_providers(
     skin_bytes: Option<&[u8]>,
     skin_provider: Option<&dyn SkinClassifierProvider>,
     skin_domain_obs: Option<&ImageDomainObservation>,
+    symptom_provider: Option<&dyn SymptomEvidenceProvider>,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A4Result, String> {
+    run_a4_with_providers_and_domain(
+        payload,
+        skin_bytes,
+        skin_provider,
+        skin_domain_obs,
+        None,
+        symptom_provider,
+        tracker,
+    )
+}
+
+pub fn run_a4_with_providers_and_domain(
+    payload: &A4PayloadMeta,
+    skin_bytes: Option<&[u8]>,
+    skin_provider: Option<&dyn SkinClassifierProvider>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
+    domain_pred: Option<&PlantDomainPrediction>,
     symptom_provider: Option<&dyn SymptomEvidenceProvider>,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
@@ -129,10 +171,11 @@ pub fn run_a4_with_providers(
     };
 
     let ood_decision = skin_analysis.as_ref().map(|sa| {
-        evaluate_skin_ood(
+        evaluate_skin_ood_with_detector(
             sa.top_prediction.as_deref(),
             sa.top_confidence,
             skin_domain_obs,
+            domain_pred,
         )
     });
 

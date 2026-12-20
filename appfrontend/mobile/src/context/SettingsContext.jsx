@@ -10,18 +10,18 @@ const REPORTS_KEY = 'aurvedha_mobile_reports_v1';
 export function detectMetroProxyApiUrl() {
   try {
     const scriptUrl = NativeModules?.SourceCode?.scriptURL || '';
-    const match = scriptUrl.match(/^(https?:\/\/[^/]+)/i);
+    const match = scriptUrl.match(/^https?:\/\/([^/:]+)/i);
     if (match && match[1]) {
-      return `${match[1]}/api`;
+      return `http://${match[1]}:8000/api`;
     }
   } catch {
     // fallback below
   }
-  return 'http://192.168.137.1:5000/api';
+  return 'http://127.0.0.1:8000/api';
 }
 
 const DEFAULT_API_URL =
-  Platform.OS === 'web' ? 'http://127.0.0.1:5000/api' : detectMetroProxyApiUrl();
+  Platform.OS === 'web' ? 'http://127.0.0.1:8000/api' : detectMetroProxyApiUrl();
 
 const DEFAULT_SETTINGS = {
   apiBaseUrl: DEFAULT_API_URL,

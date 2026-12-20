@@ -212,6 +212,30 @@ impl Database {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS saved_reports (
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                report_json TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                profile_id TEXT PRIMARY KEY,
+                profile_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -471,5 +495,116 @@ impl Database {
                 )
             })
             .collect())
+    }
+
+    pub async fn list_saved_reports(&self) -> Result<Vec<serde_json::Value>, sqlx::Error> {
+        let rows = sqlx::query(
+            "SELECT id, created_at, report_json FROM saved_reports ORDER BY created_at DESC LIMIT 200",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in rows {
+            let id: String = r.get("id");
+            let created_at: String = r.get("created_at");
+            let raw: String = r.get("report_json");
+            if let Ok(mut val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(obj) = val.as_object_mut() {
+                    obj.insert("id".into(), serde_json::Value::String(id));
+                    obj.entry("createdAt".to_string())
+                        .or_insert_with(|| serde_json::Value::String(created_at));
+                }
+                out.push(val);
+            }
+        }
+        Ok(out)
+    }
+
+    pub async fn save_report(
+        &self,
+        mut report: serde_json::Value,
+    ) -> Result<serde_json::Value, sqlx::Error> {
+        let id = report
+            .get("id")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| format!("rep_{}", &Uuid::new_v4().simple().to_string()[..12]));
+        let created_at = report
+            .get("createdAt")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| Utc::now().to_rfc3339());
+        if let Some(obj) = report.as_object_mut() {
+            obj.insert("id".into(), serde_json::Value::String(id.clone()));
+            obj.insert(
+                "createdAt".into(),
+                serde_json::Value::String(created_at.clone()),
+            );
+        }
+        let raw = serde_json::to_string(&report).unwrap_or_else(|_| "{}".into());
+        sqlx::query(
+            r#"
+            INSERT INTO saved_reports (id, created_at, report_json)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET report_json = excluded.report_json
+            "#,
+        )
+        .bind(&id)
+        .bind(&created_at)
+        .bind(&raw)
+        .execute(&self.pool)
+        .await?;
+        Ok(report)
+    }
+
+    pub async fn delete_saved_report(&self, id: &str) -> Result<bool, sqlx::Error> {
+        let res = sqlx::query("DELETE FROM saved_reports WHERE id = ?")
+            .bind(id.trim())
+            .execute(&self.pool)
+            .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
+    pub async fn get_user_profile(
+        &self,
+        profile_id: &str,
+    ) -> Result<Option<serde_json::Value>, sqlx::Error> {
+        let row = sqlx::query("SELECT profile_json FROM user_profiles WHERE profile_id = ?")
+            .bind(profile_id.trim())
+            .fetch_optional(&self.pool)
+            .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let raw: String = r.get("profile_json");
+        Ok(serde_json::from_str(&raw).ok())
+    }
+
+    pub async fn upsert_user_profile(
+        &self,
+        profile_id: &str,
+        profile: &serde_json::Value,
+    ) -> Result<serde_json::Value, sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        let raw = serde_json::to_string(profile).unwrap_or_else(|_| "{}".into());
+        sqlx::query(
+            r#"
+            INSERT INTO user_profiles (profile_id, profile_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(profile_id) DO UPDATE SET
+                profile_json = excluded.profile_json,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(profile_id.trim())
+        .bind(&raw)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(profile.clone())
     }
 }

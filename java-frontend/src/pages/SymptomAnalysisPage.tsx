@@ -88,11 +88,13 @@ export const SymptomAnalysisPage: React.FC = () => {
     setFeedback(null);
 
     try {
+      const apiLang = lang === 'Telugu' ? 'te' : lang === 'Hindi' ? 'hi' : 'en';
       const apiRes = await ayurvedaApi.analyzeSymptoms({
         symptoms: selectedSymptoms,
         duration,
         severity,
         observations,
+        language: apiLang,
       });
       setResult(apiRes);
     } catch (err) {

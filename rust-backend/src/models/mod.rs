@@ -1,11 +1,14 @@
-//! Shared ONNX Runtime environment and ML inference engines (DenseNet201 + BioCLIP 2.5).
+//! Shared ONNX Runtime environment and ML inference engines (DenseNet201 + BioCLIP 2.5 + PlantDomainNet).
 
 pub mod bioclip;
+pub mod plant_domain;
 pub mod skin;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+use image::DynamicImage;
 
 use ort::environment::Environment;
 use ort::ep;
@@ -189,6 +192,90 @@ pub fn softmax(logits: &[f32]) -> Vec<f32> {
 
 pub fn round4(val: f32) -> f32 {
     (val * 10000.0).round() / 10000.0
+}
+
+/// Read JPEG EXIF Orientation tag (1..8) from APP1 header without external crate dependencies.
+pub fn read_jpeg_exif_orientation(bytes: &[u8]) -> u16 {
+    if bytes.len() < 12 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
+        return 1;
+    }
+    let mut pos = 2usize;
+    while pos + 4 <= bytes.len() {
+        if bytes[pos] != 0xFF {
+            break;
+        }
+        let marker = bytes[pos + 1];
+        if marker == 0xD9 || marker == 0xDA {
+            break;
+        }
+        if marker == 0x00 || (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
+            pos += 2;
+            continue;
+        }
+        let seg_len = u16::from_be_bytes([bytes[pos + 2], bytes[pos + 3]]) as usize;
+        if seg_len < 2 || pos + 2 + seg_len > bytes.len() {
+            break;
+        }
+        if marker == 0xE1 && seg_len >= 14 && &bytes[pos + 4..pos + 10] == b"Exif\0\0" {
+            let tiff = &bytes[pos + 10..pos + 2 + seg_len];
+            if tiff.len() < 8 {
+                return 1;
+            }
+            let le = match &tiff[0..2] {
+                b"II" => true,
+                b"MM" => false,
+                _ => return 1,
+            };
+            let rd_u16 = |b: &[u8]| -> u16 {
+                if le {
+                    u16::from_le_bytes([b[0], b[1]])
+                } else {
+                    u16::from_be_bytes([b[0], b[1]])
+                }
+            };
+            let rd_u32 = |b: &[u8]| -> u32 {
+                if le {
+                    u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+                } else {
+                    u32::from_be_bytes([b[0], b[1], b[2], b[3]])
+                }
+            };
+            let ifd0 = rd_u32(&tiff[4..8]) as usize;
+            if ifd0 + 2 > tiff.len() {
+                return 1;
+            }
+            let count = rd_u16(&tiff[ifd0..ifd0 + 2]) as usize;
+            for i in 0..count {
+                let ent = ifd0 + 2 + i * 12;
+                if ent + 12 > tiff.len() {
+                    break;
+                }
+                if rd_u16(&tiff[ent..ent + 2]) == 0x0112 {
+                    return rd_u16(&tiff[ent + 8..ent + 10]);
+                }
+            }
+            return 1;
+        }
+        pos += 2 + seg_len;
+    }
+    1
+}
+
+/// Decode image bytes and normalize smartphone JPEG EXIF orientation (`1..8`).
+pub fn decode_image_with_exif(bytes: &[u8]) -> Result<DynamicImage, String> {
+    let img =
+        image::load_from_memory(bytes).map_err(|e| format!("Failed to decode image bytes: {e}"))?;
+    let orient = read_jpeg_exif_orientation(bytes);
+    Ok(match orient {
+        2 => img.fliph(),
+        3 => img.rotate180(),
+        4 => img.flipv(),
+        5 => img.rotate90().fliph(),
+        6 => img.rotate90(),
+        7 => img.rotate270().fliph(),
+        8 => img.rotate270(),
+        _ => img,
+    })
 }
 
 #[cfg(test)]

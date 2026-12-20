@@ -122,18 +122,20 @@ export async function fetchPlantDetail(apiBaseUrl, plantId) {
   return requestJson(`${base}/plants/${encodeURIComponent(plantId)}`, { method: 'GET' });
 }
 
-export async function analyzePlantPhoto(apiBaseUrl, imageUri) {
+export async function analyzePlantPhoto(apiBaseUrl, imageUri, language = 'en') {
   const base = normalizeBaseUrl(apiBaseUrl);
   const formData = new FormData();
   await appendImageField(formData, 'leafImage', imageUri, 'leaf_capture.jpg');
+  if (language) formData.append('language', language);
   // XMLHttpRequest bypasses Expo SDK 58 winter fetch FormData limitations on native URIs.
   return uploadMultipartXhr(`${base}/analyze/plant`, formData);
 }
 
-export async function analyzeSkinPhoto(apiBaseUrl, imageUri) {
+export async function analyzeSkinPhoto(apiBaseUrl, imageUri, language = 'en') {
   const base = normalizeBaseUrl(apiBaseUrl);
   const formData = new FormData();
   await appendImageField(formData, 'skinImage', imageUri, 'skin_capture.jpg');
+  if (language) formData.append('language', language);
   return uploadMultipartXhr(`${base}/analyze/skin`, formData);
 }
 
