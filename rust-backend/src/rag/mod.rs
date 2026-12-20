@@ -202,8 +202,8 @@ pub async fn retrieve_hybrid_botanical_rag(
         }
     }
 
-    // 2. Build/retrieve OpenWorldBotanicalProfile for each target plant (up to 3 plants cleanly)
-    for (idx, plant_raw) in plant_names.iter().take(3).enumerate() {
+    // 2. Build/retrieve OpenWorldBotanicalProfile for each target plant (up to 6 plants cleanly)
+    for (idx, plant_raw) in plant_names.iter().take(6).enumerate() {
         let clean_plant = plant_raw.trim();
         if clean_plant.is_empty() {
             continue;

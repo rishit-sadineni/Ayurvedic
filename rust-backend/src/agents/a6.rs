@@ -17,11 +17,23 @@ pub struct PerPlantMappingEntry {
     pub scientific_name: Option<String>,
     pub common_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plant_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub botanical_family: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ayurvedic_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telugu_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sanskrit_name: Option<String>,
     #[serde(default)]
     pub is_primary_plant: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plant_parts_used: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub associated_symptoms: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaf_morphology: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition_relevance: Option<String>,
     pub confidence_score: Option<f32>,
@@ -36,6 +48,14 @@ pub struct PerPlantMappingEntry {
     pub evidence_status: String,
     pub source_details: String,
     pub contraindications: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side_effects: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drug_interactions: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dosage_information: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consistency_status: Option<String>,
     pub precautions: Vec<String>,
 }
 
@@ -137,6 +157,90 @@ fn map_individual_species(
     let ayurvedic_name = mono
         .map(|m| m.ayurvedic_name.clone())
         .filter(|s| !s.is_empty());
+    let telugu_name = mono
+        .map(|m| m.telugu_name.clone())
+        .filter(|s| !s.is_empty());
+    let sanskrit_name = mono
+        .map(|m| m.sanskrit_name.clone())
+        .filter(|s| !s.is_empty());
+    let plant_id = mono.map(|m| m.plant_id.clone()).filter(|s| !s.is_empty());
+    let botanical_family = mono
+        .map(|m| m.botanical_family.clone())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            rec_opt
+                .as_ref()
+                .map(|r| r.botanical_family.clone())
+                .filter(|s| !s.is_empty())
+        });
+    let associated_symptoms: Vec<String> = mono
+        .map(|m| m.associated_symptoms.clone())
+        .unwrap_or_default();
+    let leaf_morphology = rec_opt
+        .as_ref()
+        .map(|r| {
+            format!(
+                "Shape: {}; Margin: {}; Texture: {}",
+                r.leaf_shape, r.leaf_margin, r.leaf_texture
+            )
+        })
+        .or_else(|| {
+            mono.filter(|m| !m.leaf_morphology.leaf_shape.is_empty())
+                .map(|m| {
+                    format!(
+                        "Shape: {}; Margin: {}; Texture: {}",
+                        m.leaf_morphology.leaf_shape,
+                        m.leaf_morphology.leaf_margin,
+                        m.leaf_morphology.leaf_texture
+                    )
+                })
+        });
+    let side_effects = mono
+        .map(|m| m.side_effects.clone())
+        .filter(|s| !s.is_empty());
+    let drug_interactions = mono
+        .map(|m| m.drug_interactions.clone())
+        .filter(|s| !s.is_empty());
+    let dosage_information = mono
+        .map(|m| m.dosage_information.clone())
+        .filter(|s| !s.is_empty());
+
+    let consistency_status = match (mono, rec_opt.as_ref()) {
+        (Some(m), Some(r)) => {
+            let mut issues = Vec::new();
+            if !m.scientific_name.eq_ignore_ascii_case(&r.scientific_name) {
+                issues.push(format!(
+                    "scientific_name mismatch (KB='{}' vs Catalog='{}')",
+                    m.scientific_name, r.scientific_name
+                ));
+            }
+            if !m.botanical_family.is_empty()
+                && !r.botanical_family.is_empty()
+                && !m.botanical_family.eq_ignore_ascii_case(&r.botanical_family)
+            {
+                issues.push(format!(
+                    "botanical_family mismatch (KB='{}' vs Catalog='{}')",
+                    m.botanical_family, r.botanical_family
+                ));
+            }
+            if issues.is_empty() {
+                Some(format!(
+                    "Verified consistent across plants_kb.json and species_catalog.csv (Plant_ID: {}, verification_status: {})",
+                    m.plant_id, m.verification_status
+                ))
+            } else {
+                Some(format!("CONFLICT DETECTED: {}", issues.join("; ")))
+            }
+        }
+        (Some(m), None) => Some(format!(
+            "Present in plants_kb.json only (Plant_ID: {}, verification_status: {})",
+            m.plant_id, m.verification_status
+        )),
+        (None, Some(_)) => {
+            Some("Present in species_catalog.csv only (no plants_kb.json monograph)".into())
+        }
+        (None, None) => Some("No matching record in plants_kb.json or species_catalog.csv".into()),
+    };
 
     let skin_applications = mono
         .map(|m| {
@@ -260,9 +364,15 @@ fn map_individual_species(
         region_label,
         scientific_name: Some(sci.to_string()),
         common_name: common_out,
+        plant_id,
+        botanical_family,
         ayurvedic_name,
+        telugu_name,
+        sanskrit_name,
         is_primary_plant,
         plant_parts_used,
+        associated_symptoms,
+        leaf_morphology,
         condition_relevance,
         confidence_score,
         is_uncertain: false,
@@ -273,6 +383,10 @@ fn map_individual_species(
         evidence_status,
         source_details,
         contraindications,
+        side_effects,
+        drug_interactions,
+        dosage_information,
+        consistency_status,
         precautions,
     };
 
@@ -368,9 +482,15 @@ pub fn run_a6(
                         region_label: Some(dp.region_label.clone()),
                         scientific_name: None,
                         common_name: dp.taxonomic_group.clone(),
+                        plant_id: None,
+                        botanical_family: None,
                         ayurvedic_name: None,
+                        telugu_name: None,
+                        sanskrit_name: None,
                         is_primary_plant: true,
                         plant_parts_used: Vec::new(),
+                        associated_symptoms: Vec::new(),
+                        leaf_morphology: None,
                         condition_relevance: None,
                         confidence_score: dp.confidence_score,
                         is_uncertain: true,
@@ -381,6 +501,10 @@ pub fn run_a6(
                         evidence_status: "unidentified_region".into(),
                         source_details: "BioCLIP 2.5 open-set region check (not matched in 391-species catalog)".into(),
                         contraindications: "Do not ingest or apply an unidentified specimen.".into(),
+                        side_effects: None,
+                        drug_interactions: None,
+                        dosage_information: None,
+                        consistency_status: None,
                         precautions: vec!["Upload a clearer close-up of this plant alone before interpreting botanical uses.".into()],
                     });
                 }
@@ -474,7 +598,7 @@ pub fn run_a6(
     } else {
         let mapped =
             kb.map_plants_and_symptoms(&plants, &symptoms, &skin_ids, &urgencies, &red_flags, 6);
-        for (idx, rec) in mapped.matched_species.iter().take(4).enumerate() {
+        for (idx, rec) in mapped.matched_species.iter().take(6).enumerate() {
             let is_primary = rec
                 .matched_by
                 .iter()

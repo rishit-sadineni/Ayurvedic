@@ -92,6 +92,16 @@ pub struct SymptomRetrievalResult {
     pub red_flags: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct LeafMorphologyRecord {
+    #[serde(default)]
+    pub leaf_shape: String,
+    #[serde(default)]
+    pub leaf_margin: String,
+    #[serde(default)]
+    pub leaf_texture: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlantMonographRecord {
     #[serde(default)]
@@ -103,7 +113,11 @@ pub struct PlantMonographRecord {
     #[serde(default)]
     pub ayurvedic_name: String,
     #[serde(default)]
+    pub telugu_name: String,
+    #[serde(default)]
     pub sanskrit_name: String,
+    #[serde(default)]
+    pub botanical_family: String,
     #[serde(default)]
     pub plant_parts_used: Vec<String>,
     #[serde(default)]
@@ -128,6 +142,8 @@ pub struct PlantMonographRecord {
     pub source_details: String,
     #[serde(default)]
     pub verification_status: String,
+    #[serde(default)]
+    pub leaf_morphology: LeafMorphologyRecord,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -638,10 +654,17 @@ fn to_mapped_entry(sp: &SpeciesRecord, matched_by: Vec<String>) -> MappedSpecies
 
 fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
     match token {
-        "itching" | "itch" | "pruritus" | "rash" | "redness" | "erythema" | "hives" => {
-            &["skin", "soothing", "anti-inflammatory", "dermatitis"]
+        "itching" | "itch" | "pruritus" | "rash" | "redness" | "erythema" | "hives"
+        | "irritation" => &[
+            "skin",
+            "skin irritation",
+            "soothing",
+            "anti-inflammatory",
+            "dermatitis",
+        ],
+        "swelling" | "inflammation" | "pain" | "ache" => {
+            &["inflammation", "anti-inflammatory", "analgesic"]
         }
-        "swelling" | "inflammation" | "pain" | "ache" => &["anti-inflammatory", "analgesic"],
         "dry" | "dryness" | "scaling" | "flaking" | "peeling" => &["skin", "soothing"],
         "blister" | "blisters" | "wound" | "cut" | "burn" => {
             &["wound", "antimicrobial", "soothing"]
@@ -650,7 +673,15 @@ fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
             &["respiratory", "cough", "expectorant"]
         }
         "fever" | "chills" => &["fever", "antipyretic"],
-        "nausea" | "bloating" | "indigestion" | "stomach" | "diarrhea" => &["digestive", "stomach"],
+        "nausea" | "bloating" | "indigestion" | "digestive" | "stomach" | "diarrhea" => {
+            &["digestive", "indigestion", "bloating", "stomach"]
+        }
+        "acidity" | "heartburn" | "hyperacidity" => &["acidity", "digestive", "cooling"],
+        "fatigue" | "tiredness" | "weakness" | "exhaustion" => {
+            &["fatigue", "weakness", "adaptogen"]
+        }
+        "sleep" | "insomnia" | "sleeplessness" => &["sleep", "stress", "adaptogen"],
+        "headache" | "headaches" | "migraine" => &["headache", "stress"],
         "fungal" | "ringworm" => &["antifungal", "skin"],
         _ => &[],
     }

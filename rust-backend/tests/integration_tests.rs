@@ -3148,8 +3148,11 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         "Acne should inject curated Ayurvedic monographs:\n{sys_acne}"
     );
     assert!(
-        sys_acne.contains("Ayurvedic Name:"),
-        "missing Ayurvedic Name field in monograph prompt"
+        sys_acne.contains("Ayurvedic:")
+            && sys_acne.contains("Plant_ID:")
+            && sys_acne.contains("Telugu:")
+            && sys_acne.contains("Sanskrit:"),
+        "missing full KB fields in monograph prompt:\n{sys_acne}"
     );
     assert!(
         sys_acne.contains("Acne Vulgaris") || sys_acne.contains("Dataset 4"),
@@ -3176,8 +3179,8 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         "missing primary plant role marker:\n{sys_mix}"
     );
     assert!(
-        sys_mix.contains("Parts Used:"),
-        "missing plant parts used in prompt:\n{sys_mix}"
+        sys_mix.contains("Parts Used:") && sys_mix.contains("Top-3 BioCLIP Candidates:"),
+        "missing plant parts / Top-3 BioCLIP candidates in prompt:\n{sys_mix}"
     );
     assert!(
         sys_mix.contains("Mukhadushika"),

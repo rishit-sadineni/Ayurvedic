@@ -363,7 +363,7 @@ pub fn classify_text_intent(
         .collect();
 
     let sym_re = Regex::new(
-        r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
+        r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|headaches|indigestion|bloating|acidity|fatigue|sleep|insomnia|inflammation|irritation|digestive|discomfort|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
     ).expect("valid");
     let plant_re = Regex::new(
         r"(?i)\b(?:ayurved|ayurvedic|ayurveda|tridosha|dosha|doshas|vata|pitta|kapha|prakriti|kushtha|vicharchika|mukhadushika|dadru|visarpa|sheetapitta|shvitra|ekakushtha|rasayana|churna|kwatha|lepa|taila|ghrita|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
