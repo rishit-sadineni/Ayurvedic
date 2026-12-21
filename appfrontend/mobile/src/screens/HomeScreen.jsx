@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { FEATURED_HERO_PLANTS, getPlantPhoto, HERO_IMAGES } from '../assets/plantImages';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings, useTheme } from '../context/SettingsContext';
 import { fetchPlants } from '../services/api';
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
@@ -34,6 +34,7 @@ export default function HomeScreen({ navigation }) {
     triggerHaptic,
     setStagedAiPrompt,
   } = useSettings();
+  const { theme } = useTheme();
 
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroExpanded, setHeroExpanded] = useState(false);
@@ -94,6 +95,7 @@ export default function HomeScreen({ navigation }) {
           title={t.brand}
           subtitle={t.subtitle}
           initials={initials}
+          avatarUri={settings.userAvatarUri}
           onSearchPress={() => navigation.navigate('Explore')}
           onProfilePress={() => navigation.navigate('Profile')}
         />
@@ -105,11 +107,11 @@ export default function HomeScreen({ navigation }) {
         >
           {/* Welcome Headline + Screen 2 Multi-Color Metric Pills */}
           <View style={styles.heroCopy}>
-            <Text style={styles.kicker}>
+            <Text style={[styles.kicker, { color: theme.lime }]}>
               {t.home.goodDay}, {(settings.userName || 'EXPLORER').toUpperCase()}
             </Text>
-            <Text style={styles.headline}>{t.home.heroTitle}</Text>
-            <Text style={styles.subheadline}>{t.home.heroSubtitle}</Text>
+            <Text style={[styles.headline, { color: theme.ink }]}>{t.home.heroTitle}</Text>
+            <Text style={[styles.subheadline, { color: theme.sage }]}>{t.home.heroSubtitle}</Text>
 
             <View style={styles.statsRow}>
               <LiquidGlass level={2} borderRadius={18} style={styles.statCard} contentStyle={styles.statInner}>
@@ -117,32 +119,32 @@ export default function HomeScreen({ navigation }) {
                   <Ionicons name="leaf" size={16} color={COLORS.lime} />
                 </View>
                 <View>
-                  <Text style={styles.statValue}>
+                  <Text style={[styles.statValue, { color: theme.ink }]}>
                     {backendHealth?.datasets_ready?.plant_species ?? 40}
                   </Text>
-                  <Text style={styles.statLabel}>{t.home.plantsLabel}</Text>
+                  <Text style={[styles.statLabel, { color: theme.sage }]}>{t.home.plantsLabel}</Text>
                 </View>
               </LiquidGlass>
 
               <LiquidGlass level={2} borderRadius={18} style={styles.statCard} contentStyle={styles.statInner}>
                 <View style={[styles.statIconWrap, { backgroundColor: 'rgba(112, 201, 245, 0.2)' }]}>
-                  <Ionicons name="water" size={16} color={COLORS.water} />
+                  <Ionicons name="water" size={16} color={theme.water} />
                 </View>
                 <View>
-                  <Text style={styles.statValue}>
+                  <Text style={[styles.statValue, { color: theme.ink }]}>
                     {backendHealth?.datasets_ready?.symptom_classes ?? 74}
                   </Text>
-                  <Text style={styles.statLabel}>{t.home.classesLabel}</Text>
+                  <Text style={[styles.statLabel, { color: theme.sage }]}>{t.home.classesLabel}</Text>
                 </View>
               </LiquidGlass>
 
               <LiquidGlass level={2} borderRadius={18} style={styles.statCard} contentStyle={styles.statInner}>
                 <View style={[styles.statIconWrap, { backgroundColor: 'rgba(245, 201, 78, 0.2)' }]}>
-                  <Ionicons name="calendar" size={16} color={COLORS.sun} />
+                  <Ionicons name="calendar" size={16} color={theme.sun} />
                 </View>
                 <View>
-                  <Text style={styles.statValue}>{carePending}</Text>
-                  <Text style={styles.statLabel}>{t.home.remindersLabel}</Text>
+                  <Text style={[styles.statValue, { color: theme.ink }]}>{carePending}</Text>
+                  <Text style={[styles.statLabel, { color: theme.sage }]}>{t.home.remindersLabel}</Text>
                 </View>
               </LiquidGlass>
             </View>
@@ -157,8 +159,8 @@ export default function HomeScreen({ navigation }) {
               onSubmitEditing={submitSearch}
               returnKeyType="search"
               placeholder={t.home.searchPlaceholder}
-              placeholderTextColor={COLORS.muted}
-              style={styles.searchInput}
+              placeholderTextColor={theme.muted}
+              style={[styles.searchInput, { color: theme.ink }]}
             />
             {searchText.length > 0 && (
               <Pressable onPress={() => setSearchText('')} style={styles.clearBtn}>
@@ -176,7 +178,7 @@ export default function HomeScreen({ navigation }) {
                   {t.home.heroBadges?.[activeHero.id] || activeHero.badge}
                 </Text>
               </View>
-              <Text style={styles.heroFamily}>{activeHero.family}</Text>
+              <Text style={[styles.heroFamily, { color: theme.sage }]}>{activeHero.family}</Text>
             </View>
 
             <View style={styles.heroStage}>
@@ -221,13 +223,19 @@ export default function HomeScreen({ navigation }) {
                       triggerHaptic('selection');
                       setHeroIdx(idx);
                     }}
-                    style={[styles.selectorPill, selected && styles.selectorPillActive]}
+                    style={[
+                      styles.selectorPill,
+                      {
+                        backgroundColor: selected ? theme.ivory : theme.surfaceSoft,
+                        borderColor: selected ? theme.lime : theme.glassBorder,
+                      },
+                    ]}
                   >
                     <Image source={p.thumb} style={styles.selectorThumb} />
                     <Text
                       style={[
                         styles.selectorLabel,
-                        { color: selected ? '#183D28' : COLORS.ivory },
+                        { color: selected ? theme.bg : theme.ink },
                       ]}
                     >
                       {p.name}
@@ -245,12 +253,12 @@ export default function HomeScreen({ navigation }) {
 
             <View style={styles.heroFooterRow}>
               <Pressable onPress={() => setHeroExpanded((v) => !v)} style={styles.expandLink}>
-                <Ionicons name="information-circle-outline" size={16} color={COLORS.lime} />
-                <Text style={styles.expandText}>{t.home.botanicalInfo}</Text>
+                <Ionicons name="information-circle-outline" size={16} color={theme.lime} />
+                <Text style={[styles.expandText, { color: theme.sage }]}>{t.home.botanicalInfo}</Text>
                 <Ionicons
                   name={heroExpanded ? 'chevron-up' : 'chevron-down'}
                   size={14}
-                  color={COLORS.sage}
+                  color={theme.sage}
                 />
               </Pressable>
 
@@ -265,9 +273,9 @@ export default function HomeScreen({ navigation }) {
           {/* Discover Medicinal Plants Carousel */}
           <View>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t.home.discoverTitle}</Text>
+              <Text style={[styles.sectionTitle, { color: theme.ink }]}>{t.home.discoverTitle}</Text>
               <Pressable onPress={() => navigation.navigate('Explore')}>
-                <Text style={styles.seeAll}>{t.home.seeAll} →</Text>
+                <Text style={[styles.seeAll, { color: theme.lime }]}>{t.home.seeAll} →</Text>
               </Pressable>
             </View>
 
@@ -304,10 +312,10 @@ export default function HomeScreen({ navigation }) {
                         />
                       </Pressable>
                     </View>
-                    <Text numberOfLines={1} style={styles.carouselTitle}>
+                    <Text numberOfLines={1} style={[styles.carouselTitle, { color: theme.ink }]}>
                       {plant.commonName}
                     </Text>
-                    <Text numberOfLines={1} style={styles.carouselSci}>
+                    <Text numberOfLines={1} style={[styles.carouselSci, { color: theme.sage }]}>
                       {plant.scientificName}
                     </Text>
                   </LiquidGlass>
@@ -383,12 +391,12 @@ export default function HomeScreen({ navigation }) {
               <Ionicons name="sparkles" size={14} color={COLORS.sun} />
               <Text style={styles.insightKicker}>{t.home.aiInsightsTitle}</Text>
             </View>
-            <Text style={styles.insightBody}>{t.home.insightBody}</Text>
+            <Text style={[styles.insightBody, { color: theme.ink }]}>{t.home.insightBody}</Text>
           </LiquidGlass>
 
           {/* Recent Activity */}
           <View>
-            <Text style={styles.sectionTitle}>{t.home.recentActivityTitle}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.ink }]}>{t.home.recentActivityTitle}</Text>
             {reports.length === 0 ? (
               <LiquidGlass level={1} borderRadius={22} contentStyle={{ padding: 16 }}>
                 <Text style={{ color: COLORS.muted, fontSize: 13 }}>{t.home.noActivity}</Text>

@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../context/SettingsContext';
 
 export default function SafetyNoticeCard({ notice, urgent = false }) {
+  const { theme } = useTheme();
   const text =
     notice ||
     'Educational Ayurvedic decision-support only. Outputs do not constitute a medical diagnosis or treatment plan.';
@@ -13,18 +14,18 @@ export default function SafetyNoticeCard({ notice, urgent = false }) {
       style={[
         styles.card,
         {
-          backgroundColor: urgent ? COLORS.redBg : COLORS.amberBg,
-          borderColor: urgent ? COLORS.redBorder : COLORS.amberBorder,
+          backgroundColor: urgent ? theme.redBg : theme.amberBg,
+          borderColor: urgent ? theme.redBorder : theme.amberBorder,
         },
       ]}
     >
       <Ionicons
         name={urgent ? 'warning-outline' : 'shield-checkmark-outline'}
         size={18}
-        color={urgent ? COLORS.redText : COLORS.gold}
+        color={urgent ? theme.redText : theme.gold}
         style={styles.icon}
       />
-      <Text style={[styles.text, { color: urgent ? COLORS.redText : COLORS.amberText }]}>
+      <Text style={[styles.text, { color: urgent ? theme.redText : theme.amberText }]}>
         {text}
       </Text>
     </View>

@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { getPlantPhoto } from '../assets/plantImages';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings, useTheme } from '../context/SettingsContext';
 import { fetchPlants } from '../services/api';
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
@@ -30,6 +30,7 @@ export default function ExploreScreen({ navigation, route }) {
     setStagedAiPrompt,
     triggerHaptic,
   } = useSettings();
+  const { theme } = useTheme();
 
   const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -103,6 +104,7 @@ export default function ExploreScreen({ navigation, route }) {
           title={t.explore.title}
           subtitle={`${plants.length} ${t.explore.speciesSuffix}`}
           initials={initials}
+          avatarUri={settings.userAvatarUri}
           onBackPress={() => navigation.navigate('Home')}
           onProfilePress={() => navigation.navigate('Profile')}
         />
@@ -119,8 +121,8 @@ export default function ExploreScreen({ navigation, route }) {
               value={query}
               onChangeText={setQuery}
               placeholder={t.explore.searchPlaceholder}
-              placeholderTextColor={COLORS.muted}
-              style={styles.searchInput}
+              placeholderTextColor={theme.muted}
+              style={[styles.searchInput, { color: theme.ink }]}
             />
             {query.length > 0 && (
               <Pressable onPress={() => setQuery('')} style={{ padding: 4 }}>
@@ -144,9 +146,15 @@ export default function ExploreScreen({ navigation, route }) {
                     triggerHaptic('selection');
                     setSelectedFamily(fam);
                   }}
-                  style={[styles.famChip, active && styles.famChipActive]}
+                  style={[
+                    styles.famChip,
+                    {
+                      backgroundColor: active ? theme.lime : theme.surfaceSoft,
+                      borderColor: active ? theme.lime : theme.glassBorder,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.famText, { color: active ? '#0E1F15' : COLORS.ivory }]}>
+                  <Text style={[styles.famText, { color: active ? theme.accentText : theme.ink }]}>
                     {fam === 'ALL' ? t.explore.allFamilies : fam}
                   </Text>
                 </Pressable>
@@ -228,14 +236,14 @@ export default function ExploreScreen({ navigation, route }) {
                         />
                       </Pressable>
                     </View>
-                    <Text numberOfLines={1} style={styles.cardTitle}>
+                    <Text numberOfLines={1} style={[styles.cardTitle, { color: theme.ink }]}>
                       {plant.commonName}
                     </Text>
-                    <Text numberOfLines={1} style={styles.cardSci}>
+                    <Text numberOfLines={1} style={[styles.cardSci, { color: theme.sage }]}>
                       {plant.scientificName}
                     </Text>
                     <View style={styles.cardFooter}>
-                      <Text numberOfLines={1} style={styles.cardFamily}>
+                      <Text numberOfLines={1} style={[styles.cardFamily, { color: theme.lime }]}>
                         {plant.family}
                       </Text>
                       <Pressable

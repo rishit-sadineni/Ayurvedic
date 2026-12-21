@@ -1,32 +1,20 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { COLORS } from './src/theme/colors';
-import { SettingsProvider } from './src/context/SettingsContext';
+import { SettingsProvider, useTheme } from './src/context/SettingsContext';
 import GlassBottomNav from './src/components/GlassBottomNav';
 import HomeScreen from './src/screens/HomeScreen';
 import CameraScreen from './src/screens/CameraScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
-
-const DEEP_BOTANICAL_THEME = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: COLORS.bg,
-    card: COLORS.dark,
-    text: COLORS.ivory,
-    primary: COLORS.lime,
-    border: COLORS.glassBorder,
-  },
-};
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -77,27 +65,49 @@ const errStyles = StyleSheet.create({
   btnText: { color: '#0B3B2B', fontWeight: '700' },
 });
 
+function ThemedNavigation() {
+  const { theme, isDark } = useTheme();
+  const baseNavTheme = isDark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...baseNavTheme,
+    colors: {
+      ...baseNavTheme.colors,
+      background: theme.bg,
+      card: theme.dark,
+      text: theme.ink,
+      primary: theme.lime,
+      border: theme.glassBorder,
+    },
+  };
+
+  return (
+    <NavigationContainer theme={navTheme}>
+      <StatusBar style={theme.statusBarStyle} backgroundColor={theme.bg} />
+      <Tab.Navigator
+        initialRouteName="Home"
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <GlassBottomNav {...props} />}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Identify" component={CameraScreen} />
+        <Tab.Screen name="AI" component={ChatScreen} />
+        <Tab.Screen name="Explore" component={ExploreScreen} />
+        <Tab.Screen name="Settings" component={SettingsScreen} />
+        {/* Profile is accessed via the top avatar icon across screens, separate from Settings */}
+        <Tab.Screen name="Profile" component={ProfileScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
       <SafeAreaProvider>
-      <SettingsProvider>
-        <NavigationContainer theme={DEEP_BOTANICAL_THEME}>
-          <StatusBar style="light" backgroundColor={COLORS.bg} />
-          <Tab.Navigator
-            initialRouteName="Home"
-            screenOptions={{ headerShown: false }}
-            tabBar={(props) => <GlassBottomNav {...props} />}
-          >
-            <Tab.Screen name="Home" component={HomeScreen} />
-            <Tab.Screen name="Identify" component={CameraScreen} />
-            <Tab.Screen name="AI" component={ChatScreen} />
-            <Tab.Screen name="Explore" component={ExploreScreen} />
-            <Tab.Screen name="Profile" component={ProfileScreen} />
-          </Tab.Navigator>
-        </NavigationContainer>
-      </SettingsProvider>
-    </SafeAreaProvider>
+        <SettingsProvider>
+          <ThemedNavigation />
+        </SettingsProvider>
+      </SafeAreaProvider>
     </AppErrorBoundary>
   );
 }

@@ -3,21 +3,22 @@ import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 're
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../theme/colors';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings, useTheme } from '../context/SettingsContext';
 
 const AI_SYMBOL_ICON = require('../../assets/ai-symbol.png');
 const AI_SYMBOL_BADGE = require('../../assets/ai-symbol-badge.png');
+
+const VISIBLE_TABS = new Set(['Home', 'Identify', 'AI', 'Explore', 'Settings']);
 
 const ICONS = {
   Home: { active: 'home', inactive: 'home-outline' },
   Identify: { active: 'scan-circle', inactive: 'scan-outline' },
   AI: { active: 'sparkles', inactive: 'sparkles-outline' },
   Explore: { active: 'compass', inactive: 'compass-outline' },
-  Profile: { active: 'person', inactive: 'person-outline' },
+  Settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
-function CapsuleTabButton({ route, label, focused, onPress }) {
+function CapsuleTabButton({ route, label, focused, onPress, theme }) {
   const scale = useRef(new Animated.Value(focused ? 1.05 : 1)).current;
 
   useEffect(() => {
@@ -30,13 +31,20 @@ function CapsuleTabButton({ route, label, focused, onPress }) {
   }, [focused, scale]);
 
   const iconDef = ICONS[route.name] || ICONS.Home;
+  const fg = focused ? theme.accentText : theme.sage;
 
   return (
     <Pressable onPress={onPress} style={styles.tabPress} accessibilityRole="button">
       <Animated.View
         style={[
           styles.tabInner,
-          focused && styles.tabInnerActive,
+          focused && {
+            backgroundColor: theme.lime,
+            shadowColor: theme.lime,
+            shadowOpacity: theme.isDark ? 0.5 : 0.25,
+            shadowRadius: 10,
+            elevation: 4,
+          },
           { transform: [{ scale }] },
         ]}
       >
@@ -50,16 +58,10 @@ function CapsuleTabButton({ route, label, focused, onPress }) {
           <Ionicons
             name={focused ? iconDef.active : iconDef.inactive}
             size={19}
-            color={focused ? '#0E1F15' : COLORS.sage}
+            color={fg}
           />
         )}
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.tabLabel,
-            { color: focused ? '#0E1F15' : COLORS.sage },
-          ]}
-        >
+        <Text numberOfLines={1} style={[styles.tabLabel, { color: fg }]}>
           {label}
         </Text>
       </Animated.View>
@@ -70,16 +72,18 @@ function CapsuleTabButton({ route, label, focused, onPress }) {
 export default function GlassBottomNav({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const { t, triggerHaptic } = useSettings();
+  const { theme } = useTheme();
 
   const labelMap = {
     Home: t.tabs.home,
     Identify: t.tabs.identify,
     AI: t.tabs.ai,
     Explore: t.tabs.explore,
-    Profile: t.tabs.profile,
+    Settings: t.tabs.settings || 'Settings',
   };
 
   const currentRoute = state.routes[state.index]?.name;
+  const visibleRoutes = state.routes.filter((r) => VISIBLE_TABS.has(r.name));
 
   return (
     <View
@@ -95,7 +99,10 @@ export default function GlassBottomNav({ state, navigation }) {
             triggerHaptic('selection');
             navigation.navigate('AI');
           }}
-          style={styles.fabAi}
+          style={[
+            styles.fabAi,
+            { backgroundColor: theme.cardStrong, borderColor: theme.glassBorderStrong },
+          ]}
           accessibilityLabel="Open AUSHIQ AI Assistant"
         >
           <Image
@@ -105,21 +112,27 @@ export default function GlassBottomNav({ state, navigation }) {
         </Pressable>
       )}
 
-      <View style={styles.capsule}>
+      <View
+        style={[
+          styles.capsule,
+          { backgroundColor: theme.navBg, borderColor: theme.navBorder },
+        ]}
+      >
         <BlurView
           intensity={Platform.OS === 'android' ? 32 : 48}
-          tint="dark"
+          tint={theme.blurTint}
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.capsuleRow}>
-          {state.routes.map((route, idx) => {
-            const focused = state.index === idx;
+          {visibleRoutes.map((route) => {
+            const focused = currentRoute === route.name;
             return (
               <CapsuleTabButton
                 key={route.key}
                 route={route}
                 label={labelMap[route.name] || route.name}
                 focused={focused}
+                theme={theme}
                 onPress={() => {
                   triggerHaptic('selection');
                   const event = navigation.emit({
@@ -155,12 +168,9 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(18, 61, 42, 0.94)',
     borderWidth: 1.4,
-    borderColor: 'rgba(201, 164, 76, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.lime,
     shadowOpacity: 0.35,
     shadowRadius: 12,
     elevation: 6,
@@ -168,12 +178,10 @@ const styles = StyleSheet.create({
   capsule: {
     borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: 'rgba(24, 61, 40, 0.86)',
     borderWidth: 1,
-    borderColor: 'rgba(220, 233, 197, 0.3)',
     padding: 5,
     shadowColor: '#020804',
-    shadowOpacity: 0.55,
+    shadowOpacity: 0.3,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
@@ -194,13 +202,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 4,
     paddingHorizontal: 4,
-  },
-  tabInnerActive: {
-    backgroundColor: COLORS.lime,
-    shadowColor: COLORS.lime,
-    shadowOpacity: 0.55,
-    shadowRadius: 12,
-    elevation: 4,
   },
   tabLabel: {
     fontSize: 10,

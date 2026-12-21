@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { NativeModules, Platform } from 'react-native';
+import { NativeModules, Platform, useColorScheme } from 'react-native';
 import { MOBILE_TRANSLATIONS } from '../i18n/translations';
+import { DARK_COLORS, LIGHT_COLORS } from '../theme/colors';
 import {
   ADB_REVERSE_API_URL,
   normalizeBaseUrl,
@@ -44,11 +45,10 @@ function createConversationId() {
 const DEFAULT_SETTINGS = {
   apiBaseUrl: DEFAULT_API_URL,
   conversationId: createConversationId(),
+  themeMode: 'dark', // 'light' | 'dark' | 'auto'
   language: 'en', // 'en' | 'te' | 'hi'
   chatLanguage: 'auto', // 'auto' | 'en' | 'te'
   defaultScanMode: 'plant', // 'plant' | 'skin'
-  showGradCam: true,
-  showXaiDetails: true,
   hapticsEnabled: true,
   hasSeenWelcome: false,
   careStreak: 1,
@@ -58,6 +58,7 @@ const DEFAULT_SETTINGS = {
   ],
   userName: 'Explorer',
   userEmail: 'research@aushiq.ai',
+  userAvatarUri: null,
   favorites: ['P001', 'P031'],
   savedPlants: ['P001', 'P031'],
   recentPlants: ['P001', 'P007', 'P002'],
@@ -66,10 +67,17 @@ const DEFAULT_SETTINGS = {
 const SettingsContext = createContext(null);
 
 export function SettingsProvider({ children }) {
+  const systemColorScheme = useColorScheme();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [reports, setReports] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [backendHealth, setBackendHealth] = useState(null);
+
+  const resolvedIsDark =
+    settings.themeMode === 'auto'
+      ? systemColorScheme !== 'light'
+      : settings.themeMode !== 'light';
+  const theme = resolvedIsDark ? DARK_COLORS : LIGHT_COLORS;
 
   // Shared cross-tab navigation state
   const [stagedAttachment, setStagedAttachment] = useState(null);
@@ -215,6 +223,8 @@ export function SettingsProvider({ children }) {
         settings,
         loaded,
         t,
+        theme,
+        isDark: resolvedIsDark,
         reports,
         backendHealth,
         setBackendHealth,
@@ -247,4 +257,9 @@ export function useSettings() {
   const ctx = useContext(SettingsContext);
   if (!ctx) throw new Error('useSettings must be used inside SettingsProvider');
   return ctx;
+}
+
+export function useTheme() {
+  const { theme, isDark } = useSettings();
+  return { theme, isDark };
 }

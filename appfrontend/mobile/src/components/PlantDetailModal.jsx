@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { getPlantPhoto, HERO_BY_PLANT_ID } from '../assets/plantImages';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings, useTheme } from '../context/SettingsContext';
 import { fetchPlantDetail } from '../services/api';
 import { GlassPillButton, LiquidGlass } from './LiquidGlass';
 import BotanicalCanvas from './BotanicalCanvas';
@@ -44,6 +44,7 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
     toggleSavedPlant,
     recordRecentPlant,
   } = useSettings();
+  const { theme } = useTheme();
 
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -95,14 +96,20 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
       <BotanicalCanvas>
         <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
           <View style={styles.topBar}>
-            <Pressable onPress={onClose} style={styles.topCircle}>
-              <Ionicons name="chevron-back" size={20} color={COLORS.ivory} />
+            <Pressable
+              onPress={onClose}
+              style={[styles.topCircle, { backgroundColor: theme.surfaceSoft, borderColor: theme.glassBorder }]}
+            >
+              <Ionicons name="chevron-back" size={20} color={theme.ink} />
             </Pressable>
-            <Text numberOfLines={1} style={styles.topTitle}>
+            <Text numberOfLines={1} style={[styles.topTitle, { color: theme.ink }]}>
               {plant?.commonName || 'Plant Profile'}
             </Text>
-            <Pressable onPress={handleShare} style={styles.topCircle}>
-              <Ionicons name="share-outline" size={18} color={COLORS.ivory} />
+            <Pressable
+              onPress={handleShare}
+              style={[styles.topCircle, { backgroundColor: theme.surfaceSoft, borderColor: theme.glassBorder }]}
+            >
+              <Ionicons name="share-outline" size={18} color={theme.ink} />
             </Pressable>
           </View>
 

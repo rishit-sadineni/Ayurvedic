@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings, useTheme } from '../context/SettingsContext';
 import {
   analyzeChatQuery,
   fetchPlants,
@@ -53,6 +53,7 @@ export default function ChatScreen({ navigation }) {
     addReport,
     triggerHaptic,
   } = useSettings();
+  const { theme } = useTheme();
 
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
@@ -403,6 +404,7 @@ export default function ChatScreen({ navigation }) {
           title={t.brand}
           subtitle={t.ai.badge}
           initials={initials}
+          avatarUri={settings.userAvatarUri}
           onBackPress={() => navigation.navigate('Home')}
           onProfilePress={() => navigation.navigate('Profile')}
         />
@@ -425,17 +427,20 @@ export default function ChatScreen({ navigation }) {
                     <Image source={AI_SYMBOL_ICON} style={{ width: 16, height: 16 }} />
                     <Text style={styles.badgePillText}>{t.ai.badge}</Text>
                   </View>
-                  <Text style={styles.welcomeTitle}>{t.ai.welcomeTitle}</Text>
-                  <Text style={styles.welcomeSub}>{t.ai.welcomeSubtitle}</Text>
+                  <Text style={[styles.welcomeTitle, { color: theme.ink }]}>{t.ai.welcomeTitle}</Text>
+                  <Text style={[styles.welcomeSub, { color: theme.sage }]}>{t.ai.welcomeSubtitle}</Text>
 
                   <View style={{ gap: 8, marginTop: 4 }}>
                     {(t.ai.prompts || QUICK_PROMPTS).map((q) => (
                       <Pressable
                         key={q}
                         onPress={() => sendMessage(q)}
-                        style={styles.promptPill}
+                        style={[
+                          styles.promptPill,
+                          { backgroundColor: theme.surfaceSoft, borderColor: theme.glassBorder },
+                        ]}
                       >
-                        <Text style={styles.promptPillText}>{q}</Text>
+                        <Text style={[styles.promptPillText, { color: theme.ink }]}>{q}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -461,7 +466,7 @@ export default function ChatScreen({ navigation }) {
                   style={item.isError ? { borderColor: COLORS.redBorder } : undefined}
                   contentStyle={{ padding: 14, gap: 10 }}
                 >
-                  <Text style={[styles.aiText, item.isError && { color: COLORS.redText }]}>
+                  <Text style={[styles.aiText, { color: theme.ink }, item.isError && { color: theme.redText }]}>
                     {item.text}
                   </Text>
 
@@ -582,8 +587,8 @@ export default function ChatScreen({ navigation }) {
                 value={inputText}
                 onChangeText={setInputText}
                 placeholder={t.ai.placeholder}
-                placeholderTextColor={COLORS.muted}
-                style={styles.input}
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.ink }]}
                 multiline
                 maxLength={500}
               />

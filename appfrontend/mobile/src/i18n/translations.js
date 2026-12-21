@@ -8,6 +8,7 @@ export const MOBILE_TRANSLATIONS = {
       identify: 'Identify',
       ai: 'AI',
       explore: 'Explore',
+      settings: 'Settings',
       profile: 'Profile',
     },
     onboarding: {
@@ -181,6 +182,7 @@ export const MOBILE_TRANSLATIONS = {
       identify: 'గుర్తింపు',
       ai: 'AI చాట్',
       explore: 'అన్వేషణ',
+      settings: 'సెట్టింగ్స్',
       profile: 'ప్రొఫైల్',
     },
     onboarding: {
@@ -353,6 +355,7 @@ export const MOBILE_TRANSLATIONS = {
       identify: 'पहचान',
       ai: 'AI चैट',
       explore: 'खोजें',
+      settings: 'सेटिंग्स',
       profile: 'प्रोफ़ाइल',
     },
     onboarding: {
