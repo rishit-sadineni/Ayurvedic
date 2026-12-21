@@ -146,7 +146,13 @@ pub fn run_a4_with_providers(
                     .clone()
                     .unwrap_or_else(|| dec.domain.as_str().to_string()),
             );
-            sa.differential_predictions.clear();
+            // Keep top-3 DenseNet201 candidates & clarifying questions ONLY when human skin with a visible lesion
+            // is below confidence threshold (`outside_or_ambiguous_12_classes`) so Gemini can reason over
+            // differential possibilities and ask follow-ups; wipe classes completely for non-skin/blur/normal skin.
+            if dec.assessment.dataset_status != "outside_or_ambiguous_12_classes" {
+                sa.differential_predictions.clear();
+                sa.clarifying_symptom_questions.clear();
+            }
         }
         sa.uncertainty_note = dec.note.clone();
     }
@@ -221,6 +227,23 @@ pub fn run_a4_with_providers(
                 sa.top_confidence * 100.0
             ));
         } else if let Some(ref dec) = ood_decision {
+            if !sa.differential_predictions.is_empty()
+                && dec.assessment.dataset_status == "outside_or_ambiguous_12_classes"
+            {
+                let diff_summary: Vec<String> = sa
+                    .differential_predictions
+                    .iter()
+                    .take(3)
+                    .map(|p| format!("{} ({:.1}%)", p.condition_name, p.confidence * 100.0))
+                    .collect();
+                notes_parts.push(format!(
+                    "DenseNet201 low-confidence differential signals (non-diagnostic): {}.",
+                    diff_summary.join(", ")
+                ));
+                for p in &sa.differential_predictions {
+                    confidence_scores.insert(p.condition_name.clone(), p.confidence);
+                }
+            }
             if dec.urgent_warning {
                 red_flags.push(
                     "Visual skin feature check flagged possible blistering, crusting, or swelling; seek medical assessment promptly if severe or worsening."

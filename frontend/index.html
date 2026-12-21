@@ -933,11 +933,35 @@
               (urgs ? '<div><strong>Urgency:</strong> ' + escapeHtml(urgs) + '</div>' : '') + '</div>';
           }
         }
-        const mapped = knowledge ? (knowledge.matched_records || []) : [];
-        if (mapped.length) {
+        const ayurConcepts = (knowledge && Array.isArray(knowledge.ayurvedic_concepts)) ? knowledge.ayurvedic_concepts : [];
+        if (ayurConcepts.length) {
+          html += '<div style="margin-top:8px;"><strong>Ayurvedic Perspective (Traditional Knowledge):</strong><ul class="clean-list">' +
+            ayurConcepts.map(c => '<li><strong>' + escapeHtml(c.clinical_name) + ':</strong> ' + escapeHtml(c.ayurvedic_concept) + ' <span class="muted">(' + escapeHtml(c.traditional_dosha_lens || '') + ')</span></li>').join('') +
+            '</ul></div>';
+        }
+        const perMap = (knowledge && Array.isArray(knowledge.per_plant_mappings)) ? knowledge.per_plant_mappings : [];
+        const mapped = (knowledge && Array.isArray(knowledge.matched_records)) ? knowledge.matched_records : [];
+        if (perMap.length) {
+          html += '<div style="margin-top:8px;"><strong>Relevant Medicinal Plants:</strong><ul class="clean-list">' +
+            perMap.slice(0, 4).map(p => {
+              const idTag = p.plant_id ? ' <code>' + escapeHtml(p.plant_id) + '</code>' : '';
+              const ayur = p.ayurvedic_name ? ' · Ayurvedic: ' + escapeHtml(p.ayurvedic_name) : '';
+              const tel = p.telugu_name ? ' · Telugu: ' + escapeHtml(p.telugu_name) : '';
+              const parts = (Array.isArray(p.plant_parts_used) && p.plant_parts_used.length) ? ' | Parts: ' + escapeHtml(p.plant_parts_used.join(', ')) : '';
+              const prep = p.preparation_methods ? ' | Prep: ' + escapeHtml(p.preparation_methods) : '';
+              const contra = p.contraindications ? ' | Contraindications: ' + escapeHtml(p.contraindications) : '';
+              const src = p.source_details ? ' <span class="muted">[' + escapeHtml(p.source_details) + ']</span>' : '';
+              return '<li><strong>' + escapeHtml(p.scientific_name || '') + '</strong> (' + escapeHtml(p.common_name || '') + ayur + tel + ')' + idTag + ' — ' + escapeHtml(p.traditional_uses || '') + parts + prep + contra + src + '</li>';
+            }).join('') +
+            '</ul></div>';
+        } else if (mapped.length) {
           html += '<div style="margin-top:6px;"><strong>Related Botanical References:</strong><ul class="clean-list">' +
             mapped.slice(0, 3).map(r => '<li><strong>' + escapeHtml(r.scientific_name) + '</strong> (' + escapeHtml(r.common_name || '') + ') — ' + escapeHtml(r.medicinal_uses || '') + '</li>').join('') +
             '</ul></div>';
+        }
+        const kSafety = (knowledge && Array.isArray(knowledge.safety_notices)) ? knowledge.safety_notices : [];
+        if (kSafety.length) {
+          html += '<div class="muted" style="margin-top:6px;"><strong>Safety Guidance:</strong> ' + escapeHtml(kSafety[0]) + '</div>';
         }
         return html + '</div>';
       }
@@ -1097,7 +1121,7 @@
           const cardsHtml =
             (Array.isArray(turn.image_analyses) && turn.image_analyses.length >= 2
               ? renderMultiImageCard(turn.image_analyses) +
-                (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length
+                ((turn.symptom_analysis || (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length))
                   ? renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping)
                   : '')
               : ((turn.plant_identification

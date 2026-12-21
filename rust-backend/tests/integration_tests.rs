@@ -3000,6 +3000,17 @@ async fn test_ayurvedic_grounded_response_pipeline() {
                     st.lock().unwrap().last_system = sys.clone();
                     let has_drug_rash =
                         sys.contains("Drug Rash / Eruption") || sys.contains("COND_DRUG_RASH");
+                    let has_skin_ag = sys.contains("A. Skin Image Analysis")
+                        && sys.contains("B. Possible Skin Conditions")
+                        && sys.contains("C. Explanation")
+                        && sys.contains("D. Ayurvedic Perspective")
+                        && sys.contains("E. Relevant Medicinal Plants")
+                        && sys.contains("F. Scientific Evidence")
+                        && sys.contains("Traditional Ayurvedic usage")
+                        && sys.contains("Laboratory research")
+                        && sys.contains("Human clinical research")
+                        && sys.contains("G. Safety Information")
+                        && sys.contains("H. Recommended Next Steps");
                     let has_7sec = sys.contains("Identified Plant:")
                         && sys.contains("Can This Plant Help?")
                         && sys.contains("How Is It Traditionally Used?")
@@ -3008,7 +3019,7 @@ async fn test_ayurvedic_grounded_response_pipeline() {
                         && sys.contains("Practical Recommendation:")
                         && sys.contains("Safety:");
                     let reply = format!(
-                    "Gemini Ayurveda Reply (has_7sec={has_7sec}, has_drug_rash={has_drug_rash})"
+                    "Gemini Ayurveda Reply (has_skin_ag={has_skin_ag}, has_7sec={has_7sec}, has_drug_rash={has_drug_rash})"
                 );
                     let json_body = serde_json::json!({
                         "candidates": [{"content": {"parts": [{"text": reply}]}}]
@@ -3122,13 +3133,17 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         "missing automatic Dataset 4 retrieval for skin-only upload:\n{sys_rash}"
     );
     assert!(
-        !sys_rash.contains("Botanical Monograph & Safety Mapping"),
+        !sys_rash.contains("Botanical Monograph & Safety Mapping:\n"),
         "Drug Rash should NOT auto-suggest herbal monographs:\n{sys_rash}"
     );
     assert!(v_rash["answer"]
         .as_str()
         .unwrap()
-        .contains("has_7sec=true, has_drug_rash=true"));
+        .contains("has_skin_ag=true"));
+    assert!(v_rash["answer"]
+        .as_str()
+        .unwrap()
+        .contains("has_drug_rash=true"));
 
     // 2. Skin-only COND_ACNE -> Mukhadushika + curated Neem/Turmeric/Aloe monographs with Ayurvedic names & contraindications
     let (st_acne, v_acne) = post_images(
@@ -3158,7 +3173,106 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         sys_acne.contains("Acne Vulgaris") || sys_acne.contains("Dataset 4"),
         "missing Dataset 4 retrieval for Acne:\n{sys_acne}"
     );
-    assert!(v_acne["answer"].as_str().unwrap().contains("has_7sec=true"));
+    assert!(v_acne["answer"]
+        .as_str()
+        .unwrap()
+        .contains("has_skin_ag=true"));
+
+    // 2b. Uncertain / outside-12-class skin image (SKIN_00007.jpg) -> keeps top_prediction=null WHILE passing Top-3 differentials, visible descriptors & clarifying questions + Ayurvedic/plant context
+    let eczema = std::fs::read(root.join("samples/eczema_skin_SKIN_00007.jpg")).unwrap();
+    let (st_ecz, v_ecz) = post_images(
+        app.clone(),
+        vec![("eczema.jpg", eczema)],
+        "Itchy dry scaling rash on elbow fold for 3 weeks. What could this be and what Ayurvedic context applies?",
+    )
+    .await;
+    assert_eq!(st_ecz, StatusCode::OK);
+    let ecz_card = &v_ecz["image_analyses"][0];
+    assert_eq!(ecz_card["detected_domain"], "Human skin");
+    assert!(
+        ecz_card["label"].is_null(),
+        "uncertain skin must keep top label null rather than forcing diagnosis"
+    );
+    let diff_arr = ecz_card["skin_analysis"]["differential_predictions"]
+        .as_array()
+        .expect("uncertain lesion must preserve DenseNet201 differential_predictions");
+    assert!(
+        !diff_arr.is_empty(),
+        "expected DenseNet201 top-k candidates preserved for uncertain skin"
+    );
+    let sys_ecz = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_ecz.contains("DenseNet201 Top-3 Differential Candidates:"),
+        "missing Top-3 differential candidates in Gemini prompt:\n{sys_ecz}"
+    );
+    assert!(
+        sys_ecz.contains("Recommended Clarifying Follow-up Questions:"),
+        "missing clarifying questions in Gemini prompt:\n{sys_ecz}"
+    );
+    assert!(
+        sys_ecz.contains("A. Skin Image Analysis")
+            && sys_ecz.contains("F. Scientific Evidence")
+            && sys_ecz.contains("H. Recommended Next Steps"),
+        "missing A-H skin assessment format:\n{sys_ecz}"
+    );
+    let ecz_cid = v_ecz["conversation_id"].as_str().unwrap().to_string();
+
+    // 2b-followup. Follow-up question after uncertain skin image upload (without re-uploading)
+    let res_ecz_fu = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "I also have redness and itching — why is eczema possible and what precautions matter?",
+                        "conversation_id": ecz_cid
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_ecz_fu.status(), StatusCode::OK);
+    let v_ecz_fu: Value =
+        serde_json::from_slice(&res_ecz_fu.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    assert_eq!(v_ecz_fu["routing_mode"], "symptoms_followup");
+    let sys_ecz_fu = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_ecz_fu.contains("DenseNet201 Top-3 Differential Candidates:")
+            && sys_ecz_fu.contains("A. Skin Image Analysis")
+            && sys_ecz_fu.contains("Botanical Monograph & Safety Mapping:"),
+        "skin follow-up must restore differential candidates, A-H skin format & condition monographs:\n{sys_ecz_fu}"
+    );
+
+    // 2c. Blurry dark skin image -> UnclearImage wipes differential predictions completely
+    let blurry_img = {
+        let img = RgbImage::from_pixel(128, 128, image::Rgb([18, 18, 18]));
+        let mut buf = Cursor::new(Vec::new());
+        DynamicImage::ImageRgb8(img)
+            .write_to(&mut buf, ImageFormat::Png)
+            .unwrap();
+        buf.into_inner()
+    };
+    let (st_blur, v_blur) = post_images(
+        app.clone(),
+        vec![("blur.png", blurry_img)],
+        "Check this blurry skin image.",
+    )
+    .await;
+    assert_eq!(st_blur, StatusCode::OK);
+    let blur_sa = &v_blur["image_analyses"][0]["skin_analysis"];
+    assert!(
+        blur_sa["differential_predictions"]
+            .as_array()
+            .map(|a| a.is_empty())
+            .unwrap_or(true),
+        "unclear image must clear differential_predictions"
+    );
 
     // 3. Mixed Neem plant + Acne skin -> combines Neem Nimba monograph + Mukhadushika
     let (st_mix, v_mix) = post_images(

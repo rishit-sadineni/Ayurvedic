@@ -1134,23 +1134,48 @@ impl Orchestrator {
             );
             let user_q = raw_text.clone();
             let ctx_ref = last_ctx.as_ref();
-            let dummy_a4 = ctx_ref.map(|c| A4Result {
-                agent: "A4_SymptomIdentification".into(),
-                execution_mode: "SESSION_CONTEXT".into(),
-                is_mock: false,
-                real_model_available: c.skin_identification.is_some(),
-                adapter_source: "sqlite_session_context".into(),
-                identified_symptoms: c.identified_symptoms.clone(),
-                confidence_scores: Default::default(),
-                skin_analysis: None,
-                ood_assessment: None,
-                symptom_text_analysis: None,
-                skin_condition_ids: c.skin_top_condition_id.clone().into_iter().collect(),
-                urgency_levels: c.urgency_levels.clone(),
-                red_flags: c.red_flags.clone(),
-                candidate_categories: Vec::new(),
-                fusion_report: None,
-                notes: "Resolved from stored session context".into(),
+            let dummy_a4 = ctx_ref.map(|c| {
+                let stored_sa: Option<crate::models::skin::SkinAnalysisResult> = c
+                    .skin_identification
+                    .as_ref()
+                    .and_then(|v| serde_json::from_value(v.clone()).ok());
+                let mut syms = c.identified_symptoms.clone();
+                let fu_d4 = self.kb.search_symptom_records(&user_q, 4);
+                for s in &fu_d4.extracted_symptoms {
+                    if !syms.iter().any(|x| x.eq_ignore_ascii_case(s)) {
+                        syms.push(s.clone());
+                    }
+                }
+                let mut urgs = c.urgency_levels.clone();
+                for u in fu_d4.urgency_levels {
+                    if !urgs.iter().any(|x| x.eq_ignore_ascii_case(&u)) {
+                        urgs.push(u);
+                    }
+                }
+                let mut rfs = c.red_flags.clone();
+                for rf in fu_d4.red_flags {
+                    if !rfs.iter().any(|x| x.eq_ignore_ascii_case(&rf)) {
+                        rfs.push(rf);
+                    }
+                }
+                A4Result {
+                    agent: "A4_SymptomIdentification".into(),
+                    execution_mode: "SESSION_CONTEXT".into(),
+                    is_mock: false,
+                    real_model_available: c.skin_identification.is_some(),
+                    adapter_source: "sqlite_session_context".into(),
+                    identified_symptoms: syms,
+                    confidence_scores: Default::default(),
+                    skin_analysis: stored_sa,
+                    ood_assessment: None,
+                    symptom_text_analysis: None,
+                    skin_condition_ids: c.skin_top_condition_id.clone().into_iter().collect(),
+                    urgency_levels: urgs,
+                    red_flags: rfs,
+                    candidate_categories: Vec::new(),
+                    fusion_report: None,
+                    notes: "Resolved from stored skin and symptom session context".into(),
+                }
             });
             let a6_out = run_a6(
                 dummy_a4.as_ref(),
@@ -3818,10 +3843,8 @@ fn build_ayurvedic_system_prompt(
     focused_entity: Option<&str>,
     image_cards: &[PerImageAnalysisResult],
 ) -> String {
-    let has_skin_or_concept = a4_res
-        .and_then(|r| r.skin_analysis.as_ref())
-        .and_then(|s| s.top_prediction.as_ref())
-        .is_some()
+    let has_skin_image_signal = a4_res.and_then(|r| r.skin_analysis.as_ref()).is_some();
+    let has_skin_or_concept = has_skin_image_signal
         || a6_out
             .map(|r| !r.ayurvedic_concepts.is_empty())
             .unwrap_or(false);
@@ -3834,7 +3857,25 @@ fn build_ayurvedic_system_prompt(
             .map(|r| r.per_plant_mappings.iter().any(|p| p.is_primary_plant))
             .unwrap_or(false);
 
-    let structure_guideline = if has_skin_or_concept {
+    let structure_guideline = if has_skin_image_signal && !has_plant_signal {
+        "Response Structure (whenever analyzing a skin-condition image or skin follow-up, use these exact clear headings in natural, conversational language without overly long generic boilerplate):\n\
+### A. Skin Image Analysis\n\
+Describe the visible skin characteristics (from BioCLIP visual descriptors) and actual DenseNet201 outputs (top predictions, confidence scores, classification certainty, and whether the image falls within or outside the 12 supported classes — NEVER force an uncertain/outside/non-skin image into one of the 12 classes).\n\
+### B. Possible Skin Conditions\n\
+Present the most relevant possibilities if supported by the evidence, including actual model confidence scores and clearly explaining uncertainty (educational differential only — NEVER present as a confirmed diagnosis). If unclear/insufficient or non-skin, state that clearly.\n\
+### C. Explanation\n\
+Explain why these conditions are being considered, similarities and differences between possible look-alikes (e.g., eczema vs fungal tinea vs contact dermatitis vs psoriasis vs urticaria vs drug eruption), identify missing clinical details and what cannot be established from the photo alone, and ask targeted clarifying follow-up questions.\n\
+### D. Ayurvedic Perspective\n\
+Explain relevant traditional Ayurvedic concepts and knowledge-base context for the leading possibilities (e.g., *Vicharchika*, *Dadru*, *Ekakushtha*, *Sheetapitta*, *Agantuja Rakta-Pitta*) framed strictly as traditional perspectives (NEVER diagnose a Dosha imbalance from a photograph).\n\
+### E. Relevant Medicinal Plants\n\
+Present ONLY condition-related plants from `Botanical Monograph & Safety Mapping` / retrieved external research (NEVER return fungal plants for eczema or generic plants across unrelated conditions). For each retrieved plant include: Scientific name, Common name, Ayurvedic name, Telugu name (if available), Plant_ID, Botanical family, Plant parts traditionally used, Traditional Ayurvedic applications, Documented preparation methods, Administration routes, Contraindications, Side effects, Known drug interactions, and Supporting references (mark missing fields explicitly unavailable; if no relevant or safe plants apply — e.g. Vitiligo or suspected Drug Rash / Herpes / Impetigo — state that clearly).\n\
+### F. Scientific Evidence\n\
+Clearly distinguish: **A. Traditional Ayurvedic usage**, **B. Laboratory research**, **C. Animal research**, **D. Human clinical research**, and **E. Evidence limitations** (citing retrieved PubMed/EuropePMC links when available; state clearly if human clinical evidence is lacking or no studies were retrieved).\n\
+### G. Safety Information\n\
+Explain potential risks of applying herbal preparations to an unidentified rash, why different conditions require different treatments, relevant medical treatment categories when supported, medication interactions, contraindications, and warning signs requiring prompt care. Never prescribe medications or herbal dosages, never advise stopping prescribed drugs, and never suggest replacing established medical treatment.\n\
+### H. Recommended Next Steps\n\
+Provide practical educational guidance and explain clearly when an in-person clinical examination (e.g. dermatologist exam, KOH test, patch testing) is needed."
+    } else if has_skin_or_concept {
         "Response Structure (use these clear headings when plant and/or skin-condition recommendations apply; omit or mark N/A only if no plant was uploaded or self-treatment is unsafe):\n\
 1. **Identified Plant:** Common name, scientific name, Ayurvedic name, plant part(s) used, and key documented properties (if no plant image/name was given, briefly note the detected skin pattern first and move directly to Ayurvedic understanding & suitable botanical context).\n\
 2. **Can This Plant Help?** Explicitly evaluate whether the identified plant is Suitable, Potentially Useful, Unsupported, or Unsuitable for the detected skin condition, explaining *why or why not* based on Dataset 4, monographs, and retrieved external research. NEVER assume a plant is helpful just because it has general medicinal properties.\n\
@@ -4013,6 +4054,36 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
                 "\nDenseNet201 skin result: top_prediction={:?}, condition_id={:?}, top_confidence={:.3}, note={}",
                 sa.top_prediction, sa.top_condition_id, sa.top_confidence, sa.uncertainty_note
             ));
+            if !sa.differential_predictions.is_empty() {
+                let top_diffs: Vec<String> = sa
+                    .differential_predictions
+                    .iter()
+                    .take(3)
+                    .enumerate()
+                    .map(|(i, p)| {
+                        format!(
+                            "#{} {} ({}) — {:.1}% [group: {}; typical_features: {}; clarifying_q: {}]",
+                            i + 1,
+                            p.condition_name,
+                            p.condition_id,
+                            p.confidence * 100.0,
+                            p.clinical_group,
+                            p.typical_visible_features,
+                            p.clarifying_symptom_question
+                        )
+                    })
+                    .collect();
+                s.push_str(&format!(
+                    "\nDenseNet201 Top-3 Differential Candidates: {}",
+                    top_diffs.join(" | ")
+                ));
+            }
+            if !sa.clarifying_symptom_questions.is_empty() {
+                s.push_str(&format!(
+                    "\nRecommended Clarifying Follow-up Questions: {}",
+                    sa.clarifying_symptom_questions.join(" ; ")
+                ));
+            }
         }
         if let Some(ref ood) = r4.ood_assessment {
             s.push_str(&format!(

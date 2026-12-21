@@ -518,8 +518,9 @@ impl KnowledgeBase {
                 }
             }
 
-            // Fill remaining slots from curated non-generic species_catalog.csv entries
-            if matched_species.len() < limit {
+            // Fill remaining slots from curated non-generic species_catalog.csv entries ONLY when no
+            // explicit skin_condition_ids are driving verified monograph selection.
+            if skin_condition_ids.is_empty() && matched_species.len() < limit {
                 let mut scored: Vec<(usize, &SpeciesRecord, Vec<String>)> = Vec::new();
                 for sp in &self.species {
                     if seen_sci.contains(&sp.scientific_name) {
@@ -654,21 +655,17 @@ fn to_mapped_entry(sp: &SpeciesRecord, matched_by: Vec<String>) -> MappedSpecies
 
 fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
     match token {
-        "itching" | "itch" | "pruritus" | "rash" | "redness" | "erythema" | "hives"
-        | "irritation" => &[
-            "skin",
-            "skin irritation",
-            "soothing",
-            "anti-inflammatory",
-            "dermatitis",
-        ],
+        "itching" | "itch" | "pruritus" | "hives" => &["itching", "urticaria", "dermatitis"],
+        "rash" | "redness" | "erythema" | "irritation" => {
+            &["skin irritation", "rash", "redness", "dermatitis"]
+        }
         "swelling" | "inflammation" | "pain" | "ache" => {
             &["inflammation", "anti-inflammatory", "analgesic"]
         }
-        "dry" | "dryness" | "scaling" | "flaking" | "peeling" => &["skin", "soothing"],
-        "blister" | "blisters" | "wound" | "cut" | "burn" => {
-            &["wound", "antimicrobial", "soothing"]
+        "dry" | "dryness" | "scaling" | "flaking" | "peeling" => {
+            &["dryness", "scaling", "eczema", "psoriasis"]
         }
+        "blister" | "blisters" | "wound" | "cut" | "burn" => &["wound", "minor burn", "burning"],
         "cough" | "cold" | "wheezing" | "breathlessness" | "phlegm" => {
             &["respiratory", "cough", "expectorant"]
         }
@@ -682,34 +679,26 @@ fn symptom_botanical_aliases(token: &str) -> &'static [&'static str] {
         }
         "sleep" | "insomnia" | "sleeplessness" => &["sleep", "stress", "adaptogen"],
         "headache" | "headaches" | "migraine" => &["headache", "stress"],
-        "fungal" | "ringworm" => &["antifungal", "skin"],
+        "fungal" | "ringworm" => &["fungal infection", "antifungal"],
         _ => &[],
     }
 }
 
 pub(crate) fn skin_condition_keywords(cid: &str) -> &'static [&'static str] {
     match cid {
-        "COND_ACNE" => &["acne", "antibacterial", "antimicrobial", "skin"],
-        "COND_CONTACT_DERMATITIS" => &[
-            "dermatitis",
-            "rash",
-            "soothing",
-            "anti-inflammatory",
-            "skin",
-        ],
-        "COND_DRUG_RASH" => &["rash", "skin"],
-        "COND_ECZEMA_ATOPIC_DERMATITIS" => {
-            &["eczema", "skin", "soothing", "anti-inflammatory", "itch"]
-        }
-        "COND_FOLLICULITIS" => &["antibacterial", "antimicrobial", "skin"],
-        "COND_FUNGAL_TINEA" => &["antifungal", "fungal", "ringworm", "skin"],
-        "COND_HERPES" => &["antiviral", "herpes", "soothing"],
-        "COND_IMPETIGO_BACTERIAL" => &["antibacterial", "antimicrobial", "wound"],
-        "COND_INSECT_BITE" => &["bite", "soothing", "anti-inflammatory", "itching"],
-        "COND_PSORIASIS" => &["psoriasis", "skin", "anti-inflammatory"],
-        "COND_URTICARIA" => &["urticaria", "itching", "soothing", "anti-inflammatory"],
-        "COND_VITILIGO" => &["vitiligo", "leucoderma", "skin"],
-        _ => &["skin"],
+        "COND_ACNE" => &["acne", "boils", "antimicrobial", "antibacterial"],
+        "COND_CONTACT_DERMATITIS" => &["burning", "redness", "irritation", "dryness"],
+        "COND_DRUG_RASH" => &["drug_rash_suppressed"],
+        "COND_ECZEMA_ATOPIC_DERMATITIS" => &["eczema", "dryness", "scaling", "skin irritation"],
+        "COND_FOLLICULITIS" => &["boils", "acne", "antimicrobial", "antibacterial"],
+        "COND_FUNGAL_TINEA" => &["fungal infection", "antifungal", "fungal", "ringworm"],
+        "COND_HERPES" => &["herpes_suppressed"],
+        "COND_IMPETIGO_BACTERIAL" => &["impetigo_suppressed"],
+        "COND_INSECT_BITE" => &["insect bite", "burning", "itching"],
+        "COND_PSORIASIS" => &["psoriasis", "scaling", "dryness"],
+        "COND_URTICARIA" => &["urticaria", "itching", "rash", "redness"],
+        "COND_VITILIGO" => &["vitiligo", "leucoderma"],
+        _ => &["skin irritation"],
     }
 }
 
@@ -1112,5 +1101,62 @@ mod tests {
                 sp.scientific_name
             );
         }
+    }
+
+    #[test]
+    fn test_skin_condition_specificity_and_missing_kb_honesty() {
+        let cfg = AppConfig::from_root(&workspace_root());
+        let kb = KnowledgeBase::load(&cfg);
+
+        // 1. Fungal Tinea -> must NOT recommend Aloe vera (soothing/eczema) or generic plants
+        let fungal =
+            kb.map_plants_and_symptoms(&[], &[], &["COND_FUNGAL_TINEA".into()], &[], &[], 5);
+        let fungal_names: Vec<&str> = fungal
+            .matched_species
+            .iter()
+            .map(|s| s.scientific_name.as_str())
+            .collect();
+        assert!(
+            fungal_names.contains(&"Azadirachta indica"),
+            "Tinea should include Azadirachta indica: {fungal_names:?}"
+        );
+        assert!(
+            !fungal_names.contains(&"Aloe vera"),
+            "Tinea must not automatically suggest Aloe vera: {fungal_names:?}"
+        );
+
+        // 2. Eczema / Atopic Dermatitis -> Aloe vera & Centella asiatica, not Cinnamomum camphora
+        let eczema = kb.map_plants_and_symptoms(
+            &[],
+            &[],
+            &["COND_ECZEMA_ATOPIC_DERMATITIS".into()],
+            &[],
+            &[],
+            5,
+        );
+        let eczema_names: Vec<&str> = eczema
+            .matched_species
+            .iter()
+            .map(|s| s.scientific_name.as_str())
+            .collect();
+        assert!(
+            eczema_names.contains(&"Aloe vera"),
+            "Eczema should include Aloe vera: {eczema_names:?}"
+        );
+        assert!(
+            !eczema_names.contains(&"Cinnamomum camphora"),
+            "Eczema must not suggest camphor insect-bite balm: {eczema_names:?}"
+        );
+
+        // 3. Vitiligo -> no local verified plants match -> returns empty without forcing random herbs
+        let vit = kb.map_plants_and_symptoms(&[], &[], &["COND_VITILIGO".into()], &[], &[], 5);
+        assert!(
+            vit.matched_species.is_empty(),
+            "Vitiligo should not force unrelated catalog plants: {:?}",
+            vit.matched_species
+                .iter()
+                .map(|s| &s.scientific_name)
+                .collect::<Vec<_>>()
+        );
     }
 }

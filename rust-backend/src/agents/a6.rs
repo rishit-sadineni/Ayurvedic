@@ -419,9 +419,29 @@ pub fn run_a6(
     let symptoms = a4
         .map(|r| r.identified_symptoms.clone())
         .unwrap_or_default();
-    let skin_ids = a4.map(|r| r.skin_condition_ids.clone()).unwrap_or_default();
+    let mut skin_ids = a4.map(|r| r.skin_condition_ids.clone()).unwrap_or_default();
     let urgencies = a4.map(|r| r.urgency_levels.clone()).unwrap_or_default();
     let red_flags = a4.map(|r| r.red_flags.clone()).unwrap_or_default();
+
+    // When DenseNet201 was below threshold (`outside_or_ambiguous_12_classes`) but preserved
+    // plausible visual differential possibilities (`differential_predictions`), map Ayurvedic
+    // concepts & curated plant context for top differential candidates so Gemini can give an
+    // evidence-based skin assessment instead of an empty warning.
+    let mut is_uncertain_skin_diff = false;
+    if skin_ids.is_empty() {
+        if let Some(sa) = a4.and_then(|r| r.skin_analysis.as_ref()) {
+            if !sa.differential_predictions.is_empty() {
+                is_uncertain_skin_diff = true;
+                for pred in sa.differential_predictions.iter().take(2) {
+                    if pred.confidence >= 0.14 || skin_ids.is_empty() {
+                        if !skin_ids.contains(&pred.condition_id) {
+                            skin_ids.push(pred.condition_id.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     let mut plants = Vec::new();
     for p in extra_plant_names {
@@ -633,6 +653,12 @@ pub fn run_a6(
         )
     };
 
+    if is_uncertain_skin_diff {
+        safety_notices.push(
+            "Because automated skin visual confidence was low/ambiguous, any Ayurvedic perspectives and plant associations below correspond strictly to broad differential possibilities — never an established diagnosis or prescribed treatment."
+                .into(),
+        );
+    }
     for concept in &ayurvedic_concepts {
         if !concept.self_treatment_appropriate
             && !safety_notices.contains(&concept.botanical_guidance_note)

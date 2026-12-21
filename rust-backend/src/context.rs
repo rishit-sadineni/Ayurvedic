@@ -95,7 +95,7 @@ pub fn resolve_conversation_references(
     )
     .expect("valid");
     let implicit_skin_q_re = Regex::new(
-        r"(?i)\b(?:what\s+does\s+(?:this|that|it)\s+mean|condition\s+mean|what\s+should\s+i\s+watch\s+out\s+for|is\s+(?:this|it)\s+(?:serious|dangerous|contagious)|when\s+(?:should|to)\s+see\s+a?\s*doctor)\b",
+        r"(?i)\b(?:what\s+does\s+(?:this|that|it)\s+mean|condition\s+mean|what\s+should\s+i\s+watch\s+out\s+for|is\s+(?:this|it)\s+(?:serious|dangerous|contagious)|when\s+(?:should|to)\s+see\s+a?\s*doctor|also\s+have|why\s+is\s+\w+\s+possible|what\s+precautions|precautions?\s+matter)\b",
     )
     .expect("valid");
 
@@ -117,7 +117,17 @@ pub fn resolve_conversation_references(
                 .filter(|c| !c.starts_with("Plant outside 391-species catalog"))
         });
     let has_plant = latest_plant.is_some();
-    let has_skin = ctx.skin_top_prediction.is_some();
+    let resolved_skin_name = ctx.skin_top_prediction.clone().or_else(|| {
+        ctx.skin_identification.as_ref().and_then(|v| {
+            v.get("differential_predictions")?
+                .as_array()?
+                .first()?
+                .get("condition_name")?
+                .as_str()
+                .map(|s| format!("Uncertain skin pattern (top candidate: {s})"))
+        })
+    });
+    let has_skin = resolved_skin_name.is_some() || ctx.skin_identification.is_some();
     let has_sym = !ctx.identified_symptoms.is_empty() || ctx.symptom_analysis.is_some();
     let has_general = ctx.last_general_topic.is_some() || ctx.last_assistant_answer.is_some();
 
@@ -319,7 +329,9 @@ pub fn resolve_conversation_references(
         && (mentions_skin_meaning || mentions_red_flags || prev_was_skin_or_sym || !has_plant)
     {
         if has_skin && !mentions_red_flags {
-            let skin_name = ctx.skin_top_prediction.clone().unwrap();
+            let skin_name = resolved_skin_name
+                .clone()
+                .unwrap_or_else(|| "uploaded skin image".into());
             let focus = if explicit_plant_word || mentions_plant_use {
                 FollowUpFocus::SkinBotanicalSupport
             } else {
@@ -340,7 +352,9 @@ pub fn resolve_conversation_references(
         }
 
         if has_skin && mentions_red_flags {
-            let skin_name = ctx.skin_top_prediction.clone().unwrap();
+            let skin_name = resolved_skin_name
+                .clone()
+                .unwrap_or_else(|| "uploaded skin image".into());
             return ResolvedContext {
                 is_followup: true,
                 resolved_entity: Some(skin_name.clone()),
