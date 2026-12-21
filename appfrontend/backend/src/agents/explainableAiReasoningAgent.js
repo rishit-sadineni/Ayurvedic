@@ -6,7 +6,7 @@ export const ExplainableAiReasoningAgent = {
   async execute({ inputSummary, plantResult, symptomResult, mappingResult, detailSummary }) {
     const rationaleSteps = [];
     const limitations = new Set([
-      'AURVEDHA provides educational botanical and Ayurvedic reference analysis only; it does not diagnose disease or prescribe treatments.',
+      'AUSHIQ provides educational botanical and Ayurvedic reference analysis only; it does not diagnose disease or prescribe treatments.',
     ]);
     const evidenceSources = [];
 

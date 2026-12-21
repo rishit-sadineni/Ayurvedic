@@ -1,9 +1,10 @@
-# AURVEDHA — Multi-Agent AI Ayurvedic Plant Identification & Recommendation Platform
+# AUSHIQ — Nature Meets Intelligence
+### Multi-Agent AI-Powered Ayurvedic Intelligence Platform
 
-**AURVEDHA** is a full-stack MERN + Python FastAPI multi-agent AI platform for medicinal plant leaf identification, bilingual (English & Telugu) symptom text analysis, visible skin-condition image screening, and source-traceable Ayurvedic knowledge mapping with Explainable AI (XAI) reasoning.
+**AUSHIQ** is a full-stack MERN + Python FastAPI multi-agent AI platform for medicinal plant leaf identification, bilingual (English & Telugu) symptom text analysis, visible skin-condition image screening, and source-traceable Ayurvedic knowledge mapping with Explainable AI (XAI) reasoning.
 
 > **Important Medical & Academic Notice (Phase 1)**  
-> AURVEDHA is an educational and research platform. It does **not** provide medical diagnoses, personalized dosages, or proven cures. In **Phase 1**, machine learning predictions and Grad-CAM heatmaps are served via clearly labelled mock model interfaces (`isMock: true`) while the three ML models are trained in Phase 2.
+> AUSHIQ is an educational and research platform. It does **not** provide medical diagnoses, personalized dosages, or proven cures. In **Phase 1**, machine learning predictions and Grad-CAM heatmaps are served via clearly labelled mock model interfaces (`isMock: true`) while the three ML models are trained in Phase 2.
 
 ---
 

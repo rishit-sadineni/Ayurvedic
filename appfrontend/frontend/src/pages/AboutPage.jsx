@@ -38,13 +38,23 @@ const PHASES = [
 export default function AboutPage() {
   return (
     <div className="space-y-10">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-bold text-forest-950 sm:text-4xl">About AURVEDHA</h1>
-        <p className="max-w-3xl text-base text-forest-800">
-          AURVEDHA is a collaborative six-member engineering capstone project combining modern
-          computer vision, bilingual natural language processing, and source-verified Ayurvedic
-          knowledge curation.
-        </p>
+      <header className="flex flex-col gap-6 rounded-3xl border border-[#C9A44C]/25 bg-white p-6 shadow-botanical sm:flex-row sm:items-center sm:p-8">
+        <img
+          src="/aushiq-logo-full.png"
+          alt="AUSHIQ — Nature Meets Intelligence"
+          className="h-32 w-auto shrink-0 self-center object-contain sm:h-36"
+        />
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#16834A]">
+            Nature Meets Intelligence
+          </p>
+          <h1 className="text-3xl font-bold text-forest-950 sm:text-4xl">About AUSHIQ</h1>
+          <p className="max-w-3xl text-base text-forest-800">
+            AUSHIQ is an AI-Powered Ayurvedic Intelligence platform combining ancient Ayurvedic
+            knowledge, modern computer vision, bilingual natural language processing, and
+            source-verified botanical curation.
+          </p>
+        </div>
       </header>
 
       <SafetyBanner />

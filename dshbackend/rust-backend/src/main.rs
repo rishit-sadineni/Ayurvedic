@@ -1,4 +1,4 @@
-//! Axum HTTP server entrypoint for the Ayurvedic AI Rust backend.
+//! Axum HTTP server entrypoint for the AUSHIQ Rust backend.
 
 use ayurvedic_rust_backend::config::AppConfig;
 use ayurvedic_rust_backend::{build_app_state, build_router};

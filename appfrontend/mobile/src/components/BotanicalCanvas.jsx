@@ -7,7 +7,7 @@ export default function BotanicalCanvas({ children, style }) {
   return (
     <View style={[styles.root, style]}>
       <LinearGradient
-        colors={['#183D28', '#122C1D', '#0B1910']}
+        colors={['#123D2A', '#0D3324', '#08241A']}
         locations={[0, 0.46, 1]}
         start={{ x: 0.25, y: 0 }}
         end={{ x: 0.75, y: 1 }}
@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 300,
     borderRadius: 160,
-    backgroundColor: 'rgba(181, 244, 59, 0.12)',
+    backgroundColor: 'rgba(139, 203, 85, 0.12)',
   },
   orbRight: {
     position: 'absolute',
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: 'rgba(112, 201, 245, 0.08)',
+    backgroundColor: 'rgba(201, 164, 76, 0.08)',
   },
   orbBottom: {
     position: 'absolute',
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
     width: 260,
     height: 240,
     borderRadius: 130,
-    backgroundColor: 'rgba(36, 122, 66, 0.26)',
+    backgroundColor: 'rgba(22, 131, 74, 0.24)',
   },
 });

@@ -29,7 +29,7 @@ export async function getHealth(_req, res) {
 
 export function getAgents(_req, res) {
   res.json({
-    orchestrator: 'AURVEDHA Central Multi-Agent Orchestrator',
+    orchestrator: 'AUSHIQ Central Multi-Agent Orchestrator',
     phase: 'phase-1',
     agents: getAgentRosterMetadata(),
   });

@@ -382,7 +382,7 @@ impl Orchestrator {
                     c.predicted_plant, c.predicted_common_name, c.skin_top_prediction, c.identified_symptoms
                 )).unwrap_or_default();
                 let prompt = format!(
-                    "You are the Ayurvedic AI & General Assistant host. Answer the user's question directly, accurately, and concisely.\n\
+                    "You are AUSHIQ (Nature Meets Intelligence), an AI-Powered Ayurvedic Intelligence host. Answer the user's question directly, accurately, and concisely.\n\
                     {lang_rule}\n\
                     If the user asks how to treat a disease or prepare an herb (paste/lepa, grinding, juice/swarasa, decoction/kashayam, drinking vs external use), explain traditional Ayurvedic preparation and usage clearly along with explicit patch-test, toxicity, and medical safety precautions.\n\
                     Session context: {ctx_summary}\n\nRecent conversation:\n{recent_hist}\n\nUser question: {user_q}"
@@ -1153,7 +1153,7 @@ impl Orchestrator {
                 )
             } else {
                 format!(
-                    "You are the Antigravity host specialist backing the Ayurvedic AI local models when local confidence is low or uncertain.\n\
+                    "You are the Antigravity host specialist backing the AUSHIQ local models when local confidence is low or uncertain.\n\
                     {lang_rule}\n\
                     User message/symptoms: {}\n\
                     Local Plant Model top candidates: {}\n\

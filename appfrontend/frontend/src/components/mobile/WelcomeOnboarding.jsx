@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ChevronsRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronsRight } from 'lucide-react';
 import { APPLE_SPRING, BOUNCE_SPRING } from '../../theme/mobileMotion';
 import { useMobileApp } from '../../context/MobileAppContext';
 
@@ -23,7 +23,7 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome to AyurVeda AI"
+          aria-label="Welcome to AUSHIQ"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
@@ -39,8 +39,8 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
           </div>
 
           <div className="relative z-10 flex items-center justify-between">
-            <span className="glass-level-1 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#DCE9C5]">
-              <Sparkles className="h-3.5 w-3.5 text-[#B5F43B]" aria-hidden="true" />
+            <span className="glass-level-1 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#F8F6ED]">
+              <img src="/aushiq-symbol.png" alt="" className="h-4 w-4 object-contain" />
               {current.badge}
             </span>
             <button
@@ -60,6 +60,13 @@ export default function WelcomeOnboarding({ open, onDismiss }) {
             transition={APPLE_SPRING}
             className="relative z-10 mx-auto my-4 flex flex-col items-center text-center"
           >
+            <div className="mb-3 flex flex-col items-center">
+              <img
+                src="/aushiq-logo-full-light.png"
+                alt="AUSHIQ — Nature Meets Intelligence"
+                className="h-24 w-auto object-contain"
+              />
+            </div>
             <div className="relative flex items-center justify-center">
               <div
                 aria-hidden="true"

@@ -1,17 +1,22 @@
 {
   "expo": {
-    "name": "AyurVeda AI",
+    "name": "AUSHIQ",
     "slug": "aurvedha-mobile",
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0E1F15",
+    "backgroundColor": "#0B3B2B",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8F6ED"
+    },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "AyurVeda AI uses the camera to capture medicinal plant leaves and skin condition images for AI analysis.",
-        "NSPhotoLibraryUsageDescription": "AyurVeda AI accesses your photo library so you can select plant leaf or skin images for analysis."
+        "NSCameraUsageDescription": "AUSHIQ uses the camera to capture medicinal plant leaves and skin condition images for AI analysis.",
+        "NSPhotoLibraryUsageDescription": "AUSHIQ accesses your photo library so you can select plant leaf or skin images for analysis."
       }
     },
     "android": {
@@ -21,7 +26,7 @@
         "android.permission.READ_MEDIA_IMAGES"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#101C14",
+        "backgroundColor": "#F8F6ED",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,16 +36,24 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow AyurVeda AI to access your camera to scan plant leaves and skin conditions."
+          "cameraPermission": "Allow AUSHIQ to access your camera to scan plant leaves and skin conditions."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow AyurVeda AI to pick plant leaf or skin photos from your gallery."
+          "photosPermission": "Allow AUSHIQ to pick plant leaf or skin photos from your gallery."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"

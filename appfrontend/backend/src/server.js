@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT || 5000);
 async function startServer() {
   await connectDatabase();
   app.listen(PORT, () => {
-    console.log(`[AURVEDHA Backend] Running on http://127.0.0.1:${PORT}`);
+    console.log(`[AUSHIQ Backend] Running on http://127.0.0.1:${PORT}`);
   });
 }
 

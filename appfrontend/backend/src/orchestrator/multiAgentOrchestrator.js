@@ -89,7 +89,7 @@ export async function runMultiAgentPipeline({
     phase: detailSummary.isMockComposite ? 'phase-2-fallback' : 'phase-2-trained',
     isMock: detailSummary.isMockComposite,
     disclaimer:
-      'Educational & Research Prototype Only — AURVEDHA does not provide medical diagnoses, personalized dosages, or proven cures.',
+      'Educational & Research Prototype Only — AUSHIQ does not provide medical diagnoses, personalized dosages, or proven cures.',
     inputSummary,
     plantIdentification: plantResult,
     symptomIdentification: symptomResult,

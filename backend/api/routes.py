@@ -50,7 +50,7 @@ def health_check() -> HealthResponse:
     llm_st = LocalLLMService().get_status()
     return HealthResponse(
         status="ok",
-        service="Ayurvedic AI & General Assistant",
+        service="AUSHIQ — AI-Powered Ayurvedic Intelligence",
         models_ready={
             "plant_bioclip_2_5": bool(bioclip.get("bioclip_live_inference_ready")),
             "skin_densenet201_onnx": SKIN_ONNX_PATH.is_file(),

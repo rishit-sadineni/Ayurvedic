@@ -188,7 +188,7 @@ export const SearchCommand: React.FC = () => {
                       className="inline-flex items-center gap-2 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
-                      Ask AyurVeda AI about &ldquo;{query}&rdquo;
+                      Ask AUSHIQ about &ldquo;{query}&rdquo;
                     </button>
                   </div>
                 )}

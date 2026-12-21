@@ -43,7 +43,7 @@ pub fn answer_deterministic(
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "greeting".into(),
-            answer: "Hello! I am your Ayurvedic & Botanical Decision-Support Assistant. You can upload medicinal plant or skin photos, describe symptoms, ask about medicinal plants, or ask math and programming reference questions.".into(),
+            answer: "Hello! I am AUSHIQ — Nature Meets Intelligence, your AI-Powered Ayurvedic Intelligence Assistant. You can upload medicinal plant or skin photos, describe symptoms, ask about medicinal plants, or ask math and programming reference questions.".into(),
             needs_web_search: false,
             topic: None,
         };
@@ -58,7 +58,7 @@ pub fn answer_deterministic(
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "identity".into(),
-            answer: "I am the Ayurvedic AI Assistant (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, and a local Q&A knowledge base paired with Google Gemini.".into(),
+            answer: "I am AUSHIQ (Nature Meets Intelligence), an AI-Powered Ayurvedic Intelligence platform (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, and a local Q&A knowledge base paired with Google Gemini.".into(),
             needs_web_search: false,
             topic: Some("assistant_identity".into()),
         };

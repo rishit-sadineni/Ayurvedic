@@ -14,7 +14,7 @@ export default function ExplainableAiPage() {
           Explainable AI (XAI) Results
         </h1>
         <p className="max-w-3xl text-sm text-forest-800 sm:text-base">
-          Inspect why AURVEDHA generated a prediction: view Grad-CAM spatial attention overlays,
+          Inspect why AUSHIQ generated a prediction: view Grad-CAM spatial attention overlays,
           symptom token attributions, knowledge-base verification gates, and explicit model
           limitations.
         </p>

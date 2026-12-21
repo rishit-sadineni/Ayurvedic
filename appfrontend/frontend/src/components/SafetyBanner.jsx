@@ -27,7 +27,7 @@ export default function SafetyBanner({ compact = false, isMock }) {
               Educational &amp; Research Decision-Support Only — Not a Medical Diagnosis or Cure
             </p>
             <p className="mt-0.5 text-forest-800/90">
-              AURVEDHA displays confidence scores, prediction limitations, and source-checked Ayurvedic
+              AUSHIQ displays confidence scores, prediction limitations, and source-checked Ayurvedic
               references only. It never prescribes personalized dosages or replaces licensed clinical care.
             </p>
           </div>

@@ -1,8 +1,8 @@
 export const MOBILE_TRANSLATIONS = {
   en: {
-    brand: 'AyurVeda AI',
-    subtitle: 'Botanical Intelligence',
-    tagline: 'Where Ancient Ayurvedic Wisdom Meets Modern Artificial Intelligence.',
+    brand: 'AUSHIQ',
+    subtitle: 'Nature Meets Intelligence',
+    tagline: 'Nature Meets Intelligence',
     tabs: {
       home: 'Home',
       identify: 'Identify',
@@ -97,7 +97,7 @@ export const MOBILE_TRANSLATIONS = {
       trainedModel: 'Trained ML',
     },
     ai: {
-      badge: 'AyurVeda AI Assistant',
+      badge: 'AUSHIQ Assistant',
       welcomeTitle: 'Hello, Explorer.',
       welcomeSubtitle: 'How can I help you discover the world of medicinal plants?',
       placeholder: 'Ask about plants, symptoms (EN/TE), or attach photo...',
@@ -173,9 +173,9 @@ export const MOBILE_TRANSLATIONS = {
     },
   },
   te: {
-    brand: 'ఆయుర్వేద AI',
-    subtitle: 'వృక్ష మేధస్సు',
-    tagline: 'ప్రాచీన ఆయుర్వేద జ్ఞానం మరియు ఆధునిక కృత్రిమ మేధస్సు కలయిక.',
+    brand: 'AUSHIQ',
+    subtitle: 'ప్రకృతి మేధస్సుల సంగమం',
+    tagline: 'ప్రకృతి మేధస్సుల సంగమం',
     tabs: {
       home: 'హోమ్',
       identify: 'గుర్తింపు',
@@ -345,9 +345,9 @@ export const MOBILE_TRANSLATIONS = {
     },
   },
   hi: {
-    brand: 'आयुर्वेद AI',
-    subtitle: 'वनस्पति बुद्धिमत्ता',
-    tagline: 'जहाँ प्राचीन आयुर्वेदिक ज्ञान आधुनिक कृत्रिम बुद्धिमत्ता से मिलता है।',
+    brand: 'AUSHIQ',
+    subtitle: 'प्रकृति और बुद्धिमत्ता का संगम',
+    tagline: 'प्रकृति और बुद्धिमत्ता का संगम',
     tabs: {
       home: 'होम',
       identify: 'पहचान',

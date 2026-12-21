@@ -20,75 +20,76 @@
 }
 
 :root {
-  /* Liquid Botanical Glass Color Palette */
-  --color-deep-forest: #183D32;
-  --color-botanical-green: #245640;
-  --color-emerald-green: #397A5B;
-  --color-soft-sage: #A8BBA3;
-  --color-mint-mist: #E8F5EB;
-  --color-light-mint: #EAF8F2;
-  --color-warm-ivory: #F7F5ED;
+  /* Official AUSHIQ Brand Color System */
+  --color-deep-forest: #123D2A;
+  --color-botanical-green: #0B3B2B;
+  --color-emerald-green: #16834A;
+  --color-fresh-leaf: #8BCB55;
+  --color-soft-sage: #A8C2AE;
+  --color-mint-mist: #E9F4EC;
+  --color-light-mint: #F0F7F2;
+  --color-warm-ivory: #F8F6ED;
   --color-pure-white: #FFFFFF;
-  --color-antique-gold: #C2A36C;
-  --color-charcoal: #26332D;
-  --color-muted-text: #77877C;
+  --color-antique-gold: #C9A44C;
+  --color-charcoal: #1E2E26;
+  --color-muted-text: #62756B;
 
   /* Compatibility Aliases */
-  --color-forest-green: #183D32;
-  --color-deep-botanical: #245640;
-  --color-emerald-accent: #397A5B;
-  --color-sage-green: #A8BBA3;
-  --color-bg-canvas: #EAF8F2;
-  --color-text-primary: #26332D;
-  --color-text-secondary: #77877C;
+  --color-forest-green: #123D2A;
+  --color-deep-botanical: #0B3B2B;
+  --color-emerald-accent: #16834A;
+  --color-sage-green: #8BCB55;
+  --color-bg-canvas: #F8F6ED;
+  --color-text-primary: #1E2E26;
+  --color-text-secondary: #62756B;
 
   /* Liquid Glass 4-Tier Material System */
-  --glass-1-bg: linear-gradient(140deg, rgba(255, 255, 255, 0.44), rgba(232, 245, 235, 0.34));
+  --glass-1-bg: linear-gradient(140deg, rgba(255, 255, 255, 0.56), rgba(248, 246, 237, 0.42));
   --glass-1-blur: blur(14px) saturate(160%);
-  --glass-1-border: rgba(255, 255, 255, 0.62);
+  --glass-1-border: rgba(255, 255, 255, 0.72);
   --glass-1-shadow:
-    0 6px 20px -8px rgba(24, 61, 50, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 6px 20px -8px rgba(11, 59, 43, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --glass-2-bg: linear-gradient(
     148deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(234, 248, 242, 0.56) 56%,
-    rgba(247, 245, 237, 0.52) 100%
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(248, 246, 237, 0.64) 56%,
+    rgba(233, 244, 236, 0.52) 100%
   );
   --glass-2-blur: blur(16px) saturate(170%);
-  --glass-2-border: rgba(255, 255, 255, 0.78);
+  --glass-2-border: rgba(201, 164, 76, 0.16);
   --glass-2-shadow:
-    0 14px 36px -12px rgba(24, 61, 50, 0.11),
-    0 2px 10px -2px rgba(24, 61, 50, 0.04),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
-    inset 0 0 0 1px rgba(24, 61, 50, 0.05);
+    0 14px 36px -12px rgba(11, 59, 43, 0.10),
+    0 2px 10px -2px rgba(11, 59, 43, 0.04),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(18, 61, 42, 0.05);
 
   --glass-3-bg: linear-gradient(
     152deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(232, 245, 235, 0.68) 65%,
-    rgba(247, 245, 237, 0.64) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(248, 246, 237, 0.78) 65%,
+    rgba(233, 244, 236, 0.68) 100%
   );
   --glass-3-blur: blur(28px) saturate(195%);
-  --glass-3-border: rgba(255, 255, 255, 0.88);
+  --glass-3-border: rgba(201, 164, 76, 0.24);
   --glass-3-shadow:
-    0 24px 56px -14px rgba(24, 61, 50, 0.2),
-    0 4px 16px -4px rgba(24, 61, 50, 0.07),
+    0 24px 56px -14px rgba(11, 59, 43, 0.18),
+    0 4px 16px -4px rgba(11, 59, 43, 0.07),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(24, 61, 50, 0.06);
+    inset 0 -1px 0 rgba(18, 61, 42, 0.06);
 
   --glass-4-bg: linear-gradient(
     150deg,
-    rgba(24, 61, 50, 0.91) 0%,
-    rgba(36, 86, 64, 0.86) 100%
+    rgba(18, 61, 42, 0.95) 0%,
+    rgba(11, 59, 43, 0.92) 100%
   );
   --glass-4-blur: blur(24px) saturate(175%);
-  --glass-4-border: rgba(194, 163, 108, 0.34);
+  --glass-4-border: rgba(201, 164, 76, 0.42);
   --glass-4-shadow:
-    0 24px 52px -14px rgba(24, 61, 50, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 0 0 1px rgba(194, 163, 108, 0.14);
+    0 24px 52px -14px rgba(11, 59, 43, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 0 0 1px rgba(201, 164, 76, 0.16);
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -105,7 +106,7 @@
   body {
     font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     color: var(--color-charcoal);
-    background-color: #EAF8F2;
+    background-color: #F8F6ED;
     min-height: 100vh;
     overflow-x: clip;
   }

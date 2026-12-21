@@ -1,7 +1,7 @@
 {
   "name": "aurvedha-backend",
   "version": "0.1.0",
-  "description": "AURVEDHA Express API & Multi-Agent AI Orchestrator (Phase 1)",
+  "description": "AUSHIQ — Nature Meets Intelligence | Express API & Multi-Agent AI Orchestrator",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

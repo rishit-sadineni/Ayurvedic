@@ -431,8 +431,11 @@ export default function HomeScreen({ navigation }) {
             <SafeAreaView style={styles.onboardSafe} edges={['top', 'bottom']}>
               <View style={styles.onboardTop}>
                 <View style={styles.onboardBadge}>
-                  <Ionicons name="sparkles" size={13} color={COLORS.lime} />
-                  <Text style={styles.onboardBadgeText}>{slide.badge}</Text>
+                  <Image
+                    source={require('../../assets/ai-symbol-badge.png')}
+                    style={{ width: 20, height: 20, borderRadius: 10 }}
+                  />
+                  <Text style={styles.onboardBadgeText}>AUSHIQ · {slide.badge}</Text>
                 </View>
                 <Pressable onPress={() => updateSettings({ hasSeenWelcome: true })}>
                   <Text style={styles.skipText}>{t.onboarding.skip}</Text>

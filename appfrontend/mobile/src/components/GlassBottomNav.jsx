@@ -96,7 +96,7 @@ export default function GlassBottomNav({ state, navigation }) {
             navigation.navigate('AI');
           }}
           style={styles.fabAi}
-          accessibilityLabel="Open AI Assistant"
+          accessibilityLabel="Open AUSHIQ AI Assistant"
         >
           <Image
             source={AI_SYMBOL_BADGE}
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(24, 61, 40, 0.92)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(181, 244, 59, 0.55)',
+    backgroundColor: 'rgba(18, 61, 42, 0.94)',
+    borderWidth: 1.4,
+    borderColor: 'rgba(201, 164, 76, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.lime,

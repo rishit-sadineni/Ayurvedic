@@ -1,4 +1,4 @@
-# AURVEDHA — Dataset Documentation & Audit Report (Phase 2)
+# AUSHIQ — Dataset Documentation & Audit Report (Phase 2)
 
 This document records the exact folder structures, schemas, class distributions, split integrity checks, and ethical constraints observed directly from the four project datasets. Original archives remain unmodified and outside Git commits.
 

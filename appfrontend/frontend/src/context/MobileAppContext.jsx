@@ -9,7 +9,7 @@ const REPORTS_KEY = 'aurvedha_mobile_web_reports_v1';
 const DEFAULT_PREFS = {
   language: 'en', // 'en' | 'te' | 'hi'
   userName: 'Explorer',
-  userEmail: 'research@aurvedha.local',
+  userEmail: 'research@aushiq.ai',
   notificationsEnabled: true,
   hapticsEnabled: true,
   glassBlurStrong: true,

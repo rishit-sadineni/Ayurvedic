@@ -74,7 +74,7 @@ async fn serve_ui(State(orch): State<Arc<Orchestrator>>) -> Response {
 
 async fn serve_docs_info() -> Json<Value> {
     Json(json!({
-        "service": "Ayurvedic AI & Botanical Assistant (Rust Axum)",
+        "service": "AUSHIQ — Nature Meets Intelligence (Rust Axum)",
         "endpoints": [
             "GET  /api/v1/health",
             "GET  /api/v1/llm/status",
@@ -107,7 +107,7 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
     Json(HealthResponse {
         status: "ok".into(),
         backend: "rust-axum".into(),
-        service: "Ayurvedic AI & Botanical Decision-Support Assistant (Rust)".into(),
+        service: "AUSHIQ — AI-Powered Ayurvedic Intelligence (Rust)".into(),
         models_ready: json!({
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
             "skin_densenet201_onnx": orch.skin_engine.is_some(),

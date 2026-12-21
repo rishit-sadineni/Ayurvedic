@@ -50,7 +50,7 @@ export const SymptomPlantMappingAgent = {
       identifiedPlantDetails,
       notice: mappingLookup.notice,
       safetyDisclaimer:
-        'AURVEDHA never invents unverified medicinal uses, personalized dosages, or curative claims. Only source-checked and safety-reviewed associations are surfaced.',
+        'AUSHIQ never invents unverified medicinal uses, personalized dosages, or curative claims. Only source-checked and safety-reviewed associations are surfaced.',
     };
   },
 };

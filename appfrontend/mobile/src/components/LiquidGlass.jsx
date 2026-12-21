@@ -30,7 +30,7 @@ export function LiquidGlass({
 
   const intensity = level === 1 ? 24 : level === 3 ? 48 : level === 4 ? 38 : 30;
   const borderColor =
-    level === 4 ? 'rgba(181, 244, 59, 0.28)' : 'rgba(220, 233, 197, 0.26)';
+    level === 4 ? 'rgba(201, 164, 76, 0.34)' : 'rgba(220, 233, 197, 0.24)';
 
   const gradientColors =
     level === 3

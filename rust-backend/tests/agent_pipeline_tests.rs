@@ -190,7 +190,7 @@ async fn test_api_status_codes_400_413_503_and_frontend_served() {
     let ui_html = String::from_utf8_lossy(&ui_res.into_body().collect().await.unwrap().to_bytes())
         .to_string();
     assert!(ui_html.contains("/api/v1/chat"));
-    assert!(ui_html.contains("Ayurvedic AI"));
+    assert!(ui_html.contains("AUSHIQ"));
 
     // 2. Empty multipart -> 400 Bad Request
     let b_empty = "----EMPTY1";

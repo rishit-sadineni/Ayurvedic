@@ -630,7 +630,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
   fullName: 'Dr. Ananya Sharma',
-  email: 'ananya.sharma@ayurveda.ai',
+  email: 'ananya.sharma@aushiq.ai',
   role: 'Ayurvedic Botanical Researcher',
   preferences: {
     theme: 'Soft Mint (Default)',

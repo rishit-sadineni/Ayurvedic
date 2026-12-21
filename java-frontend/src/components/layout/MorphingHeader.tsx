@@ -104,25 +104,16 @@ export const MorphingHeader: React.FC = () => {
           }`}
         >
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl glass-level-4 text-[#C2A36C] shadow-xs transition-transform duration-200 group-hover:scale-105">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="h-4.5 w-4.5"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 21c-4.5 0-8-3.5-8-8V5c3 0 6 2 8 5 2-3 5-5 8-5v8c0 4.5-3.5 8-8 8Z" />
-                <path d="M12 10v11" />
-              </svg>
-            </div>
+            <img
+              src="/aushiq-symbol.png"
+              alt="AUSHIQ logo"
+              className="h-9 w-9 object-contain transition-transform duration-200 group-hover:scale-105"
+            />
             <div className="leading-none">
-              <span className="font-heading text-base sm:text-lg font-semibold tracking-tight text-[#183D32]">
-                AyurVeda <span className="italic font-normal text-[#397A5B]">AI</span>
+              <span className="font-ui text-base sm:text-[17px] font-bold tracking-[0.14em] text-[#0B3B2B]">
+                AUSHIQ
               </span>
-              <span className="hidden sm:block mt-0.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-[#77877C]">
+              <span className="hidden sm:block mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#16834A]">
                 {strings.brandSubtitle}
               </span>
             </div>

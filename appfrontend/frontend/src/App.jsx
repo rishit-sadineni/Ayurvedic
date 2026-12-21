@@ -66,7 +66,7 @@ function AppRoutes() {
         <Route
           path="/m/ai"
           element={
-            <MobileShell title="AyurVeda AI" basePath="/m">
+            <MobileShell title="AUSHIQ" basePath="/m">
               <MobileAiPage />
             </MobileShell>
           }
@@ -116,7 +116,7 @@ function AppRoutes() {
         <Route
           path="/ai"
           element={
-            <MobileShell title="AyurVeda AI" basePath="">
+            <MobileShell title="AUSHIQ" basePath="">
               <MobileAiPage />
             </MobileShell>
           }

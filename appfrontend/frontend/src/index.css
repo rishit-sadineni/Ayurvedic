@@ -3,16 +3,16 @@
 @tailwind utilities;
 
 :root {
-  --bg-deep-forest: #101c14;
-  --bg-dark-botanical: #14251b;
-  --bg-forest-green: #1b3425;
-  --bg-glass-green: #244331;
-  --accent-emerald: #73d68b;
-  --accent-lime: #a4ef76;
-  --soft-sage: #afc8b1;
-  --ivory-white: #f5f7f0;
-  --muted-green: #a3b5a4;
-  --gold-accent: #c6aa70;
+  --bg-deep-forest: #0B3B2B;
+  --bg-dark-botanical: #123D2A;
+  --bg-forest-green: #16834A;
+  --bg-glass-green: #165339;
+  --accent-emerald: #16834A;
+  --accent-lime: #8BCB55;
+  --soft-sage: #A8C2AE;
+  --ivory-white: #F8F6ED;
+  --muted-green: #9EB5A5;
+  --gold-accent: #C9A44C;
 }
 
 @layer base {
@@ -23,8 +23,8 @@
 
   body {
     font-family: Inter, 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
-    background-color: #f7f5ed;
-    color: #26332d;
+    background-color: #F8F6ED;
+    color: #1E2E26;
     line-height: 1.55;
     overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
@@ -46,20 +46,20 @@
   }
 
   :focus-visible {
-    outline: 3px solid #73d68b;
+    outline: 3px solid #8BCB55;
     outline-offset: 2px;
   }
 }
 
-/* Deep Botanical Frosted Glass Canvas (Match New Reference: #183D28, #247A42, #B5F43B) */
+/* Deep Botanical Frosted Glass Canvas (AUSHIQ: #0B3B2B, #123D2A, #16834A, #8BCB55, #C9A44C) */
 .dark-botanical-canvas {
-  background-color: #0e1f15;
-  color: #f5f2df;
+  background-color: #0B3B2B;
+  color: #F8F6ED;
   background-image:
-    radial-gradient(85% 46% at 50% 18%, rgba(181, 244, 59, 0.2) 0%, rgba(36, 122, 66, 0.28) 46%, rgba(14, 31, 21, 0) 78%),
-    radial-gradient(65% 40% at 88% 44%, rgba(112, 201, 245, 0.1) 0%, rgba(14, 31, 21, 0) 72%),
-    radial-gradient(75% 48% at 14% 76%, rgba(36, 122, 66, 0.28) 0%, rgba(14, 31, 21, 0) 72%),
-    linear-gradient(170deg, #183d28 0%, #122c1d 44%, #0b1910 100%);
+    radial-gradient(85% 46% at 50% 18%, rgba(139, 203, 85, 0.16) 0%, rgba(22, 131, 74, 0.28) 46%, rgba(11, 59, 43, 0) 78%),
+    radial-gradient(65% 40% at 88% 44%, rgba(201, 164, 76, 0.10) 0%, rgba(11, 59, 43, 0) 72%),
+    radial-gradient(75% 48% at 14% 76%, rgba(22, 131, 74, 0.26) 0%, rgba(11, 59, 43, 0) 72%),
+    linear-gradient(170deg, #123D2A 0%, #0E3424 44%, #08241A 100%);
   position: relative;
 }
 

@@ -170,7 +170,7 @@ class AyurvedicOrchestrator:
         last_analysis = self.conversations.get_last_analysis_context(conversation_id)
 
         system_prompt = (
-            "You are the Ayurvedic AI & General Assistant, a helpful and concise local AI assistant. "
+            "You are AUSHIQ (Nature Meets Intelligence), an AI-Powered Ayurvedic Intelligence assistant. "
             "Answer general knowledge, mathematics, programming (such as Java and Python), and everyday questions directly, "
             "accurately, and naturally. Never output internal debugging details or tool logs. "
             "If external public web sources are provided, use them and include their source links. "

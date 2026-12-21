@@ -18,7 +18,7 @@ from models.skin_condition_classification import SkinConditionClassifier
 from models.symptom_text_classification import SymptomTextClassifier
 
 app = FastAPI(
-    title="AURVEDHA ML Inference Service",
+    title="AUSHIQ ML Inference Service",
     description=(
         "FastAPI microservice for medicinal leaf classification (40 species), bilingual EN/TE symptom "
         "classification (74 conditions), skin-condition screening (6 classes), and PyTorch/OpenCV Grad-CAM."

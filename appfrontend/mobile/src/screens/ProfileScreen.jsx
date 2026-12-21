@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { getPlantPhoto } from '../assets/plantImages';
 import { useSettings } from '../context/SettingsContext';
-import { checkBackendHealth, fetchPlants } from '../services/api';
+import { checkBackendHealth, fetchPlants, normalizeBaseUrl } from '../services/api';
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
 import PlantDetailModal from '../components/PlantDetailModal';
@@ -80,7 +80,8 @@ export default function ProfileScreen({ navigation, route }) {
   const handleTestConnection = async () => {
     setTesting(true);
     setHealthResult(null);
-    const target = urlDraft.trim() || settings.apiBaseUrl;
+    const target = normalizeBaseUrl(urlDraft.trim() || settings.apiBaseUrl);
+    setUrlDraft(target);
     await updateSettings({ apiBaseUrl: target });
     try {
       const data = await checkBackendHealth(target);
@@ -233,7 +234,7 @@ export default function ProfileScreen({ navigation, route }) {
                         title={t.profile.share}
                         onPress={() =>
                           Share.share({
-                            message: `AyurVeda AI Report — ${rep.title} (${rep.type})\n${rep.summary || ''}`,
+                            message: `AUSHIQ Report — ${rep.title} (${rep.type})\n${rep.summary || ''}`,
                           }).catch(() => {})
                         }
                         icon={<Ionicons name="share-outline" size={15} color={COLORS.ivory} />}
@@ -284,7 +285,7 @@ export default function ProfileScreen({ navigation, route }) {
                   onChangeText={setUrlDraft}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="http://192.168.137.1:5000/api"
+                  placeholder="https://your-tunnel.trycloudflare.com/api"
                   placeholderTextColor={COLORS.muted}
                   style={styles.urlInput}
                 />
@@ -318,7 +319,7 @@ export default function ProfileScreen({ navigation, route }) {
                       }}
                     >
                       {healthResult.ok
-                        ? `Connected • FastAPI: ${healthResult.data?.mlService?.status || 'ok'}`
+                        ? `Connected • ${healthResult.data?.backend || 'Backend'}: ${healthResult.data?.status || 'ok'} (${healthResult.data?.datasets_ready?.plant_species || 391} species)`
                         : healthResult.error}
                     </Text>
                   </View>
@@ -380,7 +381,7 @@ export default function ProfileScreen({ navigation, route }) {
                 }}
               />
 
-              <SafetyNoticeCard notice="AURVEDHA is a college AI research decision-support tool. It provides traditional botanical references only, never clinical diagnoses or prescriptions." />
+              <SafetyNoticeCard notice="AUSHIQ (Nature Meets Intelligence) is an AI-Powered Ayurvedic Intelligence research decision-support tool. It provides traditional botanical references only, never clinical diagnoses or prescriptions." />
             </View>
           )}
         </ScrollView>
@@ -422,7 +423,7 @@ export default function ProfileScreen({ navigation, route }) {
                   onPress={() => {
                     updateSettings({
                       userName: nameDraft.trim() || 'Explorer',
-                      userEmail: emailDraft.trim() || 'research@aurvedha.local',
+                      userEmail: emailDraft.trim() || 'research@aushiq.ai',
                     });
                     setEditOpen(false);
                   }}

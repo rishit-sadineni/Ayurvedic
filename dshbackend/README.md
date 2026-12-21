@@ -1,4 +1,4 @@
-# `dshbackend` — Ayurvedic AI Rust Backend + DSH Web UI
+# `dshbackend` — AUSHIQ (Nature Meets Intelligence) Rust Backend + Web UI
 
 Self-contained Rust Axum backend, DSH web interface, Antigravity CLI (`agy`) host fallback, multilingual (English / Telugu / Hindi) & preparation Q&A routing, phone LAN `/api/*` endpoints, and the calibrated ConvNeXt-Small ONNX skin classifier (`skin_densenet201.onnx`, Git LFS).
 

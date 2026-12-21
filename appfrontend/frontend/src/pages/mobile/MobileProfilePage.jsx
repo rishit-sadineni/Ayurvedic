@@ -56,10 +56,10 @@ export default function MobileProfilePage({ basePath = '/m' }) {
   ];
 
   const handleShare = async (report) => {
-    const shareText = `AyurVeda AI Report (${report.analysisType}): ${report.summary}`;
+    const shareText = `AUSHIQ Report (${report.analysisType}): ${report.summary}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'AyurVeda AI Report', text: shareText });
+        await navigator.share({ title: 'AUSHIQ Report', text: shareText });
         return;
       } catch {
         // cancelled

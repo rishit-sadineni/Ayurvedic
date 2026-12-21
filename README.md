@@ -1,4 +1,5 @@
-# Ayurvedic AI & Multi-Modal Botanical / Clinical System
+# AUSHIQ — Nature Meets Intelligence
+### AI-Powered Ayurvedic Intelligence & Multi-Modal Botanical / Clinical System
 
 This repository combines **four ML datasets**, **two pre-trained neural models** (**BioCLIP 2.5 Huge** for 391-species plant identification and **DenseNet201** for 12-class skin condition classification), a **Rust Axum backend (`rust-backend/`)** implementing all six agents (`A1`–`A6`), deterministic local Q&A, SQLite session persistence, ONNX Runtime inference, and SSRF-protected web search — alongside the preserved **FastAPI Python backend (`backend/`)** and single-session chat frontend (`frontend/`).
 
@@ -88,7 +89,7 @@ uv pip install -r requirements.txt
 
 ## Architecture & Zero-API-Key Note
 
-- **Rust Backend (`rust-backend/`) Active Capabilities (Zero External LLM API Keys):**
+- **Rust Backend (`rust-backend/`) Active Capabilities (AUSHIQ 6-Agent Architecture):**
   - **A1** Input Validation & Routing, **A2** Model-Exact Image Preprocessing, **A4** Skin Condition Classification (`DenseNet201` ONNX) + Symptom Triage Retrieval (`symptom_text_dataset`, 1,700 records), **A5** Medicinal Plant Identification (`BioCLIP 2.5 Huge` ONNX + 391-species adapter + zero-shot non-plant check), **A6** Botanical Knowledge & Safety Mapping (`species_catalog.csv`), **A3** Grounded Factual Explanation Assembly, **SQLite Session History (`data/rust_backend.sqlite`)**, and **SSRF-Protected Public Web Search / Webpage Reader**.
 - **Deterministic Local Q&A (`general_chat`):**
   - Arithmetic (`1 + 1`), greetings, assistant identity, predefined FAQs, programming fundamentals (e.g., Java constructors), follow-up session queries, and botanical lookups are handled locally via rule/dataset matching without external LLM API keys or Ollama, falling back transparently to live public web search/page extraction (`Reqwest` + `Scraper`) for open-ended queries. This deterministic engine does not imitate general-purpose generative AI reasoning.

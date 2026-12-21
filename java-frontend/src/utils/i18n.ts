@@ -323,7 +323,7 @@ export interface AppStrings {
 }
 
 const ENGLISH_STRINGS: AppStrings = {
-  brandSubtitle: 'Liquid Botanical Glass',
+  brandSubtitle: 'Nature Meets Intelligence',
   navOverview: 'Overview',
   navAnalytics: 'Analytics',
   navCompare: 'Compare',
@@ -357,7 +357,7 @@ const ENGLISH_STRINGS: AppStrings = {
   reportsTools: 'Reports & Tools',
   allReports: 'All Reports',
   noDirectMatches: 'No direct local records matched',
-  askAiAbout: 'Ask AyurVeda AI about',
+  askAiAbout: 'Ask AUSHIQ about',
   escHint: 'Press ESC or click outside to close',
   closeSearch: 'Close Search',
   notifications: 'Notifications',
@@ -371,7 +371,7 @@ const ENGLISH_STRINGS: AppStrings = {
   apiChecking: 'Checking API...',
   apiOffline: 'Archive Mode (Backend Offline)',
   signedOutTitle: 'Session Signed Out',
-  returnToWorkspace: 'Return to AyurVeda AI Workspace',
+  returnToWorkspace: 'Return to AUSHIQ Workspace',
 
   greetingMorning: 'Good Morning',
   greetingAfternoon: 'Good Afternoon',
@@ -379,7 +379,7 @@ const ENGLISH_STRINGS: AppStrings = {
   heroTitle: 'What would you like to discover today?',
   heroSubtitle:
     'Explore medicinal plants, discover traditional Ayurvedic knowledge, and uncover botanical insights powered by AI.',
-  brandPhilosophy: 'Where Ancient Ayurvedic Wisdom Meets Modern Artificial Intelligence.',
+  brandPhilosophy: 'Nature Meets Intelligence — Ancient Ayurvedic knowledge combined with modern artificial intelligence.',
   quickIdentify: 'Identify a Plant',
   quickSymptoms: 'Analyze Symptoms',
   quickAiAnalysis: 'AI Analysis',
@@ -464,11 +464,11 @@ const ENGLISH_STRINGS: AppStrings = {
     'Trace verified connections linking medicinal plants to taxonomic families, anatomical parts, wellness symptoms, and Samhita citations.',
   launchKnowledgeGraph: 'Launch Knowledge Graph',
 
-  askAyurvedaAi: 'Ask AyurVeda AI',
+  askAyurvedaAi: 'Ask AUSHIQ',
   aiAssistantSubtitle: 'Liquid Botanical Intelligence Assistant',
   fullStudio: 'Full Studio',
   aiWelcomeMessage:
-    'Namaste! I am AyurVeda AI. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
+    'Namaste! I am AUSHIQ. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
   aiDisconnectedTitle: 'AI Backend Disconnected',
   exploreKnowledgeBase: 'Explore Knowledge Base',
   fullAiAnalysis: 'Full AI Analysis',
@@ -521,7 +521,7 @@ const ENGLISH_STRINGS: AppStrings = {
   readyForIdDesc:
     'Upload or capture a plant image on the left and click Analyze Plant to inspect species identity, Ayurvedic classification, traditional uses, and safety precautions.',
   extractingMorphology: 'Extracting Leaf Morphology & Phytochemical Profile...',
-  contactingEndpoint: 'Contacting AyurVeda AI botanical classification endpoint.',
+  contactingEndpoint: 'Contacting AUSHIQ botanical classification endpoint.',
   confidenceMatch: 'Confidence',
   categoryLabel: 'Category',
   analyzeWithAi: 'Analyze with AI',
@@ -644,7 +644,7 @@ const ENGLISH_STRINGS: AppStrings = {
 };
 
 const HINDI_STRINGS: AppStrings = {
-  brandSubtitle: 'तरल वनस्पति कांच',
+  brandSubtitle: 'प्रकृति और बुद्धिमत्ता का संगम',
   navOverview: 'अवलोकन',
   navAnalytics: 'विश्लेषण',
   navCompare: 'तुलना',
@@ -678,7 +678,7 @@ const HINDI_STRINGS: AppStrings = {
   reportsTools: 'रिपोर्ट्स और उपकरण',
   allReports: 'सभी रिपोर्ट्स',
   noDirectMatches: 'कोई सीधा रिकॉर्ड नहीं मिला',
-  askAiAbout: 'AyurVeda AI से पूछें:',
+  askAiAbout: 'AUSHIQ से पूछें:',
   escHint: 'बंद करने के लिए ESC दबाएँ या बाहर क्लिक करें',
   closeSearch: 'खोज बंद करें',
   notifications: 'सूचनाएं',
@@ -692,7 +692,7 @@ const HINDI_STRINGS: AppStrings = {
   apiChecking: 'API जाँच हो रही है...',
   apiOffline: 'आर्काइव मोड (बैकएंड ऑफ़लाइन)',
   signedOutTitle: 'सत्र साइन आउट हुआ',
-  returnToWorkspace: 'AyurVeda AI कार्यक्षेत्र पर लौटें',
+  returnToWorkspace: 'AUSHIQ कार्यक्षेत्र पर लौटें',
 
   greetingMorning: 'सुप्रभात',
   greetingAfternoon: 'नमस्ते',
@@ -700,7 +700,7 @@ const HINDI_STRINGS: AppStrings = {
   heroTitle: 'आज आप क्या खोजना चाहेंगे?',
   heroSubtitle:
     'औषधीय पौधों का अन्वेषण करें, पारंपरिक आयुर्वेदिक ज्ञान जानें और AI-संचालित वनस्पति अंतर्दृष्टि प्राप्त करें।',
-  brandPhilosophy: 'जहाँ प्राचीन आयुर्वेदिक ज्ञान आधुनिक कृत्रिम बुद्धिमत्ता से मिलता है।',
+  brandPhilosophy: 'प्रकृति और बुद्धिमत्ता का संगम — प्राचीन आयुर्वेदिक ज्ञान और आधुनिक कृत्रिम बुद्धिमत्ता।',
   quickIdentify: 'पौधा पहचानें',
   quickSymptoms: 'लक्षण विश्लेषण',
   quickAiAnalysis: 'AI विश्लेषण',
@@ -785,11 +785,11 @@ const HINDI_STRINGS: AppStrings = {
     'पौधों, उनके कुल, अंगों, लक्षणों और संहिता संदर्भों के बीच सत्यापित संबंधों को देखें।',
   launchKnowledgeGraph: 'ज्ञान ग्राफ खोलें',
 
-  askAyurvedaAi: 'AyurVeda AI से पूछें',
+  askAyurvedaAi: 'AUSHIQ से पूछें',
   aiAssistantSubtitle: 'आयुर्वेदिक वनस्पति ज्ञान सहायक',
   fullStudio: 'पूर्ण स्टूडियो',
   aiWelcomeMessage:
-    'नमस्ते! मैं AyurVeda AI हूँ। औषधीय पौधों, रस-वीर्य-विपाक, तुलना या संहिता संदर्भों के बारे में पूछें।',
+    'नमस्ते! मैं AUSHIQ हूँ। औषधीय पौधों, रस-वीर्य-विपाक, तुलना या संहिता संदर्भों के बारे में पूछें।',
   aiDisconnectedTitle: 'AI बैकएंड डिस्कनेक्ट है',
   exploreKnowledgeBase: 'ज्ञान कोष देखें',
   fullAiAnalysis: 'पूर्ण AI विश्लेषण',
@@ -841,7 +841,7 @@ const HINDI_STRINGS: AppStrings = {
   readyForIdDesc:
     'बाईं ओर फोटो अपलोड करें और प्रजाति, आयुर्वेदिक वर्गीकरण व उपयोग जानने के लिए पौधे का विश्लेषण करें पर क्लिक करें।',
   extractingMorphology: 'पत्ती की आकृति और पादप-रसायन प्रोफ़ाइल निकाली जा रही है...',
-  contactingEndpoint: 'AyurVeda AI पहचान सेवा से संपर्क हो रहा है।',
+  contactingEndpoint: 'AUSHIQ पहचान सेवा से संपर्क हो रहा है।',
   confidenceMatch: 'विश्वास स्तर',
   categoryLabel: 'श्रेणी',
   analyzeWithAi: 'AI से विश्लेषण करें',
@@ -959,7 +959,7 @@ const HINDI_STRINGS: AppStrings = {
 };
 
 const TELUGU_STRINGS: AppStrings = {
-  brandSubtitle: 'లిక్విడ్ బొటానికల్ గ్లాస్',
+  brandSubtitle: 'ప్రకృతి మేధస్సుల సంగమం',
   navOverview: 'సారాంశం',
   navAnalytics: 'విశ్లేషణ',
   navCompare: 'పోలిక',
@@ -993,7 +993,7 @@ const TELUGU_STRINGS: AppStrings = {
   reportsTools: 'నివేదికలు & సాధనాలు',
   allReports: 'అన్ని నివేదికలు',
   noDirectMatches: 'నేరుగా సరిపోయే ఫలితాలు లేవు:',
-  askAiAbout: 'AyurVeda AI ని అడగండి:',
+  askAiAbout: 'AUSHIQ ని అడగండి:',
   escHint: 'మూసివేయడానికి ESC నొక్కండి లేదా బయట క్లిక్ చేయండి',
   closeSearch: 'శోధన మూసివేయండి',
   notifications: 'ప్రకటనలు',
@@ -1007,7 +1007,7 @@ const TELUGU_STRINGS: AppStrings = {
   apiChecking: 'API తనిఖీ చేస్తోంది...',
   apiOffline: 'ఆర్కైవ్ మోడ్ (బ్యాకెండ్ ఆఫ్‌లైన్)',
   signedOutTitle: 'సెషన్ ముగిసింది',
-  returnToWorkspace: 'AyurVeda AI వర్క్‌స్పేస్‌కు తిరిగి వెళ్ళండి',
+  returnToWorkspace: 'AUSHIQ వర్క్‌స్పేస్‌కు తిరిగి వెళ్ళండి',
 
   greetingMorning: 'శుభోదయం',
   greetingAfternoon: 'నమస్కారం',
@@ -1015,7 +1015,7 @@ const TELUGU_STRINGS: AppStrings = {
   heroTitle: 'ఈరోజు మీరు ఏమి తెలుసుకోవాలనుకుంటున్నారు?',
   heroSubtitle:
     'ఔషధ మొక్కలను అన్వేషించండి, సంప్రదాయ ఆయుర్వేద విజ్ఞానాన్ని తెలుసుకోండి మరియు AI ఆధారిత వృక్షశాస్త్ర సమాచారాన్ని పొందండి.',
-  brandPhilosophy: 'ప్రాచీన ఆయుర్వేద జ్ఞానం ఆధునిక కృత్రిమ మేధస్సుతో కలిసే చోటు.',
+  brandPhilosophy: 'ప్రకృతి మేధస్సుల సంగమం — ప్రాచీన ఆయుర్వేద జ్ఞానం మరియు ఆధునిక కృత్రిమ మేధస్సు.',
   quickIdentify: 'మొక్కను గుర్తించండి',
   quickSymptoms: 'లక్షణాలను విశ్లేషించండి',
   quickAiAnalysis: 'AI విశ్లేషణ',
@@ -1100,11 +1100,11 @@ const TELUGU_STRINGS: AppStrings = {
     'ఔషధ మొక్కలు, కుటుంబాలు, భాగాలు, లక్షణాలు మరియు ఆయుర్వేద సంహిత ఆధారాల మధ్య సంబంధాలను అన్వేషించండి.',
   launchKnowledgeGraph: 'నాలెడ్జ్ గ్రాఫ్ తెరవండి',
 
-  askAyurvedaAi: 'AyurVeda AI ని అడగండి',
+  askAyurvedaAi: 'AUSHIQ ని అడగండి',
   aiAssistantSubtitle: 'ఆయుర్వేద వృక్షశాస్త్ర AI సహాయకుడు',
   fullStudio: 'పూర్తి స్టూడియో',
   aiWelcomeMessage:
-    'నమస్కారం! నేను AyurVeda AI ని. ఔషధ మొక్కలు, రస-వీర్య-విపాక వివరాలు, పోలికలు లేదా సంహిత ఆధారాల గురించి అడగండి.',
+    'నమస్కారం! నేను AUSHIQ ని. ఔషధ మొక్కలు, రస-వీర్య-విపాక వివరాలు, పోలికలు లేదా సంహిత ఆధారాల గురించి అడగండి.',
   aiDisconnectedTitle: 'AI బ్యాకెండ్ కనెక్ట్ కాలేదు',
   exploreKnowledgeBase: 'విజ్ఞాన కోశం చూడండి',
   fullAiAnalysis: 'పూర్తి AI విశ్లేషణ',
@@ -1156,7 +1156,7 @@ const TELUGU_STRINGS: AppStrings = {
   readyForIdDesc:
     'ఎడమవైపు మొక్క ఫోటోను అప్‌లోడ్ చేసి, జాతి వివరాలు మరియు ఆయుర్వేద ఉపయోగాల కోసం మొక్కను విశ్లేషించండి క్లిక్ చేయండి.',
   extractingMorphology: 'ఆకుల ఆకృతి & రసాయన లక్షణాలను పరిశీలిస్తోంది...',
-  contactingEndpoint: 'AyurVeda AI గుర్తింపు సేవను సంప్రదిస్తోంది.',
+  contactingEndpoint: 'AUSHIQ గుర్తింపు సేవను సంప్రదిస్తోంది.',
   confidenceMatch: 'నమ్మకం',
   categoryLabel: 'వర్గం',
   analyzeWithAi: 'AI తో విశ్లేషించండి',
@@ -1275,7 +1275,7 @@ const TELUGU_STRINGS: AppStrings = {
 
 const SANSKRIT_STRINGS: AppStrings = {
   ...ENGLISH_STRINGS,
-  brandSubtitle: 'Dravyaguna Liquid Glass',
+  brandSubtitle: 'Nature Meets Intelligence',
   greetingMorning: 'Suprabhatam · Good Morning',
   greetingAfternoon: 'Namaste · Good Afternoon',
   greetingEvening: 'Shubha Sandhya · Good Evening',

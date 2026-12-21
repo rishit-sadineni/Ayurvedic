@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Ayurvedic AI & General Assistant",
+    title="AUSHIQ — Nature Meets Intelligence",
     description=(
         "Multimodal Ayurvedic plant identification (BioCLIP 2.5 Huge), dermatology skin analysis "
         "(DenseNet201), symptom triage retrieval, sourced botanical mapping, web research, and general AI chat."

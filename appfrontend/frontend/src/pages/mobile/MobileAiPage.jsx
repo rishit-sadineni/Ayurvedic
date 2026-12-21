@@ -190,7 +190,7 @@ export default function MobileAiPage() {
           summary:
             err.response?.data?.error ||
             err.message ||
-            'Unable to reach the AyurVeda AI backend right now.',
+            'Unable to reach the AUSHIQ backend right now.',
         },
       ]);
     } finally {
@@ -322,7 +322,7 @@ export default function MobileAiPage() {
             {loading && (
               <div className="glass-level-4 mr-auto inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#B5F43B]">
                 <Sparkles className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Coordinating 6 AyurVeda AI agents...
+                Coordinating 6 AUSHIQ AI agents...
               </div>
             )}
             <div ref={bottomRef} />

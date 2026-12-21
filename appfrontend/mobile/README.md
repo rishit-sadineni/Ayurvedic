@@ -1,6 +1,6 @@
-# AURVEDHA Mobile App (React Native + Expo)
+# AUSHIQ Mobile App (React Native + Expo)
 
-Mobile companion for **AURVEDHA** matching the desktop platform's green, cream, and white botanical UI — with **no login screen**, opening directly into:
+Mobile companion for **AUSHIQ — Nature Meets Intelligence** matching the platform's deep forest green, emerald, warm gold, ivory, and white botanical UI — with **no login screen**, opening directly into:
 
 1. **Camera Control (`CameraScreen`)**: Live camera viewfinder (`Leaf` / `Skin` scan modes), flash cycle (`OFF` / `ON` / `AUTO`), zoom (`1x` / `1.5x` / `2x`), framing grid toggle, front/back camera flip, gallery picker, Top-3 predictions with confidence bars, Grad-CAM visual attention preview, and one-tap handoff to the AI Chatbox.
 2. **AI Chatbox (`ChatScreen`)**: Conversational bilingual (English + Telugu / `తెలుగు`) symptom and botanical assistant with optional leaf or skin photo attachment for multimodal queries, quick sample prompts, urgent red-flag notices, and Explainable AI traces.
@@ -30,7 +30,7 @@ npx expo start
 1. Install **Expo Go** from the Google Play Store (Android) or Apple App Store (iOS).
 2. Connect your phone to the **same Wi-Fi network** as your PC.
 3. Scan the QR code shown in the terminal using Expo Go (Android) or the Camera app (iOS).
-4. Open the **Settings** tab in AURVEDHA Mobile, enter `http://<YOUR_PC_IP>:5000/api` (e.g. `http://192.168.1.25:5000/api`), and tap **Test Connection**.
+4. Open the **Settings** tab in AUSHIQ Mobile, enter `http://<YOUR_PC_IP>:5000/api` (e.g. `http://192.168.1.25:5000/api`), and tap **Test Connection**.
 
 ---
 

@@ -1,11 +1,11 @@
 export const MOBILE_TRANSLATIONS = {
   en: {
-    brand: 'AyurVeda AI',
-    subtitle: 'Botanical Intelligence',
-    tagline: 'Where Ancient Ayurvedic Wisdom Meets Modern Artificial Intelligence',
+    brand: 'AUSHIQ',
+    subtitle: 'Nature Meets Intelligence',
+    tagline: 'Nature Meets Intelligence',
     headers: {
       identify: 'Scan',
-      ai: 'AyurVeda AI',
+      ai: 'AUSHIQ',
       explore: 'Explore',
       plant: 'Plant Profile',
       profile: 'Profile',
@@ -71,7 +71,7 @@ export const MOBILE_TRANSLATIONS = {
       insightActive:
         'Bilingual Symptom NLP model (74 classes, English & Telugu) is active alongside 40 DIMPSAR botanical species and Grad-CAM visual explanations.',
       insightDefault:
-        'Connected to AyurVeda AI multi-agent orchestrator with 40 DIMPSAR plant species and 74 symptom categories.',
+        'Connected to AUSHIQ multi-agent orchestrator with 40 DIMPSAR plant species and 74 symptom categories.',
       discoverTitle: 'Discover Medicinal Plants',
       seeAll: 'See All',
       recentActivityTitle: 'Recent Activity',
@@ -115,7 +115,7 @@ export const MOBILE_TRANSLATIONS = {
       safetyNotice: 'Educational botanical reference only. Not a medical diagnosis or treatment plan.',
     },
     ai: {
-      badge: 'AyurVeda AI Assistant',
+      badge: 'AUSHIQ Assistant',
       welcomeTitle: 'Hello, Explorer.',
       welcomeSubtitle: 'What would you like to learn about nature today?',
       placeholder: 'Ask about plants or symptoms...',
@@ -210,7 +210,7 @@ export const MOBILE_TRANSLATIONS = {
       saveLocalProfile: 'Save Local Profile',
       reportPreviewTitle: 'Analysis Report Preview',
       privacyBody:
-        'AyurVeda AI is an educational botanical & symptom research platform. It does not provide medical diagnoses, prescriptions, or personalized dosages. Profile preferences and saved plants are stored locally on your device.',
+        'AUSHIQ is an educational botanical & symptom research platform. It does not provide medical diagnoses, prescriptions, or personalized dosages. Profile preferences and saved plants are stored locally on your device.',
       securityBody:
         'Uploaded leaf and skin photographs are processed transiently in memory by the Express + FastAPI pipeline and are not shared externally.',
       helpBody:
@@ -219,9 +219,9 @@ export const MOBILE_TRANSLATIONS = {
     },
   },
   te: {
-    brand: 'ఆయుర్వేద AI',
-    subtitle: 'వృక్ష మేధస్సు',
-    tagline: 'ప్రాచీన ఆయుర్వేద జ్ఞానం మరియు ఆధునిక కృత్రిమ మేధస్సు కలయిక',
+    brand: 'AUSHIQ',
+    subtitle: 'ప్రకృతి మేధస్సుల సంగమం',
+    tagline: 'ప్రకృతి మేధస్సుల సంగమం',
     headers: {
       identify: 'స్కాన్',
       ai: 'ఆయుర్వేద AI',
@@ -290,7 +290,7 @@ export const MOBILE_TRANSLATIONS = {
       insightActive:
         'ద్విభాషా లక్షణ NLP మోడల్ (74 వర్గాలు, ఇంగ్లీష్ & తెలుగు) తో పాటు 40 DIMPSAR మొక్కలు మరియు Grad-CAM వివరణలు సిద్ధంగా ఉన్నాయి.',
       insightDefault:
-        '40 DIMPSAR మొక్కల జాతులు మరియు 74 లక్షణ వర్గాలతో AyurVeda AI మల్టీ-ఏజెంట్ వ్యవస్థ కనెక్ట్ చేయబడింది.',
+        '40 DIMPSAR మొక్కల జాతులు మరియు 74 లక్షణ వర్గాలతో AUSHIQ మల్టీ-ఏజెంట్ వ్యవస్థ కనెక్ట్ చేయబడింది.',
       discoverTitle: 'ఔషధ మొక్కలను తెలుసుకోండి',
       seeAll: 'అన్నీ చూడండి',
       recentActivityTitle: 'ఇటీవలి కార్యకలాపాలు',
@@ -438,9 +438,9 @@ export const MOBILE_TRANSLATIONS = {
     },
   },
   hi: {
-    brand: 'आयुर्वेद AI',
-    subtitle: 'वनस्पति बुद्धिमत्ता',
-    tagline: 'जहाँ प्राचीन आयुर्वेदिक ज्ञान आधुनिक आर्टिफिशियल इंटेलिजेंस से मिलता है',
+    brand: 'AUSHIQ',
+    subtitle: 'प्रकृति और बुद्धिमत्ता का संगम',
+    tagline: 'प्रकृति और बुद्धिमत्ता का संगम',
     headers: {
       identify: 'स्कैन',
       ai: 'आयुर्वेद AI',
@@ -509,7 +509,7 @@ export const MOBILE_TRANSLATIONS = {
       insightActive:
         'द्विभाषी लक्षण NLP मॉडल (74 वर्ग, अंग्रेज़ी और तेलुगु) के साथ 40 DIMPSAR प्रजातियाँ और Grad-CAM दृश्य व्याख्याएँ सक्रिय हैं।',
       insightDefault:
-        '40 DIMPSAR पौधों और 74 लक्षण श्रेणियों के साथ AyurVeda AI मल्टी-एजेंट सिस्टम जुड़ा हुआ है।',
+        '40 DIMPSAR पौधों और 74 लक्षण श्रेणियों के साथ AUSHIQ मल्टी-एजेंट सिस्टम जुड़ा हुआ है।',
       discoverTitle: 'औषधीय पौधों की खोज',
       seeAll: 'सभी देखें',
       recentActivityTitle: 'हाल की गतिविधि',

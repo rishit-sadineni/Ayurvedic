@@ -483,7 +483,7 @@ export const SettingsPage: React.FC = () => {
             <div>
               <div className="text-xs font-semibold text-[#26332D]">{strings.activeSession}</div>
               <div className="text-[11px] text-[#77877C]">
-                macOS Browser · AyurVeda AI Web Client
+                Web Browser · AUSHIQ Client
               </div>
             </div>
             <button
@@ -509,7 +509,7 @@ export const SettingsPage: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { key: 'about' as const, label: 'About AyurVeda AI' },
+            { key: 'about' as const, label: 'About AUSHIQ' },
             { key: 'privacy' as const, label: 'Privacy Policy' },
             { key: 'terms' as const, label: 'Terms & Conditions' },
             { key: 'help' as const, label: 'Help & Support' },
@@ -542,8 +542,23 @@ export const SettingsPage: React.FC = () => {
               transition={{ type: 'spring', stiffness: 420, damping: 20 }}
               className="mt-4 rounded-2xl bg-[#F7F5ED] p-4 text-xs leading-relaxed text-[#26332D]"
             >
-              {activeInfoModal === 'about' &&
-                'AyurVeda AI combines classical Ayurvedic botanical monographs (Charaka Samhita, Bhavaprakasha Nighantu) with modern plant vision and natural-language AI endpoints.'}
+              {activeInfoModal === 'about' && (
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <img
+                    src="/aushiq-logo-full.png"
+                    alt="AUSHIQ — Nature Meets Intelligence"
+                    className="h-24 w-auto shrink-0 object-contain"
+                  />
+                  <div>
+                    <p className="font-semibold text-[#0B3B2B]">AUSHIQ — Nature Meets Intelligence</p>
+                    <p className="mt-1">
+                      AI-Powered Ayurvedic Intelligence combining classical Ayurvedic botanical
+                      monographs (Charaka Samhita, Bhavaprakasha Nighantu) with modern plant vision,
+                      skin screening, and natural-language AI pipelines.
+                    </p>
+                  </div>
+                </div>
+              )}
               {activeInfoModal === 'privacy' &&
                 'Uploaded plant photos and wellness queries are sent strictly to your configured backend API. Preferences and saved plants are stored locally in your browser when offline.'}
               {activeInfoModal === 'terms' &&

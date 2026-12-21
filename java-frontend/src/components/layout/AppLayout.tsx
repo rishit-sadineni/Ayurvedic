@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { LogIn, ShieldCheck } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getLocalizedStrings } from '../../utils/i18n';
 import { pageTransitionVariants } from '../../utils/motionVariants';
@@ -18,14 +18,16 @@ export const AppLayout: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="w-full max-w-md rounded-[28px] glass-level-3 p-8 text-center animate-morph-pop">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F5EB] text-[#183D32]">
-            <ShieldCheck className="h-7 w-7 text-[#397A5B]" />
-          </div>
-          <h1 className="mt-5 font-heading text-2xl font-semibold text-[#183D32]">
+          <img
+            src="/aushiq-logo-full.png"
+            alt="AUSHIQ — Nature Meets Intelligence"
+            className="mx-auto h-36 w-auto object-contain"
+          />
+          <h1 className="mt-4 font-heading text-2xl font-semibold text-[#0B3B2B]">
             {strings.signedOutTitle}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#77877C]">
-            {logoutMessage || 'You have securely signed out of AyurVeda AI.'}
+          <p className="mt-2 text-sm leading-relaxed text-[#62756B]">
+            {logoutMessage || 'You have securely signed out of AUSHIQ.'}
           </p>
           <button
             type="button"
@@ -48,7 +50,7 @@ export const AppLayout: React.FC = () => {
         className="pointer-events-none fixed inset-0 z-0 transform-gpu overflow-hidden"
         style={{
           backgroundImage:
-            'radial-gradient(at 8% 6%, rgba(232, 245, 235, 0.96) 0px, transparent 52%), radial-gradient(at 88% 10%, rgba(168, 187, 163, 0.26) 0px, transparent 46%), radial-gradient(at 78% 85%, rgba(247, 245, 237, 0.95) 0px, transparent 56%), radial-gradient(at 18% 82%, rgba(232, 245, 235, 0.72) 0px, transparent 48%)',
+            'radial-gradient(at 8% 6%, rgba(233, 244, 236, 0.92) 0px, transparent 52%), radial-gradient(at 88% 10%, rgba(139, 203, 85, 0.14) 0px, transparent 46%), radial-gradient(at 78% 85%, rgba(248, 246, 237, 0.98) 0px, transparent 56%), radial-gradient(at 18% 82%, rgba(201, 164, 76, 0.10) 0px, transparent 48%)',
         }}
       >
         <div className="absolute -top-28 left-[12%] h-[420px] w-[420px] rounded-full bg-[#E8F5EB]/80 blur-3xl" />

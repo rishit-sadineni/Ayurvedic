@@ -83,7 +83,7 @@ export const ReportsPage: React.FC = () => {
   }, [reports, searchQuery, typeFilter, dateFilter, sortOrder]);
 
   const handleShare = async (report: AnalysisReport) => {
-    const summaryText = `AyurVeda AI Report (${report.id}): ${report.title} — ${report.subject}\n${report.summary}`;
+    const summaryText = `AUSHIQ Report (${report.id}): ${report.title} — ${report.subject}\n${report.summary}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: report.title, text: summaryText });

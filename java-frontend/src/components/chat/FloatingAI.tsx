@@ -42,34 +42,12 @@ function findMatchedReferences(text: string) {
 }
 
 const AyurAiEmblem: React.FC<{ className?: string }> = ({ className = 'h-7 w-7' }) => (
-  <svg
-    viewBox="0 0 32 32"
-    fill="none"
+  <img
+    src="/aushiq-symbol-badge.png"
+    alt=""
     aria-hidden="true"
-    className={className}
-  >
-    {/* Symmetrical Ayurvedic twin-leaf lotus */}
-    <path
-      d="M16 25.5C11 25.5 7 21.6 7 16.4c0-2.6.9-4.9 2.4-6.7 3 .8 5.4 3.2 6.6 6.4 1.2-3.2 3.6-5.6 6.6-6.4 1.5 1.8 2.4 4.1 2.4 6.7 0 5.2-4 9.1-9 9.1Z"
-      fill="rgba(194, 163, 108, 0.16)"
-      stroke="#C2A36C"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M16 15.8v9.4"
-      stroke="#C2A36C"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-    {/* Poised AI Intelligence Star */}
-    <path
-      d="M16 4.8l1.25 3.45L20.7 9.5l-3.45 1.25L16 14.2l-1.25-3.45L11.3 9.5l3.45-1.25L16 4.8Z"
-      fill="#F7F5ED"
-    />
-    <circle cx="24" cy="7.5" r="1.2" fill="#C2A36C" />
-  </svg>
+    className={`rounded-full object-cover ${className}`}
+  />
 );
 
 export const FloatingAI: React.FC = () => {
@@ -92,7 +70,7 @@ export const FloatingAI: React.FC = () => {
       id: 'welcome-1',
       role: 'assistant',
       content:
-        'Namaste! I am AyurVeda AI. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
+        'Namaste! I am AUSHIQ. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
       timestamp: formatTime(),
     },
   ]);
@@ -154,7 +132,7 @@ export const FloatingAI: React.FC = () => {
       const detail =
         err instanceof Error
           ? err.message
-          : 'Unable to reach AyurVeda AI chat backend.';
+          : 'Unable to reach AUSHIQ chat backend.';
 
       setMessages((prev) => [
         ...prev,
@@ -218,7 +196,7 @@ export const FloatingAI: React.FC = () => {
         }}
         role={!isChatOpen ? 'button' : undefined}
         tabIndex={!isChatOpen ? 0 : undefined}
-        aria-label={!isChatOpen ? 'Open AyurVeda AI Assistant' : undefined}
+        aria-label={!isChatOpen ? 'Open AUSHIQ Assistant' : undefined}
         onKeyDown={(e) => {
           if (!isChatOpen && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
@@ -234,15 +212,15 @@ export const FloatingAI: React.FC = () => {
               aria-hidden="true"
               className="pointer-events-none absolute inset-[2px] rounded-full bg-gradient-to-b from-white/22 via-transparent to-transparent"
             />
-            <AyurAiEmblem className="relative z-10 h-7 w-7 transition-transform duration-300 group-hover:scale-110" />
+            <AyurAiEmblem className="relative z-10 h-11 w-11 transition-transform duration-300 group-hover:scale-105" />
           </div>
         ) : (
           <>
             {/* Level 4 Translucent Deep Forest Header */}
             <div className="flex h-[66px] w-full items-center justify-between glass-level-4 px-4 text-white shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/12 border border-[#C2A36C]/35">
-                  <AyurAiEmblem className="h-5 w-5" />
+                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                  <AyurAiEmblem className="h-9 w-9 ring-1 ring-[#C9A44C]/45" />
                   <span
                     className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#183D32] ${
                       backendStatus === 'connected' ? 'bg-[#B8F36B]' : 'bg-[#C2A36C]'

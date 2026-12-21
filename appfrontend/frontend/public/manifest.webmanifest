@@ -1,10 +1,24 @@
 {
-  "name": "AyurVeda AI — Botanical Intelligence",
-  "short_name": "AyurVeda AI",
-  "description": "Where Ancient Ayurvedic Wisdom Meets Modern Artificial Intelligence.",
+  "name": "AUSHIQ — Nature Meets Intelligence",
+  "short_name": "AUSHIQ",
+  "description": "AI-Powered Ayurvedic Intelligence — Nature Meets Intelligence.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F5ED",
-  "theme_color": "#183D32",
-  "orientation": "portrait-primary"
+  "background_color": "#F8F6ED",
+  "theme_color": "#123D2A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

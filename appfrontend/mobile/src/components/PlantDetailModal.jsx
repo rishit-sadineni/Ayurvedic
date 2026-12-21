@@ -73,7 +73,7 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
     if (!plant) return;
     try {
       await Share.share({
-        message: `${plant.commonName} (${plant.scientificName}) — Family: ${plant.family}\nAyurVeda AI Botanical Reference (${plant.plantId})`,
+        message: `${plant.commonName} (${plant.scientificName}) — Family: ${plant.family}\nAUSHIQ Botanical Reference (${plant.plantId})`,
       });
     } catch {
       // cancelled

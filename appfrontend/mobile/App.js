@@ -42,7 +42,7 @@ class AppErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <View style={errStyles.wrap}>
-          <Text style={errStyles.title}>Screen Reload Required</Text>
+          <Text style={errStyles.title}>AUSHIQ — Screen Reload Required</Text>
           <Text style={errStyles.msg}>{this.state.message}</Text>
           <Pressable
             onPress={() => this.setState({ hasError: false, message: '' })}
@@ -60,21 +60,21 @@ class AppErrorBoundary extends React.Component {
 const errStyles = StyleSheet.create({
   wrap: {
     flex: 1,
-    backgroundColor: '#0E1F15',
+    backgroundColor: '#0B3B2B',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     gap: 12,
   },
-  title: { color: '#F5F2DF', fontSize: 18, fontWeight: '700' },
+  title: { color: '#F8F6ED', fontSize: 18, fontWeight: '700' },
   msg: { color: '#DCE9C5', fontSize: 13, textAlign: 'center' },
   btn: {
-    backgroundColor: '#B5F43B',
+    backgroundColor: '#8BCB55',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 999,
   },
-  btnText: { color: '#0E1F15', fontWeight: '700' },
+  btnText: { color: '#0B3B2B', fontWeight: '700' },
 });
 
 export default function App() {

@@ -71,7 +71,7 @@ export default function MobilePlantDetailPage({ basePath = '/m' }) {
   const isSaved = prefs.savedPlants.includes(plant.plantId);
 
   const handleShare = async () => {
-    const text = `${plant.commonName} (${plant.scientificName}) — AyurVeda AI Botanical Profile`;
+    const text = `${plant.commonName} (${plant.scientificName}) — AUSHIQ Botanical Profile`;
     if (navigator.share) {
       try {
         await navigator.share({ title: plant.commonName, text });

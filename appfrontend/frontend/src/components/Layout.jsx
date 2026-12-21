@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { LeafBadgeIcon } from './BotanicalIllustration';
 import { useAnalysis } from '../context/AnalysisContext';
 
 const PRIMARY_NAV = [
@@ -43,15 +42,17 @@ export default function Layout({ children }) {
             to="/"
             className="flex items-center gap-2.5 rounded-xl py-1 pr-2 text-forest-900"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-800 text-forest-100">
-              <LeafBadgeIcon className="h-6 w-6" />
-            </span>
+            <img
+              src="/aushiq-symbol.png"
+              alt="AUSHIQ"
+              className="h-10 w-10 object-contain"
+            />
             <div>
-              <span className="font-display text-xl font-bold tracking-tight text-forest-950">
-                AURVEDHA
+              <span className="font-sans text-xl font-bold tracking-[0.12em] text-[#0B3B2B]">
+                AUSHIQ
               </span>
-              <span className="block text-[11px] font-medium uppercase tracking-wider text-forest-700">
-                Multi-Agent Ayurveda AI
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#16834A]">
+                Nature Meets Intelligence
               </span>
             </div>
           </Link>
@@ -146,10 +147,10 @@ export default function Layout({ children }) {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-forest-800 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <p className="font-semibold text-forest-950">
-              AURVEDHA — Multi-Agent AI Ayurvedic Plant Identification &amp; Recommendation Platform
+              AUSHIQ — Nature Meets Intelligence
             </p>
             <p className="text-xs text-forest-700">
-              Phase 1 Academic &amp; Research Foundation • Educational reference only; not for medical diagnosis or treatment.
+              AI-Powered Ayurvedic Intelligence • Educational reference only; not for medical diagnosis or treatment.
             </p>
           </div>
           <div className="flex flex-wrap gap-4 text-xs font-medium">

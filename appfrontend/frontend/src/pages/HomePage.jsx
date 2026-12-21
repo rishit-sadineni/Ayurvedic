@@ -9,7 +9,6 @@ import {
   Leaf,
   Sparkles,
 } from 'lucide-react';
-import { BotanicalHeroArt } from '../components/BotanicalIllustration';
 import SafetyBanner from '../components/SafetyBanner';
 import { useAnalysis } from '../context/AnalysisContext';
 
@@ -45,9 +44,9 @@ export default function HomePage() {
       <section className="relative overflow-hidden rounded-3xl border border-forest-200 bg-gradient-to-br from-white via-cream-50 to-forest-50 p-8 shadow-botanical sm:p-12">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-forest-900">
-              <Sparkles className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
-              Multi-Agent Ayurvedic Intelligence
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#C9A44C]/35 bg-forest-100 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-forest-900">
+              <Sparkles className="h-3.5 w-3.5 text-[#C9A44C]" aria-hidden="true" />
+              AUSHIQ · AI-Powered Ayurvedic Intelligence
             </span>
 
             <h1 className="text-3xl font-bold leading-tight text-forest-950 sm:text-5xl">
@@ -55,7 +54,7 @@ export default function HomePage() {
             </h1>
 
             <p className="max-w-2xl text-base text-forest-800 sm:text-lg">
-              AURVEDHA unites three machine learning pipelines and six collaborative AI agents to
+              AUSHIQ unites three machine learning pipelines and six collaborative AI agents to
               identify medicinal leaves, interpret English and Telugu symptoms, screen skin
               photographs, and map only verified Ayurvedic knowledge—with full transparency.
             </p>
@@ -100,7 +99,11 @@ export default function HomePage() {
           </div>
 
           <div className="flex justify-center lg:col-span-5">
-            <BotanicalHeroArt className="animate-botanical-float w-full max-w-sm" />
+            <img
+              src="/aushiq-logo-full.png"
+              alt="AUSHIQ — Nature Meets Intelligence"
+              className="animate-botanical-float w-full max-w-[320px] object-contain drop-shadow-sm"
+            />
           </div>
         </div>
       </section>

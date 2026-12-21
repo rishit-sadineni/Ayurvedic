@@ -18,7 +18,7 @@ export default function GlassHeader({
 
   const headerMap = {
     Scan: t.headers.identify,
-    'AyurVeda AI': t.headers.ai,
+    AUSHIQ: t.headers.ai,
     Explore: t.headers.explore,
     'Plant Profile': t.headers.plant,
     Profile: t.headers.profile,

@@ -1,5 +1,6 @@
 {
   "name": "aurvedha-frontend",
+  "description": "AUSHIQ — Nature Meets Intelligence | AI-Powered Ayurvedic Intelligence",
   "private": true,
   "version": "0.1.0",
   "type": "module",

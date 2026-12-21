@@ -7,7 +7,12 @@ import { MOBILE_TRANSLATIONS } from '../i18n/translations';
 const STORAGE_KEY = 'aurvedha_mobile_settings_v3';
 const REPORTS_KEY = 'aurvedha_mobile_reports_v1';
 
+const ENV_API_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
 export function detectMetroProxyApiUrl() {
+  if (ENV_API_URL) {
+    return ENV_API_URL.endsWith('/api') ? ENV_API_URL : `${ENV_API_URL}/api`;
+  }
   try {
     const scriptUrl = NativeModules?.SourceCode?.scriptURL || '';
     const match = scriptUrl.match(/^https?:\/\/([^/:]+)/i);
@@ -21,7 +26,11 @@ export function detectMetroProxyApiUrl() {
 }
 
 const DEFAULT_API_URL =
-  Platform.OS === 'web' ? 'http://127.0.0.1:8000/api' : detectMetroProxyApiUrl();
+  ENV_API_URL
+    ? (ENV_API_URL.endsWith('/api') ? ENV_API_URL : `${ENV_API_URL}/api`)
+    : Platform.OS === 'web'
+      ? 'http://127.0.0.1:8000/api'
+      : detectMetroProxyApiUrl();
 
 const DEFAULT_SETTINGS = {
   apiBaseUrl: DEFAULT_API_URL,
@@ -38,7 +47,7 @@ const DEFAULT_SETTINGS = {
     { id: 'c2', plantId: 'P031', plantName: 'Neem', task: 'Sunlight Check', due: 'Daily 4–6h', doneToday: false },
   ],
   userName: 'Explorer',
-  userEmail: 'research@aurvedha.local',
+  userEmail: 'research@aushiq.ai',
   favorites: ['P001', 'P031'],
   savedPlants: ['P001', 'P031'],
   recentPlants: ['P001', 'P007', 'P002'],
@@ -65,7 +74,8 @@ export function SettingsProvider({ children }) {
           if (
             !parsed.apiBaseUrl ||
             parsed.apiBaseUrl.includes('10.0.2.2') ||
-            parsed.apiBaseUrl.includes('172.16.29.14')
+            parsed.apiBaseUrl.includes('172.16.29.14') ||
+            (ENV_API_URL && parsed.apiBaseUrl.includes('127.0.0.1'))
           ) {
             parsed.apiBaseUrl = DEFAULT_API_URL;
           }

@@ -20,7 +20,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (_req, res) => {
   res.json({
-    name: 'AURVEDHA API',
+    name: 'AUSHIQ API',
     phase: 'phase-1',
     health: '/api/health',
   });

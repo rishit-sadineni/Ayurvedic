@@ -28,7 +28,7 @@ export default function AgentsInfoPage() {
           Project &amp; Multi-Agent AI Architecture
         </h1>
         <p className="max-w-3xl text-sm text-forest-800 sm:text-base">
-          AURVEDHA coordinates six modular AI agents through a central backend orchestrator,
+          AUSHIQ coordinates six modular AI agents through a central backend orchestrator,
           backed by three specialized Python ML model interfaces and MongoDB knowledge collections.
         </p>
       </header>

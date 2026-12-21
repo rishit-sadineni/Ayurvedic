@@ -1,4 +1,4 @@
-"""Pydantic request and response schemas for the Ayurvedic AI & General Assistant backend."""
+"""Pydantic request and response schemas for the AUSHIQ (Nature Meets Intelligence) backend."""
 
 from __future__ import annotations
 
