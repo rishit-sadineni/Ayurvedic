@@ -608,6 +608,79 @@ export function parseAnalysisResponse(data) {
 
 export const SKIN_QA_MAX_QUESTIONS = 6;
 
+export function buildSkinAyurvedicRemedyPrompt({ initialHint = '', language = 'en' }) {
+  const langLabel = language === 'te' ? 'Telugu' : language === 'hi' ? 'Hindi' : 'English';
+  return [
+    `Analyze this skin photo visually (like a botanical/dermatological visual lookup) and respond in ${langLabel}.`,
+    initialHint ? `Local DenseNet201 model context: ${initialHint}` : '',
+    'Step 1: State the single most likely visible skin condition or pattern clearly (e.g., Eczema / Atopic Dermatitis, Contact Dermatitis, Acne, Fungal Infection / Tinea, Psoriasis, Urticaria / Hives, Insect Bite, Folliculitis, Hyperpigmentation, Lichen Simplex Chronicus, Minor Scratch / Abrasion, Burn, etc.).',
+    'Step 2: Recommend 2 to 4 traditional Ayurvedic medicinal PLANTS (prefer leaf-based remedies: leaf paste, cooled leaf wash/decoction, fresh leaf juice, fresh gel, or herbal tea to drink). Prioritize well-known Indian medicinal plants such as Neem (Azadirachta indica), Aloe Vera (Aloe barbadensis), Tulsi (Ocimum tenuiflorum), Brahmi/Gotu Kola (Centella asiatica), Turmeric (Curcuma longa), Amla (Phyllanthus emblica), Giloy (Tinospora cordifolia), Henna (Lawsonia inermis), Hibiscus (Hibiscus rosa-sinensis), Guava leaf (Psidium guajava), Betel leaf (Piper betle), Mint (Mentha spicata), Honge/Karanja (Pongamia pinnata), Pomegranate (Punica granatum), Red Sandalwood (Pterocarpus santalinus), Doddapatre (Plectranthus amboinicus), Ashwagandha (Withania somnifera).',
+    'CRITICAL SAFETY: If the photo shows broken skin, bleeding, or a fresh cut/scratch/abrasion/burn (set "is_open_wound": true), do NOT advise applying raw/unsterile leaf pastes or juices inside the open wound. In that case, put clean wound hygiene & tetanus check in "general_care", and only recommend gentle internal wellness leaves (e.g., Turmeric milk/Giloy/Amla) or intact-skin soothing plants after healing.',
+    'Frame the condition clearly as educational screening (not a confirmed clinical diagnosis). Include realistic "when_to_see_doctor" guidance.',
+    'Respond strictly in JSON (no markdown outside JSON):',
+    '{"condition_name":"...","confidence_pct":75,"is_open_wound":false,"visual_summary":"...","recommended_plants":[{"common_name":"Neem","scientific_name":"Azadirachta indica","part_used":"Fresh leaves","method":"Leaf Paste / Decoction Wash","how_to_use":"Simple exact step-by-step preparation (apply or drink).","safety_note":"Patch test first; external use only."}],"general_care":["..."],"when_to_see_doctor":["..."]}',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function parseSkinAyurvedicRemedy(rawAnswer) {
+  const text = typeof rawAnswer === 'string' ? rawAnswer.trim() : '';
+  if (!text) return null;
+
+  let jsonCandidate = '';
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced && fenced[1]) {
+    jsonCandidate = fenced[1].trim();
+  } else {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      jsonCandidate = text.slice(start, end + 1);
+    }
+  }
+
+  if (jsonCandidate) {
+    try {
+      const obj = JSON.parse(jsonCandidate);
+      if (obj && (obj.condition_name || Array.isArray(obj.recommended_plants))) {
+        const plants = Array.isArray(obj.recommended_plants)
+          ? obj.recommended_plants
+              .filter((p) => p && (p.common_name || p.scientific_name))
+              .slice(0, 4)
+              .map((p) => ({
+                commonName: String(p.common_name || p.scientific_name || '').trim(),
+                scientificName: String(p.scientific_name || '').trim(),
+                partUsed: String(p.part_used || 'Leaves').trim(),
+                method: String(p.method || 'Traditional Prep').trim(),
+                howToUse: String(p.how_to_use || '').trim(),
+                safetyNote: String(p.safety_note || 'Perform a small patch test first.').trim(),
+              }))
+          : [];
+        return {
+          ok: true,
+          conditionName: String(obj.condition_name || 'Possible Skin Pattern').trim(),
+          confidencePct:
+            typeof obj.confidence_pct === 'number'
+              ? Math.max(0, Math.min(100, Math.round(obj.confidence_pct)))
+              : null,
+          isOpenWound: Boolean(obj.is_open_wound),
+          visualSummary: String(obj.visual_summary || '').trim(),
+          recommendedPlants: plants,
+          generalCare: Array.isArray(obj.general_care) ? obj.general_care.filter(Boolean) : [],
+          whenToSeeDoctor: Array.isArray(obj.when_to_see_doctor)
+            ? obj.when_to_see_doctor.filter(Boolean)
+            : [],
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  return null;
+}
+
 export function buildSkinQaPrompt({ history = [], initialHint = '', language = 'en', isFinal = false }) {
   const langLabel = language === 'te' ? 'Telugu' : language === 'hi' ? 'Hindi' : 'English';
   const transcript = history.length

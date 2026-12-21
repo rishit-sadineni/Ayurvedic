@@ -15,15 +15,21 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
-import { getPlantPhoto, HERO_IMAGES } from '../assets/plantImages';
+import {
+  getExactBundledPlantPhoto,
+  getPlantPhoto,
+  HERO_IMAGES,
+} from '../assets/plantImages';
 import { useSettings } from '../context/SettingsContext';
 import {
   analyzeChatQuery,
   analyzePlantPhoto,
   analyzeSkinPhoto,
+  buildSkinAyurvedicRemedyPrompt,
   buildSkinQaPrompt,
   checkBackendHealth,
   parseAnalysisResponse,
+  parseSkinAyurvedicRemedy,
   parseSkinQaTurn,
   SKIN_QA_MAX_QUESTIONS,
   validateImageAsset,
@@ -70,6 +76,7 @@ export default function CameraScreen({ navigation, route }) {
   const [errorIsNetwork, setErrorIsNetwork] = useState(false);
   const [result, setResult] = useState(null);
   const [detailPlantId, setDetailPlantId] = useState(null);
+  const [skinRemedy, setSkinRemedy] = useState(null);
 
   // Akinator-style guided Skin Q&A state (used when DenseNet201 is uncertain or user clicks Start)
   const [skinQaActive, setSkinQaActive] = useState(false);
@@ -235,6 +242,7 @@ export default function CameraScreen({ navigation, route }) {
     setError('');
     setErrorIsNetwork(false);
     setResult(null);
+    setSkinRemedy(null);
     resetSkinQa();
     setSkinFileMeta(
       scanType === 'skin'
@@ -284,6 +292,45 @@ export default function CameraScreen({ navigation, route }) {
       let parsed = parseAnalysisResponse(finalData);
       if (!parsed.hasResult) {
         throw new Error('Backend returned an empty or unrecognized analysis result.');
+      }
+
+      // Skin visual identification + Ayurvedic medicinal plant leaf remedies (via Gemini Vision).
+      // Works both when DenseNet201 is <70% AND to attach real plant-leaf remedies (paste/juice/wash)
+      // to high-confidence skin matches.
+      if (scanType === 'skin' && Boolean(backendHealth?.models_ready?.gemini_configured)) {
+        const topName =
+          parsed.skinPredictions[0]?.condition_label ||
+          parsed.skinPredictions[0]?.condition_name ||
+          '';
+        const topConf =
+          parsed.skinRaw?.top_confidence ?? parsed.skinPredictions[0]?.confidence ?? 0;
+        const hintParts = [];
+        if (topName) {
+          hintParts.push(`DenseNet201 top match: ${topName} (${Math.round(topConf * 100)}%)`);
+        }
+        if (parsed.skinRaw?.uncertainty_note) {
+          hintParts.push(parsed.skinRaw.uncertainty_note);
+        }
+        setStatusLabel('Analyzing skin & matching Ayurvedic plant leaves...');
+        try {
+          const remedyResp = await analyzeChatQuery(settings.apiBaseUrl, {
+            symptomText: buildSkinAyurvedicRemedyPrompt({
+              initialHint: hintParts.join('. '),
+              language: lang,
+            }),
+            language: lang,
+            imageUri: uri,
+            imageMode: 'skin',
+            fileMeta: opts.fileMeta,
+            conversationId: `skinrem_${Date.now()}`,
+          });
+          const parsedRemedy = parseSkinAyurvedicRemedy(remedyResp?.answer);
+          if (parsedRemedy?.ok) {
+            setSkinRemedy(parsedRemedy);
+          }
+        } catch {
+          // Keep DenseNet201 result if Gemini remedy call fails
+        }
       }
 
       // 70% confidence threshold: only escalate to a second Gemini call if the first response
@@ -475,6 +522,7 @@ export default function CameraScreen({ navigation, route }) {
                     }
                     setMode(item.id);
                     setResult(null);
+                    setSkinRemedy(null);
                     setError('');
                     setCameraOpen(false);
                     resetSkinQa();
@@ -609,7 +657,7 @@ export default function CameraScreen({ navigation, route }) {
                 </View>
               ) : null}
 
-              {!loading && result && (isUnsupported || isUncertain || topPlant || topSkin) && (
+              {!loading && result && (isUnsupported || isUncertain || topPlant || topSkin || skinRemedy?.conditionName) && (
                 <View style={styles.floatingResult}>
                   <Image
                     source={
@@ -626,49 +674,59 @@ export default function CameraScreen({ navigation, route }) {
                       <Text numberOfLines={2} style={styles.floatingName}>
                         {isUnsupported
                           ? 'Unsupported Image'
-                          : isUncertain
-                            ? (parsedResult.plantRaw?.predicted_common_name ||
-                                parsedResult.skinRaw?.clinical_group ||
-                                'Uncertain Match')
-                            : topPlant
-                              ? topPlant.common_name
-                              : topSkin.condition_label || topSkin.condition_name}
+                          : mode === 'skin' && skinRemedy?.conditionName
+                            ? skinRemedy.conditionName
+                            : isUncertain
+                              ? (parsedResult.plantRaw?.predicted_common_name ||
+                                  parsedResult.skinRaw?.clinical_group ||
+                                  'Uncertain Match')
+                              : topPlant
+                                ? topPlant.common_name
+                                : topSkin.condition_label || topSkin.condition_name}
                       </Text>
                       <View
                         style={[
                           styles.confBadge,
-                          (isUnsupported || isUncertain) && { backgroundColor: COLORS.sun },
+                          (isUnsupported || (isUncertain && !(mode === 'skin' && skinRemedy?.conditionName))) && {
+                            backgroundColor: COLORS.sun,
+                          },
                         ]}
                       >
                         <Text style={styles.confBadgeText}>
                           {isUnsupported
                             ? '!'
-                            : isUncertain
-                              ? 'Unconfirmed'
-                              : typeof (topPlant?.confidence ?? topSkin?.confidence) === 'number'
-                                ? `✓ ${Math.round(
-                                    (topPlant?.confidence ?? topSkin?.confidence) * 100
-                                  )}%`
-                                : 'Gemini'}
+                            : mode === 'skin' && skinRemedy?.conditionName
+                              ? skinRemedy.confidencePct != null
+                                ? `${skinRemedy.confidencePct}%`
+                                : 'Gemini'
+                              : isUncertain
+                                ? 'Unconfirmed'
+                                : typeof (topPlant?.confidence ?? topSkin?.confidence) === 'number'
+                                  ? `✓ ${Math.round(
+                                      (topPlant?.confidence ?? topSkin?.confidence) * 100
+                                    )}%`
+                                  : 'Gemini'}
                         </Text>
                       </View>
                     </View>
                     <Text numberOfLines={1} style={styles.floatingMeta}>
                       {isUnsupported
                         ? firstImageMeta?.detected_domain || 'Outside supported domain'
-                        : isUncertain
-                          ? `Best catalog guess: ${
-                              topPlant?.common_name || topSkin?.condition_name || 'None'
-                            } (${Math.round(
-                              (topPlant?.confidence ??
-                                parsedResult.plantRaw?.confidence_score ??
-                                topSkin?.confidence ??
-                                parsedResult.skinRaw?.top_confidence ??
-                                0) * 100
-                            )}%)`
-                          : topPlant
-                            ? topPlant.scientific_name
-                            : topSkin?.condition_id || firstImageMeta?.model_used || ''}
+                        : mode === 'skin' && skinRemedy?.conditionName
+                          ? `${skinRemedy.recommendedPlants.length} Ayurvedic leaf remed${skinRemedy.recommendedPlants.length === 1 ? 'y' : 'ies'} matched`
+                          : isUncertain
+                            ? `Best catalog guess: ${
+                                topPlant?.common_name || topSkin?.condition_name || 'None'
+                              } (${Math.round(
+                                (topPlant?.confidence ??
+                                  parsedResult.plantRaw?.confidence_score ??
+                                  topSkin?.confidence ??
+                                  parsedResult.skinRaw?.top_confidence ??
+                                  0) * 100
+                              )}%)`
+                            : topPlant
+                              ? topPlant.scientific_name
+                              : topSkin?.condition_id || firstImageMeta?.model_used || ''}
                     </Text>
                   </View>
                   {!isUnsupported && !isUncertain && topPlant && resolvePlantLookupKey(topPlant) && (
@@ -713,6 +771,7 @@ export default function CameraScreen({ navigation, route }) {
                   if (capturedUri || result || cameraOpen) {
                     setCapturedUri(null);
                     setResult(null);
+                    setSkinRemedy(null);
                     setCameraOpen(false);
                     resetSkinQa();
                   } else {
@@ -939,6 +998,114 @@ export default function CameraScreen({ navigation, route }) {
                   </Text>
                 </View>
               ) : null}
+
+              {mode === 'skin' && skinRemedy?.ok && (
+                <View style={styles.remedySection}>
+                  <View style={styles.qaHead}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                      <Ionicons name="leaf" size={16} color={COLORS.lime} />
+                      <Text style={styles.qaTitle}>Ayurvedic Visual Match & Leaf Remedies</Text>
+                    </View>
+                    {skinRemedy.confidencePct != null && (
+                      <View style={styles.badgeTag}>
+                        <Text style={styles.badgeTagText}>{skinRemedy.confidencePct}%</Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.predCard}>
+                    <Text style={styles.predName}>{skinRemedy.conditionName}</Text>
+                    {skinRemedy.visualSummary ? (
+                      <Text style={[styles.xaiCopy, { marginTop: 4 }]}>{skinRemedy.visualSummary}</Text>
+                    ) : null}
+                  </View>
+
+                  {skinRemedy.isOpenWound && (
+                    <SafetyNoticeCard
+                      urgent
+                      notice="Broken skin / wound detected: do NOT apply raw herbal pastes or juices directly inside an open wound. Wash gently with clean water & mild soap, cover cleanly, watch for infection, and check tetanus vaccination if scratched by metal."
+                    />
+                  )}
+
+                  {skinRemedy.recommendedPlants.length > 0 && (
+                    <View style={{ gap: 10 }}>
+                      <Text style={styles.xaiTitle}>Medicinal Plants & Leaves to Use</Text>
+                      {skinRemedy.recommendedPlants.map((plant, idx) => {
+                        const matchedImg = getExactBundledPlantPhoto(
+                          plant.commonName,
+                          plant.scientificName,
+                          false
+                        );
+                        const lookupId =
+                          matchedImg?.id && matchedImg.id !== 'TURMERIC'
+                            ? matchedImg.id
+                            : plant.scientificName || plant.commonName;
+                        return (
+                          <Pressable
+                            key={idx}
+                            onPress={() => {
+                              if (lookupId) setDetailPlantId(lookupId);
+                            }}
+                            style={styles.leafCard}
+                          >
+                            <View style={styles.leafTopRow}>
+                              {matchedImg?.source ? (
+                                <Image source={matchedImg.source} style={styles.leafThumb} />
+                              ) : (
+                                <View style={styles.leafThumbFallback}>
+                                  <Ionicons name="leaf" size={24} color={COLORS.lime} />
+                                </View>
+                              )}
+                              <View style={{ flex: 1, gap: 2 }}>
+                                <Text style={styles.predName}>{plant.commonName}</Text>
+                                {plant.scientificName ? (
+                                  <Text style={styles.leafSci}>{plant.scientificName}</Text>
+                                ) : null}
+                                <View style={styles.leafMetaRow}>
+                                  <View style={styles.methodPill}>
+                                    <Text style={styles.methodPillText}>{plant.method}</Text>
+                                  </View>
+                                  <Text style={styles.leafPart}>{plant.partUsed}</Text>
+                                </View>
+                              </View>
+                              <Ionicons name="chevron-forward" size={16} color={COLORS.lime} />
+                            </View>
+                            {plant.howToUse ? (
+                              <Text style={styles.leafHow}>
+                                <Text style={{ fontWeight: '700', color: COLORS.ivory }}>How to use: </Text>
+                                {plant.howToUse}
+                              </Text>
+                            ) : null}
+                            {plant.safetyNote ? (
+                              <Text style={styles.leafSafety}>Note: {plant.safetyNote}</Text>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  {skinRemedy.generalCare.length > 0 && (
+                    <View style={styles.xaiBox}>
+                      <Text style={styles.xaiTitle}>General Skin Care</Text>
+                      {skinRemedy.generalCare.map((c, idx) => (
+                        <Text key={idx} style={styles.xaiCopy}>• {c}</Text>
+                      ))}
+                    </View>
+                  )}
+
+                  {skinRemedy.whenToSeeDoctor.length > 0 && (
+                    <View style={styles.xaiBox}>
+                      <Text style={[styles.xaiTitle, { color: COLORS.redText }]}>
+                        When to See a Doctor
+                      </Text>
+                      {skinRemedy.whenToSeeDoctor.map((c, idx) => (
+                        <Text key={idx} style={styles.xaiCopy}>• {c}</Text>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              )}
 
               {mode === 'skin' && !skinQaActive && !skinQaFinal && (
                 <GlassPillButton
@@ -1640,5 +1807,80 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lime,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  remedySection: {
+    backgroundColor: 'rgba(24, 61, 40, 0.42)',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.3)',
+    gap: 10,
+  },
+  leafCard: {
+    backgroundColor: 'rgba(14, 31, 21, 0.78)',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(220, 233, 197, 0.2)',
+    gap: 8,
+  },
+  leafTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  leafThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.35)',
+  },
+  leafThumbFallback: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    backgroundColor: 'rgba(36, 122, 66, 0.4)',
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  leafSci: {
+    color: COLORS.sage,
+    fontSize: 12,
+    fontStyle: 'italic',
+  },
+  leafMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 2,
+  },
+  methodPill: {
+    backgroundColor: 'rgba(181, 244, 59, 0.18)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  methodPillText: {
+    color: COLORS.lime,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  leafPart: {
+    color: COLORS.sage,
+    fontSize: 11,
+  },
+  leafHow: {
+    color: COLORS.sage,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  leafSafety: {
+    color: COLORS.sun,
+    fontSize: 11,
+    lineHeight: 16,
   },
 });
