@@ -108,7 +108,68 @@ export interface AIAnalysisResult {
   isSamplePreview?: boolean;
 }
 
-export type ReportType = 'Plant Identification' | 'Symptom Analysis' | 'AI Analysis';
+export type ReportType = 'Plant Identification' | 'Skin Analysis' | 'Symptom Analysis' | 'AI Analysis';
+
+export interface SkinPredictionItem {
+  condition_id?: string | null;
+  condition_label: string;
+  condition_name: string;
+  confidence: number;
+  clinical_group?: string | null;
+  typical_visible_features?: string | null;
+}
+
+export interface SkinAnalysisResult {
+  isMock: boolean;
+  isUnsupportedImage?: boolean;
+  isUncertain?: boolean;
+  oodWarning?: string | null;
+  uncertaintyNote?: string | null;
+  answer: string;
+  disclaimer: string;
+  predictions: SkinPredictionItem[];
+  followUpQuestions: string[];
+  relatedPlants: {
+    plantId?: string;
+    commonName?: string;
+    scientificName?: string;
+    rationale?: string;
+  }[];
+  precautions: string[];
+  sources: { title: string; url?: string | null; source?: string | null; snippet?: string | null }[];
+  agentTrace: string[];
+}
+
+export interface BackendHealthInfo {
+  status: string;
+  version?: string;
+  backend?: string;
+  database?: string;
+  models_ready?: {
+    plant_domain_net?: boolean;
+    plant_bioclip_2_5?: boolean;
+    skin_densenet201_onnx?: boolean;
+    hybrid_rag?: boolean;
+    gemini_configured?: boolean;
+  };
+  datasets_ready?: {
+    plant_species?: number;
+    monographs?: number;
+    skin_conditions?: number;
+    symptom_records?: number;
+  };
+}
+
+export interface IdentifiedHistoryItem {
+  id: string;
+  plantId?: string;
+  commonName: string;
+  scientificName: string;
+  family: string;
+  confidence: number;
+  timestamp: string;
+  isUnsupportedImage?: boolean;
+}
 
 export interface AnalysisReport {
   id: string;
@@ -136,7 +197,7 @@ export interface UserProfile {
   role: string;
   avatarUrl?: string;
   preferences: {
-    theme: 'Soft Mint (Default)' | 'Pure Botanical White' | 'Warm Ayurvedic Beige';
+    theme: 'Soft Mint (Default)' | 'Pure Botanical White' | 'Warm Ayurvedic Beige' | 'AUSHIQ Dark (Botanical)';
     language: 'English' | 'Hindi' | 'Telugu' | 'Sanskrit & English';
     notifications: boolean;
     compactDashboard: boolean;

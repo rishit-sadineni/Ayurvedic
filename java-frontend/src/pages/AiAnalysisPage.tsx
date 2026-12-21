@@ -4,14 +4,13 @@ import {
   AlertTriangle,
   BookmarkCheck,
   BookOpen,
-  Brain,
+  BrainCircuit,
   CheckCircle2,
   Download,
-  FileText,
+  FileChartColumn,
   Loader2,
   MessageSquarePlus,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { BackendStatusNotice } from '../components/common/BackendStatusNotice';
 import { useApp } from '../context/AppContext';
@@ -162,7 +161,7 @@ export const AiAnalysisPage: React.FC = () => {
     <div className="space-y-6 animate-fade-slide">
       <div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-          <Brain className="h-3.5 w-3.5" />
+          <BrainCircuit className="h-3.5 w-3.5" />
           {strings.aiEngineBadge}
         </span>
         <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
@@ -201,7 +200,7 @@ export const AiAnalysisPage: React.FC = () => {
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 text-[#C2A36C]" />
+                <BrainCircuit className="h-4 w-4 text-[#C9A44C]" />
                 {strings.analyzeWithAiBtn}
               </>
             )}
@@ -285,7 +284,7 @@ export const AiAnalysisPage: React.FC = () => {
               onClick={() => handleExport('pdf')}
               className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#183D32]/12 px-4 py-2 text-xs font-medium text-[#26332D] hover:bg-[#F7F5ED]"
             >
-              <FileText className="h-3.5 w-3.5 text-[#397A5B]" />
+              <FileChartColumn className="h-3.5 w-3.5 text-[#16834A]" />
               {strings.generatePdf}
             </button>
             <button

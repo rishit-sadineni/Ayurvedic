@@ -76,7 +76,7 @@ export async function apiRequest<T>(
 
     if (!isJson) {
       throw new ApiRequestError({
-        message: `Expected JSON from ${method} ${endpoint}, but received ${contentType || 'non-JSON response'}. Verify Java backend proxy at ${API_BASE_URL}.`,
+        message: `Expected JSON from ${method} ${endpoint}, but received ${contentType || 'non-JSON response'}. Verify backend proxy at ${API_BASE_URL}.`,
         endpoint,
         method,
         status: response.status,
@@ -92,7 +92,7 @@ export async function apiRequest<T>(
     throw new ApiRequestError({
       message: isAbort
         ? `Request timed out calling ${method} ${endpoint}.`
-        : `Backend endpoint ${method} ${endpoint} is currently unavailable (Java backend not reachable).`,
+        : `Backend endpoint ${method} ${endpoint} is currently unavailable (backend not reachable).`,
       endpoint,
       method,
       isNetworkError: true,

@@ -3,15 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LayoutGroup, motion } from 'motion/react';
 import {
   ArrowLeft,
+  Bookmark,
   BookmarkCheck,
-  BookmarkPlus,
   BookOpen,
-  Brain,
-  GitCompareArrows,
-  Network,
+  BrainCircuit,
   Search,
   ShieldAlert,
-  Sparkles,
+  Sprout,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { AyurvedicPlant } from '../types/ayurveda';
@@ -177,7 +175,7 @@ export const KnowledgeBasePage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        <Bookmark className="h-3.5 w-3.5" />
                         {strings.saveToMyPlants}
                       </>
                     )}
@@ -193,7 +191,7 @@ export const KnowledgeBasePage: React.FC = () => {
                     }
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
                   >
-                    <Brain className="h-3.5 w-3.5 text-[#C2A36C]" />
+                    <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
                     {strings.analyzeWithAi}
                   </button>
                   <button
@@ -201,7 +199,7 @@ export const KnowledgeBasePage: React.FC = () => {
                     onClick={() => navigate(`/compare?left=${selectedPlant.id}&right=neem`)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#183D32]/15 bg-[#F7F5ED] px-4 py-2 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
                   >
-                    <GitCompareArrows className="h-3.5 w-3.5 text-[#397A5B]" />
+                    <BookOpen className="h-3.5 w-3.5 text-[#16834A]" />
                     {strings.compareBtn}
                   </button>
                   <button
@@ -209,7 +207,7 @@ export const KnowledgeBasePage: React.FC = () => {
                     onClick={() => navigate(`/knowledge-graph?plant=${selectedPlant.id}`)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#183D32]/15 bg-white px-4 py-2 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
                   >
-                    <Network className="h-3.5 w-3.5 text-[#C2A36C]" />
+                    <Sprout className="h-3.5 w-3.5 text-[#C9A44C]" />
                     {strings.navKnowledgeGraph}
                   </button>
                 </div>
@@ -382,7 +380,7 @@ export const KnowledgeBasePage: React.FC = () => {
           {/* Plant Cards Grid */}
           {filteredPlants.length === 0 ? (
             <div className="ayur-card bg-white p-10 text-center">
-              <Sparkles className="mx-auto h-8 w-8 text-[#397A5B]" />
+              <Sprout className="mx-auto h-8 w-8 text-[#16834A]" />
               <h3 className="mt-3 font-heading text-lg font-medium text-[#26332D]">
                 {strings.kbEmptyTitle}
               </h3>
@@ -420,7 +418,7 @@ export const KnowledgeBasePage: React.FC = () => {
                           {isSaved ? (
                             <BookmarkCheck className="h-4 w-4 text-[#397A5B]" />
                           ) : (
-                            <BookmarkPlus className="h-4 w-4" />
+                            <Bookmark className="h-4 w-4" />
                           )}
                         </button>
                       </div>

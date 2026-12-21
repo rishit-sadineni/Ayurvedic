@@ -5,10 +5,10 @@ import {
   AlertTriangle,
   ArrowUpRight,
   BookOpen,
+  BrainCircuit,
   Maximize2,
   Minimize2,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -412,7 +412,7 @@ export const FloatingAI: React.FC = () => {
                     {/* Suggested Prompts */}
                     <div className="pt-2">
                       <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#77877C]">
-                        <Sparkles className="h-3 w-3 text-[#C2A36C]" />
+                        <BrainCircuit className="h-3 w-3 text-[#C9A44C]" />
                         {strings.suggestedPrompts}
                       </div>
                       <div className="flex flex-wrap gap-1.5">

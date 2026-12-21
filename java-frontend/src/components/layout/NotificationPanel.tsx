@@ -83,35 +83,41 @@ export const NotificationPanel: React.FC = () => {
         </div>
 
         <div className="max-h-72 overflow-y-auto p-2.5 space-y-1.5">
-          {notifications.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                markNotificationRead(item.id);
-                setOpen(false);
-                navigate(item.route);
-              }}
-              className={`w-full rounded-2xl p-3 text-left transition ${
-                item.unread
-                  ? 'bg-white/78 hover:bg-white'
-                  : 'hover:bg-white/60'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs font-semibold text-[#183D32]">
-                  {item.unread && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#397A5B] shrink-0" />
-                  )}
-                  {item.title}
-                </span>
-                <span className="text-[10px] text-[#77877C] shrink-0">{item.time}</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#77877C]">
-                {item.description}
-              </p>
-            </button>
-          ))}
+          {notifications.length === 0 ? (
+            <div className="rounded-2xl p-5 text-center text-xs text-[#62756B] dark:text-[#A8C2AE]">
+              No notifications yet. Completed plant identifications, skin screenings, and reports will appear here.
+            </div>
+          ) : (
+            notifications.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  markNotificationRead(item.id);
+                  setOpen(false);
+                  navigate(item.route);
+                }}
+                className={`w-full rounded-2xl p-3 text-left transition ${
+                  item.unread
+                    ? 'bg-white/78 dark:bg-[#123D2A]/85 hover:bg-white dark:hover:bg-[#16834A]/25'
+                    : 'hover:bg-white/60 dark:hover:bg-[#123D2A]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-xs font-semibold text-[#123D2A] dark:text-[#F8F6ED]">
+                    {item.unread && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#16834A] dark:bg-[#8BCB55] shrink-0" />
+                    )}
+                    {item.title}
+                  </span>
+                  <span className="text-[10px] text-[#62756B] dark:text-[#A8C2AE] shrink-0">{item.time}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
+                  {item.description}
+                </p>
+              </button>
+            ))
+          )}
         </div>
       </GlassDropdown>
     </div>

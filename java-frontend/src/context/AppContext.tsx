@@ -2,13 +2,13 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   AYURVEDIC_PLANTS,
   DEFAULT_USER_PROFILE,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_REPORTS,
 } from '../data/knowledgeBase';
 import { ayurvedaApi } from '../services/ayurvedaApi';
 import type {
   AnalysisReport,
   AyurvedicPlant,
+  BackendHealthInfo,
+  IdentifiedHistoryItem,
   NotificationItem,
   PlantIdentificationResult,
   UserProfile,
@@ -17,6 +17,8 @@ import type {
 interface AppContextValue {
   userProfile: UserProfile;
   updateUserProfile: (next: UserProfile) => Promise<{ syncedToBackend: boolean; error?: string }>;
+  colorMode: 'light' | 'dark';
+  toggleColorMode: () => void;
   savedPlantIds: string[];
   toggleSavePlant: (plantId: string) => void;
   savedPlants: AyurvedicPlant[];
@@ -25,9 +27,11 @@ interface AppContextValue {
   addReport: (report: Omit<AnalysisReport, 'id' | 'createdAt'>) => AnalysisReport;
   deleteReport: (id: string) => Promise<void>;
   notifications: NotificationItem[];
+  addNotification: (notif: Omit<NotificationItem, 'id' | 'time' | 'unread'>) => void;
   markAllNotificationsRead: () => void;
   markNotificationRead: (id: string) => void;
   backendStatus: 'checking' | 'connected' | 'offline';
+  healthInfo: BackendHealthInfo | null;
   refreshBackendHealth: () => Promise<void>;
   isAuthenticated: boolean;
   logoutMessage: string | null;
@@ -40,6 +44,8 @@ interface AppContextValue {
   clearChatDraftPrompt: () => void;
   latestIdentification: PlantIdentificationResult | null;
   setLatestIdentification: (result: PlantIdentificationResult | null) => void;
+  identificationHistory: IdentifiedHistoryItem[];
+  addIdentificationRecord: (result: PlantIdentificationResult) => void;
   setAppLanguage: (language: UserProfile['preferences']['language']) => void;
   isSearchOpen: boolean;
   setIsSearchOpen: (open: boolean) => void;
@@ -51,6 +57,8 @@ const STORAGE_KEYS = {
   profile: 'ayurveda_ai_profile_v1',
   savedPlants: 'ayurveda_ai_saved_plants_v1',
   reports: 'ayurveda_ai_reports_v1',
+  identHistory: 'aushiq_ident_history_v1',
+  notifications: 'aushiq_notifications_v1',
 };
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -66,24 +74,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [savedPlantIds, setSavedPlantIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.savedPlants);
-      return raw ? (JSON.parse(raw) as string[]) : ['tulsi', 'neem', 'ashwagandha'];
+      return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
-      return ['tulsi', 'neem', 'ashwagandha'];
+      return [];
     }
   });
 
   const [reports, setReports] = useState<AnalysisReport[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.reports);
-      return raw ? (JSON.parse(raw) as AnalysisReport[]) : INITIAL_REPORTS;
+      return raw ? (JSON.parse(raw) as AnalysisReport[]) : [];
     } catch {
-      return INITIAL_REPORTS;
+      return [];
     }
   });
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [identificationHistory, setIdentificationHistory] = useState<IdentifiedHistoryItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.identHistory);
+      return raw ? (JSON.parse(raw) as IdentifiedHistoryItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.notifications);
+      return raw ? (JSON.parse(raw) as NotificationItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [knowledgePlants, setKnowledgePlants] = useState<AyurvedicPlant[]>(AYURVEDIC_PLANTS);
   const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'offline'>('checking');
+  const [healthInfo, setHealthInfo] = useState<BackendHealthInfo | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -95,7 +120,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshBackendHealth = useCallback(async () => {
     setBackendStatus('checking');
     try {
-      await ayurvedaApi.checkHealth();
+      const health = await ayurvedaApi.checkHealth();
+      setHealthInfo(health);
       setBackendStatus('connected');
       try {
         const [kbRows, dbReports] = await Promise.all([
@@ -122,7 +148,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
           setKnowledgePlants(merged);
         }
-        if (Array.isArray(dbReports) && dbReports.length > 0) {
+        if (Array.isArray(dbReports)) {
           setReports(dbReports);
         }
       } catch {
@@ -214,14 +240,101 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const addNotification = useCallback(
+    (notif: Omit<NotificationItem, 'id' | 'time' | 'unread'>) => {
+      const item: NotificationItem = {
+        ...notif,
+        id: `notif-${Date.now()}`,
+        time: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+        unread: true,
+      };
+      setNotifications((prev) => {
+        const next = [item, ...prev].slice(0, 12);
+        try {
+          localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const addIdentificationRecord = useCallback(
+    (result: PlantIdentificationResult) => {
+      const entry: IdentifiedHistoryItem = {
+        id: `scan-${Date.now()}`,
+        plantId: result.plantId,
+        commonName: result.commonName,
+        scientificName: result.scientificName,
+        family: result.family,
+        confidence: result.confidence,
+        timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+        isUnsupportedImage: result.isUnsupportedImage,
+      };
+      setIdentificationHistory((prev) => {
+        const next = [entry, ...prev].slice(0, 10);
+        try {
+          localStorage.setItem(STORAGE_KEYS.identHistory, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      if (!result.isUnsupportedImage) {
+        addNotification({
+          title: `${result.commonName} Identified`,
+          description: `${result.scientificName} (${result.confidence}% confidence).`,
+          route: '/identify',
+        });
+      }
+    },
+    [addNotification]
+  );
+
+  const colorMode: 'light' | 'dark' =
+    userProfile.preferences.theme === 'AUSHIQ Dark (Botanical)' ? 'dark' : 'light';
+
+  const toggleColorMode = useCallback(() => {
+    setUserProfile((prev) => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        theme:
+          prev.preferences.theme === 'AUSHIQ Dark (Botanical)'
+            ? 'Soft Mint (Default)'
+            : 'AUSHIQ Dark (Botanical)',
+      },
+    }));
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', colorMode === 'dark');
+  }, [colorMode]);
+
   const markAllNotificationsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, unread: false }));
+      try {
+        localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    );
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, unread: false } : n));
+      try {
+        localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const handleLogout = useCallback(async () => {
@@ -287,6 +400,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         userProfile,
         updateUserProfile,
+        colorMode,
+        toggleColorMode,
         savedPlantIds,
         toggleSavePlant,
         savedPlants,
@@ -295,9 +410,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addReport,
         deleteReport,
         notifications,
+        addNotification,
         markAllNotificationsRead,
         markNotificationRead,
         backendStatus,
+        healthInfo,
         refreshBackendHealth,
         isAuthenticated,
         logoutMessage,
@@ -310,6 +427,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearChatDraftPrompt,
         latestIdentification,
         setLatestIdentification,
+        identificationHistory,
+        addIdentificationRecord,
         setAppLanguage,
         isSearchOpen,
         setIsSearchOpen,

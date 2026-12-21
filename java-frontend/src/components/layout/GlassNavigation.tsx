@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, motion } from 'motion/react';
-import { GitCompareArrows, Network, Sparkles, X } from 'lucide-react';
+import { BookOpen, BrainCircuit, ScanFace, ScanSearch, Sprout, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getLocalizedStrings, localizePlantTitle } from '../../utils/i18n';
 import { CAPSULE_SPRING } from '../../utils/motionVariants';
@@ -29,10 +29,11 @@ export const GlassNavigation: React.FC = () => {
   }, []);
 
   const navItems = [
-    { key: 'dashboard', to: '/', label: strings.navOverview, icon: null },
-    { key: 'analytics', to: '/ai-analysis', label: strings.navAnalytics, icon: Sparkles },
-    { key: 'compare', to: '/compare', label: strings.navCompare, icon: GitCompareArrows },
-    { key: 'graph', to: '/knowledge-graph', label: strings.navGraph, icon: Network },
+    { key: 'identify', to: '/identify', label: 'Identify Plant', icon: ScanSearch },
+    { key: 'skin', to: '/skin', label: 'Skin Analysis', icon: ScanFace },
+    { key: 'assistant', to: '/assistant', label: 'AI Assistant', icon: BrainCircuit },
+    { key: 'compare', to: '/compare', label: strings.navCompare, icon: BookOpen },
+    { key: 'graph', to: '/knowledge-graph', label: strings.navGraph, icon: Sprout },
   ];
 
   return (

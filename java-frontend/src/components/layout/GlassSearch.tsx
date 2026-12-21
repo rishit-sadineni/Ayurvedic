@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Clock,
-  FileBarChart2,
-  GitCompareArrows,
-  HeartPulse,
-  Network,
+  Activity,
+  BookOpen,
+  BrainCircuit,
+  FileChartColumn,
+  History,
   Search,
-  Sparkles,
+  Sprout,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -139,7 +139,7 @@ export const GlassSearch: React.FC = () => {
             : 'glass-level-1 hover:bg-white/70'
         }`}
       >
-        <Search className="h-3.5 w-3.5 text-[#183D32] shrink-0" />
+        <Search className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55] shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -149,9 +149,9 @@ export const GlassSearch: React.FC = () => {
             setQuery(e.target.value);
             if (!isSearchOpen) setIsSearchOpen(true);
           }}
-          placeholder={strings.searchPlaceholderShort}
+          placeholder="Search plants, symptoms..."
           aria-label="Global search"
-          className="w-full min-w-0 bg-transparent text-xs text-[#26332D] placeholder:text-[#77877C] focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-xs text-[#123D2A] dark:text-[#F8F6ED] placeholder:text-[#62756B] dark:placeholder:text-[#A8C2AE] focus:outline-none"
         />
         {query ? (
           <button
@@ -223,7 +223,7 @@ export const GlassSearch: React.FC = () => {
                     }}
                     className="inline-flex items-center gap-2 rounded-full glass-level-4 px-4 py-2 text-xs font-medium text-white"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
+                    <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
                     {strings.askAiAbout} &ldquo;{query}&rdquo;
                   </button>
                 </div>
@@ -233,8 +233,8 @@ export const GlassSearch: React.FC = () => {
                   <div className="p-4 sm:p-5 space-y-4">
                     {!results.hasQuery && recentSearches.length > 0 && (
                       <div>
-                        <div className="mb-2 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#77877C]">
-                          <Clock className="h-3 w-3 text-[#397A5B]" />
+                        <div className="mb-2 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                          <History className="h-3 w-3 text-[#16834A] dark:text-[#8BCB55]" />
                           {strings.recentSearches}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -336,7 +336,7 @@ export const GlassSearch: React.FC = () => {
                               className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/80"
                             >
                               <span className="flex items-center gap-2 min-w-0 text-xs font-medium text-[#26332D]">
-                                <HeartPulse className="h-3.5 w-3.5 text-[#397A5B] shrink-0" />
+                                <Activity className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55] shrink-0" />
                                 <span className="truncate">{s.label}</span>
                               </span>
                               <span className="rounded-full bg-[#E8F5EB] px-2 py-0.5 text-[10px] font-medium text-[#183D32] shrink-0">
@@ -372,7 +372,7 @@ export const GlassSearch: React.FC = () => {
                             }
                             className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/80"
                           >
-                            <FileBarChart2 className="h-3.5 w-3.5 text-[#183D32] shrink-0" />
+                            <FileChartColumn className="h-3.5 w-3.5 text-[#123D2A] dark:text-[#8BCB55] shrink-0" />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-xs font-medium text-[#26332D]">
                                 {r.title}
@@ -390,7 +390,7 @@ export const GlassSearch: React.FC = () => {
                             onClick={() => goTo('/compare')}
                             className="flex items-center justify-center gap-1.5 rounded-xl bg-white/75 border border-[#183D32]/10 px-2.5 py-2 text-[11px] font-medium text-[#183D32] hover:bg-[#E8F5EB]"
                           >
-                            <GitCompareArrows className="h-3.5 w-3.5 text-[#397A5B]" />
+                            <BookOpen className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
                             {strings.navCompare}
                           </button>
                           <button
@@ -398,7 +398,7 @@ export const GlassSearch: React.FC = () => {
                             onClick={() => goTo('/knowledge-graph')}
                             className="flex items-center justify-center gap-1.5 rounded-xl glass-level-4 px-2.5 py-2 text-[11px] font-medium text-white hover:brightness-110"
                           >
-                            <Network className="h-3.5 w-3.5 text-[#C2A36C]" />
+                            <Sprout className="h-3.5 w-3.5 text-[#C9A44C]" />
                             {strings.navKnowledgeGraph}
                           </button>
                         </div>

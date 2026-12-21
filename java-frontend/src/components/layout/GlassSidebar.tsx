@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, motion } from 'motion/react';
 import {
-  BookOpen,
-  Brain,
-  ChevronLeft,
-  ChevronRight,
-  FileBarChart2,
-  GitCompareArrows,
-  HeartPulse,
-  Home,
-  Leaf,
+  Activity,
+  Bookmark,
+  BrainCircuit,
+  FileChartColumn,
+  LayoutDashboard,
   LogOut,
-  Network,
-  SlidersHorizontal,
-  Sparkles,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanFace,
+  ScanSearch,
+  Settings,
+  Sprout,
+  UserRound,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getLocalizedStrings } from '../../utils/i18n';
@@ -22,190 +22,222 @@ import { CAPSULE_SPRING } from '../../utils/motionVariants';
 import { GlassTooltip } from '../glass/LiquidGlass';
 
 export const SIDEBAR_ROUTE_ITEMS = [
-  { to: '/', key: 'navDashboard' as const, label: 'Dashboard', icon: Home },
-  { to: '/identify', key: 'navIdentify' as const, label: 'Plant Identification', icon: Leaf },
-  { to: '/symptoms', key: 'navSymptoms' as const, label: 'Symptom Analysis', icon: HeartPulse },
-  { to: '/ai-analysis', key: 'navAiAnalysis' as const, label: 'AI Analysis', icon: Brain },
-  { to: '/knowledge-base', key: 'navKnowledgeBase' as const, label: 'Knowledge Base', icon: BookOpen },
-  { to: '/compare', key: 'navComparePlants' as const, label: 'Compare Plants', icon: GitCompareArrows },
-  { to: '/knowledge-graph', key: 'navKnowledgeGraph' as const, label: 'Knowledge Graph', icon: Network },
-  { to: '/reports', key: 'navReports' as const, label: 'Previous Reports', icon: FileBarChart2 },
+  { to: '/', key: 'navDashboard' as const, label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/identify', key: 'navIdentify' as const, label: 'Plant Identification', icon: ScanSearch },
+  { to: '/skin', key: null, label: 'Skin Analysis', icon: ScanFace },
+  { to: '/assistant', key: 'navAiAssistant' as const, label: 'AI Assistant', icon: BrainCircuit },
+  { to: '/knowledge-base', key: null, label: 'Explore Plants', icon: Sprout },
+  { to: '/saved', key: null, label: 'My Saved Plants', icon: Bookmark },
+  { to: '/symptoms', key: 'navSymptoms' as const, label: 'Symptom Analysis', icon: Activity },
+  { to: '/reports', key: null, label: 'Reports', icon: FileChartColumn },
+  { to: '/settings', key: 'navSettings' as const, label: 'Settings', icon: Settings },
 ] as const;
 
 export const GlassSidebar: React.FC = () => {
   const location = useLocation();
-  const { handleLogout, isChatOpen, setIsChatOpen, userProfile } = useApp();
-  const [expanded, setExpanded] = useState(false);
+  const navigate = useNavigate();
+  const { handleLogout, userProfile, savedPlants, reports, backendStatus } = useApp();
+  const [expanded, setExpanded] = useState(true);
   const strings = getLocalizedStrings(userProfile.preferences.language);
 
-  const activeIndex = SIDEBAR_ROUTE_ITEMS.findIndex((item) =>
-    item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
-  );
-  const isSettingsActive = location.pathname.startsWith('/settings');
+  const initials = userProfile.fullName
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <>
-      {/* Desktop & Tablet Floating Translucent Glass Rail */}
+      {/* Desktop Fixed & Collapsible Glass Sidebar */}
       <aside
-        aria-label="Primary Navigation"
-        className={`hidden md:flex md:sticky md:top-[84px] md:h-[calc(100vh-104px)] shrink-0 flex-col justify-between rounded-[28px] glass-level-1 py-3 px-2 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 ${
-          expanded ? 'w-[220px]' : 'w-[66px]'
+        aria-label="Primary Sidebar Navigation"
+        className={`hidden md:flex md:sticky md:top-[84px] md:h-[calc(100vh-100px)] shrink-0 flex-col justify-between rounded-[26px] glass-level-2 py-3.5 px-2.5 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 ${
+          expanded ? 'w-[248px]' : 'w-[72px]'
         }`}
       >
-        {/* Top Expand / Collapse Control */}
-        <div className="flex items-center justify-between px-1">
-          {expanded ? (
-            <>
-              <span className="pl-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#77877C]">
-                {strings.navSectionLabel}
-              </span>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                aria-label="Collapse sidebar"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-[#183D32] hover:bg-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-            </>
-          ) : (
+        {/* Top AUSHIQ Brand Lockup */}
+        <div className="px-1.5 pb-3 border-b border-[#123D2A]/10 dark:border-[#C9A44C]/18">
+          <div className={`flex items-center ${expanded ? 'justify-between gap-2' : 'justify-center'}`}>
             <button
               type="button"
-              onClick={() => setExpanded(true)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar labels"
-              className="mx-auto flex h-7 w-10 items-center justify-center rounded-full bg-white/55 text-[#77877C] hover:bg-white hover:text-[#183D32]"
+              onClick={() => navigate('/')}
+              className="flex items-center gap-2.5 text-left group min-w-0"
+              aria-label="AUSHIQ Home"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <img
+                src="/aushiq-symbol.png"
+                alt="AUSHIQ official symbol"
+                className="h-9 w-9 shrink-0 rounded-xl object-contain transition-transform duration-200 group-hover:scale-105"
+              />
+              {expanded && (
+                <div className="min-w-0 leading-tight">
+                  <div className="font-ui text-[15px] font-bold tracking-[0.16em] text-[#0B3B2B] dark:text-[#F8F6ED]">
+                    AUSHIQ
+                  </div>
+                  <div className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-[#16834A] dark:text-[#8BCB55]">
+                    Nature Meets Intelligence
+                  </div>
+                </div>
+              )}
             </button>
-          )}
+          </div>
         </div>
 
-        {/* Navigation Links + AI Assistant + Settings */}
+        {/* Navigation Links */}
         <LayoutGroup id="glass-sidebar-morph">
-          <nav className="flex flex-1 flex-col justify-center gap-1.5 overflow-y-auto py-2 px-0.5">
-            {SIDEBAR_ROUTE_ITEMS.map((item, idx) => {
+          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto py-3 px-0.5">
+            {SIDEBAR_ROUTE_ITEMS.map((item) => {
               const Icon = item.icon;
-              const isActive = idx === activeIndex;
+              const isActive =
+                item.to === '/'
+                  ? location.pathname === '/'
+                  : location.pathname.startsWith(item.to);
+              const label = item.key ? strings[item.key] : item.label;
+              const count =
+                item.to === '/saved'
+                  ? savedPlants.length
+                  : item.to === '/reports'
+                    ? reports.length
+                    : null;
 
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  aria-label={item.label}
+                  aria-label={label}
                   className={`group relative flex items-center rounded-2xl transition-colors ${
-                    expanded ? 'gap-3 px-3 py-2.5' : 'justify-center h-10 w-10 mx-auto'
+                    expanded ? 'justify-between px-3 py-2.5' : 'justify-center h-10 w-10 mx-auto'
                   } ${
                     isActive
-                      ? 'text-[#183D32] font-semibold'
-                      : 'text-[#26332D]/78 hover:bg-white/55 hover:text-[#183D32]'
+                      ? 'text-[#0B3B2B] dark:text-[#F8F6ED] font-semibold'
+                      : 'text-[#123D2A]/80 dark:text-[#F8F6ED]/78 hover:bg-white/60 dark:hover:bg-[#16834A]/20 hover:text-[#0B3B2B] dark:hover:text-white'
                   }`}
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="glass-sidebar-sage-capsule"
+                      layoutId="glass-sidebar-active-capsule"
                       transition={CAPSULE_SPRING}
-                      className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#DDF0E2]/95 via-[#CBE5D3]/88 to-[#A8BBA3]/55 border border-white/85 shadow-[0_8px_18px_-6px_rgba(24,61,50,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]"
+                      className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#E9F4EC] to-white/90 dark:from-[#16834A]/38 dark:to-[#123D2A]/80 border border-[#C9A44C]/35 shadow-[0_6px_16px_-6px_rgba(11,59,43,0.18)]"
                     />
                   )}
-                  <Icon
-                    className={`relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                      isActive ? 'text-[#183D32]' : ''
-                    }`}
-                    strokeWidth={isActive ? 2.15 : 1.75}
-                  />
-                  {expanded && (
-                    <span className="relative z-10 truncate text-[13px]">
-                      {strings[item.key]}
+                  <span className="relative z-10 flex items-center gap-3 min-w-0">
+                    <Icon
+                      className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                        isActive
+                          ? 'text-[#16834A] dark:text-[#8BCB55]'
+                          : 'text-[#123D2A]/75 dark:text-[#A8C2AE]'
+                      }`}
+                      strokeWidth={isActive ? 2.15 : 1.75}
+                    />
+                    {expanded && <span className="truncate text-[13px]">{label}</span>}
+                  </span>
+                  {expanded && count !== null && (
+                    <span className="relative z-10 rounded-full bg-[#123D2A]/10 dark:bg-[#08291D]/70 px-2 py-0.5 text-[10px] font-semibold text-[#123D2A] dark:text-[#C9A44C]">
+                      {count}
                     </span>
                   )}
-                  {!expanded && <GlassTooltip label={strings[item.key]} position="right" />}
+                  {!expanded && <GlassTooltip label={label} position="right" />}
                 </NavLink>
               );
             })}
-
-            {/* AI Assistant Quick Launcher */}
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(!isChatOpen)}
-              aria-label="AI Assistant"
-              className={`group relative flex items-center rounded-2xl transition-colors ${
-                expanded ? 'gap-3 px-3 py-2.5 text-left' : 'justify-center h-10 w-10 mx-auto'
-              } ${
-                isChatOpen
-                  ? 'bg-white/80 text-[#183D32] font-semibold shadow-xs'
-                  : 'text-[#26332D]/78 hover:bg-white/55 hover:text-[#183D32]'
-              }`}
-            >
-              <Sparkles
-                className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                  isChatOpen ? 'text-[#C2A36C]' : 'text-[#397A5B]'
-                }`}
-                strokeWidth={1.85}
-              />
-              {expanded && <span className="truncate text-[13px] font-medium">{strings.navAiAssistant}</span>}
-              {!expanded && <GlassTooltip label={strings.navAiAssistant} position="right" />}
-            </button>
-
-            {/* Settings */}
-            <NavLink
-              to="/settings"
-              aria-label="Settings"
-              className={`group relative flex items-center rounded-2xl transition-colors ${
-                expanded ? 'gap-3 px-3 py-2.5' : 'justify-center h-10 w-10 mx-auto'
-              } ${
-                isSettingsActive
-                  ? 'text-[#183D32] font-semibold'
-                  : 'text-[#26332D]/78 hover:bg-white/55 hover:text-[#183D32]'
-              }`}
-            >
-              {isSettingsActive && (
-                <motion.span
-                  layoutId="glass-sidebar-sage-capsule"
-                  transition={CAPSULE_SPRING}
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#DDF0E2]/95 via-[#CBE5D3]/88 to-[#A8BBA3]/55 border border-white/85 shadow-[0_8px_18px_-6px_rgba(24,61,50,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]"
-                />
-              )}
-              <SlidersHorizontal
-                className="relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110"
-                strokeWidth={isSettingsActive ? 2.15 : 1.75}
-              />
-              {expanded && <span className="relative z-10 truncate text-[13px]">{strings.navSettings}</span>}
-              {!expanded && <GlassTooltip label={strings.navSettings} position="right" />}
-            </NavLink>
           </nav>
         </LayoutGroup>
 
-        {/* Bottom Logout */}
-        <div className="pt-2 border-t border-[#183D32]/8">
+        {/* Bottom User Profile, Account Info & Collapse Control */}
+        <div className="pt-2.5 border-t border-[#123D2A]/10 dark:border-[#C9A44C]/18 space-y-2">
+          {expanded ? (
+            <div className="rounded-2xl glass-level-1 p-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#123D2A] text-xs font-semibold text-[#C9A44C]">
+                  {initials || <UserRound className="h-4 w-4" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                    {userProfile.fullName}
+                  </div>
+                  <div className="truncate text-[10.5px] text-[#62756B] dark:text-[#A8C2AE]">
+                    {userProfile.email}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[10.5px] text-[#62756B] dark:text-[#A8C2AE]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      backendStatus === 'connected'
+                        ? 'bg-[#16834A] dark:bg-[#8BCB55]'
+                        : backendStatus === 'checking'
+                          ? 'bg-[#C9A44C]'
+                          : 'bg-red-500'
+                    }`}
+                  />
+                  {backendStatus === 'connected'
+                    ? 'Engine Online'
+                    : backendStatus === 'checking'
+                      ? 'Connecting'
+                      : 'Engine Offline'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  aria-label={strings.navSignOut}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/70 dark:hover:bg-[#16834A]/25"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>{strings.navSignOut}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label={strings.navSignOut}
+              className="group relative mx-auto flex h-10 w-10 items-center justify-center rounded-2xl text-[#62756B] dark:text-[#A8C2AE] hover:bg-white/65 dark:hover:bg-[#16834A]/20 hover:text-[#123D2A] dark:hover:text-white"
+            >
+              <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              <GlassTooltip label={strings.navSignOut} position="right" />
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => void handleLogout()}
-            aria-label={strings.navSignOut}
-            className={`group relative flex items-center rounded-2xl text-[#77877C] transition hover:bg-white/65 hover:text-[#183D32] ${
-              expanded ? 'w-full gap-3 px-3 py-2.5 text-left' : 'mx-auto h-10 w-10 justify-center'
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            className={`group relative flex items-center rounded-2xl text-xs font-medium text-[#62756B] dark:text-[#A8C2AE] hover:bg-white/70 dark:hover:bg-[#16834A]/20 hover:text-[#0B3B2B] dark:hover:text-white ${
+              expanded ? 'w-full justify-between px-3 py-2' : 'mx-auto h-9 w-10 justify-center'
             }`}
           >
-            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
-            {expanded && <span className="text-[13px] font-medium">{strings.navSignOut}</span>}
-            {!expanded && <GlassTooltip label={strings.navSignOut} position="right" />}
+            {expanded ? (
+              <>
+                <span>Collapse Sidebar</span>
+                <PanelLeftClose className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+              </>
+            ) : (
+              <>
+                <PanelLeftOpen className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+                <GlassTooltip label="Expand sidebar" position="right" />
+              </>
+            )}
           </button>
         </div>
       </aside>
 
-      {/* Mobile Compact Floating Liquid Glass Bottom Navigation */}
+      {/* Compact Responsive Bottom Navigation (< md screens) */}
       <nav
-        aria-label="Mobile Navigation"
-        className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden items-center justify-around rounded-[26px] glass-level-3 px-2 py-2 overflow-x-auto"
+        aria-label="Compact Navigation"
+        className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden items-center justify-around rounded-[24px] glass-level-3 px-2 py-2 overflow-x-auto"
       >
         {[
           SIDEBAR_ROUTE_ITEMS[0],
           SIDEBAR_ROUTE_ITEMS[1],
           SIDEBAR_ROUTE_ITEMS[2],
+          SIDEBAR_ROUTE_ITEMS[3],
           SIDEBAR_ROUTE_ITEMS[4],
           SIDEBAR_ROUTE_ITEMS[5],
-          SIDEBAR_ROUTE_ITEMS[6],
-          { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
+          SIDEBAR_ROUTE_ITEMS[7],
+          SIDEBAR_ROUTE_ITEMS[8],
         ].map((item) => {
           const Icon = item.icon;
           const active =
@@ -219,8 +251,8 @@ export const GlassSidebar: React.FC = () => {
               aria-label={item.label}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition ${
                 active
-                  ? 'bg-gradient-to-br from-[#DDF0E2] to-[#A8BBA3]/70 text-[#183D32] shadow-xs'
-                  : 'text-[#77877C] hover:text-[#183D32]'
+                  ? 'bg-[#E9F4EC] dark:bg-[#16834A]/40 text-[#0B3B2B] dark:text-white shadow-xs'
+                  : 'text-[#62756B] dark:text-[#A8C2AE]'
               }`}
             >
               <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.15 : 1.75} />

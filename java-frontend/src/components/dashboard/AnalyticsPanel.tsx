@@ -11,9 +11,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, ArrowUpRight, BarChart3, TrendingUp } from 'lucide-react';
+import { Activity, ArrowUpRight, FileChartColumn, TrendingUp } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
 import { getLocalizedStrings } from '../../utils/i18n';
 import { GlassCard } from '../glass/LiquidGlass';
 
@@ -23,9 +22,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const AnalyticsPanel: React.FC = () => {
   const navigate = useNavigate();
-  const { reports, savedPlants, userProfile } = useApp();
+  const { reports, savedPlants, knowledgePlants, healthInfo, userProfile } = useApp();
   const [viewMode, setViewMode] = useState<ViewMode>('trend');
   const strings = getLocalizedStrings(userProfile.preferences.language);
+  const catalogTotal = healthInfo?.datasets_ready?.plant_species ?? knowledgePlants.length;
 
   const analytics = useMemo(() => {
     const monthlyCounts = MONTHS.map((label, idx) => {
@@ -61,9 +61,9 @@ export const AnalyticsPanel: React.FC = () => {
       idCount,
       symptomCount,
       aiCount,
-      coveragePct: Math.round((savedPlants.length / AYURVEDIC_PLANTS.length) * 100),
+      coveragePct: catalogTotal > 0 ? Math.round((savedPlants.length / catalogTotal) * 100) : 0,
     };
-  }, [reports, savedPlants.length]);
+  }, [reports, savedPlants.length, catalogTotal]);
 
   return (
     <GlassCard level={2} refraction className="p-5 space-y-4">
@@ -100,7 +100,7 @@ export const AnalyticsPanel: React.FC = () => {
                 : 'text-[#77877C] hover:text-[#183D32]'
             }`}
           >
-            <BarChart3 className="h-3 w-3" />
+            <FileChartColumn className="h-3 w-3" />
             {strings.modules}
           </button>
         </div>
@@ -128,8 +128,8 @@ export const AnalyticsPanel: React.FC = () => {
           <div className="text-[10px] font-medium uppercase tracking-wider text-[#A8BBA3]">
             {strings.archiveLabel}
           </div>
-          <div className="mt-0.5 font-heading text-lg font-semibold text-[#C2A36C]">
-            {AYURVEDIC_PLANTS.length}
+          <div className="mt-0.5 font-heading text-lg font-semibold text-[#C9A44C]">
+            {catalogTotal}
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, BrainCircuit, RefreshCw } from 'lucide-react';
 
 interface BackendStatusNoticeProps {
   endpoint: string;
@@ -33,7 +33,7 @@ export const BackendStatusNotice: React.FC<BackendStatusNoticeProps> = ({
               </code>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-[#77877C]">
-              {errorMessage} Live AI results are not fabricated when the Java backend is offline.
+              {errorMessage} Live AI results are not fabricated when the AUSHIQ backend is offline.
             </p>
           </div>
         </div>
@@ -55,7 +55,7 @@ export const BackendStatusNotice: React.FC<BackendStatusNoticeProps> = ({
               onClick={onLoadSample}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#397A5B]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
+              <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
               {sampleLabel}
             </button>
           )}

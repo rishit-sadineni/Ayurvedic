@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --text-xs: 0.84375rem;
@@ -93,6 +94,110 @@
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark {
+  --color-bg-canvas: #08291D;
+  --color-text-primary: #F8F6ED;
+  --color-text-secondary: #A8C2AE;
+  --color-charcoal: #F8F6ED;
+  --color-muted-text: #A8C2AE;
+
+  --glass-1-bg: linear-gradient(140deg, rgba(18, 61, 42, 0.72), rgba(11, 59, 43, 0.62));
+  --glass-1-border: rgba(201, 164, 76, 0.22);
+  --glass-1-shadow:
+    0 8px 24px -8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --glass-2-bg: linear-gradient(
+    148deg,
+    rgba(18, 61, 42, 0.84) 0%,
+    rgba(11, 59, 43, 0.78) 60%,
+    rgba(8, 41, 29, 0.86) 100%
+  );
+  --glass-2-border: rgba(201, 164, 76, 0.28);
+  --glass-2-shadow:
+    0 16px 38px -12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(139, 203, 85, 0.12);
+
+  --glass-3-bg: linear-gradient(
+    152deg,
+    rgba(18, 61, 42, 0.94) 0%,
+    rgba(11, 59, 43, 0.92) 65%,
+    rgba(8, 41, 29, 0.95) 100%
+  );
+  --glass-3-border: rgba(201, 164, 76, 0.34);
+  --glass-3-shadow:
+    0 24px 56px -14px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.dark body {
+  background-color: #08291D;
+  color: #F8F6ED;
+}
+
+.dark .ayur-card-ivory {
+  background: linear-gradient(150deg, rgba(18, 61, 42, 0.88), rgba(11, 59, 43, 0.8));
+  border: 1px solid rgba(201, 164, 76, 0.34);
+  color: #F8F6ED;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(139, 203, 85, 0.28);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 203, 85, 0.45);
+}
+
+.dark .ayur-card h2,
+.dark .ayur-card h3,
+.dark .ayur-card h4 {
+  color: #F8F6ED;
+}
+
+.dark .ayur-card p,
+.dark .ayur-card label,
+.dark .ayur-card li {
+  color: #D7E5DA;
+}
+
+.dark .ayur-card input:not([type="checkbox"]):not([type="radio"]),
+.dark .ayur-card select,
+.dark .ayur-card textarea {
+  background-color: rgba(8, 41, 29, 0.82);
+  border-color: rgba(201, 164, 76, 0.28);
+  color: #F8F6ED;
+}
+
+.dark .ayur-card input::placeholder,
+.dark .ayur-card textarea::placeholder {
+  color: #A8C2AE;
+}
+
+.dark .ayur-card label.cursor-pointer,
+.dark .ayur-card .bg-\[\#F7F5ED\] {
+  background-color: rgba(8, 41, 29, 0.72);
+  color: #F8F6ED;
+}
+
+.dark .ayur-card .text-\[\#26332D\],
+.dark .ayur-card .text-\[\#183D32\] {
+  color: #F8F6ED;
+}
+
+.dark .ayur-card .text-\[\#77877C\] {
+  color: #A8C2AE;
+}
+
+.dark .ayur-card .bg-\[\#E8F5EB\] .text-\[\#183D32\],
+.dark .ayur-card .bg-\[\#E8EFE5\] .text-\[\#183D32\],
+.dark .ayur-card span.bg-\[\#E8F5EB\],
+.dark .ayur-card span.bg-\[\#E8EFE5\],
+.dark .ayur-card button.bg-\[\#C2A36C\] {
+  color: #0B3B2B;
 }
 
 @layer base {

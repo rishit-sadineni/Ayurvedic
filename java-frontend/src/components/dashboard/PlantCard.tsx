@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Heart } from 'lucide-react';
+import { Bookmark, BookOpen } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { AyurvedicPlant } from '../../types/ayurveda';
 import { getLocalizedStrings, localizePlantTitle } from '../../utils/i18n';
@@ -55,14 +55,14 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, compact = false }) 
               e.stopPropagation();
               toggleSavePlant(plant.id);
             }}
-            aria-label={isSaved ? `Remove ${plant.commonName} from favorites` : `Favorite ${plant.commonName}`}
+            aria-label={isSaved ? `Remove ${plant.commonName} from saved plants` : `Save ${plant.commonName}`}
             className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full transition active:scale-90 ${
               isSaved
-                ? 'glass-level-4 text-[#C2A36C]'
-                : 'glass-level-3 text-[#183D32] hover:bg-white'
+                ? 'glass-level-4 text-[#C9A44C]'
+                : 'glass-level-3 text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white'
             }`}
           >
-            <Heart className={`h-4 w-4 ${isSaved ? 'fill-[#C2A36C]' : ''}`} />
+            <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-[#C9A44C]' : ''}`} />
           </button>
 
           <div className="absolute bottom-3 left-3 right-3 text-white">
@@ -94,7 +94,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, compact = false }) 
           className="inline-flex items-center gap-1 rounded-full glass-level-4 px-3 py-1.5 text-[11px] font-medium text-white hover:brightness-110 shrink-0"
         >
           <span>{strings.viewDetails}</span>
-          <ArrowUpRight className="h-3 w-3 text-[#C2A36C]" />
+          <BookOpen className="h-3.5 w-3.5 text-[#C9A44C]" />
         </button>
       </div>
     </motion.article>

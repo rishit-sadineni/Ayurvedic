@@ -1,18 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Activity,
   Bell,
-  Bot,
+  BrainCircuit,
   Camera,
   CheckCircle2,
-  HelpCircle,
+  CircleHelp,
   Info,
   KeyRound,
   LogOut,
   Save,
+  Server,
+  Settings,
   Shield,
-  SlidersHorizontal,
-  User,
+  UserRound,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { UserProfile } from '../types/ayurveda';
@@ -28,9 +30,13 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     setDraft((prev) => ({
       ...prev,
-      preferences: { ...prev.preferences, language: userProfile.preferences.language },
+      preferences: {
+        ...prev.preferences,
+        language: userProfile.preferences.language,
+        theme: userProfile.preferences.theme,
+      },
     }));
-  }, [userProfile.preferences.language]);
+  }, [userProfile.preferences.language, userProfile.preferences.theme]);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [saveBanner, setSaveBanner] = useState<string | null>(null);
   const [passwordForm, setPasswordForm] = useState({
@@ -50,7 +56,7 @@ export const SettingsPage: React.FC = () => {
     setIsEditingProfile(false);
     setSaveBanner(
       res.syncedToBackend
-        ? 'Profile and preferences saved to Java backend.'
+        ? 'Profile and preferences saved to AUSHIQ Rust backend.'
         : 'Saved locally in browser. Backend sync endpoint PUT /api/user/profile is currently offline.'
     );
     window.setTimeout(() => setSaveBanner(null), 4000);
@@ -78,14 +84,14 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6 animate-fade-slide">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
+            <Settings className="h-3.5 w-3.5" />
             {strings.settingsBadge}
           </span>
-          <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
+          <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#0B3B2B] dark:text-[#F8F6ED]">
             {strings.settingsTitle}
           </h1>
-          <p className="mt-1.5 text-sm text-[#77877C]">
+          <p className="mt-1.5 text-sm text-[#62756B] dark:text-[#A8C2AE]">
             {strings.settingsSubtitle}
           </p>
         </div>
@@ -112,8 +118,8 @@ export const SettingsPage: React.FC = () => {
         <section className="ayur-card bg-white p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-[#397A5B]" />
-              <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+              <UserRound className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+              <h2 className="font-heading text-lg font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
                 {strings.profileSection}
               </h2>
             </div>
@@ -157,8 +163,8 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             <div>
-              <div className="text-sm font-semibold text-[#26332D]">{draft.fullName}</div>
-              <div className="text-xs text-[#77877C]">{draft.role}</div>
+              <div className="text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">{draft.fullName}</div>
+              <div className="text-xs text-[#62756B] dark:text-[#A8C2AE]">{draft.role}</div>
             </div>
           </div>
 
@@ -221,6 +227,7 @@ export const SettingsPage: React.FC = () => {
                 <option>Soft Mint (Default)</option>
                 <option>Pure Botanical White</option>
                 <option>Warm Ayurvedic Beige</option>
+                <option>AUSHIQ Dark (Botanical)</option>
               </select>
             </div>
 
@@ -303,8 +310,8 @@ export const SettingsPage: React.FC = () => {
         {/* AI PREFERENCES CARD */}
         <section className="ayur-card bg-white p-6 space-y-5">
           <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-[#397A5B]" />
-            <h2 className="font-heading text-lg font-semibold text-[#26332D]">
+            <BrainCircuit className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+            <h2 className="font-heading text-lg font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
               {strings.aiPrefsSection}
             </h2>
           </div>
@@ -415,9 +422,11 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void refreshBackendHealth()}
-              className="rounded-full bg-[#F7F5ED] px-3 py-1 text-[11px] font-medium text-[#183D32]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F6ED] dark:bg-[#08291D] px-3 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED]"
             >
-              API: {backendStatus}
+              <Server className="h-3 w-3 text-[#16834A] dark:text-[#8BCB55]" />
+              <Activity className="h-3 w-3 text-[#C9A44C]" />
+              <span>API: {backendStatus}</span>
             </button>
           </div>
 
@@ -467,7 +476,7 @@ export const SettingsPage: React.FC = () => {
                   return;
                 }
                 setPasswordNote(
-                  'Password update requires active Java auth endpoint POST /api/auth/change-password.'
+                  'Password rotation is not enabled in this single-user local AUSHIQ workspace.'
                 );
               }}
               className="rounded-full bg-[#F7F5ED] px-4 py-1.5 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
@@ -522,11 +531,11 @@ export const SettingsPage: React.FC = () => {
               }
               className={`rounded-2xl p-4 text-left text-xs font-semibold transition ${
                 activeInfoModal === item.key
-                  ? 'bg-[#E8EFE5] text-[#183D32]'
-                  : 'bg-[#F7F5ED] text-[#26332D] hover:bg-[#F7F5ED]'
+                  ? 'bg-[#E9F4EC] dark:bg-[#16834A]/35 text-[#0B3B2B] dark:text-white'
+                  : 'bg-[#F7F5ED] dark:bg-[#08291D]/80 text-[#123D2A] dark:text-[#F8F6ED] hover:bg-[#E9F4EC]/70 dark:hover:bg-[#16834A]/25'
               }`}
             >
-              <HelpCircle className="mb-2 h-4 w-4 text-[#397A5B]" />
+              <CircleHelp className="mb-2 h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
               {item.label}
             </button>
           ))}
@@ -564,7 +573,7 @@ export const SettingsPage: React.FC = () => {
               {activeInfoModal === 'terms' &&
                 'All plant monographs, symptom insights, and AI analyses are provided strictly for educational and research purposes and do not constitute medical diagnosis or clinical advice.'}
               {activeInfoModal === 'help' &&
-                'Configure VITE_API_BASE_URL (default /api proxied to http://localhost:8080) to connect your Java Spring Boot backend services.'}
+                'Configure VITE_API_BASE_URL (default /api proxied to http://127.0.0.1:8000) to connect your AUSHIQ Rust Axum + ONNX + Gemini backend services.'}
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,22 +1,22 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  Bookmark,
   BookmarkCheck,
-  BookmarkPlus,
   BookOpen,
-  Brain,
-  Camera,
+  BrainCircuit,
   CheckCircle2,
-  FilePlus2,
+  ChevronDown,
+  FilePlus,
   Leaf,
-  Loader2,
+  ScanSearch,
   ShieldAlert,
-  Sparkles,
-  Trash2,
-  Upload,
+  Sprout,
 } from 'lucide-react';
 import { BackendStatusNotice } from '../components/common/BackendStatusNotice';
+import { CameraImageCapture } from '../components/common/CameraImageCapture';
+import { FormattedAnswer } from '../components/common/FormattedAnswer';
 import { useApp } from '../context/AppContext';
 import { AYURVEDIC_PLANTS } from '../data/knowledgeBase';
 import { ApiRequestError } from '../services/apiClient';
@@ -24,50 +24,33 @@ import { ayurvedaApi } from '../services/ayurvedaApi';
 import type { PlantIdentificationResult } from '../types/ayurveda';
 import { getLocalizedStrings } from '../utils/i18n';
 
-const SAMPLE_IDENTIFICATION_RESULT: PlantIdentificationResult = {
-  commonName: 'Tulsi (Holy Basil)',
-  scientificName: 'Ocimum tenuiflorum',
-  family: 'Lamiaceae',
-  category: 'Adaptogenic & Respiratory Herb',
-  confidence: 98.5,
-  nativeRegion: 'Indian Subcontinent & Southeast Asia',
-  ayurvedicClassification: 'Kapha-Vata Shamaka · Ushna Virya · Rasayana',
-  medicinalProperties: AYURVEDIC_PLANTS[0].medicinalProperties,
-  traditionalUses: AYURVEDIC_PLANTS[0].traditionalUses,
-  partsUsed: AYURVEDIC_PLANTS[0].partsUsed,
-  preparationMethods: AYURVEDIC_PLANTS[0].preparationMethods,
-  precautions: AYURVEDIC_PLANTS[0].precautions,
-  isSamplePreview: true,
-};
+function orNotAvailable(value?: string | null): string {
+  const cleaned = value?.trim();
+  return cleaned ? cleaned : 'Not available';
+}
 
 export const PlantIdentificationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { savedPlantIds, toggleSavePlant, addReport, setLatestIdentification, userProfile } = useApp();
+  const {
+    savedPlantIds,
+    toggleSavePlant,
+    addReport,
+    setLatestIdentification,
+    addIdentificationRecord,
+    userProfile,
+  } = useApp();
   const strings = getLocalizedStrings(userProfile.preferences.language);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<PlantIdentificationResult | null>(null);
-  const [errorState, setErrorState] = useState<{ endpoint: string; message: string } | null>(
-    null
-  );
+  const [errorState, setErrorState] = useState<{ endpoint: string; message: string } | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [openAccordion, setOpenAccordion] = useState<string>('description');
 
   const handleFileSelected = (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErrorState({
-        endpoint: 'Local Image Validation',
-        message: 'Please select a valid image file (JPG, PNG, or WEBP).',
-      });
-      return;
-    }
-
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
@@ -83,8 +66,6 @@ export const PlantIdentificationPage: React.FC = () => {
     setResult(null);
     setErrorState(null);
     setActionFeedback(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    if (cameraInputRef.current) cameraInputRef.current.value = '';
   };
 
   const handleAnalyze = async () => {
@@ -104,6 +85,7 @@ export const PlantIdentificationPage: React.FC = () => {
       const apiRes = await ayurvedaApi.identifyPlant(selectedFile, apiLang);
       setResult(apiRes);
       setLatestIdentification(apiRes);
+      addIdentificationRecord(apiRes);
     } catch (err) {
       const endpoint =
         err instanceof ApiRequestError
@@ -126,18 +108,19 @@ export const PlantIdentificationPage: React.FC = () => {
         (p) =>
           p.scientificName.toLowerCase() === result.scientificName.toLowerCase() ||
           p.commonName.toLowerCase().includes(result.commonName.split(' ')[0].toLowerCase())
-      ) || AYURVEDIC_PLANTS[0]
+      ) || null
     : null;
 
-  const isSaved = matchedKbPlant ? savedPlantIds.includes(matchedKbPlant.id) : false;
+  const targetPlantKey = matchedKbPlant?.id || result?.plantId || '';
+  const isSaved = targetPlantKey ? savedPlantIds.includes(targetPlantKey) : false;
 
   const handleSavePlant = () => {
-    if (!matchedKbPlant) return;
-    toggleSavePlant(matchedKbPlant.id);
+    if (!targetPlantKey || !result) return;
+    toggleSavePlant(targetPlantKey);
     setActionFeedback(
       isSaved
-        ? `${matchedKbPlant.commonName} removed from My Plants.`
-        : `${matchedKbPlant.commonName} saved to My Plants.`
+        ? `${result.commonName} removed from My Saved Plants.`
+        : `${result.commonName} saved to My Saved Plants.`
     );
   };
 
@@ -146,425 +129,443 @@ export const PlantIdentificationPage: React.FC = () => {
     const created = addReport({
       title: `${result.commonName} Identification`,
       type: 'Plant Identification',
-      subject: `${result.commonName} (${result.scientificName})`,
-      status: result.isSamplePreview ? 'Saved' : 'Completed',
+      subject: `${result.commonName} (${orNotAvailable(result.scientificName)})`,
+      status: 'Completed',
       confidenceOrScore: `${result.confidence}% Match`,
-      summary: `Botanical identification of ${result.commonName} (${result.family}). Classification: ${result.ayurvedicClassification}.`,
+      summary: `Botanical identification of ${result.commonName} (${orNotAvailable(result.family)}). Classification: ${orNotAvailable(result.ayurvedicClassification)}.`,
       details: {
         'Common Name': result.commonName,
-        'Scientific Name': result.scientificName,
-        Family: result.family,
-        Category: result.category,
+        'Scientific Name': orNotAvailable(result.scientificName),
+        Family: orNotAvailable(result.family),
+        'Sanskrit Name': orNotAvailable(result.regionalNames?.sanskrit),
+        'Telugu Name': orNotAvailable(result.regionalNames?.telugu),
         'Medicinal Properties': result.medicinalProperties,
         'Traditional Uses': result.traditionalUses,
         'Parts Used': result.partsUsed,
         Precautions: result.precautions,
       },
     });
-    setActionFeedback(`Report ${created.id} added to Previous Reports.`);
+    setActionFeedback(`Report ${created.id} added to Reports.`);
   };
+
+  const statusLabel = result
+    ? result.isUnsupportedImage
+      ? 'Unsupported / Non-Plant Image'
+      : result.isUncertain
+        ? 'Uncertain Match — Needs Clearer Photo'
+        : 'Identified in 391-Species Catalog'
+    : '';
+
+  const morphologyLabel =
+    result?.morphology?.shape || result?.morphology?.margin || result?.morphology?.texture
+      ? [
+          result.morphology.shape ? `Shape: ${result.morphology.shape}` : '',
+          result.morphology.margin ? `Margin: ${result.morphology.margin}` : '',
+          result.morphology.texture ? `Texture: ${result.morphology.texture}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : 'Not available';
+
+  const expandableSections = result
+    ? [
+        {
+          id: 'description',
+          title: 'Plant Description & Explainable Reasoning',
+          body: result.answer || 'No extended botanical explanation returned for this specimen.',
+        },
+        {
+          id: 'parts',
+          title: 'Plant Parts Used',
+          list: result.partsUsed,
+        },
+        {
+          id: 'preparations',
+          title: 'Traditional Preparation Methods',
+          list: result.preparationMethods,
+        },
+        {
+          id: 'applications',
+          title: 'Traditional Ayurvedic Applications',
+          list: result.traditionalUses,
+        },
+        {
+          id: 'precautions',
+          title: 'Precautions & Contraindications',
+          list: result.precautions,
+        },
+        {
+          id: 'sources',
+          title: 'Knowledge Base Sources',
+          sources: result.sources || [],
+        },
+      ]
+    : [];
 
   return (
     <div className="space-y-6 animate-fade-slide">
-      {/* Page Header */}
+      {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-            <Leaf className="h-3.5 w-3.5" />
-            {strings.visionBadge}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
+            <ScanSearch className="h-3.5 w-3.5" />
+            AUSHIQ Botanical Vision · BioCLIP 2.5 + PlantDomainNet
           </span>
-          <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
+          <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#0B3B2B] dark:text-[#F8F6ED]">
             {strings.identifyTitle}
           </h1>
-          <p className="mt-1.5 text-sm text-[#77877C]">
+          <p className="mt-1.5 text-sm text-[#62756B] dark:text-[#A8C2AE]">
             {strings.identifySubtitle}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Upload & Preview Workspace */}
-        <section className="lg:col-span-5 ayur-card bg-white p-6 space-y-5">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              handleFileSelected(e.dataTransfer.files?.[0]);
-            }}
-            className={`relative flex flex-col items-center justify-center rounded-[22px] border-2 border-dashed p-6 text-center transition-all ${
-              isDragging
-                ? 'border-[#397A5B] bg-[#E8EFE5]/35'
-                : 'border-[#183D32]/15 bg-[#F7F5ED]/65 hover:border-[#397A5B]/40'
-            }`}
-          >
-            {previewUrl ? (
-              <div className="relative w-full">
-                <img
-                  src={previewUrl}
-                  alt="Selected medicinal plant preview"
-                  className="mx-auto max-h-[300px] w-full rounded-[18px] object-contain bg-white p-2 shadow-xs"
-                />
-                <button
-                  type="button"
-                  onClick={handleRemoveImage}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#F7F5ED] px-3.5 py-1.5 text-xs font-medium text-[#183D32] transition hover:bg-[#183D32] hover:text-white"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {strings.removeImage}
-                </button>
-              </div>
-            ) : (
-              <div className="py-6">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8EFE5] text-[#183D32]">
-                  <Upload className="h-6 w-6" />
-                </div>
-                <h3 className="mt-4 font-heading text-base font-semibold text-[#26332D]">
-                  {strings.dragDropPhoto}
-                </h3>
-                <p className="mt-1 text-xs text-[#77877C]">
-                  {strings.supportedFormats}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    fetch('/images/tulsi-hero.jpg')
-                      .then((res) => res.blob())
-                      .then((blob) => {
-                        const demoFile = new File([blob], 'tulsi-specimen.jpg', {
-                          type: 'image/jpeg',
-                        });
-                        handleFileSelected(demoFile);
-                      })
-                      .catch(() => {});
-                  }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#397A5B] border border-[#183D32]/12 hover:bg-[#E8EFE5]/50"
-                >
-                  <Sparkles className="h-3 w-3" />
-                  {strings.useSampleTulsi}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => handleFileSelected(e.target.files?.[0])}
+        {/* LEFT: Desktop Camera Capture + Image Upload */}
+        <section className="lg:col-span-5">
+          <CameraImageCapture
+            title={strings.dragDropPhoto}
+            subtitle="Drop a leaf or flower photo (JPG, PNG, WEBP) or capture using your desktop webcam."
+            selectedFile={selectedFile}
+            previewUrl={previewUrl}
+            isAnalyzing={isAnalyzing}
+            analyzeLabel="Identify Plant"
+            analyzeIcon={<ScanSearch className="h-4 w-4" />}
+            onFileSelected={handleFileSelected}
+            onRemoveImage={handleRemoveImage}
+            onAnalyze={() => void handleAnalyze()}
           />
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => handleFileSelected(e.target.files?.[0])}
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#183D32]/15 bg-white px-4 py-2.5 text-xs font-medium text-[#26332D] transition hover:bg-[#F7F5ED]"
-            >
-              <Upload className="h-4 w-4 text-[#397A5B]" />
-              {strings.uploadImage}
-            </button>
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#183D32]/15 bg-white px-4 py-2.5 text-xs font-medium text-[#26332D] transition hover:bg-[#F7F5ED]"
-            >
-              <Camera className="h-4 w-4 text-[#397A5B]" />
-              {strings.cameraCapture}
-            </button>
-          </div>
-
-          <button
-            type="button"
-            disabled={!selectedFile || isAnalyzing}
-            onClick={() => void handleAnalyze()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#183D32] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#397A5B] disabled:opacity-45"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {strings.analyzingSpecimen}
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 text-[#C2A36C]" />
-                {strings.analyzePlant}
-              </>
-            )}
-          </button>
         </section>
 
-        {/* Right: Results Workspace */}
-        <section className="lg:col-span-7 space-y-4">
+        {/* RIGHT: Mobile-Inspired Desktop Identification Result Layout */}
+        <section className="lg:col-span-7 space-y-5">
           {errorState && (
             <BackendStatusNotice
               endpoint={errorState.endpoint}
               errorMessage={errorState.message}
               onRetry={() => void handleAnalyze()}
-              onLoadSample={() => {
-                setErrorState(null);
-                setResult(SAMPLE_IDENTIFICATION_RESULT);
-              }}
             />
           )}
 
-          {!result && !errorState && !isAnalyzing && (
-            <div className="ayur-card bg-white/85 p-8 text-center flex flex-col items-center justify-center min-h-[380px]">
-              <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#E8EFE5]/60 text-[#183D32]">
-                <Leaf className="h-7 w-7" />
-              </div>
-              <h3 className="mt-4 font-heading text-xl font-medium text-[#26332D]">
-                {strings.readyForIdTitle}
-              </h3>
-              <p className="mt-2 max-w-md text-sm text-[#77877C]">
-                {strings.readyForIdDesc}
-              </p>
+          {actionFeedback && (
+            <div className="flex items-center gap-2 rounded-2xl border border-[#16834A]/35 bg-[#E9F4EC] dark:bg-[#16834A]/25 px-4 py-3 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED]">
+              <CheckCircle2 className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+              <span>{actionFeedback}</span>
             </div>
           )}
 
-          {isAnalyzing && (
-            <div className="ayur-card bg-white p-10 text-center flex flex-col items-center justify-center min-h-[380px]">
-              <Loader2 className="h-10 w-10 animate-spin text-[#397A5B]" />
-              <h3 className="mt-4 font-heading text-lg font-medium text-[#26332D]">
-                {strings.extractingMorphology}
-              </h3>
-              <p className="mt-1 text-xs text-[#77877C]">
-                {strings.contactingEndpoint}
+          {!result && !errorState && (
+            <div className="ayur-card p-8 text-center space-y-3">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9F4EC] dark:bg-[#16834A]/25 text-[#123D2A] dark:text-[#8BCB55]">
+                <Sprout className="h-7 w-7" />
+              </div>
+              <h2 className="font-heading text-xl font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                Ready for Botanical Identification
+              </h2>
+              <p className="mx-auto max-w-md text-xs leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
+                Upload a photo or capture from your camera on the left. Real BioCLIP 2.5 and
+                PlantDomainNet predictions, regional names, morphology, and KB sources will appear
+                here without simulated placeholders.
               </p>
             </div>
           )}
 
           {result && (
-            <div className="space-y-4 animate-fade-slide">
-              {result.isSamplePreview && (
-                <div className="flex items-center gap-2 rounded-2xl bg-[#F7F5ED] px-4 py-2.5 text-xs text-[#183D32]">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    Showing <strong>Sample Reference Preview</strong> while Java backend{' '}
-                    <code>POST /api/plants/identify</code> is offline.
-                  </span>
-                </div>
-              )}
+            <div className="space-y-5">
+              {/* Identification Summary Hero Card */}
+              <div className="ayur-card p-6 space-y-5">
+                {result.oodWarning && (
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-[#C9A44C]/45 bg-[#F8F6ED] dark:bg-[#123D2A] p-3.5 text-xs text-[#123D2A] dark:text-[#F8F6ED]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A44C]" />
+                    <span>{result.oodWarning}</span>
+                  </div>
+                )}
 
-              {result.oodWarning && (
-                <div className="flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-                  <span>{result.oodWarning}</span>
-                </div>
-              )}
-
-              {actionFeedback && (
-                <div className="flex items-center gap-2 rounded-2xl bg-[#E8EFE5] px-4 py-2.5 text-xs font-medium text-[#183D32]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{actionFeedback}</span>
-                </div>
-              )}
-
-              {/* Primary Identification Summary Card */}
-              <div className="ayur-card bg-white p-6">
                 <div className="flex flex-col sm:flex-row gap-5 items-start">
-                  <img
-                    src={previewUrl || matchedKbPlant?.imageUrl || '/images/tulsi-hero.jpg'}
-                    alt={result.commonName}
-                    className="h-32 w-32 rounded-[22px] object-cover bg-[#F7F5ED] shrink-0 border border-[#183D32]/8"
-                  />
-                  <div className="flex-1 min-w-0">
+                  {previewUrl && (
+                    <img
+                      src={previewUrl}
+                      alt={result.commonName}
+                      className="h-28 w-28 shrink-0 rounded-[20px] object-cover border border-[#C9A44C]/35 bg-white"
+                    />
+                  )}
+
+                  <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#E8EFE5] px-3 py-1 text-xs font-semibold text-[#183D32]">
-                          {result.confidence}% {strings.confidenceMatch}
-                        </span>
-                        {result.plantId && (
-                          <span className="rounded-full bg-[#F7F5ED] px-2.5 py-1 text-[11px] font-mono font-semibold text-[#397A5B]">
-                            {result.plantId}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs font-medium text-[#77877C]">
-                        {strings.familyLabel}: {result.family}
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                          result.isUnsupportedImage || result.isUncertain
+                            ? 'bg-[#C9A44C]/20 text-[#123D2A] dark:text-[#C9A44C]'
+                            : 'bg-[#E9F4EC] dark:bg-[#16834A]/30 text-[#123D2A] dark:text-[#8BCB55]'
+                        }`}
+                      >
+                        <Leaf className="h-3 w-3" />
+                        {statusLabel}
+                      </span>
+
+                      <span className="rounded-full bg-[#123D2A] px-3.5 py-1 text-xs font-semibold text-[#C9A44C]">
+                        {result.confidence}% Model Confidence
                       </span>
                     </div>
 
-                    <h2 className="mt-2 font-heading text-2xl font-semibold text-[#26332D]">
-                      {result.commonName}
+                    <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {orNotAvailable(result.commonName)}
                     </h2>
-                    <p className="text-sm italic text-[#397A5B]">{result.scientificName}</p>
-
-                    {(result.regionalNames?.sanskrit || result.regionalNames?.telugu) && (
-                      <p className="mt-1 text-xs text-[#77877C]">
-                        {[
-                          result.regionalNames?.sanskrit && `Sanskrit: ${result.regionalNames.sanskrit}`,
-                          result.regionalNames?.telugu && `Telugu: ${result.regionalNames.telugu}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    )}
-
-                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl bg-[#F7F5ED] px-3 py-2">
-                        <span className="text-[#77877C]">{strings.categoryLabel}: </span>
-                        <span className="font-medium text-[#26332D]">{result.category}</span>
-                      </div>
-                      <div className="rounded-xl bg-[#F7F5ED] px-3 py-2">
-                        <span className="text-[#77877C]">{strings.nativeRegion}: </span>
-                        <span className="font-medium text-[#26332D]">
-                          {result.nativeRegion}
-                        </span>
-                      </div>
-                    </div>
-
-                    {result.topCandidates && result.topCandidates.length > 1 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {result.topCandidates.slice(0, 3).map((c, idx) => (
-                          <span
-                            key={`${c.scientificName}-${idx}`}
-                            className="rounded-full bg-[#F7F5ED] border border-[#183D32]/10 px-2.5 py-1 text-[11px] text-[#26332D]"
-                          >
-                            #{idx + 1} {c.commonName || c.scientificName} ({c.confidence}%)
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <p className="text-sm italic text-[#16834A] dark:text-[#8BCB55]">
+                      {orNotAvailable(result.scientificName)}
+                    </p>
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="mt-5 flex flex-wrap gap-2.5 pt-4 border-t border-[#183D32]/8">
+                {/* Alternative Top-3 Predictions */}
+                {result.topCandidates && result.topCandidates.length > 0 && (
+                  <div className="pt-3 border-t border-[#123D2A]/10 dark:border-[#C9A44C]/20 space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Top Candidate Matches (Model Output)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {result.topCandidates.slice(0, 3).map((cand, idx) => (
+                        <div
+                          key={`${cand.scientificName}-${idx}`}
+                          className="rounded-2xl glass-level-1 px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-1 font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                            <span className="truncate">
+                              #{idx + 1} {cand.commonName || cand.scientificName}
+                            </span>
+                            <span className="text-[#16834A] dark:text-[#8BCB55]">
+                              {cand.confidence}%
+                            </span>
+                          </div>
+                          <div className="truncate text-[11px] italic text-[#62756B] dark:text-[#A8C2AE]">
+                            {orNotAvailable(cand.scientificName)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Action Toolbar */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() =>
                       navigate(
-                        `/ai-analysis?query=${encodeURIComponent(
-                          `Explain the medicinal properties and Ayurvedic profile of ${result.commonName}`
+                        `/assistant?prompt=${encodeURIComponent(
+                          `Provide structured Ayurvedic details, preparations, and safety precautions for ${result.commonName} (${result.scientificName})`
                         )}`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#397A5B]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#123D2A] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#0B3B2B]"
                   >
-                    <Brain className="h-3.5 w-3.5 text-[#C2A36C]" />
-                    {strings.analyzeWithAi}
+                    <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
+                    Analyze with AI
                   </button>
+
                   <button
                     type="button"
                     onClick={() =>
                       navigate(
-                        `/knowledge-base?plant=${matchedKbPlant?.id || 'tulsi'}`
+                        matchedKbPlant
+                          ? `/knowledge-base?plant=${matchedKbPlant.id}`
+                          : `/knowledge-base`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-4 py-2 text-xs font-medium text-[#183D32] transition hover:bg-[#C2A36C]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl glass-level-1 px-3 py-2.5 text-xs font-semibold text-[#123D2A] dark:text-[#F8F6ED]"
                   >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    {strings.viewFullDetails}
+                    <BookOpen className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+                    View Full Details
                   </button>
+
                   <button
                     type="button"
+                    disabled={!targetPlantKey}
                     onClick={handleSavePlant}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#183D32]/15 bg-white px-4 py-2 text-xs font-medium text-[#26332D] transition hover:bg-[#F7F5ED]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl glass-level-1 px-3 py-2.5 text-xs font-semibold text-[#123D2A] dark:text-[#F8F6ED] disabled:opacity-50"
                   >
                     {isSaved ? (
-                      <>
-                        <BookmarkCheck className="h-3.5 w-3.5 text-[#397A5B]" />
-                        {strings.savedToMyPlants}
-                      </>
+                      <BookmarkCheck className="h-3.5 w-3.5 text-[#C9A44C]" />
                     ) : (
-                      <>
-                        <BookmarkPlus className="h-3.5 w-3.5 text-[#397A5B]" />
-                        {strings.saveToMyPlants}
-                      </>
+                      <Bookmark className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
                     )}
+                    {isSaved ? 'Saved' : 'Save to My Plants'}
                   </button>
+
                   <button
                     type="button"
                     onClick={handleGenerateReport}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#183D32]/15 bg-white px-4 py-2 text-xs font-medium text-[#26332D] transition hover:bg-[#F7F5ED]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl glass-level-1 px-3 py-2.5 text-xs font-semibold text-[#123D2A] dark:text-[#F8F6ED]"
                   >
-                    <FilePlus2 className="h-3.5 w-3.5 text-[#397A5B]" />
-                    {strings.generateReport}
+                    <FilePlus className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+                    Generate Report
                   </button>
                 </div>
               </div>
 
-              {/* Organized Ayurvedic Breakdown Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="ayur-card bg-white p-5">
-                  <h3 className="font-heading text-sm font-semibold text-[#26332D]">
-                    {strings.medicinalProperties}
-                  </h3>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {result.medicinalProperties.map((prop) => (
-                      <span
-                        key={prop}
-                        className="rounded-full bg-[#E8EFE5] px-3 py-1 text-xs font-medium text-[#183D32]"
-                      >
-                        {prop}
-                      </span>
-                    ))}
+              {/* Organized Botanical Info Grid */}
+              <div className="ayur-card p-6 space-y-4">
+                <h3 className="font-heading text-lg font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                  Botanical Information
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  <div className="rounded-2xl glass-level-1 p-3.5">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Sanskrit Name
+                    </div>
+                    <div className="mt-1 font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {orNotAvailable(result.regionalNames?.sanskrit)}
+                    </div>
                   </div>
+                  <div className="rounded-2xl glass-level-1 p-3.5">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Telugu Name
+                    </div>
+                    <div className="mt-1 font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {orNotAvailable(result.regionalNames?.telugu)}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl glass-level-1 p-3.5">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Plant Family
+                    </div>
+                    <div className="mt-1 font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {orNotAvailable(result.family)}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl glass-level-1 p-3.5">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Native Region
+                    </div>
+                    <div className="mt-1 font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {orNotAvailable(result.nativeRegion)}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl glass-level-1 p-3.5 sm:col-span-2">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#62756B] dark:text-[#A8C2AE]">
+                      Plant Characteristics (Leaf Morphology)
+                    </div>
+                    <div className="mt-1 font-medium text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      {morphologyLabel}
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                  <h4 className="mt-4 font-heading text-xs font-semibold uppercase tracking-wider text-[#77877C]">
-                    {strings.plantPartsUsed}
-                  </h4>
-                  <p className="mt-1 text-xs text-[#26332D]">
-                    {result.partsUsed.join(' · ')}
+              {/* Medicinal Properties vs Traditional Uses */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="ayur-card p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sprout className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+                    <h3 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      Traditional Ayurvedic Uses
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+                    Documented in classical Ayurvedic literature (historical practice, not clinical proof).
                   </p>
+                  {result.traditionalUses.length === 0 ? (
+                    <p className="text-xs text-[#62756B] dark:text-[#A8C2AE]">Not available</p>
+                  ) : (
+                    <ul className="space-y-1.5 text-xs text-[#1E2E26] dark:text-[#F8F6ED]">
+                      {result.traditionalUses.map((u) => (
+                        <li key={u} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#16834A] dark:bg-[#8BCB55] shrink-0" />
+                          <span>{u}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
-                <div className="ayur-card bg-white p-5">
-                  <h3 className="font-heading text-sm font-semibold text-[#26332D]">
-                    {strings.traditionalAyurvedicUses}
-                  </h3>
-                  <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#26332D]/85">
-                    {result.traditionalUses.map((use) => (
-                      <li key={use} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#397A5B] shrink-0" />
-                        <span>{use}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div className="ayur-card p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <ShieldAlert className="h-4 w-4 text-[#C9A44C]" />
+                    <h3 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                      Medicinal Properties & Evidence Scope
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+                    Bioactive keywords from monographs — consult a clinician before therapeutic use.
+                  </p>
+                  {result.medicinalProperties.length === 0 ? (
+                    <p className="text-xs text-[#62756B] dark:text-[#A8C2AE]">Not available</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {result.medicinalProperties.map((prop) => (
+                        <span
+                          key={prop}
+                          className="rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-2.5 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED]"
+                        >
+                          {prop}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              </div>
 
-                <div className="ayur-card bg-[#E8EFE5]/45 p-5">
-                  <h3 className="font-heading text-sm font-semibold text-[#183D32]">
-                    {strings.prepMethodsTitle}
-                  </h3>
-                  <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#26332D]">
-                    {result.preparationMethods.map((method) => (
-                      <li key={method} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#183D32] shrink-0" />
-                        <span>{method}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="ayur-card bg-[#F7F5ED] p-5">
-                  <h3 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#183D32]">
-                    <ShieldAlert className="h-4 w-4 text-[#397A5B]" />
-                    {strings.precautionsTitle}
-                  </h3>
-                  <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#26332D]/85">
-                    {result.precautions.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-600 shrink-0" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              {/* Expandable Additional Information */}
+              <div className="ayur-card p-5 space-y-2">
+                <h3 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED] pb-2">
+                  Additional Botanical & Source Details
+                </h3>
+                {expandableSections.map((sec) => {
+                  const open = openAccordion === sec.id;
+                  return (
+                    <div
+                      key={sec.id}
+                      className="rounded-2xl glass-level-1 overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenAccordion(open ? '' : sec.id)}
+                        className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]"
+                      >
+                        <span>{sec.title}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 text-[#16834A] dark:text-[#8BCB55] transition-transform ${
+                            open ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {open && (
+                        <div className="border-t border-[#123D2A]/10 dark:border-[#C9A44C]/18 px-4 py-3 text-xs leading-relaxed text-[#1E2E26] dark:text-[#F8F6ED]/90">
+                          {sec.body && <FormattedAnswer text={sec.body} />}
+                          {sec.list &&
+                            (sec.list.length === 0 ? (
+                              <p className="text-[#62756B] dark:text-[#A8C2AE]">Not available</p>
+                            ) : (
+                              <ul className="space-y-1.5">
+                                {sec.list.map((item) => (
+                                  <li key={item} className="flex items-start gap-2">
+                                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C9A44C] shrink-0" />
+                                    <span>{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ))}
+                          {sec.sources &&
+                            (sec.sources.length === 0 ? (
+                              <p className="text-[#62756B] dark:text-[#A8C2AE]">Not available</p>
+                            ) : (
+                              <ul className="space-y-1.5">
+                                {sec.sources.map((src, i) => (
+                                  <li key={`${src.title}-${i}`} className="flex items-start gap-2">
+                                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#16834A] dark:bg-[#8BCB55] shrink-0" />
+                                    <span>
+                                      <strong className="font-medium">{src.title}</strong>
+                                      {src.source ? ` (${src.source})` : ''}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

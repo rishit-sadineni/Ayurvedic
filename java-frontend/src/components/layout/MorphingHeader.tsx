@@ -1,24 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useMotionValueEvent, useScroll } from 'motion/react';
 import {
-  useMotionValueEvent,
-  useScroll,
-} from 'motion/react';
-import {
+  Activity,
+  Bookmark,
+  BrainCircuit,
   ChevronDown,
-  FileBarChart2,
-  Globe,
-  Leaf,
+  ChevronRight,
+  CircleHelp,
+  FileChartColumn,
+  Home,
+  Languages,
   LogOut,
+  Moon,
+  Server,
   Settings,
-  Sparkles,
-  User,
+  Sun,
+  UserRound,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { UserProfile } from '../../types/ayurveda';
 import { getLocalizedStrings } from '../../utils/i18n';
 import { GlassDropdown } from '../glass/LiquidGlass';
-import { GlassNavigation } from './GlassNavigation';
 import { GlassSearch } from './GlassSearch';
 import { NotificationPanel } from './NotificationPanel';
 
@@ -28,19 +31,37 @@ const LANGUAGE_OPTIONS: {
   label: string;
 }[] = [
   { value: 'English', short: 'EN', label: 'English' },
-  { value: 'Hindi', short: 'हिन्दी', label: 'हिन्दी (Hindi)' },
-  { value: 'Telugu', short: 'తెలుగు', label: 'తెలుగు (Telugu)' },
+  { value: 'Hindi', short: 'HI', label: 'हिन्दी (Hindi)' },
+  { value: 'Telugu', short: 'TE', label: 'తెలుగు (Telugu)' },
   { value: 'Sanskrit & English', short: 'SA', label: 'Sanskrit & English' },
 ];
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Dashboard',
+  '/identify': 'Plant Identification',
+  '/skin': 'Skin Analysis',
+  '/assistant': 'AI Assistant',
+  '/symptoms': 'Symptom Analysis',
+  '/ai-analysis': 'Deep AI Studio',
+  '/knowledge-base': 'Explore Plants',
+  '/saved': 'My Saved Plants',
+  '/compare': 'Compare Plants',
+  '/knowledge-graph': 'Knowledge Graph',
+  '/reports': 'Reports',
+  '/settings': 'Settings',
+};
+
 export const MorphingHeader: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     userProfile,
     savedPlants,
     backendStatus,
     handleLogout,
     setAppLanguage,
+    colorMode,
+    toggleColorMode,
   } = useApp();
 
   const [langOpen, setLangOpen] = useState(false);
@@ -54,8 +75,8 @@ export const MorphingHeader: React.FC = () => {
     LANGUAGE_OPTIONS.find((l) => l.value === userProfile.preferences.language) ||
     LANGUAGE_OPTIONS[0];
   const strings = getLocalizedStrings(userProfile.preferences.language);
+  const currentTitle = ROUTE_TITLES[location.pathname] || 'AUSHIQ Workspace';
 
-  // Lightweight threshold scroll listener driving pure GPU-composited morph transitions
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const next = latest > 20;
@@ -80,54 +101,89 @@ export const MorphingHeader: React.FC = () => {
     .toUpperCase();
 
   return (
-    /* Fixed 76px sticky slot prevents any page shift while inner header capsule morphs smoothly on GPU */
     <div className="sticky top-0 z-50 h-[76px] w-full px-3 sm:px-6 pt-2.5 pointer-events-none">
       <header
         className={`pointer-events-auto relative mx-auto flex w-full items-center justify-between gap-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled
-            ? 'h-[54px] max-w-[1180px] rounded-[28px] px-4 sm:px-5'
-            : 'h-[66px] max-w-[1520px] rounded-[12px] px-2'
+            ? 'h-[56px] max-w-[1640px] rounded-[24px] px-4 sm:px-5'
+            : 'h-[66px] max-w-[1680px] rounded-[16px] px-2 sm:px-3'
         }`}
       >
-        {/* GPU-composited Liquid Glass capsule backdrop (opacity transitions without per-frame blur recompiles) */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 rounded-[inherit] glass-level-3 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled ? 'opacity-100' : 'opacity-0'
+            isScrolled ? 'opacity-100' : 'opacity-90'
           }`}
         />
 
-        {/* LEFT: Integrated Editorial Logo */}
-        <div
-          className={`relative z-10 shrink-0 origin-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled ? 'scale-[0.92]' : 'scale-100'
-          }`}
-        >
-          <Link to="/" className="flex items-center gap-2.5 group">
+        {/* LEFT: Compact Breadcrumb & Brand Mobile Fallback */}
+        <div className="relative z-10 flex items-center gap-3 min-w-0">
+          <Link to="/" className="flex md:hidden items-center gap-2 shrink-0">
             <img
               src="/aushiq-symbol.png"
               alt="AUSHIQ logo"
-              className="h-9 w-9 object-contain transition-transform duration-200 group-hover:scale-105"
+              className="h-8 w-8 object-contain"
             />
-            <div className="leading-none">
-              <span className="font-ui text-base sm:text-[17px] font-bold tracking-[0.14em] text-[#0B3B2B]">
-                AUSHIQ
-              </span>
-              <span className="hidden sm:block mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#16834A]">
-                {strings.brandSubtitle}
-              </span>
-            </div>
+            <span className="font-ui text-sm font-bold tracking-[0.14em] text-[#0B3B2B] dark:text-[#F8F6ED]">
+              AUSHIQ
+            </span>
           </Link>
+
+          <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-2 text-xs min-w-0 shrink-0">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-[#62756B] dark:text-[#A8C2AE] hover:text-[#0B3B2B] dark:hover:text-white shrink-0"
+            >
+              <Home className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+              <span>AUSHIQ</span>
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-[#A8C2AE] shrink-0" />
+            <span className="truncate font-heading text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              {currentTitle}
+            </span>
+          </nav>
         </div>
 
-        {/* CENTER: Floating Liquid Glass Navigation */}
-        <div className="relative z-10">
-          <GlassNavigation />
-        </div>
-
-        {/* RIGHT: Inline Expanding Search, Language, Notifications, Profile */}
+        {/* CENTER / RIGHT: Search Bar, Status, Theme, Language, Notifications, Profile */}
         <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
           <GlassSearch />
+
+          {/* Backend Status Indicator */}
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            title="Backend connectivity status"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full glass-level-1 px-2.5 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED]"
+          >
+            <Server className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+            <Activity
+              className={`h-3.5 w-3.5 ${
+                backendStatus === 'connected'
+                  ? 'text-[#16834A] dark:text-[#8BCB55]'
+                  : backendStatus === 'checking'
+                    ? 'text-[#C9A44C]'
+                    : 'text-red-500'
+              }`}
+            />
+            <span className="hidden xl:inline text-[11px]">
+              {backendStatus === 'connected'
+                ? 'Online'
+                : backendStatus === 'checking'
+                  ? 'Checking'
+                  : 'Offline'}
+            </span>
+          </button>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleColorMode}
+            aria-label={colorMode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={colorMode === 'dark' ? 'Light theme' : 'Dark botanical theme'}
+            className="flex h-9 w-9 items-center justify-center rounded-full glass-level-1 text-[#123D2A] dark:text-[#C9A44C] hover:border-[#C9A44C]/50"
+          >
+            {colorMode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
 
           {/* Language Selector */}
           <div ref={langRef} className="relative">
@@ -139,11 +195,11 @@ export const MorphingHeader: React.FC = () => {
               }}
               aria-label="Select Language"
               aria-expanded={langOpen}
-              className="flex h-9 items-center gap-1 rounded-full glass-level-1 px-2.5 text-xs font-semibold text-[#183D32] hover:bg-white/75"
+              className="flex h-9 items-center gap-1.5 rounded-full glass-level-1 px-2.5 text-xs font-semibold text-[#123D2A] dark:text-[#F8F6ED]"
             >
-              <Globe className="h-3.5 w-3.5 text-[#397A5B]" />
+              <Languages className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
               <span className="hidden sm:inline">{currentLang.short}</span>
-              <ChevronDown className="h-3 w-3 text-[#77877C]" />
+              <ChevronDown className="h-3 w-3 text-[#62756B] dark:text-[#A8C2AE]" />
             </button>
 
             <GlassDropdown open={langOpen} align="right" className="w-48 p-1.5">
@@ -160,11 +216,11 @@ export const MorphingHeader: React.FC = () => {
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium ${
                       active
                         ? 'glass-level-4 text-white'
-                        : 'text-[#26332D] hover:bg-white/75'
+                        : 'text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/25'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {active && <span className="h-1.5 w-1.5 rounded-full bg-[#C2A36C]" />}
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-[#C9A44C]" />}
                   </button>
                 );
               })}
@@ -174,7 +230,7 @@ export const MorphingHeader: React.FC = () => {
           {/* Notifications Panel */}
           <NotificationPanel />
 
-          {/* Profile Menu */}
+          {/* User Profile Menu */}
           <div ref={profileRef} className="relative">
             <button
               type="button"
@@ -184,7 +240,7 @@ export const MorphingHeader: React.FC = () => {
               }}
               aria-label="User Profile Menu"
               aria-expanded={profileOpen}
-              className="flex h-9 items-center gap-2 rounded-full glass-level-1 p-1 sm:pr-2.5 hover:bg-white/75"
+              className="flex h-9 items-center gap-2 rounded-full glass-level-1 p-1 sm:pr-2.5"
             >
               {userProfile.avatarUrl ? (
                 <img
@@ -193,36 +249,36 @@ export const MorphingHeader: React.FC = () => {
                   className="h-7 w-7 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#183D32] to-[#397A5B] text-[11px] font-semibold text-[#F7F5ED]">
-                  {initials}
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#123D2A] text-[11px] font-semibold text-[#C9A44C]">
+                  {initials || <UserRound className="h-3.5 w-3.5" />}
                 </div>
               )}
-              <ChevronDown className="hidden sm:block h-3.5 w-3.5 text-[#77877C]" />
+              <ChevronDown className="hidden sm:block h-3.5 w-3.5 text-[#62756B] dark:text-[#A8C2AE]" />
             </button>
 
             <GlassDropdown open={profileOpen} align="right" className="w-[270px]">
-              <div className="border-b border-[#183D32]/10 p-4">
+              <div className="border-b border-[#123D2A]/10 dark:border-[#C9A44C]/20 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#183D32] text-xs font-semibold text-[#C2A36C]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#123D2A] text-xs font-semibold text-[#C9A44C]">
                     {initials}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate font-heading text-sm font-semibold text-[#183D32]">
+                    <div className="truncate font-heading text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
                       {userProfile.fullName}
                     </div>
-                    <div className="truncate text-[11px] text-[#77877C]">
+                    <div className="truncate text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
                       {userProfile.email}
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#183D32]">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
+                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-[#08291D]/80 px-2.5 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED]">
+                  <Activity
+                    className={`h-3 w-3 ${
                       backendStatus === 'connected'
-                        ? 'bg-[#397A5B]'
+                        ? 'text-[#16834A] dark:text-[#8BCB55]'
                         : backendStatus === 'checking'
-                          ? 'bg-[#C2A36C]'
-                          : 'bg-[#77877C]'
+                          ? 'text-[#C9A44C]'
+                          : 'text-red-500'
                     }`}
                   />
                   {backendStatus === 'connected'
@@ -240,9 +296,9 @@ export const MorphingHeader: React.FC = () => {
                     setProfileOpen(false);
                     navigate('/settings');
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#26332D] hover:bg-white/75"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <User className="h-4 w-4 text-[#397A5B]" />
+                  <UserRound className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
                   {strings.profilePreferences}
                 </button>
                 <button
@@ -251,52 +307,63 @@ export const MorphingHeader: React.FC = () => {
                     setProfileOpen(false);
                     navigate('/reports');
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#26332D] hover:bg-white/75"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <FileBarChart2 className="h-4 w-4 text-[#397A5B]" />
+                  <FileChartColumn className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
                   {strings.myAnalysisHistory}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
-                    navigate('/knowledge-base');
+                    navigate('/saved');
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#26332D] hover:bg-white/75"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <Leaf className="h-4 w-4 text-[#397A5B]" />
-                  {strings.savedHerbarium} ({savedPlants.length})
+                  <Bookmark className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+                  My Saved Plants ({savedPlants.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
-                    navigate('/ai-analysis');
+                    navigate('/assistant');
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#26332D] hover:bg-white/75"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <Sparkles className="h-4 w-4 text-[#C2A36C]" />
-                  {strings.aiResearchStudio}
+                  <BrainCircuit className="h-4 w-4 text-[#C9A44C]" />
+                  AI Assistant
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
-                    navigate('/settings#security');
+                    navigate('/settings');
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#26332D] hover:bg-white/75"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <Settings className="h-4 w-4 text-[#397A5B]" />
+                  <Settings className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
                   {strings.securityAccount}
                 </button>
-                <div className="my-1 border-t border-[#183D32]/8" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate('/settings');
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
+                >
+                  <CircleHelp className="h-4 w-4 text-[#62756B] dark:text-[#A8C2AE]" />
+                  Help & Documentation
+                </button>
+                <div className="my-1 border-t border-[#123D2A]/10 dark:border-[#C9A44C]/18" />
                 <button
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
                     void handleLogout();
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#183D32] hover:bg-white/80"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/80 dark:hover:bg-[#16834A]/20"
                 >
                   <LogOut className="h-4 w-4" />
                   {strings.navSignOut}

@@ -6,7 +6,7 @@ import {
   Check,
   Download,
   Eye,
-  FileBarChart2,
+  FileChartColumn,
   Search,
   Share2,
   Trash2,
@@ -24,6 +24,7 @@ import {
 const TYPE_FILTERS: ('All' | ReportType)[] = [
   'All',
   'Plant Identification',
+  'Skin Analysis',
   'Symptom Analysis',
   'AI Analysis',
 ];
@@ -101,8 +102,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-6 animate-fade-slide">
       {/* Header */}
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-          <FileBarChart2 className="h-3.5 w-3.5" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
+          <FileChartColumn className="h-3.5 w-3.5" />
           {strings.reportsBadge}
         </span>
         <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
@@ -202,7 +203,7 @@ export const ReportsPage: React.FC = () => {
         >
           {filteredReports.length === 0 ? (
             <div className="p-10 text-center">
-              <FileBarChart2 className="mx-auto h-9 w-9 text-[#77877C]" />
+              <FileChartColumn className="mx-auto h-9 w-9 text-[#62756B] dark:text-[#A8C2AE]" />
               <h3 className="mt-3 font-heading text-base font-medium text-[#26332D]">
                 {strings.noReportsTitle}
               </h3>

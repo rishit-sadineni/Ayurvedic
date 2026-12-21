@@ -2,15 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
+  Activity,
   AlertTriangle,
   BookmarkCheck,
+  BrainCircuit,
   CheckCircle2,
-  FilePlus2,
-  HeartPulse,
+  FilePlus,
   Info,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { BackendStatusNotice } from '../components/common/BackendStatusNotice';
@@ -187,7 +187,7 @@ export const SymptomAnalysisPage: React.FC = () => {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EFE5] px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-            <HeartPulse className="h-3.5 w-3.5" />
+            <Activity className="h-3.5 w-3.5" />
             {strings.symptomBadge}
           </span>
           <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#26332D]">
@@ -402,7 +402,7 @@ export const SymptomAnalysisPage: React.FC = () => {
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 text-[#C2A36C]" />
+                <BrainCircuit className="h-4 w-4 text-[#C9A44C]" />
                 {strings.analyzeSymptomsBtn}
               </>
             )}
@@ -426,7 +426,7 @@ export const SymptomAnalysisPage: React.FC = () => {
           {!result && !errorState && !isAnalyzing && (
             <div className="ayur-card bg-white/85 p-8 text-center flex flex-col items-center justify-center min-h-[420px]">
               <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#E8EFE5] text-[#183D32]">
-                <HeartPulse className="h-7 w-7" />
+                <Activity className="h-7 w-7" />
               </div>
               <h3 className="mt-4 font-heading text-xl font-medium text-[#26332D]">
                 {strings.symptomEmptyTitle}
@@ -475,7 +475,7 @@ export const SymptomAnalysisPage: React.FC = () => {
                       onClick={() => handleSaveOrReport('report')}
                       className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#397A5B]"
                     >
-                      <FilePlus2 className="h-3.5 w-3.5" />
+                      <FilePlus className="h-3.5 w-3.5" />
                       {strings.generateReport}
                     </button>
                   </div>
