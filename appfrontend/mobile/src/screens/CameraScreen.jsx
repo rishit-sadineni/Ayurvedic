@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +17,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { getPlantPhoto, HERO_IMAGES } from '../assets/plantImages';
 import { useSettings } from '../context/SettingsContext';
-import { analyzePlantPhoto, analyzeSkinPhoto } from '../services/api';
+import {
+  analyzeChatQuery,
+  analyzePlantPhoto,
+  analyzeSkinPhoto,
+  buildSkinQaPrompt,
+  checkBackendHealth,
+  parseAnalysisResponse,
+  parseSkinQaTurn,
+  SKIN_QA_MAX_QUESTIONS,
+  validateImageAsset,
+} from '../services/api';
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
 import SafetyNoticeCard from '../components/SafetyNoticeCard';
@@ -28,6 +39,8 @@ export default function CameraScreen({ navigation, route }) {
   const {
     settings,
     t,
+    backendHealth,
+    setBackendHealth,
     addReport,
     toggleSavedPlant,
     setStagedAttachment,
@@ -51,9 +64,134 @@ export default function CameraScreen({ navigation, route }) {
 
   const [capturedUri, setCapturedUri] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [statusLabel, setStatusLabel] = useState('');
   const [error, setError] = useState('');
+  const [errorIsNetwork, setErrorIsNetwork] = useState(false);
   const [result, setResult] = useState(null);
   const [detailPlantId, setDetailPlantId] = useState(null);
+
+  // Akinator-style guided Skin Q&A state (used when DenseNet201 is uncertain or user clicks Start)
+  const [skinQaActive, setSkinQaActive] = useState(false);
+  const [skinQaLoading, setSkinQaLoading] = useState(false);
+  const [skinQaHistory, setSkinQaHistory] = useState([]);
+  const [skinQaQuestion, setSkinQaQuestion] = useState('');
+  const [skinQaOptions, setSkinQaOptions] = useState(['Yes', 'No', 'Not sure']);
+  const [skinQaInput, setSkinQaInput] = useState('');
+  const [skinQaFinal, setSkinQaFinal] = useState(null);
+  const [skinQaError, setSkinQaError] = useState('');
+  const [skinQaSessionId, setSkinQaSessionId] = useState('');
+  const [skinQaHint, setSkinQaHint] = useState('');
+  const [skinFileMeta, setSkinFileMeta] = useState(null);
+
+  const resetSkinQa = () => {
+    setSkinQaActive(false);
+    setSkinQaLoading(false);
+    setSkinQaHistory([]);
+    setSkinQaQuestion('');
+    setSkinQaOptions(['Yes', 'No', 'Not sure']);
+    setSkinQaInput('');
+    setSkinQaFinal(null);
+    setSkinQaError('');
+    setSkinQaSessionId('');
+    setSkinQaHint('');
+  };
+
+  const runSkinQaTurn = async ({
+    history,
+    attachUri = null,
+    fileMeta = null,
+    hint = '',
+    sessionId = '',
+  }) => {
+    setSkinQaActive(true);
+    setSkinQaLoading(true);
+    setSkinQaError('');
+    const isFinal = history.length >= SKIN_QA_MAX_QUESTIONS;
+    const lang = settings.language || 'en';
+    const prompt = buildSkinQaPrompt({
+      history,
+      initialHint: hint,
+      language: lang,
+      isFinal,
+    });
+    const cid = sessionId || `skinqa_${Date.now()}`;
+    if (!sessionId) setSkinQaSessionId(cid);
+
+    try {
+      const resp = await analyzeChatQuery(settings.apiBaseUrl, {
+        symptomText: prompt,
+        language: lang,
+        imageUri: attachUri,
+        imageMode: 'skin',
+        fileMeta,
+        conversationId: cid,
+      });
+      const parsedTurn = parseSkinQaTurn(resp?.answer, history.length);
+      if (parsedTurn.status === 'ask' && !isFinal) {
+        setSkinQaQuestion(parsedTurn.question);
+        setSkinQaOptions(parsedTurn.options || ['Yes', 'No', 'Not sure']);
+        setSkinQaFinal(null);
+      } else if (parsedTurn.status === 'done') {
+        setSkinQaFinal(parsedTurn);
+        setSkinQaQuestion('');
+        addReport({
+          type: 'Skin Q&A',
+          title: parsedTurn.likelyCondition || 'Guided Skin Screening',
+          mocked: false,
+          summary: (parsedTurn.summary || '').slice(0, 140),
+        });
+      } else {
+        setSkinQaError(parsedTurn.error || 'Could not parse guided question.');
+      }
+    } catch (err) {
+      setSkinQaError(err?.message || 'Unable to contact Gemini Vision for guided check.');
+    } finally {
+      setSkinQaLoading(false);
+    }
+  };
+
+  const startSkinQa = (uri, meta, parsed) => {
+    const topName =
+      parsed?.skinPredictions?.[0]?.condition_label ||
+      parsed?.skinPredictions?.[0]?.condition_name ||
+      '';
+    const topConf =
+      parsed?.skinRaw?.top_confidence ?? parsed?.skinPredictions?.[0]?.confidence ?? 0;
+    const hintParts = [];
+    if (topName) hintParts.push(`DenseNet201 top guess: ${topName} (${Math.round(topConf * 100)}%)`);
+    if (parsed?.skinRaw?.uncertainty_note) hintParts.push(parsed.skinRaw.uncertainty_note);
+    if (parsed?.answer) hintParts.push(`Visual observation: ${parsed.answer.slice(0, 450)}`);
+    const hint = hintParts.join('. ');
+    const cid = `skinqa_${Date.now()}`;
+    setSkinQaHistory([]);
+    setSkinQaFinal(null);
+    setSkinQaInput('');
+    setSkinQaHint(hint);
+    setSkinQaSessionId(cid);
+    runSkinQaTurn({
+      history: [],
+      attachUri: uri || null,
+      fileMeta: meta || null,
+      hint,
+      sessionId: cid,
+    });
+  };
+
+  const answerSkinQa = (answerText) => {
+    const cleaned = (answerText || '').trim();
+    if (!cleaned || !skinQaQuestion || skinQaLoading) return;
+    triggerHaptic('selection');
+    const nextHistory = [...skinQaHistory, { question: skinQaQuestion, answer: cleaned }];
+    setSkinQaHistory(nextHistory);
+    setSkinQaInput('');
+    runSkinQaTurn({
+      history: nextHistory,
+      attachUri: null,
+      hint: skinQaHint,
+      sessionId: skinQaSessionId,
+    });
+  };
 
   const scanBeam = useRef(new Animated.Value(20)).current;
 
@@ -79,43 +217,143 @@ export default function CameraScreen({ navigation, route }) {
   const flashMode = FLASH_CYCLE[flashIdx];
   const initials = (settings.userName || 'EX').slice(0, 2).toUpperCase();
 
-  const handlePhotoAnalysis = async (uri, scanType) => {
+  const handlePhotoAnalysis = async (asset, scanType) => {
+    const validated = validateImageAsset(
+      asset,
+      scanType === 'skin' ? 'skin_capture.jpg' : 'leaf_capture.jpg'
+    );
+    if (!validated.ok) {
+      setError(validated.error);
+      setErrorIsNetwork(false);
+      return;
+    }
+
+    const uri = validated.filePart.uri;
     setLoading(true);
+    setUploadProgress(0);
+    setStatusLabel('Checking backend connection...');
     setError('');
+    setErrorIsNetwork(false);
     setResult(null);
+    resetSkinQa();
+    setSkinFileMeta(
+      scanType === 'skin'
+        ? {
+            fileName: asset?.fileName || validated.filePart.name,
+            mimeType: asset?.mimeType || validated.filePart.type,
+          }
+        : null
+    );
+
     try {
+      // Verify backend connectivity before uploading if not verified in this session
+      if (!backendHealth) {
+        const health = await checkBackendHealth(settings.apiBaseUrl);
+        setBackendHealth(health);
+      }
+
+      setStatusLabel('Uploading image...');
       const lang = settings.language || settings.chatLanguage || 'en';
+      const opts = {
+        language: lang,
+        conversationId: settings.conversationId,
+        fileMeta: {
+          fileName: asset?.fileName || validated.filePart.name,
+          mimeType: asset?.mimeType || validated.filePart.type,
+        },
+        onProgress: ({ percent }) => {
+          setUploadProgress(percent);
+          if (percent >= 100) {
+            setStatusLabel(
+              scanType === 'skin'
+                ? 'Running Skin DenseNet201 screening...'
+                : 'Running PlantDomainNet + BioCLIP 2.5...'
+            );
+          } else {
+            setStatusLabel(`Uploading image... ${percent}%`);
+          }
+        },
+      };
+
       const data =
         scanType === 'skin'
-          ? await analyzeSkinPhoto(settings.apiBaseUrl, uri, lang)
-          : await analyzePlantPhoto(settings.apiBaseUrl, uri, lang);
-      setResult(data);
+          ? await analyzeSkinPhoto(settings.apiBaseUrl, uri, opts)
+          : await analyzePlantPhoto(settings.apiBaseUrl, uri, opts);
 
-      const top =
-        scanType === 'skin'
-          ? data?.symptomIdentification?.skinAnalysis?.predictions?.[0]?.condition_label ||
-            data?.symptomIdentification?.skinAnalysis?.predictions?.[0]?.condition_name
-          : data?.plantIdentification?.topPredictions?.[0]?.common_name;
+      let finalData = data;
+      let parsed = parseAnalysisResponse(finalData);
+      if (!parsed.hasResult) {
+        throw new Error('Backend returned an empty or unrecognized analysis result.');
+      }
 
-      addReport({
-        type: scanType === 'skin' ? 'Skin' : 'Plant',
-        title: top || `${scanType} Scan`,
-        mocked: Boolean(
-          scanType === 'skin'
-            ? data?.symptomIdentification?.skinAnalysis?.isMock
-            : data?.plantIdentification?.isMock
-        ),
-        summary:
-          (data?.explainableAi?.rationaleSteps || data?.explanation?.reasoningSteps || [])
-            .map((s) => s.explanation)
-            .join(' ') ||
-          data?.disclaimer ||
-          '',
-      });
+      // 70% confidence threshold: only escalate to a second Gemini call if the first response
+      // did not already include Gemini Vision.
+      const shouldEscalateGemini =
+        scanType === 'plant' &&
+        !parsed.isUnsupportedImage &&
+        !parsed.isOpenWorldGemini &&
+        !parsed.llmProvider.toLowerCase().includes('gemini') &&
+        (parsed.isUncertain || parsed.isLowConfidencePlant) &&
+        Boolean(backendHealth?.models_ready?.gemini_configured);
+
+      if (shouldEscalateGemini) {
+        setStatusLabel('Confidence < 70% — verifying with Gemini Vision...');
+        try {
+          const geminiData = await analyzeChatQuery(settings.apiBaseUrl, {
+            symptomText:
+              'Identify the exact plant species in this photo carefully. If it is outside the 391-species catalog (such as Heliconia, Strelitzia, ornamental plants, etc.), state the true common name, scientific name, family, and visual traits accurately.',
+            language: lang,
+            imageUri: uri,
+            imageMode: 'plant',
+            fileMeta: opts.fileMeta,
+            conversationId: settings.conversationId,
+          });
+          const geminiParsed = parseAnalysisResponse(geminiData);
+          if (geminiParsed.hasResult) {
+            finalData = geminiData;
+            parsed = geminiParsed;
+          }
+        } catch {
+          // Keep local uncertain result if Gemini escalation fails
+        }
+      }
+
+      setResult(finalData);
+
+      // Show the direct scan + Gemini Vision analysis immediately rather than forcing
+      // every skin scan into an Akinator quiz. Users can tap "Start Guided Skin Q&A"
+      // below the scan result whenever they want step-by-step narrowing.
+
+      const topPlantName = parsed.plantPredictions[0]?.common_name;
+      const topSkinName =
+        parsed.skinPredictions[0]?.condition_label ||
+        parsed.skinPredictions[0]?.condition_name;
+      const topName = scanType === 'skin' ? topSkinName : topPlantName;
+
+      if (!parsed.isUnsupportedImage) {
+        addReport({
+          type: scanType === 'skin' ? 'Skin' : 'Plant',
+          title: parsed.isUncertain
+            ? `${topName || `${scanType} Scan`} (Uncertain)`
+            : topName || `${scanType} Scan`,
+          mocked: parsed.isMock,
+          summary:
+            parsed.oodWarning ||
+            parsed.answer ||
+            parsed.disclaimer ||
+            '',
+        });
+      }
     } catch (err) {
+      if (err?.isNetworkError || err?.isTimeout) {
+        setBackendHealth(null);
+        setErrorIsNetwork(true);
+      }
       setError(`${err.message}\nAPI: ${settings.apiBaseUrl}`);
     } finally {
       setLoading(false);
+      setStatusLabel('');
+      setUploadProgress(0);
     }
   };
 
@@ -125,6 +363,7 @@ export default function CameraScreen({ navigation, route }) {
         const res = await requestPermission();
         if (!res.granted) {
           setError('Camera permission denied. You can still upload from Library.');
+          setErrorIsNetwork(false);
           return;
         }
       }
@@ -134,19 +373,21 @@ export default function CameraScreen({ navigation, route }) {
     if (!cameraRef.current || loading) return;
     try {
       triggerHaptic('selection');
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85 });
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.9 });
       if (photo?.uri) {
         setCapturedUri(photo.uri);
         setCameraOpen(false);
-        await handlePhotoAnalysis(photo.uri, mode);
+        await handlePhotoAnalysis(photo, mode);
       }
     } catch (err) {
       setError(err.message || 'Camera capture failed.');
+      setErrorIsNetwork(false);
     }
   };
 
   const handlePickGallery = async () => {
     setError('');
+    setErrorIsNetwork(false);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       setError('Library permission is required to upload photos.');
@@ -154,34 +395,52 @@ export default function CameraScreen({ navigation, route }) {
     }
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.85,
+      quality: 0.9,
       preferredAssetRepresentationMode:
         ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Compatible ?? 'compatible',
     });
     if (!picked.canceled && picked.assets?.[0]?.uri) {
-      const uri = picked.assets[0].uri;
-      setCapturedUri(uri);
+      const asset = picked.assets[0];
+      setCapturedUri(asset.uri);
       setCameraOpen(false);
-      await handlePhotoAnalysis(uri, mode);
+      await handlePhotoAnalysis(asset, mode);
     }
   };
 
-  const plantPreds = result?.plantIdentification?.topPredictions || [];
-  const skinPreds = result?.symptomIdentification?.skinAnalysis?.predictions || [];
+  const parsedResult = parseAnalysisResponse(result);
+  const plantPreds = parsedResult.plantPredictions;
+  const skinPreds = parsedResult.skinPredictions;
   const topPlant = plantPreds[0];
-  const isMocked = Boolean(
-    mode === 'skin'
-      ? result?.symptomIdentification?.skinAnalysis?.isMock
-      : result?.plantIdentification?.isMock
-  );
-  const reasoningList =
-    result?.explainableAi?.rationaleSteps || result?.explanation?.reasoningSteps || [];
-  const reasoningCopy = reasoningList.map((s) => s.explanation).join('\n\n');
+  const topSkin = skinPreds[0];
+  const firstImageMeta = parsedResult.imageAnalyses[0] || null;
+  const isMocked = parsedResult.isMock;
+  const isUnsupported = parsedResult.isUnsupportedImage;
+  const isUncertain = parsedResult.isUncertain;
+  const reasoningCopy =
+    parsedResult.answer ||
+    (result?.explainableAi?.rationaleSteps || result?.explanation?.reasoningSteps || [])
+      .map((s) => s.explanation)
+      .join('\n\n');
   const gradcamObj =
     result?.plantIdentification?.gradcam || result?.symptomIdentification?.skinAnalysis?.gradcam;
   const gradcamUrl = gradcamObj?.heatmap_preview_data_url || '';
   const isRasterGradcam =
     gradcamUrl.startsWith('data:image/png') || gradcamUrl.startsWith('data:image/jpeg');
+  const qualityWarnings = Array.isArray(firstImageMeta?.quality_warnings)
+    ? firstImageMeta.quality_warnings
+    : [];
+  const clarifyingQuestions = Array.isArray(parsedResult.skinRaw?.clarifying_symptom_questions)
+    ? parsedResult.skinRaw.clarifying_symptom_questions
+    : [];
+  const inferenceMs =
+    parsedResult.plantRaw?.inference_ms ?? parsedResult.skinRaw?.inference_ms ?? null;
+  const resolvePlantLookupKey = (plant) => {
+    if (!plant) return null;
+    if (plant.plant_id && !String(plant.plant_id).startsWith('SP_')) {
+      return plant.plant_id;
+    }
+    return plant.scientific_name || plant.common_name || plant.plant_id || null;
+  };
 
   return (
     <BotanicalCanvas>
@@ -218,6 +477,7 @@ export default function CameraScreen({ navigation, route }) {
                     setResult(null);
                     setError('');
                     setCameraOpen(false);
+                    resetSkinQa();
                   }}
                   style={[styles.modePill, active && styles.modePillActive]}
                 >
@@ -338,11 +598,22 @@ export default function CameraScreen({ navigation, route }) {
                 </Animated.View>
               )}
 
-              {!loading && (topPlant || skinPreds[0]) && (
+              {loading && statusLabel ? (
+                <View style={styles.progressOverlay}>
+                  <Text style={styles.progressText}>{statusLabel}</Text>
+                  {uploadProgress > 0 && uploadProgress < 100 ? (
+                    <View style={styles.progressTrack}>
+                      <View style={[styles.progressFill, { width: `${uploadProgress}%` }]} />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {!loading && result && (isUnsupported || isUncertain || topPlant || topSkin) && (
                 <View style={styles.floatingResult}>
                   <Image
                     source={
-                      topPlant
+                      topPlant && !isUnsupported && !isUncertain && topPlant.plant_id && !topPlant.is_open_world
                         ? getPlantPhoto(topPlant.plant_id, false)
                         : capturedUri
                           ? { uri: capturedUri }
@@ -352,24 +623,57 @@ export default function CameraScreen({ navigation, route }) {
                   />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Text numberOfLines={1} style={styles.floatingName}>
-                        {topPlant
-                          ? topPlant.common_name
-                          : skinPreds[0].condition_label || skinPreds[0].condition_name}
+                      <Text numberOfLines={2} style={styles.floatingName}>
+                        {isUnsupported
+                          ? 'Unsupported Image'
+                          : isUncertain
+                            ? (parsedResult.plantRaw?.predicted_common_name ||
+                                parsedResult.skinRaw?.clinical_group ||
+                                'Uncertain Match')
+                            : topPlant
+                              ? topPlant.common_name
+                              : topSkin.condition_label || topSkin.condition_name}
                       </Text>
-                      <View style={styles.confBadge}>
+                      <View
+                        style={[
+                          styles.confBadge,
+                          (isUnsupported || isUncertain) && { backgroundColor: COLORS.sun },
+                        ]}
+                      >
                         <Text style={styles.confBadgeText}>
-                          ✓ {Math.round((topPlant?.confidence ?? skinPreds[0]?.confidence ?? 0) * 100)}%
+                          {isUnsupported
+                            ? '!'
+                            : isUncertain
+                              ? 'Unconfirmed'
+                              : typeof (topPlant?.confidence ?? topSkin?.confidence) === 'number'
+                                ? `✓ ${Math.round(
+                                    (topPlant?.confidence ?? topSkin?.confidence) * 100
+                                  )}%`
+                                : 'Gemini'}
                         </Text>
                       </View>
                     </View>
                     <Text numberOfLines={1} style={styles.floatingMeta}>
-                      {topPlant ? topPlant.scientific_name : skinPreds[0].condition_id}
+                      {isUnsupported
+                        ? firstImageMeta?.detected_domain || 'Outside supported domain'
+                        : isUncertain
+                          ? `Best catalog guess: ${
+                              topPlant?.common_name || topSkin?.condition_name || 'None'
+                            } (${Math.round(
+                              (topPlant?.confidence ??
+                                parsedResult.plantRaw?.confidence_score ??
+                                topSkin?.confidence ??
+                                parsedResult.skinRaw?.top_confidence ??
+                                0) * 100
+                            )}%)`
+                          : topPlant
+                            ? topPlant.scientific_name
+                            : topSkin?.condition_id || firstImageMeta?.model_used || ''}
                     </Text>
                   </View>
-                  {topPlant?.plant_id && (
+                  {!isUnsupported && !isUncertain && topPlant && resolvePlantLookupKey(topPlant) && (
                     <Pressable
-                      onPress={() => setDetailPlantId(topPlant.plant_id)}
+                      onPress={() => setDetailPlantId(resolvePlantLookupKey(topPlant))}
                       style={styles.floatingArrow}
                     >
                       <Ionicons name="chevron-forward" size={18} color={COLORS.lime} />
@@ -410,6 +714,7 @@ export default function CameraScreen({ navigation, route }) {
                     setCapturedUri(null);
                     setResult(null);
                     setCameraOpen(false);
+                    resetSkinQa();
                   } else {
                     setShowTips((v) => !v);
                   }
@@ -474,9 +779,17 @@ export default function CameraScreen({ navigation, route }) {
               level={2}
               borderRadius={18}
               style={{ borderColor: COLORS.redBorder }}
-              contentStyle={{ padding: 14 }}
+              contentStyle={{ padding: 14, gap: 10 }}
             >
               <Text style={{ color: COLORS.redText, fontSize: 13 }}>{error}</Text>
+              {errorIsNetwork ? (
+                <GlassPillButton
+                  variant="glass"
+                  title="Open Backend Settings"
+                  onPress={() => navigation.navigate('Profile', { initialTab: 'settings' })}
+                  style={{ minHeight: 38 }}
+                />
+              ) : null}
             </LiquidGlass>
           ) : null}
 
@@ -485,33 +798,117 @@ export default function CameraScreen({ navigation, route }) {
             <LiquidGlass level={2} borderRadius={24} contentStyle={{ padding: 16, gap: 12 }}>
               <View style={styles.resultHead}>
                 <Text style={styles.panelTitle}>{t.identify.analysisResults}</Text>
-                <View style={styles.badgeTag}>
-                  <Text style={styles.badgeTagText}>
-                    {isMocked ? t.identify.mockModel : t.identify.trainedModel}
+                <View
+                  style={[
+                    styles.badgeTag,
+                    (isUnsupported || isUncertain) && { backgroundColor: 'rgba(245, 201, 78, 0.22)' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.badgeTagText,
+                      (isUnsupported || isUncertain) && { color: COLORS.sun },
+                    ]}
+                  >
+                    {isUnsupported
+                      ? 'Unsupported'
+                      : isUncertain
+                        ? 'Uncertain (<70%)'
+                        : parsedResult.isOpenWorldGemini
+                          ? 'Gemini Vision'
+                          : isMocked
+                            ? t.identify.mockModel
+                            : t.identify.trainedModel}
                   </Text>
                 </View>
               </View>
 
-              {result?.oodWarning ? (
-                <View style={[styles.xaiBox, { borderColor: COLORS.redBorder || 'rgba(245,201,78,0.45)' }]}>
+              {(firstImageMeta?.model_used || inferenceMs != null || parsedResult.isOpenWorldGemini) ? (
+                <Text style={styles.predSub}>
+                  {[
+                    parsedResult.isOpenWorldGemini ? 'BioCLIP 2.5 + Gemini Vision' : firstImageMeta?.model_used,
+                    firstImageMeta?.detected_domain && `Domain: ${firstImageMeta.detected_domain}`,
+                    inferenceMs != null && `${Math.round(inferenceMs)} ms`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              ) : null}
+
+              {parsedResult.oodWarning ? (
+                <View style={[styles.xaiBox, { borderColor: COLORS.redBorder || 'rgba(245,201,78,0.45)', borderWidth: 1 }]}>
                   <Text style={[styles.xaiTitle, { color: COLORS.sun }]}>Domain & Confidence Notice</Text>
-                  <Text style={styles.xaiCopy}>{result.oodWarning}</Text>
+                  <Text style={styles.xaiCopy}>{parsedResult.oodWarning}</Text>
                 </View>
               ) : null}
 
+              {qualityWarnings.length > 0 ? (
+                <View style={styles.xaiBox}>
+                  <Text style={styles.xaiTitle}>Image Quality Warnings</Text>
+                  {qualityWarnings.map((w, idx) => (
+                    <Text key={idx} style={styles.xaiCopy}>• {w}</Text>
+                  ))}
+                </View>
+              ) : null}
+
+              {!isUnsupported && (mode === 'skin' ? skinPreds : plantPreds).length === 0 ? (
+                <View style={styles.predCard}>
+                  <Text style={styles.predSub}>
+                    No confident predictions returned by the backend for this image.
+                  </Text>
+                </View>
+              ) : isUncertain ? (
+                <Text style={[styles.xaiTitle, { color: COLORS.sun, marginTop: 2 }]}>
+                  Closest Catalog Candidates (Unconfirmed — Not a Match)
+                </Text>
+              ) : null}
+
               {(mode === 'skin' ? skinPreds : plantPreds).map((item, idx) => (
-                <View key={idx} style={styles.predCard}>
+                <Pressable
+                  key={idx}
+                  disabled={mode === 'skin' || item.is_open_world || !resolvePlantLookupKey(item)}
+                  onPress={() => {
+                    const key = resolvePlantLookupKey(item);
+                    if (key) setDetailPlantId(key);
+                  }}
+                  style={styles.predCard}
+                >
                   <View style={styles.predRow}>
                     <Text style={styles.predName}>
                       {item.common_name || item.condition_label || item.condition_name}
                     </Text>
-                    <Text style={styles.predConf}>
-                      {Math.round((item.confidence || 0) * 100)}%
+                    <Text
+                      style={[
+                        styles.predConf,
+                        item.is_uncertain && { color: COLORS.sun },
+                      ]}
+                    >
+                      {typeof item.confidence === 'number'
+                        ? `${Math.round(item.confidence * 100)}%`
+                        : 'Gemini'}
                     </Text>
                   </View>
                   <Text style={styles.predSub}>
-                    {[item.scientific_name || item.condition_id, item.plant_id].filter(Boolean).join(' · ')}
+                    {[
+                      item.scientific_name || item.condition_id,
+                      item.family,
+                      item.region_label,
+                      item.plant_id,
+                      item.clinical_group,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </Text>
+                  {item.is_open_world && item.uncertainty_note ? (
+                    <Text style={[styles.predSub, { marginTop: 2 }]}>
+                      {item.uncertainty_note}
+                    </Text>
+                  ) : null}
+                  {item.typical_visible_features ? (
+                    <Text style={[styles.predSub, { marginTop: 2 }]}>
+                      Features: {item.typical_visible_features}
+                    </Text>
+                  ) : null}
                   {(item.ayurvedic_name || item.telugu_name || item.sanskrit_name) ? (
                     <Text style={[styles.predSub, { marginTop: 2 }]}>
                       {[
@@ -524,17 +921,186 @@ export default function CameraScreen({ navigation, route }) {
                   ) : null}
                   {item.morphology?.shape ? (
                     <Text style={[styles.predSub, { marginTop: 2 }]}>
-                      Morphology: {item.morphology.shape}{item.morphology.margin ? `, ${item.morphology.margin}` : ''}
+                      Morphology: {item.morphology.shape}{item.morphology.margin ? `, ${item.morphology.margin}` : ''}{item.morphology.texture ? `, ${item.morphology.texture}` : ''}
                     </Text>
                   ) : null}
-                </View>
+                </Pressable>
               ))}
+
+              {parsedResult.isOpenWorldGemini && parsedResult.catalogFallbackCandidates.length > 0 ? (
+                <View style={styles.xaiBox}>
+                  <Text style={styles.xaiTitle}>391-Species Local Catalog Note</Text>
+                  <Text style={styles.predSub}>
+                    Outside the Ayurvedic catalog. Nearest local catalog scores (not a match):{' '}
+                    {parsedResult.catalogFallbackCandidates
+                      .slice(0, 3)
+                      .map((c) => `${c.common_name} ${Math.round((c.confidence || 0) * 100)}%`)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              ) : null}
+
+              {mode === 'skin' && !skinQaActive && !skinQaFinal && (
+                <GlassPillButton
+                  variant="glass"
+                  title="Narrow Down with Guided Q&A (Optional)"
+                  onPress={() => startSkinQa(capturedUri, skinFileMeta, parsedResult)}
+                  icon={<Ionicons name="help-circle-outline" size={16} color={COLORS.lime} />}
+                />
+              )}
+
+              {mode === 'skin' && (skinQaActive || skinQaFinal) && (
+                <View style={styles.qaCard}>
+                  <View style={styles.qaHead}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                      <Ionicons name="sparkles" size={15} color={COLORS.lime} />
+                      <Text style={styles.qaTitle}>
+                        {skinQaFinal
+                          ? 'Guided Skin Assessment'
+                          : `Guided Skin Check (${Math.min(skinQaHistory.length + 1, SKIN_QA_MAX_QUESTIONS)}/${SKIN_QA_MAX_QUESTIONS})`}
+                      </Text>
+                    </View>
+                    <Pressable onPress={() => startSkinQa(capturedUri, skinFileMeta, parsedResult)}>
+                      <Text style={styles.qaRestart}>Restart</Text>
+                    </Pressable>
+                  </View>
+
+                  {skinQaHistory.length > 0 && (
+                    <View style={{ gap: 4 }}>
+                      {skinQaHistory.map((h, i) => (
+                        <Text key={i} style={styles.qaHistoryItem}>
+                          Q{i + 1}: {h.question} → <Text style={{ color: COLORS.lime }}>{h.answer}</Text>
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+
+                  {skinQaLoading ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
+                      <ActivityIndicator size="small" color={COLORS.lime} />
+                      <Text style={styles.predSub}>
+                        {skinQaHistory.length === 0
+                          ? 'Inspecting photo with Gemini Vision...'
+                          : 'Analyzing your answer...'}
+                      </Text>
+                    </View>
+                  ) : skinQaError ? (
+                    <View style={{ gap: 8 }}>
+                      <Text style={{ color: COLORS.redText, fontSize: 12 }}>{skinQaError}</Text>
+                      <GlassPillButton
+                        variant="glass"
+                        title="Retry Question"
+                        onPress={() =>
+                          runSkinQaTurn({
+                            history: skinQaHistory,
+                            attachUri: skinQaHistory.length === 0 ? capturedUri : null,
+                            fileMeta: skinFileMeta,
+                            hint: skinQaHint,
+                            sessionId: skinQaSessionId,
+                          })
+                        }
+                        style={{ minHeight: 38 }}
+                      />
+                    </View>
+                  ) : skinQaFinal ? (
+                    <View style={{ gap: 10 }}>
+                      <View style={styles.predCard}>
+                        <Text style={styles.predName}>{skinQaFinal.likelyCondition}</Text>
+                        {skinQaFinal.confidenceNote ? (
+                          <Text style={[styles.predSub, { color: COLORS.sun, marginTop: 2 }]}>
+                            {skinQaFinal.confidenceNote}
+                          </Text>
+                        ) : null}
+                        {skinQaFinal.summary ? (
+                          <Text style={[styles.xaiCopy, { marginTop: 6 }]}>{skinQaFinal.summary}</Text>
+                        ) : null}
+                      </View>
+
+                      {skinQaFinal.ayurvedicRemedies?.length > 0 && (
+                        <View style={styles.xaiBox}>
+                          <Text style={styles.xaiTitle}>Ayurvedic & Supportive Remedies</Text>
+                          {skinQaFinal.ayurvedicRemedies.map((item, idx) => (
+                            <Text key={idx} style={styles.xaiCopy}>• {item}</Text>
+                          ))}
+                        </View>
+                      )}
+
+                      {skinQaFinal.selfCare?.length > 0 && (
+                        <View style={styles.xaiBox}>
+                          <Text style={styles.xaiTitle}>Gentle Self-Care</Text>
+                          {skinQaFinal.selfCare.map((item, idx) => (
+                            <Text key={idx} style={styles.xaiCopy}>• {item}</Text>
+                          ))}
+                        </View>
+                      )}
+
+                      {skinQaFinal.whenToSeeDoctor?.length > 0 && (
+                        <View style={styles.xaiBox}>
+                          <Text style={[styles.xaiTitle, { color: COLORS.redText }]}>
+                            When to See a Doctor
+                          </Text>
+                          {skinQaFinal.whenToSeeDoctor.map((item, idx) => (
+                            <Text key={idx} style={styles.xaiCopy}>• {item}</Text>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  ) : skinQaQuestion ? (
+                    <View style={{ gap: 10 }}>
+                      <Text style={styles.qaQuestionText}>{skinQaQuestion}</Text>
+                      <View style={styles.qaOptionsRow}>
+                        {skinQaOptions.map((opt) => (
+                          <Pressable
+                            key={opt}
+                            onPress={() => answerSkinQa(opt)}
+                            style={styles.qaOptionChip}
+                          >
+                            <Text style={styles.qaOptionText}>{opt}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                        <TextInput
+                          value={skinQaInput}
+                          onChangeText={setSkinQaInput}
+                          placeholder="Or type your answer (e.g., 3 days, mild itching)..."
+                          placeholderTextColor={COLORS.muted}
+                          style={styles.qaInput}
+                          onSubmitEditing={() => answerSkinQa(skinQaInput)}
+                          returnKeyType="send"
+                        />
+                        <Pressable
+                          onPress={() => answerSkinQa(skinQaInput)}
+                          style={styles.qaSendBtn}
+                        >
+                          <Ionicons name="send" size={16} color="#0E1F15" />
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+
+              {clarifyingQuestions.length > 0 && !skinQaActive && !skinQaFinal ? (
+                <View style={styles.xaiBox}>
+                  <Text style={styles.xaiTitle}>Clarifying Questions</Text>
+                  {clarifyingQuestions.map((q, idx) => (
+                    <Text key={idx} style={styles.xaiCopy}>• {q}</Text>
+                  ))}
+                </View>
+              ) : null}
 
               {settings.showXaiDetails && reasoningCopy ? (
                 <View style={styles.xaiBox}>
                   <Text style={styles.xaiTitle}>Explainable Reasoning</Text>
                   <Text style={styles.xaiCopy}>{reasoningCopy}</Text>
                 </View>
+              ) : null}
+
+              {parsedResult.agentTrace.length > 0 ? (
+                <Text style={styles.predSub}>
+                  Pipeline: {parsedResult.agentTrace.join(' → ')}
+                </Text>
               ) : null}
 
               {settings.showGradCam && gradcamObj?.summary ? (
@@ -553,15 +1119,16 @@ export default function CameraScreen({ navigation, route }) {
               ) : null}
 
               <SafetyNoticeCard
+                urgent={isUnsupported}
                 notice={
                   isMocked
-                    ? 'Phase 2 vision weights training pending — displaying placeholder mock output. Educational reference only.'
-                    : result?.disclaimer
+                    ? 'Backend returned mock output. Educational reference only.'
+                    : parsedResult.disclaimer
                 }
               />
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                {topPlant?.plant_id && (
+                {!isUnsupported && !isUncertain && topPlant?.plant_id && !String(topPlant.plant_id).startsWith('SP_') && (
                   <GlassPillButton
                     variant="glass"
                     title={
@@ -579,7 +1146,7 @@ export default function CameraScreen({ navigation, route }) {
                   onPress={() => {
                     if (capturedUri) {
                       setStagedAttachment({ uri: capturedUri, mode: mode === 'skin' ? 'skin' : 'plant' });
-                    } else if (topPlant?.common_name) {
+                    } else if (!isUncertain && !isUnsupported && topPlant?.common_name) {
                       setStagedAiPrompt(`Tell me about ${topPlant.common_name}`);
                     }
                     navigation.navigate('AI');
@@ -760,6 +1327,35 @@ const styles = StyleSheet.create({
   scanLaserGlow: {
     height: 44,
     backgroundColor: 'rgba(181, 244, 59, 0.25)',
+  },
+  progressOverlay: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 14,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: 'rgba(14, 31, 21, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.45)',
+    gap: 6,
+  },
+  progressText: {
+    color: COLORS.lime,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  progressTrack: {
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(220, 233, 197, 0.2)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: COLORS.lime,
   },
   floatingResult: {
     position: 'absolute',
@@ -969,5 +1565,80 @@ const styles = StyleSheet.create({
     color: COLORS.ivory,
     fontSize: 13,
     lineHeight: 19,
+  },
+  qaCard: {
+    backgroundColor: 'rgba(24, 61, 40, 0.55)',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.35)',
+    gap: 10,
+  },
+  qaHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  qaTitle: {
+    color: COLORS.lime,
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+    flexShrink: 1,
+  },
+  qaRestart: {
+    color: COLORS.sage,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  qaHistoryItem: {
+    color: COLORS.sage,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  qaQuestionText: {
+    color: COLORS.ivory,
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
+  qaOptionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  qaOptionChip: {
+    backgroundColor: 'rgba(181, 244, 59, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(181, 244, 59, 0.45)',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  qaOptionText: {
+    color: COLORS.ivory,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  qaInput: {
+    flex: 1,
+    backgroundColor: 'rgba(14, 31, 21, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(220, 233, 197, 0.24)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    color: COLORS.ivory,
+    fontSize: 13,
+  },
+  qaSendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: COLORS.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

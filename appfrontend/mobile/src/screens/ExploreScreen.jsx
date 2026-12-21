@@ -33,6 +33,7 @@ export default function ExploreScreen({ navigation, route }) {
 
   const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState(route?.params?.initialQuery || '');
   const [selectedFamily, setSelectedFamily] = useState('ALL');
   const [detailPlantId, setDetailPlantId] = useState(null);
@@ -44,15 +45,29 @@ export default function ExploreScreen({ navigation, route }) {
     }
   }, [route?.params?.initialQuery]);
 
-  useEffect(() => {
+  const loadPlants = (searchTerm = '') => {
     setLoading(true);
-    fetchPlants(settings.apiBaseUrl)
+    setLoadError('');
+    fetchPlants(settings.apiBaseUrl, searchTerm, 120)
       .then((res) => {
-        if (Array.isArray(res?.plants)) setPlants(res.plants);
+        if (Array.isArray(res?.plants)) {
+          setPlants(res.plants);
+        } else {
+          setPlants([]);
+        }
       })
-      .catch(() => {})
+      .catch((err) => {
+        setLoadError(err?.message || 'Unable to load plants from backend.');
+      })
       .finally(() => setLoading(false));
-  }, [settings.apiBaseUrl]);
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadPlants(query.trim());
+    }, 260);
+    return () => clearTimeout(timer);
+  }, [settings.apiBaseUrl, query]);
 
   const families = useMemo(() => {
     const uniq = Array.from(new Set(plants.map((p) => p.family).filter(Boolean))).sort();
@@ -86,7 +101,7 @@ export default function ExploreScreen({ navigation, route }) {
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <GlassHeader
           title={t.explore.title}
-          subtitle={`${plants.length || 40} ${t.explore.speciesSuffix}`}
+          subtitle={`${plants.length} ${t.explore.speciesSuffix}`}
           initials={initials}
           onBackPress={() => navigation.navigate('Home')}
           onProfilePress={() => navigation.navigate('Profile')}
@@ -152,6 +167,31 @@ export default function ExploreScreen({ navigation, route }) {
               />
             </LiquidGlass>
           )}
+
+          {loadError ? (
+            <LiquidGlass
+              level={2}
+              borderRadius={18}
+              style={{ borderColor: COLORS.redBorder }}
+              contentStyle={{ padding: 14, gap: 8 }}
+            >
+              <Text style={{ color: COLORS.redText, fontSize: 12 }}>{loadError}</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <GlassPillButton
+                  variant="glass"
+                  title="Retry"
+                  onPress={() => loadPlants(query.trim())}
+                  style={{ flex: 1, minHeight: 36 }}
+                />
+                <GlassPillButton
+                  variant="glass"
+                  title="Backend Settings"
+                  onPress={() => navigation.navigate('Profile', { initialTab: 'settings' })}
+                  style={{ flex: 1.3, minHeight: 36 }}
+                />
+              </View>
+            </LiquidGlass>
+          ) : null}
 
           {loading ? (
             <View style={{ paddingVertical: 48, alignItems: 'center' }}>
@@ -249,12 +289,16 @@ export default function ExploreScreen({ navigation, route }) {
                       {p.morphology?.shape || '—'}
                     </Text>
                     <Text style={styles.compareMeta}>
-                      <Text style={{ fontWeight: '700', color: COLORS.dark }}>Margin: </Text>
-                      {p.morphology?.margin || 'Pending'}
+                      <Text style={{ fontWeight: '700', color: COLORS.ivory }}>Margin: </Text>
+                      {p.morphology?.margin || '—'}
                     </Text>
                     <Text style={styles.compareMeta}>
-                      <Text style={{ fontWeight: '700', color: COLORS.dark }}>Status: </Text>
-                      {p.verificationStatus || 'Unreviewed'}
+                      <Text style={{ fontWeight: '700', color: COLORS.ivory }}>Texture: </Text>
+                      {p.morphology?.texture || '—'}
+                    </Text>
+                    <Text style={styles.compareMeta}>
+                      <Text style={{ fontWeight: '700', color: COLORS.ivory }}>Status: </Text>
+                      {p.verificationStatus || '—'}
                     </Text>
                   </View>
                 ))}

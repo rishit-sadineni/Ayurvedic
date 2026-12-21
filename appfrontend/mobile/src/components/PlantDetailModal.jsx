@@ -47,17 +47,27 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
 
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [photoIdx, setPhotoIdx] = useState(0);
+
+  const loadDetail = () => {
+    if (!plantId) return;
+    setLoading(true);
+    setLoadError('');
+    fetchPlantDetail(settings.apiBaseUrl, plantId)
+      .then((res) => setDetail(res))
+      .catch((err) => {
+        setDetail(null);
+        setLoadError(err?.message || 'Unable to load plant record from backend.');
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     if (!visible || !plantId) return;
     setPhotoIdx(0);
     recordRecentPlant(plantId);
-    setLoading(true);
-    fetchPlantDetail(settings.apiBaseUrl, plantId)
-      .then((res) => setDetail(res))
-      .catch(() => setDetail(null))
-      .finally(() => setLoading(false));
+    loadDetail();
   }, [visible, plantId, settings.apiBaseUrl]);
 
   const plant = detail?.plant;
@@ -202,6 +212,13 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
                 )}
               </View>
 
+              {loadError ? (
+                <LiquidGlass level={2} borderRadius={18} style={{ borderColor: COLORS.redBorder }} contentStyle={{ padding: 14, gap: 8 }}>
+                  <Text style={{ color: COLORS.redText, fontSize: 12 }}>{loadError}</Text>
+                  <GlassPillButton variant="glass" title="Retry" onPress={loadDetail} style={{ minHeight: 36 }} />
+                </LiquidGlass>
+              ) : null}
+
               <View style={styles.sections}>
                 <AccordionSection title={t.detail.classificationTitle} defaultOpen>
                   <Text style={styles.rowText}>
@@ -214,7 +231,9 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
                   </Text>
                   <Text style={styles.rowText}>
                     <Text style={styles.rowLabel}>{t.detail.partsUsed}: </Text>
-                    {plant?.partUsed || 'Leaf'}
+                    {Array.isArray(plant?.partsUsed) && plant.partsUsed.length > 0
+                      ? plant.partsUsed.join(', ')
+                      : plant?.partUsed || '—'}
                   </Text>
                   <Text style={styles.rowText}>
                     <Text style={styles.rowLabel}>{t.detail.ayurvedicName}: </Text>
@@ -227,30 +246,82 @@ export default function PlantDetailModal({ plantId, visible, onClose, onAskAi, o
                   {plant?.morphology && (
                     <Text style={styles.rowText}>
                       <Text style={styles.rowLabel}>{t.detail.leafMorphology}: </Text>
-                      {plant.morphology.shape}, {plant.morphology.margin}, {plant.morphology.color}
+                      {[plant.morphology.shape, plant.morphology.margin, plant.morphology.texture || plant.morphology.color]
+                        .filter(Boolean)
+                        .join(', ') || '—'}
                     </Text>
                   )}
                 </AccordionSection>
 
                 <AccordionSection title={t.detail.traditionalTitle}>
-                  <Text style={styles.bodyCopy}>
-                    {detail?.mappings?.length
-                      ? `Verified mappings: ${detail.mappings.length}`
-                      : 'Traditional uses and preparation steps will appear once classical Ayurvedic citation verification is linked in Phase 3. No unverified claims are generated.'}
-                  </Text>
+                  {plant?.traditionalUses || plant?.medicinalUses ? (
+                    <View style={{ gap: 6 }}>
+                      {plant.traditionalUses ? (
+                        <Text style={styles.bodyCopy}>{plant.traditionalUses}</Text>
+                      ) : null}
+                      {plant.medicinalUses && plant.medicinalUses !== plant.traditionalUses ? (
+                        <Text style={styles.rowText}>
+                          <Text style={styles.rowLabel}>Medicinal Uses: </Text>
+                          {plant.medicinalUses}
+                        </Text>
+                      ) : null}
+                      {plant.healthConditions ? (
+                        <Text style={styles.rowText}>
+                          <Text style={styles.rowLabel}>Associated Conditions: </Text>
+                          {plant.healthConditions}
+                        </Text>
+                      ) : null}
+                      {plant.preparationMethods ? (
+                        <Text style={styles.rowText}>
+                          <Text style={styles.rowLabel}>Preparation: </Text>
+                          {plant.preparationMethods}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <Text style={styles.bodyCopy}>
+                      No verified traditional usage text returned by the backend for this record.
+                    </Text>
+                  )}
                 </AccordionSection>
 
                 <AccordionSection title={t.detail.precautionsTitle}>
-                  <Text style={styles.bodyCopy}>
-                    Botanical identity alone is not a medical prescription. Always consult a qualified practitioner before consuming herbal preparations, especially during pregnancy or concurrent medication.
-                  </Text>
+                  <View style={{ gap: 6 }}>
+                    {plant?.contraindications ? (
+                      <Text style={styles.rowText}>
+                        <Text style={styles.rowLabel}>Contraindications: </Text>
+                        {plant.contraindications}
+                      </Text>
+                    ) : null}
+                    {plant?.sideEffects ? (
+                      <Text style={styles.rowText}>
+                        <Text style={styles.rowLabel}>Side Effects: </Text>
+                        {plant.sideEffects}
+                      </Text>
+                    ) : null}
+                    {plant?.drugInteractions ? (
+                      <Text style={styles.rowText}>
+                        <Text style={styles.rowLabel}>Interactions: </Text>
+                        {plant.drugInteractions}
+                      </Text>
+                    ) : null}
+                    {plant?.safetyWarnings ? (
+                      <Text style={styles.bodyCopy}>{plant.safetyWarnings}</Text>
+                    ) : (
+                      <Text style={styles.bodyCopy}>
+                        Botanical identity alone is not a medical prescription. Always consult a qualified practitioner before consuming herbal preparations.
+                      </Text>
+                    )}
+                  </View>
                 </AccordionSection>
 
                 <AccordionSection title={t.detail.referencesTitle}>
                   <Text style={styles.bodyCopy}>
-                    Source: {detail?.sourceDataset?.name || 'DIMPSAR Medicinal Leaf Dataset'}
-                    {'\n'}DOI: 10.17632/748f8jkphb.3
-                    {'\n'}Record ID: {plant?.plantId || plantId}
+                    {plant?.sources
+                      ? `Sources: ${plant.sources}\n`
+                      : 'Sources: Returned from Rust Knowledge Base.\n'}
+                    Record ID: {plant?.plantId || plantId}
+                    {plant?.verificationStatus ? `\nStatus: ${plant.verificationStatus}` : ''}
                   </Text>
                 </AccordionSection>
               </View>

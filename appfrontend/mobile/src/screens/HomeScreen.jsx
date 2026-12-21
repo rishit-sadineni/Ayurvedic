@@ -25,6 +25,7 @@ const ONBOARDING_IMAGES = [HERO_IMAGES.tulsi, HERO_IMAGES.neem, HERO_IMAGES.ashw
 export default function HomeScreen({ navigation }) {
   const {
     settings,
+    backendHealth,
     updateSettings,
     t,
     reports,
@@ -116,7 +117,9 @@ export default function HomeScreen({ navigation }) {
                   <Ionicons name="leaf" size={16} color={COLORS.lime} />
                 </View>
                 <View>
-                  <Text style={styles.statValue}>40</Text>
+                  <Text style={styles.statValue}>
+                    {backendHealth?.datasets_ready?.plant_species ?? 40}
+                  </Text>
                   <Text style={styles.statLabel}>{t.home.plantsLabel}</Text>
                 </View>
               </LiquidGlass>
@@ -126,7 +129,9 @@ export default function HomeScreen({ navigation }) {
                   <Ionicons name="water" size={16} color={COLORS.water} />
                 </View>
                 <View>
-                  <Text style={styles.statValue}>74</Text>
+                  <Text style={styles.statValue}>
+                    {backendHealth?.datasets_ready?.symptom_classes ?? 74}
+                  </Text>
                   <Text style={styles.statLabel}>{t.home.classesLabel}</Text>
                 </View>
               </LiquidGlass>

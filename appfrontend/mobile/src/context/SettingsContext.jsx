@@ -3,6 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { NativeModules, Platform } from 'react-native';
 import { MOBILE_TRANSLATIONS } from '../i18n/translations';
+import {
+  ADB_REVERSE_API_URL,
+  normalizeBaseUrl,
+  validateBackendUrl,
+} from '../services/api';
 
 const STORAGE_KEY = 'aurvedha_mobile_settings_v3';
 const REPORTS_KEY = 'aurvedha_mobile_reports_v1';
@@ -22,18 +27,23 @@ export function detectMetroProxyApiUrl() {
   } catch {
     // fallback below
   }
-  return 'http://127.0.0.1:8000/api';
+  return ADB_REVERSE_API_URL;
 }
 
 const DEFAULT_API_URL =
   ENV_API_URL
     ? (ENV_API_URL.endsWith('/api') ? ENV_API_URL : `${ENV_API_URL}/api`)
     : Platform.OS === 'web'
-      ? 'http://127.0.0.1:8000/api'
+      ? ADB_REVERSE_API_URL
       : detectMetroProxyApiUrl();
+
+function createConversationId() {
+  return `mob_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
 
 const DEFAULT_SETTINGS = {
   apiBaseUrl: DEFAULT_API_URL,
+  conversationId: createConversationId(),
   language: 'en', // 'en' | 'te' | 'hi'
   chatLanguage: 'auto', // 'auto' | 'en' | 'te'
   defaultScanMode: 'plant', // 'plant' | 'skin'
@@ -59,6 +69,7 @@ export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [reports, setReports] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [backendHealth, setBackendHealth] = useState(null);
 
   // Shared cross-tab navigation state
   const [stagedAttachment, setStagedAttachment] = useState(null);
@@ -71,13 +82,13 @@ export function SettingsProvider({ children }) {
       .then(([rawSettings, rawReports]) => {
         if (rawSettings) {
           const parsed = JSON.parse(rawSettings);
-          if (
-            !parsed.apiBaseUrl ||
-            parsed.apiBaseUrl.includes('10.0.2.2') ||
-            parsed.apiBaseUrl.includes('172.16.29.14') ||
-            (ENV_API_URL && parsed.apiBaseUrl.includes('127.0.0.1'))
-          ) {
-            parsed.apiBaseUrl = DEFAULT_API_URL;
+          const validated = validateBackendUrl(parsed.apiBaseUrl);
+          parsed.apiBaseUrl =
+            !validated.ok || (ENV_API_URL && validated.normalized.includes('127.0.0.1'))
+              ? DEFAULT_API_URL
+              : validated.normalized;
+          if (!parsed.conversationId) {
+            parsed.conversationId = createConversationId();
           }
           setSettings((prev) => ({ ...prev, ...parsed }));
         }
@@ -100,8 +111,18 @@ export function SettingsProvider({ children }) {
   };
 
   const updateSettings = async (patch) => {
-    const next = { ...settings, ...patch };
+    const cleanPatch = { ...patch };
+    if (typeof cleanPatch.apiBaseUrl === 'string') {
+      cleanPatch.apiBaseUrl = normalizeBaseUrl(cleanPatch.apiBaseUrl);
+    }
+    const next = { ...settings, ...cleanPatch };
     await persistSettings(next);
+  };
+
+  const rotateConversationId = async () => {
+    const conversationId = createConversationId();
+    await updateSettings({ conversationId });
+    return conversationId;
   };
 
   const triggerHaptic = (kind = 'light') => {
@@ -195,7 +216,10 @@ export function SettingsProvider({ children }) {
         loaded,
         t,
         reports,
+        backendHealth,
+        setBackendHealth,
         updateSettings,
+        rotateConversationId,
         resetSettings,
         triggerHaptic,
         toggleFavorite,

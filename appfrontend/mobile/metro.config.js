@@ -6,13 +6,13 @@ const config = getDefaultConfig(__dirname);
 config.server = {
   ...config.server,
   enhanceMiddleware: (middleware) => (req, res, next) => {
-    // Proxy /api/* requests from Expo Go over the existing port-8081 tunnel to Express (port 5000)
+    // Proxy /api/* requests from Expo Go over the existing port-8081 tunnel to Rust Axum backend (port 8000)
     if (req.url && req.url.startsWith('/api')) {
-      const headers = { ...req.headers, host: '127.0.0.1:5000' };
+      const headers = { ...req.headers, host: '127.0.0.1:8000' };
       const proxyReq = http.request(
         {
           hostname: '127.0.0.1',
-          port: 5000,
+          port: 8000,
           path: req.url,
           method: req.method,
           headers,

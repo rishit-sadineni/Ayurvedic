@@ -18,7 +18,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useSettings } from '../context/SettingsContext';
-import { analyzeChatQuery, fetchPlants } from '../services/api';
+import {
+  analyzeChatQuery,
+  fetchPlants,
+  parseAnalysisResponse,
+  resetChatSession,
+  validateImageAsset,
+} from '../services/api';
 
 const AI_SYMBOL_ICON = require('../../assets/ai-symbol.png');
 import BotanicalCanvas from '../components/BotanicalCanvas';
@@ -43,6 +49,7 @@ export default function ChatScreen({ navigation }) {
     setStagedAttachment,
     stagedAiPrompt,
     setStagedAiPrompt,
+    rotateConversationId,
     addReport,
     triggerHaptic,
   } = useSettings();
@@ -51,7 +58,7 @@ export default function ChatScreen({ navigation }) {
   const [inputText, setInputText] = useState('');
   const [attached, setAttached] = useState(null);
   const [sending, setSending] = useState(false);
-  const [plantCatalog, setPlantCatalog] = useState([]);
+  const [uploadStatus, setUploadStatus] = useState('');
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -63,13 +70,7 @@ export default function ChatScreen({ navigation }) {
         }
       })
       .catch(() => {});
-
-    fetchPlants(settings.apiBaseUrl)
-      .then((res) => {
-        if (Array.isArray(res?.plants)) setPlantCatalog(res.plants);
-      })
-      .catch(() => {});
-  }, [settings.apiBaseUrl]);
+  }, []);
 
   useEffect(() => {
     if (stagedAttachment?.uri) {
@@ -91,81 +92,111 @@ export default function ChatScreen({ navigation }) {
     AsyncStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(nextMsgs.slice(-30))).catch(() => {});
   };
 
-  const handleAttachPhoto = async (mode) => {
+  const handleAttachPhoto = async (mode = 'auto') => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.85,
+      quality: 0.9,
       preferredAssetRepresentationMode:
         ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Compatible ?? 'compatible',
     });
     if (!picked.canceled && picked.assets?.[0]?.uri) {
-      setAttached({ uri: picked.assets[0].uri, mode });
+      const asset = picked.assets[0];
+      const check = validateImageAsset(asset, 'photo_chat.jpg');
+      if (!check.ok) {
+        persistMessages([
+          ...messages,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            text: check.error,
+            isError: true,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        return;
+      }
+      setAttached({
+        uri: asset.uri,
+        mode,
+        fileMeta: { fileName: asset.fileName, mimeType: asset.mimeType, fileSize: asset.fileSize },
+      });
     }
   };
 
-  const formatAssistantMessage = (queryText, res) => {
+  const formatAssistantMessage = (res) => {
+    const parsed = parseAnalysisResponse(res);
     const lines = [];
-    const matchedPlants = plantCatalog.filter((p) => {
-      const q = queryText.toLowerCase();
-      return (
-        q.includes(p.commonName.toLowerCase()) ||
-        q.includes(p.scientificName.toLowerCase()) ||
-        q.includes(p.plantId.toLowerCase())
+
+    if (parsed.isUnsupportedImage) {
+      lines.push(
+        `Domain Notice: ${parsed.oodWarning || 'This image appears outside the supported botanical and skin screening domains.'}`
+      );
+    } else if (parsed.isUncertain && parsed.oodWarning) {
+      lines.push(`Confidence Notice: ${parsed.oodWarning}`);
+    }
+
+    parsed.plantPredictions.slice(0, 2).forEach((p) => {
+      lines.push(
+        `Plant Match: ${p.common_name || p.scientific_name}${p.scientific_name ? ` (${p.scientific_name})` : ''} — ${Math.round((p.confidence || 0) * 100)}%`
       );
     });
 
-    if (matchedPlants.length > 0) {
-      matchedPlants.slice(0, 3).forEach((p) => {
-        lines.push(
-          `Knowledge Base (${p.plantId}): ${p.commonName} (${p.scientificName}, Family ${p.family}). Leaf traits: ${p.morphology?.shape || 'N/A'}, ${p.morphology?.margin || 'N/A'}. Verification: ${p.verificationStatus || 'Unreviewed'}.`
-        );
-      });
-    }
-
-    const plantPred = res?.plantIdentification?.topPredictions?.[0];
-    if (plantPred) {
+    parsed.skinPredictions.slice(0, 2).forEach((s) => {
       lines.push(
-        `Leaf Scan Top Match: ${plantPred.common_name} (${Math.round((plantPred.confidence || 0) * 100)}%)${res?.plantIdentification?.isMock ? ' [Mock Vision]' : ''}.`
+        `Skin Screening: ${s.condition_label || s.condition_name} — ${Math.round((s.confidence || 0) * 100)}%`
       );
+    });
+
+    if (parsed.answer) {
+      lines.push(parsed.answer);
+    } else {
+      const symPreds = parsed.symptomAnalysis?.predictions || [];
+      if (symPreds.length > 0) {
+        const summary = symPreds
+          .slice(0, 3)
+          .map(
+            (s) =>
+              `${s.condition_label || s.condition_name} (${Math.round((s.confidence || 0) * 100)}%)`
+          )
+          .join(' • ');
+        lines.push(`Symptom Classification: ${summary}.`);
+      }
     }
 
-    const skinPred = res?.symptomIdentification?.skinAnalysis?.predictions?.[0];
-    if (skinPred) {
-      lines.push(
-        `Skin Scan Category: ${skinPred.condition_label || skinPred.condition_name} (${Math.round((skinPred.confidence || 0) * 100)}%)${res?.symptomIdentification?.skinAnalysis?.isMock ? ' [Mock Vision]' : ''}.`
-      );
-    }
+    const sources = parsed.sources
+      .map((src) => {
+        if (typeof src === 'string') return src;
+        if (!src || typeof src !== 'object') return '';
+        const label = src.title || src.source || '';
+        return src.url ? `${label} (${src.url})` : label;
+      })
+      .filter(Boolean);
 
-    const symPreds = res?.symptomIdentification?.symptomAnalysis?.predictions || [];
-    if (symPreds.length > 0) {
-      const summary = symPreds
-        .slice(0, 3)
-        .map(
-          (s) =>
-            `${s.condition_label || s.condition_name} (${Math.round((s.confidence || 0) * 100)}%, Urgency ${s.default_urgency_level ?? s.urgency_level ?? '-'}/5)`
-        )
-        .join(' • ');
-      lines.push(`Symptom Classification: ${summary}.`);
-    }
-
-    const stepExplain = (res?.explainableAi?.rationaleSteps || res?.explanation?.reasoningSteps || [])
-      .map((s) => s.explanation)
-      .join(' ');
-    if (stepExplain) {
-      lines.push(stepExplain);
-    }
-
-    const sources = [];
-    if (matchedPlants.length > 0) sources.push('DIMPSAR Medicinal Leaf Dataset (40 species)');
-    if (symPreds.length > 0) sources.push('Symptom_Text_Dataset (6,604 EN/TE records across 74 conditions)');
+    const redFlags = parsed.symptomAnalysis?.redFlagMatches || [];
 
     return {
-      text: lines.join('\n\n') || 'Analysis complete. Ask about a plant or symptom to continue.',
+      text: lines.join('\n\n'),
       sources,
-      redFlags: res?.symptomIdentification?.symptomAnalysis?.redFlagMatches || [],
+      agentTrace: parsed.agentTrace,
+      redFlags,
+      isUnsupported: parsed.isUnsupportedImage,
+      isUncertain: parsed.isUncertain,
+      safetyNotice: parsed.disclaimer,
+      hasResult: parsed.hasResult,
+      isMock: parsed.isMock,
     };
+  };
+
+  const handleResetChat = () => {
+    const oldCid = settings.conversationId;
+    persistMessages([]);
+    setAttached(null);
+    if (oldCid) {
+      resetChatSession(settings.apiBaseUrl, oldCid).catch(() => {});
+    }
+    rotateConversationId().catch(() => {});
   };
 
   const sendMessage = async (overrideText) => {
@@ -174,10 +205,16 @@ export default function ChatScreen({ navigation }) {
 
     triggerHaptic('selection');
     const currentAttach = attached;
+    const attachTag =
+      currentAttach?.mode === 'skin'
+        ? 'Skin'
+        : currentAttach?.mode === 'plant'
+          ? 'Leaf'
+          : 'Auto';
     const userMsg = {
       id: `user-${Date.now()}`,
       role: 'user',
-      text: queryText || `[${currentAttach.mode === 'skin' ? 'Skin' : 'Leaf'} Photo Attached]`,
+      text: queryText || `[${attachTag} Photo Attached]`,
       imageUri: currentAttach?.uri || null,
       imageMode: currentAttach?.mode || null,
       timestamp: new Date().toISOString(),
@@ -188,50 +225,172 @@ export default function ChatScreen({ navigation }) {
     if (overrideText === undefined) setInputText('');
     setAttached(null);
     setSending(true);
+    setUploadStatus(currentAttach ? 'Uploading image...' : 'Analyzing with Rust A1–A6...');
 
     try {
       const data = await analyzeChatQuery(settings.apiBaseUrl, {
         symptomText: queryText,
-        language: settings.language || settings.chatLanguage || 'en',
+        language: settings.language || settings.chatLanguage || 'auto',
         imageUri: currentAttach?.uri || null,
-        imageMode: currentAttach?.mode || 'plant',
+        imageMode: currentAttach?.mode || 'auto',
+        fileMeta: currentAttach?.fileMeta || null,
+        conversationId: settings.conversationId,
+        onProgress: ({ percent }) => {
+          if (percent >= 100) {
+            setUploadStatus('Running A1–A6 pipeline...');
+          } else {
+            setUploadStatus(`Uploading image... ${percent}%`);
+          }
+        },
       });
 
-      const formatted = formatAssistantMessage(queryText, data);
+      const formatted = formatAssistantMessage(data);
+      if (!formatted.hasResult || !formatted.text) {
+        throw new Error('Backend returned an empty response.');
+      }
+
       const aiMsg = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
         queryText,
-        ...formatted,
-        safetyNotice: data?.disclaimer,
+        text: formatted.text,
+        sources: formatted.sources,
+        agentTrace: formatted.agentTrace,
+        redFlags: formatted.redFlags,
+        isUnsupported: formatted.isUnsupported,
+        isUncertain: formatted.isUncertain,
+        safetyNotice: formatted.safetyNotice,
         timestamp: new Date().toISOString(),
       };
       persistMessages([...nextWithUser, aiMsg]);
 
-      const firstPred =
+      const firstTitle =
+        data?.plantIdentification?.topPredictions?.[0]?.common_name ||
+        data?.symptomIdentification?.skinAnalysis?.predictions?.[0]?.condition_label ||
         data?.symptomIdentification?.symptomAnalysis?.predictions?.[0]?.condition_label ||
-        data?.symptomIdentification?.symptomAnalysis?.predictions?.[0]?.condition_name;
-      if (firstPred) {
+        (queryText ? queryText.slice(0, 42) : 'Multimodal Analysis');
+      if (!formatted.isUnsupported) {
         addReport({
           type: currentAttach ? 'Multimodal' : 'Symptoms',
-          title: firstPred,
-          mocked: Boolean(data?.symptomIdentification?.symptomAnalysis?.isMock),
+          title: formatted.isUncertain ? `${firstTitle} (Uncertain)` : firstTitle,
+          mocked: formatted.isMock,
           summary: formatted.text.slice(0, 140),
         });
       }
     } catch (err) {
-      persistMessages([
-        ...nextWithUser,
-        {
-          id: `err-${Date.now()}`,
-          role: 'assistant',
-          text: `${err.message}\nAPI: ${settings.apiBaseUrl}`,
-          isError: true,
-          timestamp: new Date().toISOString(),
-        },
-      ]);
+      const msg = String(err?.message || '');
+      const isGeminiMissing =
+        err?.status === 503 ||
+        /GEMINI_API_KEY/i.test(msg) ||
+        /Google Gemini API key/i.test(msg);
+
+      if (isGeminiMissing && !currentAttach && queryText) {
+        // Real local Knowledge Base fallback (no Gemini key required), skipping correction/negation messages
+        const isNegation = /\b(not|isn'?t|wrong|incorrect|different)\b/i.test(queryText);
+        const stopWords = new Set([
+          'tell', 'me', 'about', 'what', 'is', 'are', 'the', 'uses', 'and',
+          'precautions', 'for', 'of', 'with', 'can', 'i', 'use', 'this', 'its',
+          'not', 'how', 'to', 'please', 'explain', 'compare', 'plant', 'leaf',
+        ]);
+        const tokens = isNegation
+          ? []
+          : queryText
+              .toLowerCase()
+              .replace(/[^a-z0-9\s]/g, ' ')
+              .split(/\s+/)
+              .filter((w) => w.length >= 3 && !stopWords.has(w));
+
+        let matchedPlant = null;
+        for (const tok of tokens.slice(0, 4)) {
+          try {
+            const kbRes = await fetchPlants(settings.apiBaseUrl, tok, 3);
+            if (Array.isArray(kbRes?.plants) && kbRes.plants.length > 0) {
+              matchedPlant = kbRes.plants[0];
+              break;
+            }
+          } catch {
+            // continue to friendly local fallback notice below
+          }
+        }
+
+        if (matchedPlant) {
+          const lines = [
+            `**${matchedPlant.commonName}** (${matchedPlant.scientificName}, Family: ${matchedPlant.family})`,
+          ];
+          if (matchedPlant.ayurvedicName || matchedPlant.sanskritName || matchedPlant.teluguName) {
+            lines.push(
+              [
+                matchedPlant.sanskritName && `Sanskrit: ${matchedPlant.sanskritName}`,
+                matchedPlant.teluguName && `Telugu: ${matchedPlant.teluguName}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            );
+          }
+          if (matchedPlant.traditionalUses) {
+            lines.push(`Traditional Uses: ${matchedPlant.traditionalUses}`);
+          }
+          if (matchedPlant.preparationMethods) {
+            lines.push(`Preparation: ${matchedPlant.preparationMethods}`);
+          }
+          if (matchedPlant.contraindications || matchedPlant.safetyWarnings) {
+            lines.push(
+              `Precautions: ${[matchedPlant.contraindications, matchedPlant.safetyWarnings]
+                .filter(Boolean)
+                .join(' ')}`
+            );
+          }
+          lines.push(
+            'Note: Returned directly from the local Rust Knowledge Base (Gemini LLM key is not configured for open-ended conversation).'
+          );
+          persistMessages([
+            ...nextWithUser,
+            {
+              id: `ai-kb-${Date.now()}`,
+              role: 'assistant',
+              queryText,
+              text: lines.join('\n\n'),
+              sources: matchedPlant.sources ? [matchedPlant.sources] : [],
+              agentTrace: ['LocalKB'],
+              safetyNotice: matchedPlant.safetyWarnings || undefined,
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        } else {
+          persistMessages([
+            ...nextWithUser,
+            {
+              id: `ai-local-${Date.now()}`,
+              role: 'assistant',
+              text: [
+                'Open-ended AI chat needs a Google Gemini API key (`GEMINI_API_KEY` in `.env` on the backend PC).',
+                'Without an API key, you can still use all local Rust ML features right now:',
+                '• Attach a leaf or skin photo here (or use the Identify tab) for PlantDomainNet, BioCLIP 2.5 & DenseNet201.',
+                '• Ask about any plant by name (e.g., "Neem", "Tulsi", "Ashwagandha", "Lemongrass").',
+                '• Describe symptoms (e.g., "Itchy red rash and dry skin patches for 5 days").',
+              ].join('\n\n'),
+              isError: false,
+              safetyNotice: 'Local Rust ML mode active (external Gemini LLM not configured).',
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        }
+      } else {
+        persistMessages([
+          ...nextWithUser,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            text: `${err.message}\nAPI: ${settings.apiBaseUrl}`,
+            isError: true,
+            isNetworkError: Boolean(err?.isNetworkError || err?.isTimeout),
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      }
     } finally {
       setSending(false);
+      setUploadStatus('');
     }
   };
 
@@ -317,9 +476,25 @@ export default function ChatScreen({ navigation }) {
                     </View>
                   )}
 
+                  {item.agentTrace?.length > 0 && !item.isError && (
+                    <Text style={styles.sourceItem}>
+                      Pipeline: {item.agentTrace.join(' → ')}
+                    </Text>
+                  )}
+
+                  {item.isError && item.isNetworkError && (
+                    <Pressable
+                      onPress={() => navigation.navigate('Profile', { initialTab: 'settings' })}
+                      style={styles.msgBtn}
+                    >
+                      <Ionicons name="settings-outline" size={14} color={COLORS.lime} />
+                      <Text style={[styles.msgBtnText, { color: COLORS.lime }]}>Backend Settings</Text>
+                    </Pressable>
+                  )}
+
                   {!item.isError && (
                     <SafetyNoticeCard
-                      urgent={item.redFlags?.length > 0}
+                      urgent={item.redFlags?.length > 0 || item.isUnsupported}
                       notice={item.safetyNotice}
                     />
                   )}
@@ -330,7 +505,7 @@ export default function ChatScreen({ navigation }) {
                         onPress={() => Share.share({ message: item.text }).catch(() => {})}
                         style={styles.msgBtn}
                       >
-                        <Ionicons name="share-outline" size={14} color={COLORS.dark} />
+                        <Ionicons name="share-outline" size={14} color={COLORS.ivory} />
                         <Text style={styles.msgBtnText}>{t.ai.share}</Text>
                       </Pressable>
                       {item.queryText ? (
@@ -338,10 +513,14 @@ export default function ChatScreen({ navigation }) {
                           onPress={() => sendMessage(item.queryText)}
                           style={styles.msgBtn}
                         >
-                          <Ionicons name="refresh" size={14} color={COLORS.dark} />
+                          <Ionicons name="refresh" size={14} color={COLORS.ivory} />
                           <Text style={styles.msgBtnText}>{t.ai.regenerate}</Text>
                         </Pressable>
                       ) : null}
+                      <Pressable onPress={handleResetChat} style={styles.msgBtn}>
+                        <Ionicons name="add-circle-outline" size={14} color={COLORS.ivory} />
+                        <Text style={styles.msgBtnText}>New Chat</Text>
+                      </Pressable>
                     </View>
                   )}
                 </LiquidGlass>
@@ -351,12 +530,40 @@ export default function ChatScreen({ navigation }) {
 
           {/* Composer above floating bottom nav */}
           <View style={styles.composerWrap}>
+            {sending && uploadStatus ? (
+              <View style={styles.attachPreview}>
+                <ActivityIndicator size="small" color={COLORS.lime} />
+                <Text style={styles.attachLabel}>{uploadStatus}</Text>
+              </View>
+            ) : null}
+
             {attached && (
               <View style={styles.attachPreview}>
                 <Image source={{ uri: attached.uri }} style={styles.attachThumb} />
-                <Text style={styles.attachLabel}>
-                  {attached.mode === 'skin' ? 'Skin photo attached' : 'Leaf photo attached'}
-                </Text>
+                <View style={{ flex: 1, flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  {['auto', 'plant', 'skin'].map((m) => {
+                    const active = attached.mode === m;
+                    return (
+                      <Pressable
+                        key={m}
+                        onPress={() => setAttached((prev) => (prev ? { ...prev, mode: m } : prev))}
+                        style={[
+                          styles.msgBtn,
+                          active && { backgroundColor: COLORS.lime },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.msgBtnText,
+                            active && { color: '#0E1F15', fontWeight: '700' },
+                          ]}
+                        >
+                          {m === 'auto' ? 'Auto' : m === 'plant' ? 'Leaf' : 'Skin'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
                 <Pressable onPress={() => setAttached(null)}>
                   <Ionicons name="close-circle" size={18} color={COLORS.sage} />
                 </Pressable>
@@ -365,9 +572,9 @@ export default function ChatScreen({ navigation }) {
 
             <LiquidGlass level={3} borderRadius={26} contentStyle={styles.composerRow}>
               <Pressable
-                onPress={() => handleAttachPhoto('plant')}
+                onPress={() => handleAttachPhoto('auto')}
                 style={styles.attachIconBtn}
-                accessibilityLabel="Attach plant leaf photo"
+                accessibilityLabel="Attach plant or skin photo"
               >
                 <Ionicons name="image-outline" size={19} color={COLORS.forest} />
               </Pressable>

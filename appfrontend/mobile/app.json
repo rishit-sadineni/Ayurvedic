@@ -22,6 +22,7 @@
     "android": {
       "package": "com.aurvedha.mobile",
       "permissions": [
+        "android.permission.INTERNET",
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES"
       ],

@@ -19,7 +19,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { getPlantPhoto } from '../assets/plantImages';
 import { useSettings } from '../context/SettingsContext';
-import { checkBackendHealth, fetchPlants, normalizeBaseUrl } from '../services/api';
+import {
+  ADB_REVERSE_API_URL,
+  checkBackendHealth,
+  DEFAULT_EXAMPLE_API_URL,
+  fetchPlants,
+  normalizeBaseUrl,
+  resetChatSession,
+  validateBackendUrl,
+} from '../services/api';
 import BotanicalCanvas from '../components/BotanicalCanvas';
 import { GlassHeader, GlassPillButton, LiquidGlass } from '../components/LiquidGlass';
 import PlantDetailModal from '../components/PlantDetailModal';
@@ -36,7 +44,10 @@ export default function ProfileScreen({ navigation, route }) {
     settings,
     t,
     reports,
+    backendHealth,
+    setBackendHealth,
     updateSettings,
+    rotateConversationId,
     resetSettings,
     clearReports,
     setStagedAiPrompt,
@@ -52,8 +63,12 @@ export default function ProfileScreen({ navigation, route }) {
   const [emailDraft, setEmailDraft] = useState(settings.userEmail);
 
   const [urlDraft, setUrlDraft] = useState(settings.apiBaseUrl);
+  const [urlError, setUrlError] = useState('');
+  const [urlSavedMsg, setUrlSavedMsg] = useState('');
   const [testing, setTesting] = useState(false);
-  const [healthResult, setHealthResult] = useState(null);
+  const [healthResult, setHealthResult] = useState(
+    backendHealth ? { ok: true, data: backendHealth } : null
+  );
 
   useEffect(() => {
     if (route?.params?.initialTab) setSubTab(route.params.initialTab);
@@ -77,16 +92,40 @@ export default function ProfileScreen({ navigation, route }) {
   const myPlants = myPlantIds
     .map((id) => plants.find((p) => p.plantId === id) || { plantId: id, commonName: id, scientificName: 'DIMPSAR record' });
 
+  const handleSaveUrl = async () => {
+    setUrlSavedMsg('');
+    const checked = validateBackendUrl(urlDraft);
+    if (!checked.ok) {
+      setUrlError(checked.error);
+      return;
+    }
+    setUrlError('');
+    setUrlDraft(checked.normalized);
+    await updateSettings({ apiBaseUrl: checked.normalized });
+    setBackendHealth(null);
+    setHealthResult(null);
+    setUrlSavedMsg(`Saved: ${checked.normalized}`);
+  };
+
   const handleTestConnection = async () => {
+    setUrlSavedMsg('');
+    const checked = validateBackendUrl(urlDraft);
+    if (!checked.ok) {
+      setUrlError(checked.error);
+      setHealthResult({ ok: false, error: checked.error });
+      return;
+    }
+    setUrlError('');
+    setUrlDraft(checked.normalized);
     setTesting(true);
     setHealthResult(null);
-    const target = normalizeBaseUrl(urlDraft.trim() || settings.apiBaseUrl);
-    setUrlDraft(target);
-    await updateSettings({ apiBaseUrl: target });
     try {
-      const data = await checkBackendHealth(target);
+      const data = await checkBackendHealth(checked.normalized);
+      await updateSettings({ apiBaseUrl: checked.normalized });
+      setBackendHealth(data);
       setHealthResult({ ok: true, data });
     } catch (err) {
+      setBackendHealth(null);
       setHealthResult({ ok: false, error: err.message });
     } finally {
       setTesting(false);
@@ -102,6 +141,10 @@ export default function ProfileScreen({ navigation, route }) {
         onPress: async () => {
           await AsyncStorage.removeItem('aurvedha_mobile_chat_v2');
           await clearReports();
+          if (settings.conversationId) {
+            resetChatSession(settings.apiBaseUrl, settings.conversationId).catch(() => {});
+          }
+          await rotateConversationId();
         },
       },
     ]);
@@ -280,28 +323,81 @@ export default function ProfileScreen({ navigation, route }) {
 
               <LiquidGlass level={2} borderRadius={22} contentStyle={{ padding: 16, gap: 10 }}>
                 <Text style={styles.secHeading}>{t.profile.backendTitle}</Text>
+                <Text style={styles.backendMeta}>
+                  Current saved URL: {settings.apiBaseUrl}
+                </Text>
                 <TextInput
                   value={urlDraft}
-                  onChangeText={setUrlDraft}
+                  onChangeText={(txt) => {
+                    setUrlDraft(txt);
+                    if (urlError) setUrlError('');
+                    if (urlSavedMsg) setUrlSavedMsg('');
+                  }}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  keyboardType="url"
                   placeholder="https://your-tunnel.trycloudflare.com/api"
                   placeholderTextColor={COLORS.muted}
-                  style={styles.urlInput}
+                  style={[styles.urlInput, urlError && { borderColor: COLORS.redBorder }]}
                 />
-                <GlassPillButton
-                  variant="emerald"
-                  title={testing ? 'Testing...' : t.profile.testConnection}
-                  onPress={handleTestConnection}
-                  disabled={testing}
-                  icon={
-                    testing ? (
-                      <ActivityIndicator size="small" color="#0F1B0D" />
-                    ) : (
-                      <Ionicons name="pulse" size={16} color="#0F1B0D" />
-                    )
-                  }
-                />
+                {urlError ? (
+                  <Text style={{ color: COLORS.redText, fontSize: 12 }}>{urlError}</Text>
+                ) : null}
+                {urlSavedMsg ? (
+                  <Text style={{ color: COLORS.lime, fontSize: 12 }}>{urlSavedMsg}</Text>
+                ) : null}
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  <Pressable
+                    onPress={() => {
+                      setUrlDraft(ADB_REVERSE_API_URL);
+                      setUrlError('');
+                      setUrlSavedMsg('');
+                    }}
+                    style={styles.presetChip}
+                  >
+                    <Text style={styles.presetChipText}>USB (adb reverse)</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setUrlDraft(DEFAULT_EXAMPLE_API_URL);
+                      setUrlError('');
+                      setUrlSavedMsg('');
+                    }}
+                    style={styles.presetChip}
+                  >
+                    <Text style={styles.presetChipText}>Wi-Fi Example</Text>
+                  </Pressable>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <GlassPillButton
+                    variant="glass"
+                    title={t.profile.save}
+                    onPress={handleSaveUrl}
+                    disabled={testing}
+                    style={{ flex: 1 }}
+                  />
+                  <GlassPillButton
+                    variant="emerald"
+                    title={testing ? 'Testing...' : t.profile.testConnection}
+                    onPress={handleTestConnection}
+                    disabled={testing}
+                    style={{ flex: 1.4 }}
+                    icon={
+                      testing ? (
+                        <ActivityIndicator size="small" color="#0F1B0D" />
+                      ) : (
+                        <Ionicons name="pulse" size={16} color="#0F1B0D" />
+                      )
+                    }
+                  />
+                </View>
+
+                <Text style={styles.backendHint}>
+                  USB debugging: run `adb reverse tcp:8000 tcp:8000` and use http://127.0.0.1:8000/api. For Wi-Fi, replace with your PC LAN IPv4 address.
+                </Text>
+
                 {healthResult && (
                   <View
                     style={[
@@ -311,17 +407,31 @@ export default function ProfileScreen({ navigation, route }) {
                       },
                     ]}
                   >
-                    <Text
-                      style={{
-                        color: healthResult.ok ? COLORS.lime : COLORS.redText,
-                        fontSize: 12,
-                        fontWeight: '700',
-                      }}
-                    >
-                      {healthResult.ok
-                        ? `Connected • ${healthResult.data?.backend || 'Backend'}: ${healthResult.data?.status || 'ok'} (${healthResult.data?.datasets_ready?.plant_species || 391} species)`
-                        : healthResult.error}
-                    </Text>
+                    {healthResult.ok ? (
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ color: COLORS.lime, fontSize: 12, fontWeight: '700' }}>
+                          Connected • {healthResult.data?.backend || 'rust-axum'} v{healthResult.data?.version || '?'} ({healthResult.data?.database || 'sqlite'})
+                        </Text>
+                        <Text style={styles.backendDetail}>
+                          Models: DomainNet {healthResult.data?.models_ready?.plant_domain_net ? 'Ready' : 'Off'} • BioCLIP {healthResult.data?.models_ready?.plant_bioclip_2_5 ? 'Ready' : 'Off'} • Skin {healthResult.data?.models_ready?.skin_densenet201_onnx ? 'Ready' : 'Off'}
+                        </Text>
+                        <Text style={styles.backendDetail}>
+                          Datasets: {healthResult.data?.datasets_ready?.plant_species ?? 0} species • {healthResult.data?.datasets_ready?.monographs ?? 0} monographs • {healthResult.data?.datasets_ready?.skin_conditions ?? 0} skin • {healthResult.data?.datasets_ready?.symptom_records ?? 0} symptoms
+                        </Text>
+                        <Text style={styles.backendDetail}>
+                          RAG: {healthResult.data?.models_ready?.hybrid_rag ? 'On' : 'Off'} • Gemini: {healthResult.data?.models_ready?.gemini_configured ? 'Configured' : 'Local fallback'}
+                        </Text>
+                        {Array.isArray(healthResult.data?.lan_urls) && healthResult.data.lan_urls.length > 0 ? (
+                          <Text style={styles.backendDetail}>
+                            Server LAN: {healthResult.data.lan_urls.join(', ')}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text style={{ color: COLORS.redText, fontSize: 12, fontWeight: '700' }}>
+                        Connection failed: {healthResult.error}
+                      </Text>
+                    )}
                   </View>
                 )}
               </LiquidGlass>
@@ -601,6 +711,33 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
     backgroundColor: 'rgba(14, 31, 21, 0.65)',
+  },
+  backendMeta: {
+    color: COLORS.sage,
+    fontSize: 11,
+  },
+  backendHint: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  backendDetail: {
+    color: COLORS.sage,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  presetChip: {
+    backgroundColor: 'rgba(24, 61, 40, 0.65)',
+    borderWidth: 1,
+    borderColor: 'rgba(220, 233, 197, 0.24)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  presetChipText: {
+    color: COLORS.ivory,
+    fontSize: 11,
+    fontWeight: '600',
   },
   switchRow: {
     flexDirection: 'row',
