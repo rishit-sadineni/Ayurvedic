@@ -44,6 +44,47 @@ Open **http://127.0.0.1:8000/** in your browser (API endpoint summary: **http://
 
 ---
 
+## Run Servers Standalone for Mobile App (4G/5G / Away from PC)
+
+You can run the Rust backend and Expo mobile server directly in your own terminals with no IDE or AI assistant open. Keep the terminal windows open and prevent the PC from sleeping while using your phone remotely.
+
+### Option A — Windows Native (`start-desktop-for-phone.ps1`)
+
+**Terminal 1 — Rust Backend + Cloudflare HTTPS Tunnel:**
+```powershell
+cd <repo-root>
+.\start-desktop-for-phone.ps1
+```
+*(Requires `rust-backend\target\release\ayurvedic-rust-backend.exe` and `cloudflared` installed.)*
+
+### Option B — WSL 2 (Linux Release Binary + Cloudflare HTTPS Tunnel)
+
+If Rust is built inside WSL 2 instead of native Windows, run the standalone launcher script:
+```powershell
+# Terminal 1 — Rust backend (:8000) + Cloudflare HTTPS Quick Tunnel
+wsl -e bash /mnt/d/aushiq-server/start-remote.sh
+# (Or double-click: D:\aushiq-server\start-aushiq-backend.bat)
+```
+
+### Terminal 2 — Mobile App Server (Expo Dev Client over 4G/5G)
+
+Only needed while using the Expo Dev Client (not needed after building a standalone APK with EAS Build):
+```powershell
+cd <repo-root>\appfrontend\mobile
+npx expo start --tunnel ngrok --port 8081
+# (Or double-click: D:\aushiq-server\start-expo-remote.bat)
+```
+
+### Connect the Phone App
+1. Copy the `https://*.trycloudflare.com` URL printed by Terminal 1 and append `/api`.
+2. On your phone, open **AUSHIQ → Settings → Backend & ML Connection**.
+3. Paste `https://<your-tunnel>.trycloudflare.com/api`, tap **Save**, then tap **Test Connection**.
+4. Confirm it displays `Connected • rust-axum v0.2.0`.
+
+> **Note:** Free `trycloudflare.com` quick tunnel URLs change each time you restart Terminal 1 — simply paste the new URL into **Settings → Backend & ML Connection** and tap **Save**. For local USB debugging instead, run `adb reverse tcp:8000 tcp:8000` and use `http://127.0.0.1:8000/api`.
+
+---
+
 ## Quick Start — Preserved Python Backend
 
 ```powershell
