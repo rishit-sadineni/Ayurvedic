@@ -20,6 +20,7 @@ interface AppContextValue {
   savedPlantIds: string[];
   toggleSavePlant: (plantId: string) => void;
   savedPlants: AyurvedicPlant[];
+  knowledgePlants: AyurvedicPlant[];
   reports: AnalysisReport[];
   addReport: (report: Omit<AnalysisReport, 'id' | 'createdAt'>) => AnalysisReport;
   deleteReport: (id: string) => Promise<void>;
@@ -81,6 +82,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [knowledgePlants, setKnowledgePlants] = useState<AyurvedicPlant[]>(AYURVEDIC_PLANTS);
   const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'offline'>('checking');
   const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
@@ -95,6 +97,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       await ayurvedaApi.checkHealth();
       setBackendStatus('connected');
+      try {
+        const [kbRows, dbReports] = await Promise.all([
+          ayurvedaApi.getKnowledgeBase().catch(() => null),
+          ayurvedaApi.getReports().catch(() => null),
+        ]);
+        if (Array.isArray(kbRows) && kbRows.length > 0) {
+          // Keep rich curated top entries (with local 3D/hero images) first, merged with real API rows
+          const curatedBySci = new Map(
+            AYURVEDIC_PLANTS.map((p) => [p.scientificName.toLowerCase(), p])
+          );
+          const merged = kbRows.map((row) => {
+            const curated = curatedBySci.get((row.scientificName || '').toLowerCase());
+            return curated
+              ? {
+                  ...row,
+                  imageUrl: curated.imageUrl,
+                  doshaEffect: curated.doshaEffect,
+                  rasa: curated.rasa,
+                  virya: curated.virya,
+                  vipaka: curated.vipaka,
+                }
+              : row;
+          });
+          setKnowledgePlants(merged);
+        }
+        if (Array.isArray(dbReports) && dbReports.length > 0) {
+          setReports(dbReports);
+        }
+      } catch {
+        // Non-fatal hydration error
+      }
     } catch {
       setBackendStatus('offline');
     }
@@ -147,7 +180,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, []);
 
-  const savedPlants = AYURVEDIC_PLANTS.filter((p) => savedPlantIds.includes(p.id));
+  const savedPlants = knowledgePlants.filter((p) => savedPlantIds.includes(p.id));
 
   const addReport = useCallback((report: Omit<AnalysisReport, 'id' | 'createdAt'>): AnalysisReport => {
     const now = new Date();
@@ -165,7 +198,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setReports((prev) => [created, ...prev]);
 
-    void ayurvedaApi.saveReport(report).catch(() => {
+    void ayurvedaApi.saveReport(created).catch(() => {
       // Local state still retains saved report if backend is offline
     });
 
@@ -257,6 +290,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         savedPlantIds,
         toggleSavePlant,
         savedPlants,
+        knowledgePlants,
         reports,
         addReport,
         deleteReport,

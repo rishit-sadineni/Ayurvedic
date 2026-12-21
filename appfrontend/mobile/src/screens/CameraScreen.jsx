@@ -84,10 +84,11 @@ export default function CameraScreen({ navigation, route }) {
     setError('');
     setResult(null);
     try {
+      const lang = settings.language || settings.chatLanguage || 'en';
       const data =
         scanType === 'skin'
-          ? await analyzeSkinPhoto(settings.apiBaseUrl, uri)
-          : await analyzePlantPhoto(settings.apiBaseUrl, uri);
+          ? await analyzeSkinPhoto(settings.apiBaseUrl, uri, lang)
+          : await analyzePlantPhoto(settings.apiBaseUrl, uri, lang);
       setResult(data);
 
       const top =
@@ -491,6 +492,13 @@ export default function CameraScreen({ navigation, route }) {
                 </View>
               </View>
 
+              {result?.oodWarning ? (
+                <View style={[styles.xaiBox, { borderColor: COLORS.redBorder || 'rgba(245,201,78,0.45)' }]}>
+                  <Text style={[styles.xaiTitle, { color: COLORS.sun }]}>Domain & Confidence Notice</Text>
+                  <Text style={styles.xaiCopy}>{result.oodWarning}</Text>
+                </View>
+              ) : null}
+
               {(mode === 'skin' ? skinPreds : plantPreds).map((item, idx) => (
                 <View key={idx} style={styles.predCard}>
                   <View style={styles.predRow}>
@@ -502,8 +510,23 @@ export default function CameraScreen({ navigation, route }) {
                     </Text>
                   </View>
                   <Text style={styles.predSub}>
-                    {item.scientific_name || item.condition_id || item.plant_id}
+                    {[item.scientific_name || item.condition_id, item.plant_id].filter(Boolean).join(' · ')}
                   </Text>
+                  {(item.ayurvedic_name || item.telugu_name || item.sanskrit_name) ? (
+                    <Text style={[styles.predSub, { marginTop: 2 }]}>
+                      {[
+                        item.sanskrit_name && `Sanskrit: ${item.sanskrit_name}`,
+                        item.telugu_name && `Telugu: ${item.telugu_name}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  ) : null}
+                  {item.morphology?.shape ? (
+                    <Text style={[styles.predSub, { marginTop: 2 }]}>
+                      Morphology: {item.morphology.shape}{item.morphology.margin ? `, ${item.morphology.margin}` : ''}
+                    </Text>
+                  ) : null}
                 </View>
               ))}
 

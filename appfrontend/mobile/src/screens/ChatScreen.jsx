@@ -192,7 +192,7 @@ export default function ChatScreen({ navigation }) {
     try {
       const data = await analyzeChatQuery(settings.apiBaseUrl, {
         symptomText: queryText,
-        language: settings.chatLanguage || 'auto',
+        language: settings.language || settings.chatLanguage || 'en',
         imageUri: currentAttach?.uri || null,
         imageMode: currentAttach?.mode || 'plant',
       });

@@ -44,7 +44,9 @@ fn main() {
                 i += 2;
             }
             "--help" | "-h" => {
-                println!("Usage: test_a1_cli [--plant <path>] [--skin <path>] [--text <symptom text>]");
+                println!(
+                    "Usage: test_a1_cli [--plant <path>] [--skin <path>] [--text <symptom text>]"
+                );
                 return;
             }
             other => {
@@ -54,12 +56,24 @@ fn main() {
         }
     }
 
-    let plant_bytes = plant_path.as_ref().map(|p| fs::read(p).expect("Failed to read plant image"));
-    let plant_name = plant_path.as_ref().and_then(|p| Path::new(p).file_name()).and_then(|n| n.to_str()).map(|s| s.to_string());
+    let plant_bytes = plant_path
+        .as_ref()
+        .map(|p| fs::read(p).expect("Failed to read plant image"));
+    let plant_name = plant_path
+        .as_ref()
+        .and_then(|p| Path::new(p).file_name())
+        .and_then(|n| n.to_str())
+        .map(|s| s.to_string());
     let plant_mime = plant_path.as_ref().and_then(|p| guess_mime(Path::new(p)));
 
-    let skin_bytes = skin_path.as_ref().map(|p| fs::read(p).expect("Failed to read skin image"));
-    let skin_name = skin_path.as_ref().and_then(|p| Path::new(p).file_name()).and_then(|n| n.to_str()).map(|s| s.to_string());
+    let skin_bytes = skin_path
+        .as_ref()
+        .map(|p| fs::read(p).expect("Failed to read skin image"));
+    let skin_name = skin_path
+        .as_ref()
+        .and_then(|p| Path::new(p).file_name())
+        .and_then(|n| n.to_str())
+        .map(|s| s.to_string());
     let skin_mime = skin_path.as_ref().and_then(|p| guess_mime(Path::new(p)));
 
     let out = run_a1(
@@ -73,7 +87,10 @@ fn main() {
         None,
     );
 
-    println!("{}", serde_json::to_string_pretty(&out).expect("serialize A1Output"));
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&out).expect("serialize A1Output")
+    );
     if !out.valid {
         std::process::exit(1);
     }

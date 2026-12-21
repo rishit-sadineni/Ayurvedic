@@ -14,7 +14,7 @@ use ort::value::TensorRef;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use super::{get_or_init_ort_env, round4, softmax};
+use super::{decode_image_with_exif, get_or_init_ort_env, round4, softmax};
 
 #[derive(Debug, Error)]
 pub enum SkinModelError {
@@ -170,7 +170,7 @@ impl SkinEngine {
         image_bytes: &[u8],
         top_k: usize,
     ) -> Result<SkinAnalysisResult, SkinModelError> {
-        let img = image::load_from_memory(image_bytes).map_err(|e| {
+        let img = decode_image_with_exif(image_bytes).map_err(|e| {
             SkinModelError::Image(format!("Failed to decode skin image bytes: {e}"))
         })?;
         self.predict_image(&img, top_k)
@@ -181,10 +181,8 @@ impl SkinEngine {
         path: &Path,
         top_k: usize,
     ) -> Result<SkinAnalysisResult, SkinModelError> {
-        let img = image::open(path).map_err(|e| {
-            SkinModelError::Image(format!("Failed to open {}: {e}", path.display()))
-        })?;
-        self.predict_image(&img, top_k)
+        let bytes = fs::read(path)?;
+        self.predict_bytes(&bytes, top_k)
     }
 
     pub fn predict_image(

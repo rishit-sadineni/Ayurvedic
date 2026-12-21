@@ -95,7 +95,13 @@ export const PlantIdentificationPage: React.FC = () => {
     setActionFeedback(null);
 
     try {
-      const apiRes = await ayurvedaApi.identifyPlant(selectedFile);
+      const apiLang =
+        userProfile.preferences.language === 'Telugu'
+          ? 'te'
+          : userProfile.preferences.language === 'Hindi'
+            ? 'hi'
+            : 'en';
+      const apiRes = await ayurvedaApi.identifyPlant(selectedFile, apiLang);
       setResult(apiRes);
       setLatestIdentification(apiRes);
     } catch (err) {
@@ -353,6 +359,13 @@ export const PlantIdentificationPage: React.FC = () => {
                 </div>
               )}
 
+              {result.oodWarning && (
+                <div className="flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <span>{result.oodWarning}</span>
+                </div>
+              )}
+
               {actionFeedback && (
                 <div className="flex items-center gap-2 rounded-2xl bg-[#E8EFE5] px-4 py-2.5 text-xs font-medium text-[#183D32]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -370,9 +383,16 @@ export const PlantIdentificationPage: React.FC = () => {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#E8EFE5] px-3 py-1 text-xs font-semibold text-[#183D32]">
-                        {result.confidence}% {strings.confidenceMatch}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-[#E8EFE5] px-3 py-1 text-xs font-semibold text-[#183D32]">
+                          {result.confidence}% {strings.confidenceMatch}
+                        </span>
+                        {result.plantId && (
+                          <span className="rounded-full bg-[#F7F5ED] px-2.5 py-1 text-[11px] font-mono font-semibold text-[#397A5B]">
+                            {result.plantId}
+                          </span>
+                        )}
+                      </div>
                       <span className="text-xs font-medium text-[#77877C]">
                         {strings.familyLabel}: {result.family}
                       </span>
@@ -382,6 +402,17 @@ export const PlantIdentificationPage: React.FC = () => {
                       {result.commonName}
                     </h2>
                     <p className="text-sm italic text-[#397A5B]">{result.scientificName}</p>
+
+                    {(result.regionalNames?.sanskrit || result.regionalNames?.telugu) && (
+                      <p className="mt-1 text-xs text-[#77877C]">
+                        {[
+                          result.regionalNames?.sanskrit && `Sanskrit: ${result.regionalNames.sanskrit}`,
+                          result.regionalNames?.telugu && `Telugu: ${result.regionalNames.telugu}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
 
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       <div className="rounded-xl bg-[#F7F5ED] px-3 py-2">
@@ -395,6 +426,19 @@ export const PlantIdentificationPage: React.FC = () => {
                         </span>
                       </div>
                     </div>
+
+                    {result.topCandidates && result.topCandidates.length > 1 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {result.topCandidates.slice(0, 3).map((c, idx) => (
+                          <span
+                            key={`${c.scientificName}-${idx}`}
+                            className="rounded-full bg-[#F7F5ED] border border-[#183D32]/10 px-2.5 py-1 text-[11px] text-[#26332D]"
+                          >
+                            #{idx + 1} {c.commonName || c.scientificName} ({c.confidence}%)
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

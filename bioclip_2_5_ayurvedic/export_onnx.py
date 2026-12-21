@@ -104,9 +104,12 @@ def main() -> None:
     base = Path(__file__).resolve().parent
     ckpt_path = base / "models" / "bioclip25_ayurvedic_391.pt"
     out_dir = base / "models" / "onnx"
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    # Remove only stale BioCLIP exports while preserving companion models (e.g. plant_domain_detector.onnx)
+    for stale in out_dir.glob("bioclip25_*"):
+        stale.unlink(missing_ok=True)
+    for fname in ["vocab.json", "merges.txt", "ayurvedic_metadata.json"]:
+        (out_dir / fname).unlink(missing_ok=True)
 
     try:
         snapshot_download(REPO_ID, local_files_only=True)

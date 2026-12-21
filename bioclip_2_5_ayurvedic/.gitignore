@@ -12,4 +12,7 @@ reference_library/
 bioclip-dsh-rust/target/
 
 # Multi-GB ONNX weights & runtime DLLs (regenerate via: python export_onnx.py)
-models/onnx/
+# Keep lightweight plant_domain_detector ONNX (~10 MB) tracked in repo
+models/onnx/*
+!models/onnx/plant_domain*
+domain_data/

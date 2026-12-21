@@ -16,7 +16,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use super::{get_or_init_ort_env, round4, softmax};
+use super::{decode_image_with_exif, get_or_init_ort_env, round4, softmax};
 
 pub const BIOCLIP_IMAGE_SIZE: u32 = 224;
 pub const CLIP_MEAN: [f32; 3] = [0.48145466, 0.4578275, 0.40821073];
@@ -397,13 +397,15 @@ impl BioClipEngine {
         // Precompute domain-check, 4-class OOD domain, open-set taxon, and descriptive skin-feature text embeddings,
         // then drop text_session to keep RAM lean.
         let domain_prompts = [
-            "a botanical photograph of a plant, leaf, flower, herb, fruit, seed, bark, or tree",
-            "a non-plant photograph of human skin, a person, face, animal, building, text, or manufactured object",
+            "a botanical photograph of a plant, colorful flower petals, green leaf, medicinal herb, cactus, fruit, bark, or tree",
+            "a non-plant photograph of human arm skin, a person, vehicle, coffee mug, building, text screenshot, or manufactured object",
         ];
+        // Note: deliberately avoid color words like "redness" in skin prompt so crimson/pink flowers
+        // (Hibiscus, Rose, Lotus) are never misrouted into the skin domain by single-word prompt overlap.
         let four_domain_prompts = [
-            "a botanical photograph of a plant, leaf, herb, flower, cactus, succulent, tree, or foliage",
-            "a close-up photograph of human skin, arm, hand, face, rash, redness, acne, or skin texture",
-            "a photograph of a car, vehicle, coffee mug, furniture, laptop, building, or manufactured object",
+            "a botanical photograph of a living plant, vibrant flower petals with stamens, green leaf, herb, cactus, succulent, tree, or garden foliage",
+            "a clinical photograph of human dermatology skin lesion on arm, face, torso, palm, or body epidermis",
+            "a photograph of a car, vehicle, coffee mug, furniture, laptop, brick building, text UI screenshot, or manufactured object",
             "an unreadable severely blurry, solid blank, pitch black, or overexposed photograph",
         ];
         let taxon_specs: &[(&str, &str, &str)] = &[
@@ -572,7 +574,7 @@ impl BioClipEngine {
         image_bytes: &[u8],
         top_k: usize,
     ) -> Result<BioClipClassificationResult, BioClipError> {
-        let img = image::load_from_memory(image_bytes)
+        let img = decode_image_with_exif(image_bytes)
             .map_err(|e| BioClipError::Image(format!("Failed to decode plant image bytes: {e}")))?;
         self.predict_image(&img, top_k)
     }
@@ -582,9 +584,8 @@ impl BioClipEngine {
         path: &Path,
         top_k: usize,
     ) -> Result<BioClipClassificationResult, BioClipError> {
-        let img = image::open(path)
-            .map_err(|e| BioClipError::Image(format!("Failed to open {}: {e}", path.display())))?;
-        self.predict_image(&img, top_k)
+        let bytes = fs::read(path)?;
+        self.predict_bytes(&bytes, top_k)
     }
 
     /// Decode once and execute a single BioCLIP 2.5 ViT-H visual pass yielding BOTH
@@ -594,7 +595,7 @@ impl BioClipEngine {
         image_bytes: &[u8],
         top_k: usize,
     ) -> Result<BioClipSinglePassInspection, BioClipError> {
-        let decoded_image = image::load_from_memory(image_bytes)
+        let decoded_image = decode_image_with_exif(image_bytes)
             .map_err(|e| BioClipError::Image(format!("Failed to decode image bytes: {e}")))?;
         let classification = self.predict_image(&decoded_image, top_k)?;
         Ok(BioClipSinglePassInspection {
@@ -608,7 +609,7 @@ impl BioClipEngine {
         &self,
         image_bytes: &[u8],
     ) -> Result<ImageDomainObservation, BioClipError> {
-        let img = image::load_from_memory(image_bytes)
+        let img = decode_image_with_exif(image_bytes)
             .map_err(|e| BioClipError::Image(format!("Failed to decode image bytes: {e}")))?;
         let pixel_values = preprocess_bioclip_dynamic(&img)?;
         let base_emb = {
@@ -628,7 +629,9 @@ impl BioClipEngine {
     }
 
     fn score_base_embedding(&self, img: &DynamicImage, base_emb: &[f32]) -> ImageDomainObservation {
-        let scale = self.metadata.base_logit_scale;
+        // Clamp zero-shot domain temperature scale so single-prompt dot-product margins
+        // cannot collapse into extreme 99%/1% spikes (domain calibration best practice).
+        let scale = self.metadata.base_logit_scale.min(30.0);
         let four_scaled: Vec<f32> = self
             .four_domain_embeddings
             .iter()
