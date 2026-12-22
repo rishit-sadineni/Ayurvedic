@@ -1,0 +1,291 @@
+================================================================================
+AUSHIQ — Nature Meets Intelligence (formerly AURVEDHA / Ayurvedic AI)
+Complete Single-File Project Knowledge Base for AI Assistants & Developers
+================================================================================
+Repository: https://github.com/rishit-sadineni/Ayurvedic.git
+Active / Latest Branch: integration/aurvedha-unified
+Last Updated: 2026-12-22
+
+1. IMPORTANT BRANCH WARNING
+--------------------------------------------------------------------------------
+- DO NOT assume `main` has the latest unified mobile/desktop/backend work.
+- The latest unified codebase is on branch: `integration/aurvedha-unified`
+- Key features only on `integration/aurvedha-unified`:
+  * AUSHIQ rebrand ("Nature Meets Intelligence") with lotus logo
+  * Unified Rust Axum backend v0.2.0 with mobile & desktop compatibility adapters
+  * PlantDomainNet ONNX domain detector (`plant_domain_detector.onnx`)
+  * Hybrid RAG (`rust-backend/src/rag/mod.rs`) + EuropePMC/PubMed research
+  * Google Gemini Vision / synthesis fallback (`rust-backend/src/llm/gemini.rs`)
+  * Multi-plant pipeline (`rust-backend/src/multi_plant.rs`)
+  * Redesigned React Native / Expo mobile app (`appfrontend/mobile`) with
+    leaf/skin flows, camera zoom, Ayurvedic leaf remedies with plant images,
+    light/dark/auto themes, and English/Telugu/Hindi localization
+  * Standalone remote launch script (`start-desktop-for-phone.ps1`)
+  * Redesigned desktop UI (`java-frontend` referenced in routes/adapters)
+- Note: Other remote branches at time of writing:
+  `main`, `feature/rust-agent-pipeline`, `fix/rust-llm-status-and-onnx`,
+  `fix/rust-pipeline-review-issues`, `integration/aurvedha-unified`.
+
+2. PROJECT PURPOSE & MEDICAL DISCLAIMER
+--------------------------------------------------------------------------------
+AUSHIQ is an educational, botanical, and clinical decision-support research
+platform combining:
+  - Medicinal plant / leaf identification (391 botanical species + open-world fallback)
+  - Skin condition visual screening (12 clinical skin categories + Ayurvedic leaf remedies)
+  - Symptom text triage (1,700 structured NLP records, multilingual EN/TE/HI support)
+  - Grounded Ayurvedic knowledge base & monographs (391 monographs, safety/contraindications)
+  - Explainable AI (XAI) reasoning with full multi-agent trace (`A1`..`A6`, `HybridRAG`, `Gemini`)
+
+DISCLAIMER: Outputs are for educational, botanical, and decision-support research
+only. They do NOT constitute confirmed medical diagnoses or prescriptions.
+Always consult qualified healthcare and botanical professionals.
+
+3. REPOSITORY STRUCTURE
+--------------------------------------------------------------------------------
+Ayurvedic/
+├── knowledge.txt               # This file — single-file project context for AIs
+├── README.md                   # Quick start & standalone remote server instructions
+├── .env.example                # Template for GEMINI_API_KEY / GEMINI_MODEL (never commit .env!)
+├── start-desktop-for-phone.ps1 # Windows script: Rust backend (:8000) + Cloudflare tunnel
+├── requirements.txt            # Python backend / ML inference dependencies
+│
+├── rust-backend/               # ACTIVE PRODUCTION BACKEND (Rust + Axum, port 8000)
+│   ├── Cargo.toml              # Deps include axum, tokio, ort (ONNX), sqlx (sqlite), reqwest, base64, dotenvy
+│   └── src/
+│       ├── main.rs / lib.rs / config.rs / context.rs
+│       ├── orchestrator.rs     # Coordinates A1–A6, ONNX models, Hybrid RAG, Gemini, SQLite
+│       ├── multi_plant.rs      # Multi-image / multi-plant handling
+│       ├── ood_local.rs        # Local out-of-domain / open-world checks
+│       ├── agents/             # a1.rs .. a6.rs + a4_fusion.rs
+│       ├── api/
+│       │   ├── routes.rs       # All /api/v1/*, /api/* mobile & desktop routes
+│       │   ├── adapters.rs     # Mobile (AUSHIQ app) & Desktop compatibility adapters
+│       │   └── schemas.rs      # Request/response types
+│       ├── models/
+│       │   ├── bioclip.rs      # BioCLIP 2.5 Huge ONNX inference (391 species)
+│       │   ├── plant_domain.rs # PlantDomainNet ONNX plant vs non-plant gate
+│       │   └── skin.rs         # DenseNet201 ONNX inference (12 skin classes)
+│       ├── knowledge/mod.rs    # Species catalog, monographs, safety checks
+│       ├── rag/mod.rs          # Hybrid RAG retrieval + PubMed/EuropePMC integration
+│       ├── llm/gemini.rs       # Google Gemini Vision & synthesis fallback
+│       ├── qa/mod.rs           # Deterministic local Q&A
+│       ├── db/mod.rs           # SQLite persistence (`data/rust_backend.sqlite`)
+│       ├── tools/mod.rs        # SSRF-protected web search / webpage reader
+│       └── logging/mod.rs      # `data/logs/application.log`, `agent_execution.log`, `errors.log`
+│
+├── appfrontend/
+│   ├── mobile/                 # ACTIVE MOBILE APP — Expo Dev Client / React Native
+│   │   ├── App.js / app.json   # Name: "AUSHIQ", Android package: `com.aurvedha.mobile`
+│   │   ├── metro.config.js     # Proxies `/api/*` on port 8081 -> Rust backend `127.0.0.1:8000`
+│   │   └── src/
+│   │       ├── services/api.js # Calls /api/health, /api/plants, /api/analyze/* (upload timeout 120s)
+│   │       ├── context/SettingsContext.jsx # Saved apiBaseUrl, theme, language, favorites, reports
+│   │       ├── i18n/translations.js        # English, Telugu, Hindi UI translations
+│   │       ├── screens/        # HomeScreen, CameraScreen, ChatScreen, ExploreScreen, ProfileScreen, SettingsScreen
+│   │       └── components/     # LeafResultView, SkinResultView, SkinRegionSelector, PlantDetailModal,
+│   │                           # SafetyNoticeCard, BotanicalCanvas, GlassBottomNav, LiquidGlass
+│   ├── backend/                # Legacy Phase-1 Node/Express server (NOT active; Rust replaces it)
+│   ├── frontend/               # Legacy React/Vite web frontend
+│   └── ml-service/             # Legacy Python ML microservice
+│
+├── backend/                    # Preserved FastAPI Python backend (secondary/reference)
+├── frontend/                   # Simple single-session web chat UI served at http://127.0.0.1:8000/
+├── ayurvedic_kb/               # Ayurvedic knowledge base assets
+├── medicinal_plant_dataset/    # 4,993 RGB leaf/plant images across 391 species + species_catalog.csv
+├── skin_condition_dataset/     # 7,951 RGB images across 12 skin classes + DenseNet201 (.pt & .onnx)
+├── symptom_text_dataset/       # 1,700 deduplicated symptom-to-triage records (309 conditions)
+├── bioclip_2_5_ayurvedic/      # BioCLIP 2.5 Huge checkpoint + ONNX exports + PlantDomainNet ONNX
+├── samples/                    # Sample plant/skin/domain evaluation images
+└── data/                       # Runtime SQLite DB, logs, and artifacts (generated at runtime)
+
+4. DATASETS & ML MODELS
+--------------------------------------------------------------------------------
+1) Medicinal Plant Identification (`bioclip_2_5_ayurvedic/` + `medicinal_plant_dataset/`)
+   - Model: BioCLIP 2.5 Huge (`imageomics/bioclip-2.5-vith14`, ViT-H/14), WiSE-FT alpha=0.80
+   - Dataset: 4,993 RGB JPEGs (train: 3,934 | val: 553 | test: 506) across 391 species
+     (Sources: Pl@ntNet-300K, Indian Medicinal Leaves DIMPSAR-40, AI-MedLeafX Raw)
+   - ONNX files in `bioclip_2_5_ayurvedic/models/onnx/`:
+     * `bioclip25_visual.onnx` + `.data` (~2.69 GB)
+     * `bioclip25_text.onnx` + `.data` (~1.42 GB)
+     * `plant_domain_detector.onnx` (~18.6 MB) + `plant_domain_metadata.json`
+     * `ayurvedic_metadata.json`, `vocab.json`, `merges.txt`, `onnxruntime.dll`
+   - Reported checkpoint accuracy: 85.18% Top-1 / 98.02% Top-5 on 506-image test set.
+
+2) Skin Condition Screening (`skin_condition_dataset/`)
+   - Model: DenseNet201 (`288x288`, resize short edge `322`, 2-view TTA, confidence threshold `0.55`)
+   - ONNX: `skin_condition_dataset/models/onnx/skin_densenet201.onnx` (~73.5 MB) + `skin_metadata.json`
+   - Dataset: 7,951 RGB JPEGs across 12 clinical categories:
+     Acne, Contact Dermatitis, Drug Rash, Eczema, Folliculitis, Fungal/Tinea,
+     Herpes, Impetigo, Insect Bite, Psoriasis, Urticaria, Vitiligo.
+   - Note: Skin analysis returns visual match + observable features + Ayurvedic
+     perspective + leaf remedies + clinical safety/red-flag warnings.
+
+3) Symptom Text Triage (`symptom_text_dataset/`)
+   - 1,700 deduplicated symptom descriptions across 309 conditions & 15 clinical categories.
+
+4) Ayurvedic Monographs & Knowledge Base (`ayurvedic_kb/` + `rust-backend/src/knowledge/`)
+   - 391 plant species + 391 structured monographs including Ayurvedic name,
+     family, morphology, traditional uses, contraindications, and drug interactions.
+
+5. MULTI-AGENT PIPELINE (A1–A6 + HybridRAG + Gemini)
+--------------------------------------------------------------------------------
+- A1 (`a1.rs`): Input validation, image quality/size/MIME checks (max 10 MB per image), routing
+- A2 (`a2.rs`): Context extraction & model-exact image preprocessing
+- A4 (`a4.rs`, `a4_fusion.rs`): Skin classification (DenseNet201 ONNX) + symptom triage retrieval
+- A5 (`a5.rs`): Plant identification (PlantDomainNet gate -> BioCLIP 2.5 Huge ONNX -> OOD check)
+- A6 (`a6.rs`): Botanical knowledge mapping, monographs, contraindications & safety checks
+- HybridRAG (`rag/mod.rs`): Local KB + PubMed/EuropePMC peer-reviewed literature retrieval
+- Gemini (`llm/gemini.rs`): Optional cloud Vision & synthesis fallback when `GEMINI_API_KEY` is set
+- A3 (`a3.rs`): Grounded explanation assembly + structured response JSON
+- Example live traces:
+  * In-catalog skin:    `A1 -> A2 -> A4 -> A6 -> HybridRAG -> A3`
+  * Open-world plant:   `A1 -> A2 -> A5 -> OpenWorldVision -> A6 -> HybridRAG -> Gemini -> A3`
+  * Symptom/plant text: `A1 -> A6 -> HybridRAG -> Gemini -> A3`
+
+6. KEY HTTP ENDPOINTS (RUST AXUM BACKEND — PORT 8000)
+--------------------------------------------------------------------------------
+System & Diagnostics:
+  GET  /                           Web chat UI (`frontend/index.html`)
+  GET  /docs                       JSON endpoint summary
+  GET  /api/v1/health              Detailed v1 health
+  GET  /api/health                 Mobile health (`status`, `backend`, `version: "0.2.0"`,
+                                   `models_ready`, `datasets_ready`, `lan_urls`)
+  GET  /api/v1/llm/status          Gemini configuration/model status
+  GET  /api/v1/tools/status        Search/tool status
+  GET  /api/v1/logs/recent         Recent structured logs
+  GET  /api/v1/logs/errors         Error logs
+  GET  /api/v1/logs/{request_id}   Logs for a single request ID
+
+Core v1 Chat & Analysis:
+  POST /api/v1/chat                Multipart chat/analysis
+  POST /api/v1/chat/stream         SSE streaming chat/analysis
+  POST /api/v1/chat/cancel/{id}    Cancel running request
+  POST /api/v1/chat/json           JSON chat
+  GET  /api/v1/chat/history        Session message history (SQLite)
+  POST /api/v1/chat/reset          Clear session
+  POST /api/v1/analyze             Multipart multimodal analysis
+  GET  /api/v1/knowledge/leaf-catalog
+  GET  /api/v1/samples             Sample test cases
+  GET  /api/v1/artifacts/{id}
+
+Mobile App Routes (used by `appfrontend/mobile` via `/api`):
+  GET  /api/plants                 Search/list plants (`?q=...&limit=...`)
+  GET  /api/plants/{id}            Plant detail by ID, scientific name, or common name
+  POST /api/analyze/plant          Multipart field: `leafImage`
+  POST /api/analyze/skin           Multipart field: `skinImage`
+  POST /api/analyze/multimodal     Multipart fields: `leafImage`, `skinImage`, `symptomText`, `language`
+  POST /api/analyze/symptoms       JSON: `{ symptomText, language }`
+  POST /api/recommendations        Alias to symptom/recommendation handler
+
+Desktop Compatibility Routes:
+  POST /api/plants/identify
+  POST /api/symptoms/analyze
+  POST /api/ai/analyze
+  POST /api/chat
+  GET  /api/knowledge-base
+  GET/POST/DELETE /api/reports, DELETE /api/reports/{id}
+  GET/PUT /api/user/profile
+  POST /api/auth/logout
+
+Note: Request body limit is 45 MB (`DefaultBodyLimit::max(45 * 1024 * 1024)`).
+
+7. ENVIRONMENT VARIABLES (`.env` — NEVER COMMIT `.env`)
+--------------------------------------------------------------------------------
+Copy `.env.example` to `.env` in the repository root. `.env` is listed in `.gitignore`.
+Keys:
+  GEMINI_API_KEY=                  # Google AI Studio key (required for Gemini Vision/synthesis)
+  GEMINI_MODEL=gemini-3.1-flash-lite-preview
+  GEMINI_TIMEOUT_SECS=45
+  # GEMINI_API_BASE_URL=https://generativelanguage.googleapis.com
+  # AYURVEDIC_PROJECT_ROOT=<repo-root>   # Defaults to auto-detected repo root
+  # HOST=0.0.0.0                         # Server bind address
+  # PORT=8000                            # Server port
+  # RUST_SQLITE_PATH=...                 # Default: data/rust_backend.sqlite
+
+IMPORTANT: When `GEMINI_API_KEY` is missing, `gemini_configured` is `false`. Local
+ONNX models and Hybrid RAG still work, but open-world plant/skin visual fallback
+and rich Gemini synthesis will NOT run. Always verify `/api/health` reports
+`"gemini_configured": true` and `/api/v1/llm/status` reports `"configured": true`.
+
+8. HOW TO BUILD & RUN THE RUST BACKEND (WINDOWS)
+--------------------------------------------------------------------------------
+1) Prerequisites:
+   - Rust GNU toolchain (`stable-x86_64-pc-windows-gnu`)
+   - MinGW-w64 (GCC) on PATH
+   - Windows gotcha: If the MinGW-w64 directory path contains spaces (e.g.,
+     `C:\Users\IPR CELL\dev-tools\mingw64`), `ld.exe` may fail with:
+       `cannot find C:/Users/IPR: No such file or directory`
+       `...default-manifest.o: No such file or directory`
+     Workaround: Either install WinLibs to a space-free path OR dump GCC specs
+     (`x86_64-w64-mingw32-gcc.exe -dumpspecs`), remove
+     `%{!shared:%:if-exists(default-manifest.o%s)}`, and pass a wrapper script
+     via `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER` using 8.3 short paths.
+
+2) Build release binary:
+   cd rust-backend
+   cargo build --release --bin ayurvedic-rust-backend
+
+3) Run server (from repository root so `.env` and datasets resolve cleanly):
+   $env:AYURVEDIC_PROJECT_ROOT = (Get-Location).Path
+   $env:HOST = "0.0.0.0"
+   $env:PORT = "8000"
+   .\rust-backend\target\release\ayurvedic-rust-backend.exe
+   (Takes ~20–30s on startup to load BioCLIP 2.5 Huge + PlantDomainNet + DenseNet201 ONNX.)
+
+4) Verify:
+   GET http://127.0.0.1:8000/api/health
+   GET http://127.0.0.1:8000/api/v1/llm/status
+
+9. HOW TO CONNECT THE PHONE WIRELESSLY (4G/5G, NO CABLE, NO SHARED WI-FI)
+--------------------------------------------------------------------------------
+The installed Android app `com.aurvedha.mobile` is an **Expo Dev Client**
+(debuggable build) that loads its JS bundle from Expo Metro (:8081) and sends
+API calls to `<apiBaseUrl>` (configured in app Settings or AsyncStorage key
+`aurvedha_mobile_settings_v3`).
+
+Two working remote setups:
+
+Method A — Single Expo ngrok Tunnel (zero extra installs, works over 4G/5G):
+  1. Start Rust backend on `0.0.0.0:8000`.
+  2. In `appfrontend/mobile`:
+       npm install   # ensures `expo-build-properties` is installed
+       npx expo start --dev-client --tunnel ngrok --port 8081
+     (Must pass `--tunnel ngrok` if not logged in to an Expo account;
+      PowerShell users may need `npx.cmd` if script execution policy blocks `npx.ps1`.)
+  3. `appfrontend/mobile/metro.config.js` proxies `/api/*` through port 8081 to
+     `http://127.0.0.1:8000`.
+  4. Use the printed `https://<id>.exp.direct` URL for Expo Dev Client AND
+     `https://<id>.exp.direct/api` as Backend URL in the app.
+  5. Remove any `adb reverse` rules (`adb reverse --remove-all`) so nothing
+     depends on USB when unplugged.
+
+Method B — Cloudflare Quick Tunnel (matches `start-desktop-for-phone.ps1`):
+  1. Run `.\start-desktop-for-phone.ps1` (requires `cloudflared`).
+  2. Copy `https://*.trycloudflare.com/api` into AUSHIQ -> Settings -> Backend & ML Connection.
+  3. Note: Free `trycloudflare.com` URLs change on every restart.
+  4. While still using Expo Dev Client (not a standalone EAS APK), keep Terminal 2
+     running `npx expo start --tunnel ngrok --port 8081`.
+
+USB Debugging Local Alternative:
+  `adb reverse tcp:8000 tcp:8000` and set app Backend URL to `http://127.0.0.1:8000/api`.
+
+10. KNOWN GOTCHAS & CURRENT NOTES (FOR NEXT AI SESSION)
+--------------------------------------------------------------------------------
+- Client timeouts (`appfrontend/mobile/src/services/api.js`):
+  Upload timeout is 120s (`UPLOAD_TIMEOUT_MS = 120000`) because ONNX + Gemini/fallback
+  calls can take 10–50s over mobile networks. Do not lower this below ~60s.
+- Open-world / non-catalog plants:
+  Plants NOT in the 391-species Ayurvedic catalog (for example, ornamental
+  *Strelitzia nicolai* / Giant Bird of Paradise) are accurately identified via
+  BioCLIP 2.5 + OpenWorldVision + Gemini, and `/api/plants/{name}` returns 404
+  because no monograph exists. The current Gemini prompt states they are not in
+  the catalog and should not be used medicinally. The user has expressed wanting
+  richer "uses & details" output (e.g., general/ornamental/traditional uses +
+  safety notes) even for non-catalog plants.
+- Always keep `rust-backend` running from the repo root with `.env` loaded so
+  `GEMINI_API_KEY` is picked up via `dotenvy`.
+- Never commit `.env` or any API keys. Always verify with `git check-ignore -v .env`.
+- Keep the PC awake while serving remote mobile clients over ngrok or Cloudflare tunnels.
+- Remember `appfrontend/mobile/package.json` includes `expo-build-properties` on
+  `integration/aurvedha-unified`; run `npm install` after switching from `main`.
+================================================================================
