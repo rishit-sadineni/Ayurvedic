@@ -1,0 +1,2258 @@
+{
+  "schema_version": "1.0.0",
+  "dataset_name": "aurvedha_multilingual_symptom_catalog",
+  "owner": "Rishita (Symptom Classification & Symptom Knowledge Mapping)",
+  "languages_supported": ["en", "te", "hi"],
+  "record_count": 60,
+  "provenance_summary": {
+    "clinical_triage_source": "symptom_text_dataset/metadata.csv (sweatSmile/medical-symptom-triage-structured 80%; gretelai/symptom_to_diagnosis 10%; NeuronZero/Symptom2Disease 10%)",
+    "dermatology_alignment_source": "skin_condition_dataset/condition_catalog.csv (12-class read-only reference)",
+    "ayurvedic_terminology_reference": "WHO International Standard Terminologies on Ayurveda (2022) & NAMASTE Portal (Ministry of AYUSH) — pending BAMS expert review",
+    "verification_policy": "No unverified record is marked as clinically verified. All EN/TE/HI terms require native clinical linguist & MD review; Ayurvedic symptom concepts require BAMS practitioner review."
+  },
+  "symptoms": [
+    {
+      "symptom_id": "SYM_STD_ABDOMINAL_PAIN",
+      "canonical_name": "Abdominal Pain",
+      "dataset_key": "abdominal pain",
+      "category": "Gastroenterology",
+      "description": "Pain, cramping, or discomfort located between the chest and the pelvic region.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": true,
+      "languages": {
+        "en": {
+          "term": "abdominal pain",
+          "synonyms": ["stomach pain", "stomach ache", "belly pain", "tummy ache", "stomach cramps", "abdominal cramps"],
+          "spelling_variants": ["abdomnal pain", "stomack ache", "stomache pain", "stomch pain"]
+        },
+        "te": {
+          "term": "కడుపు నొప్పి",
+          "synonyms": ["పొట్ట నొప్పి", "ఉదర శూల", "కడుపులో నొప్పి"],
+          "transliterations": ["kadupu noppi", "potta noppi", "kadupulo noppi", "udara shula"]
+        },
+        "hi": {
+          "term": "पेट दर्द",
+          "synonyms": ["उदर शूल", "पेट में दर्द", "पेट में मरोड़"],
+          "transliterations": ["pet dard", "pet me dard", "pet mein dard", "pet marod", "udar shul"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Infectious Disease / General Medicine", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Peptic Ulcer Disease", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Jaundice", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Typhoid Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Pancreatitis", "condition_category": "Emergency Medicine", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "उदरशूल", "iast_term": "Udarashula", "english_concept": "Abdominal pain / colicky pain in abdomen", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (68 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_ACNE_PIMPLES",
+      "canonical_name": "Acne / Pimples",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Localized skin bumps such as pimples, blackheads, whiteheads, or pustules commonly affecting the face, back, or chest.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "acne",
+          "synonyms": ["pimple", "pimples", "zit", "zits", "breakout", "breakouts", "blackhead", "blackheads", "whitehead", "whiteheads", "pustule", "pustules"],
+          "spelling_variants": ["acnee", "pimpel", "pimpels", "pimpls"]
+        },
+        "te": {
+          "term": "మొటిమలు",
+          "synonyms": ["ముఖంపై మొటిమలు", "మొటిమ", "పింపుల్స్"],
+          "transliterations": ["motimalu", "motima", "mukham pai motimalu"]
+        },
+        "hi": {
+          "term": "मुँहासे",
+          "synonyms": ["मुहासे", "पिंपल", "फोड़े फुंसी", "कील मुहांसे"],
+          "transliterations": ["muhase", "munhase", "keel muhase", "pimple", "phunsi"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Acne", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Folliculitis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मुखदूषिका", "iast_term": "Mukhadushika (Yuvana Pidaka)", "english_concept": "Facial eruptions / acne-like pustules", "dosha_associations": ["Kapha", "Vata", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_ACNE); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_ANXIETY_PANIC",
+      "canonical_name": "Anxiety / Panic",
+      "dataset_key": "anxiety / panic",
+      "category": "Mental Health",
+      "description": "Feelings of intense worry, restlessness, nervousness, or sudden episodes of panic.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "anxiety",
+          "synonyms": ["panic", "panic attack", "nervousness", "restlessness", "feeling anxious", "anxious", "severe worry"],
+          "spelling_variants": ["anxity", "anxeity", "anxiousness", "pannic"]
+        },
+        "te": {
+          "term": "ఆందోళన",
+          "synonyms": ["కంగారు", "భయం", "మనసులో ఆందోళన", "భయాందోళన"],
+          "transliterations": ["andolana", "aandolana", "kangaru", "bhayam", "bhayandolana"]
+        },
+        "hi": {
+          "term": "चिंता",
+          "synonyms": ["घबराहट", "बेचैनी", "डर", "पैनिक"],
+          "transliterations": ["chinta", "ghabrahat", "ghabrahut", "bechaini", "dar"]
+        }
+      },
+      "related_condition_categories": ["Mental Health", "Cardiology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Panic Disorder with Agoraphobia", "condition_category": "Mental Health", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hyperthyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "चित्तोद्वेग", "iast_term": "Chittodvega", "english_concept": "Mental agitation / anxiety state", "dosha_associations": ["Vata", "Rajas"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (64 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BACK_PAIN",
+      "canonical_name": "Back Pain",
+      "dataset_key": "back pain",
+      "category": "Orthopedics",
+      "description": "Pain, stiffness, or soreness felt in the lower, middle, or upper back.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "back pain",
+          "synonyms": ["backache", "lower back pain", "upper back pain", "spine pain", "lumbar pain", "sore back"],
+          "spelling_variants": ["backpain", "back ache", "bak pain"]
+        },
+        "te": {
+          "term": "నడుము నొప్పి",
+          "synonyms": ["వీపు నొప్పి", "వెన్ను నొప్పి", "నడుం నొప్పి"],
+          "transliterations": ["nadumu noppi", "nadum noppi", "veepu noppi", "vennu noppi"]
+        },
+        "hi": {
+          "term": "पीठ दर्द",
+          "synonyms": ["कमर दर्द", "कमर में दर्द", "पीठ में दर्द"],
+          "transliterations": ["peeth dard", "pith dard", "kamar dard", "kamar me dard"]
+        }
+      },
+      "related_condition_categories": ["Orthopedics", "Urology", "Oncology"],
+      "related_conditions": [
+        {"condition_name": "Cervical Spondylosis", "condition_category": "Orthopedics", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute pyelonephritis", "condition_category": "Urology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कटिशूल", "iast_term": "Katishula", "english_concept": "Low back / lumbar pain", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BALANCE_LOSS",
+      "canonical_name": "Balance / Coordination Loss",
+      "dataset_key": "balance / coordination loss",
+      "category": "Neurology",
+      "description": "Unsteadiness while standing or walking, difficulty coordinating movements, or frequent loss of balance.",
+      "severity_hint": "moderate_to_high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "loss of balance",
+          "synonyms": ["balance loss", "unsteady walking", "coordination loss", "unsteadiness", "trouble balancing", "ataxia", "off balance"],
+          "spelling_variants": ["balnce loss", "unsteedy", "cordination loss"]
+        },
+        "te": {
+          "term": "సమతుల్యత లోపం",
+          "synonyms": ["తడబాటు", "నడిచేటప్పుడు తూలడం", "బ్యాలెన్స్ తప్పడం"],
+          "transliterations": ["samatulyata lopam", "tadabatu", "balance tappadam", "tooladam"]
+        },
+        "hi": {
+          "term": "संतुलन बिगड़ना",
+          "synonyms": ["लड़खड़ाना", "चलने में दिक्कत", "बैलेंस खोना"],
+          "transliterations": ["santulan bigadna", "ladkhadana", "balance khona"]
+        }
+      },
+      "related_condition_categories": ["Orthopedics", "Cardiology", "Neurology"],
+      "related_conditions": [
+        {"condition_name": "Cervical Spondylosis", "condition_category": "Orthopedics", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Peripheral polyneuropathy", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Complex Migraine with Aura", "condition_category": "Neurology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "भ्रम", "iast_term": "Bhrama", "english_concept": "Giddiness / instability of posture (contextual)", "dosha_associations": ["Vata", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (35 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BLISTERS",
+      "canonical_name": "Blisters / Vesicles",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Small or large fluid-filled bubbles or vesicles on the skin surface.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "blisters",
+          "synonyms": ["blister", "blistering", "vesicle", "vesicles", "fluid-filled bumps", "water blister"],
+          "spelling_variants": ["blistr", "blistrs", "blisstering"]
+        },
+        "te": {
+          "term": "బొబ్బలు",
+          "synonyms": ["నీటి బొబ్బలు", "చర్మంపై బొబ్బలు", "పొక్కులు"],
+          "transliterations": ["bobbalu", "neeti bobbalu", "pokkulu"]
+        },
+        "hi": {
+          "term": "छाले",
+          "synonyms": ["फफोले", "पानी के छाले", "त्वचा पर फफोले"],
+          "transliterations": ["chhale", "chale", "phaphole", "faphole", "paani ke chhale"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Herpes", "condition_category": "Dermatology", "urgency_level": "Urgent", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Impetigo", "condition_category": "Dermatology", "urgency_level": "Urgent", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Contact Dermatitis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "विस्फोट", "iast_term": "Visphota", "english_concept": "Vesicular / blister-like skin eruptions", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_HERPES, COND_IMPETIGO_BACTERIAL); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BLOOD_IN_SPUTUM",
+      "canonical_name": "Blood in Sputum",
+      "dataset_key": "blood in sputum",
+      "category": "Pulmonology",
+      "description": "Coughing up blood or blood-streaked mucus from the respiratory tract (hemoptysis). Requires prompt medical evaluation.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "blood in sputum",
+          "synonyms": ["coughing up blood", "hemoptysis", "bloody cough", "blood in phlegm", "bloody mucus"],
+          "spelling_variants": ["blod in sputum", "blood in sputam", "haemoptysis"]
+        },
+        "te": {
+          "term": "దగ్గులో రక్తం",
+          "synonyms": ["కఫంలో రక్తం", "దగ్గినప్పుడు రక్తం"],
+          "transliterations": ["daggulo raktam", "kaphamlo raktam", "daggina raktam"]
+        },
+        "hi": {
+          "term": "खांसी में खून",
+          "synonyms": ["बलगम में खून", "खून की खांसी"],
+          "transliterations": ["khansi me khoon", "balgam me khoon", "khoon ki khansi"]
+        }
+      },
+      "related_condition_categories": ["Oncology", "Pulmonology", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Lung cancer", "condition_category": "Oncology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Tumor hemorrhage", "condition_category": "Oncology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "रक्तष्ठीवन", "iast_term": "Raktashthivana", "english_concept": "Spitting/coughing up of blood", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BLOOD_IN_STOOL",
+      "canonical_name": "Blood in Stool / Rectal Pain",
+      "dataset_key": "blood in stool / rectal pain",
+      "category": "Gastroenterology",
+      "description": "Visible bright red or dark blood in bowel movements, or pain around the rectum during or after passing stool.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "blood in stool",
+          "synonyms": ["rectal bleeding", "rectal pain", "bloody stool", "black tarry stool", "bleeding piles"],
+          "spelling_variants": ["blod in stool", "rectl pain"]
+        },
+        "te": {
+          "term": "మలంలో రక్తం",
+          "synonyms": ["మలద్వారం నొప్పి", "రక్తస్రావం మలం"],
+          "transliterations": ["malamlo raktam", "maladwaram noppi"]
+        },
+        "hi": {
+          "term": "मल में खून",
+          "synonyms": ["गुदा दर्द", "खूनी दस्त", "बवासीर में खून"],
+          "transliterations": ["mal me khoon", "guda dard", "khuni mal"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology"],
+      "related_conditions": [
+        {"condition_name": "Peptic Ulcer Disease", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hemorrhoids", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "रक्तातिसार / अर्श", "iast_term": "Raktatisara / Arsha", "english_concept": "Bleeding with stool / hemorrhoidal presentation", "dosha_associations": ["Pitta", "Rakta", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (4 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BLOOD_IN_URINE",
+      "canonical_name": "Blood in Urine",
+      "dataset_key": "blood in urine",
+      "category": "Urology",
+      "description": "Pink, red, or cola-colored urine indicating possible blood in the urinary tract (hematuria).",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "blood in urine",
+          "synonyms": ["hematuria", "bloody urine", "red urine", "pink urine"],
+          "spelling_variants": ["haematuria", "blod in urine"]
+        },
+        "te": {
+          "term": "మూత్రంలో రక్తం",
+          "synonyms": ["రక్తపు మూత్రం", "ఎర్రటి మూత్రం"],
+          "transliterations": ["mootramlo raktam", "mutramlo raktam"]
+        },
+        "hi": {
+          "term": "पेशाब में खून",
+          "synonyms": ["मूत्र में रक्त", "लाल पेशाब"],
+          "transliterations": ["peshab me khoon", "peshab mein khoon", "mutra me rakt"]
+        }
+      },
+      "related_condition_categories": ["Urology"],
+      "related_conditions": [
+        {"condition_name": "Urinary Tract Infection (UTI)", "condition_category": "Urology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "रक्तमूत्र", "iast_term": "Raktamutra", "english_concept": "Presence of blood in urine", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (1 record); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BLURRED_VISION",
+      "canonical_name": "Blurred / Vision Changes",
+      "dataset_key": "blurred / vision changes",
+      "category": "Ophthalmology",
+      "description": "Lack of visual sharpness, double vision, blind spots, or sudden changes in eyesight.",
+      "severity_hint": "moderate_to_high",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "blurred vision",
+          "synonyms": ["blurry vision", "vision changes", "double vision", "cloudy vision", "poor eyesight", "trouble seeing"],
+          "spelling_variants": ["blured vision", "blurry vison", "blury eyes"]
+        },
+        "te": {
+          "term": "మసక దృష్టి",
+          "synonyms": ["చూపు మసకబారడం", "కళ్ళు మసకబారడం", "రెండుగా కనిపించడం"],
+          "transliterations": ["masaka drishti", "choopu masaka", "kallu masakaga"]
+        },
+        "hi": {
+          "term": "धुंधली दृष्टि",
+          "synonyms": ["धुंधला दिखना", "आंखों के आगे धुंधलापन", "कम दिखना"],
+          "transliterations": ["dhundhli drishti", "dhundhla dikhna", "dhundhla pan"]
+        }
+      },
+      "related_condition_categories": ["Neurology", "Ophthalmology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Migraine", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "New onset Type 1 Diabetes", "condition_category": "Endocrinology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Transient Ischemic Attack (TIA)", "condition_category": "Neurology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "तिमिर / दृष्टिमान्द्य", "iast_term": "Timira / Drishtimandya", "english_concept": "Visual disturbance / blurred vision", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (131 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_BURNING_SENSATION",
+      "canonical_name": "Burning Sensation",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "A hot, stinging, or burning feeling on the skin, eyes, stomach, or extremities.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": true,
+      "languages": {
+        "en": {
+          "term": "burning sensation",
+          "synonyms": ["burning", "burning pain", "burning skin", "stinging sensation", "heat sensation"],
+          "spelling_variants": ["burnng", "burnig", "buring sensation"]
+        },
+        "te": {
+          "term": "మంట",
+          "synonyms": ["మంటగా ఉండటం", "చర్మం మంట", "కడుపు మంట"],
+          "transliterations": ["manta", "mantaga", "charmam manta", "kadupu manta"]
+        },
+        "hi": {
+          "term": "जलन",
+          "synonyms": ["त्वचा में जलन", "जलन होना", "आग सी जलन"],
+          "transliterations": ["jalan", "tvacha me jalan", "jalan hona"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Gastroenterology", "Neurology"],
+      "related_conditions": [
+        {"condition_name": "Herpes", "condition_category": "Dermatology", "urgency_level": "Urgent", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Contact Dermatitis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "दाह", "iast_term": "Daha", "english_concept": "Burning sensation", "dosha_associations": ["Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_CHEST_PAIN",
+      "canonical_name": "Chest Pain",
+      "dataset_key": "chest pain",
+      "category": "Cardiology",
+      "description": "Pain, pressure, tightness, or squeezing discomfort in the chest area. Always treat acute or severe chest pain as a potential medical emergency.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "chest pain",
+          "synonyms": ["chest pressure", "chest tightness", "crushing chest pain", "squeezing chest pain", "chest discomfort", "angina"],
+          "spelling_variants": ["chestpain", "chest pian", "ches pain"]
+        },
+        "te": {
+          "term": "ఛాతీ నొప్పి",
+          "synonyms": ["ఛాతీలో నొప్పి", "గుండె నొప్పి", "ఛాతీ బరువుగా ఉండటం"],
+          "transliterations": ["chati noppi", "chaati noppi", "chatilo noppi", "gunde noppi"]
+        },
+        "hi": {
+          "term": "सीने में दर्द",
+          "synonyms": ["छाती में दर्द", "छाती दर्द", "सीने में भारीपन", "दिल में दर्द"],
+          "transliterations": ["seene me dard", "sine me dard", "chhati me dard", "chati dard", "seene me bharipan"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Emergency Medicine", "Pulmonology"],
+      "related_conditions": [
+        {"condition_name": "Acute Myocardial Infarction", "condition_category": "Cardiology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"},
+        {"condition_name": "Unstable Angina", "condition_category": "Cardiology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Coronary Syndrome", "condition_category": "Emergency Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "हृच्छूल / उरःशूल", "iast_term": "Hrichchhula / Urahshula", "english_concept": "Pain in cardiac/chest region", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (186 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_CHILLS",
+      "canonical_name": "Chills",
+      "dataset_key": "chills",
+      "category": "Infectious Disease / General Medicine",
+      "description": "A feeling of coldness accompanied by shivering or shaking, often occurring alongside fever.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "chills",
+          "synonyms": ["shivering", "rigors", "feeling cold", "shaking chills", "cold sweats"],
+          "spelling_variants": ["chils", "shiverng", "shivring"]
+        },
+        "te": {
+          "term": "చలి",
+          "synonyms": ["వణుకు", "చలి వణుకు", "చలి జ్వరం"],
+          "transliterations": ["chali", "vanuku", "chali vanuku", "chali jwaram"]
+        },
+        "hi": {
+          "term": "ठंड लगना",
+          "synonyms": ["कंपकंपी", "सिहरन", "ठंड के साथ कंपकंपी"],
+          "transliterations": ["thand lagna", "kampkampi", "kapkapi", "siharan"]
+        }
+      },
+      "related_condition_categories": ["Infectious Disease / General Medicine", "Urology", "ENT"],
+      "related_conditions": [
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Dengue Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute pyelonephritis", "condition_category": "Urology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "शीतवेपथु", "iast_term": "Shitavepathu (Shita)", "english_concept": "Shivering / chills associated with coldness", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (42 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_CONSTIPATION",
+      "canonical_name": "Constipation",
+      "dataset_key": "constipation",
+      "category": "Gastroenterology",
+      "description": "Infrequent, hard, or difficult-to-pass bowel movements.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "constipation",
+          "synonyms": ["hard stools", "difficulty passing stool", "irregular bowel movement", "blocked bowels", "constipated"],
+          "spelling_variants": ["constipashun", "constipaton", "constpated"]
+        },
+        "te": {
+          "term": "మలబద్ధకం",
+          "synonyms": ["మలబద్దకం", "విరేచనం సరిగా కాకపోవడం", "గట్టి మలం"],
+          "transliterations": ["malabaddhakam", "malabaddakam", "gatti malam"]
+        },
+        "hi": {
+          "term": "कब्ज",
+          "synonyms": ["कब्ज़", "पेट साफ न होना", "मल त्याग में कठिनाई"],
+          "transliterations": ["kabj", "kabz", "pet saaf na hona", "qabz"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Irritable Bowel Syndrome", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hemorrhoids", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "विबन्ध", "iast_term": "Vibandha", "english_concept": "Constipation / obstructed bowel movement", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (12 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_COUGH",
+      "canonical_name": "Cough",
+      "dataset_key": "cough",
+      "category": "Pulmonology",
+      "description": "A sudden, forceful expulsion of air from the lungs, either dry or producing mucus/phlegm.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "cough",
+          "synonyms": ["coughing", "dry cough", "wet cough", "productive cough", "phlegm cough", "persistent cough"],
+          "spelling_variants": ["caugh", "couph", "coff", "coughh", "coughin"]
+        },
+        "te": {
+          "term": "దగ్గు",
+          "synonyms": ["పొడి దగ్గు", "కఫం దగ్గు", "దగ్గడం"],
+          "transliterations": ["daggu", "podi daggu", "kapham daggu", "daggadam"]
+        },
+        "hi": {
+          "term": "खांसी",
+          "synonyms": ["खाँसी", "सूखी खांसी", "बलगम वाली खांसी"],
+          "transliterations": ["khansi", "khaansi", "khasi", "sukhi khansi", "balgam wali khansi"]
+        }
+      },
+      "related_condition_categories": ["Pulmonology", "ENT"],
+      "related_conditions": [
+        {"condition_name": "Bronchial Asthma", "condition_category": "Pulmonology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Pneumonia", "condition_category": "Pulmonology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Common Cold", "condition_category": "ENT", "urgency_level": "Self-Care / Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कास", "iast_term": "Kasa", "english_concept": "Cough", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (162 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_DEPRESSION_MOOD",
+      "canonical_name": "Depression / Mood Change",
+      "dataset_key": "depression / mood change",
+      "category": "Mental Health",
+      "description": "Persistent sadness, low mood, loss of interest, hopelessness, or notable mood changes.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "depression",
+          "synonyms": ["low mood", "sadness", "mood change", "feeling depressed", "hopelessness", "loss of interest"],
+          "spelling_variants": ["depresion", "deprssion", "depresed"]
+        },
+        "te": {
+          "term": "కుంగుబాటు",
+          "synonyms": ["నిరాశ", "మానసిక దిగులు", "దిగులు", "బాధ"],
+          "transliterations": ["kungubatu", "nirasa", "digulu", "manasika digulu"]
+        },
+        "hi": {
+          "term": "अवसाद",
+          "synonyms": ["उदासी", "मूड खराब", "निराशा", "डिप्रेशन"],
+          "transliterations": ["avsad", "udasi", "udaasi", "nirasha", "mood kharab"]
+        }
+      },
+      "related_condition_categories": ["Mental Health", "Neurology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Major Depressive Disorder", "condition_category": "Mental Health", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hypothyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अवसाद / विषाद", "iast_term": "Avasada / Vishada", "english_concept": "Mental dejection / low mood state", "dosha_associations": ["Tamas", "Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (24 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_DIARRHEA",
+      "canonical_name": "Diarrhea",
+      "dataset_key": "diarrhea",
+      "category": "Gastroenterology",
+      "description": "Frequent loose, watery bowel movements that may lead to dehydration if persistent.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "diarrhea",
+          "synonyms": ["loose motions", "loose stool", "loose stools", "watery stool", "diarrhoea", "upset stomach"],
+          "spelling_variants": ["diarhea", "diarreah", "diahrea", "dirrhea", "loose motion"]
+        },
+        "te": {
+          "term": "విరేచనాలు",
+          "synonyms": ["నీళ్ళ విరేచనాలు", "బేధులు", "బేధి"],
+          "transliterations": ["virechanalu", "neella virechanalu", "bedhulu", "bedhi"]
+        },
+        "hi": {
+          "term": "दस्त",
+          "synonyms": ["लूज़ मोशन", "पतले दस्त", "अतिसार"],
+          "transliterations": ["dast", "patle dast", "atisaar", "atisar", "loose motion"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Irritable Bowel Syndrome", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Typhoid Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अतिसार", "iast_term": "Atisara", "english_concept": "Frequent passage of loose/watery stools", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_DIZZINESS",
+      "canonical_name": "Dizziness",
+      "dataset_key": "dizziness",
+      "category": "Neurology",
+      "description": "Sensation of lightheadedness, spinning (vertigo), wooziness, or feeling faint.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "dizziness",
+          "synonyms": ["dizzy", "lightheaded", "lightheadedness", "vertigo", "spinning head", "woozi", "giddiness", "giddy"],
+          "spelling_variants": ["dizines", "dizzynes", "dizzyness", "dizzines"]
+        },
+        "te": {
+          "term": "తలతిరుగుడు",
+          "synonyms": ["తల తిరగడం", "కళ్ళు తిరగడం", "మైకం"],
+          "transliterations": ["talatirugudu", "tala tiragadam", "kallu tiragadam", "maikam"]
+        },
+        "hi": {
+          "term": "चक्कर आना",
+          "synonyms": ["चक्कर", "सिर घूमना", "सिर चकराना"],
+          "transliterations": ["chakkar", "chakkar aana", "chakar ana", "sir ghoomna", "sir chakrana"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Orthopedics", "Endocrinology", "Neurology"],
+      "related_conditions": [
+        {"condition_name": "Unstable Angina", "condition_category": "Cardiology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Cervical Spondylosis", "condition_category": "Orthopedics", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Premature Ventricular Contractions (PVCs)", "condition_category": "Cardiology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "भ्रम", "iast_term": "Bhrama", "english_concept": "Giddiness / vertigo / spinning sensation", "dosha_associations": ["Vata", "Pitta", "Rajas"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (163 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_EAR_PAIN",
+      "canonical_name": "Ear Pain / Hearing Loss",
+      "dataset_key": "ear pain / hearing loss",
+      "category": "ENT",
+      "description": "Pain, ache, fullness in the ear, or reduced hearing.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "ear pain",
+          "synonyms": ["earache", "hearing loss", "muffled hearing", "ringing in ears", "ear infection pain"],
+          "spelling_variants": ["earachee", "ear pian", "heerng loss"]
+        },
+        "te": {
+          "term": "చెవి నొప్పి",
+          "synonyms": ["చెవి పోటు", "వినికిడి తగ్గడం"],
+          "transliterations": ["chevi noppi", "chevi potu", "vinikidi taggadam"]
+        },
+        "hi": {
+          "term": "कान दर्द",
+          "synonyms": ["कान में दर्द", "कम सुनाई देना"],
+          "transliterations": ["kaan dard", "kan me dard", "kan dard", "kam sunai dena"]
+        }
+      },
+      "related_condition_categories": ["ENT"],
+      "related_conditions": [
+        {"condition_name": "Acute Otitis Media with complications", "condition_category": "ENT", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कर्णशूल", "iast_term": "Karnashula", "english_concept": "Earache / pain in the ear", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_FAINTING",
+      "canonical_name": "Fainting / Syncope",
+      "dataset_key": "fainting / syncope",
+      "category": "Emergency Medicine",
+      "description": "Brief sudden loss of consciousness or collapsing due to temporary drop in blood flow to the brain.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "fainting",
+          "synonyms": ["syncope", "passed out", "passing out", "blackout", "blacking out", "collapsed", "fainted"],
+          "spelling_variants": ["fanting", "faintng", "syncopy"]
+        },
+        "te": {
+          "term": "స్పృహ తప్పడం",
+          "synonyms": ["మూర్ఛ", "పడిపోవడం", "కళ్ళు తిరిగి పడిపోవడం"],
+          "transliterations": ["spruha tappadam", "moorcha", "murcha"]
+        },
+        "hi": {
+          "term": "बेहोशी",
+          "synonyms": ["बेहोश होना", "चक्कर खाकर गिरना", "मूर्च्छा"],
+          "transliterations": ["behoshi", "behosh hona", "murchha"]
+        }
+      },
+      "related_condition_categories": ["Emergency Medicine", "Endocrinology", "Cardiology"],
+      "related_conditions": [
+        {"condition_name": "Thyroid Storm", "condition_category": "Endocrinology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"},
+        {"condition_name": "Minor head contusion", "condition_category": "Emergency Medicine", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मूर्च्छा", "iast_term": "Murchha", "english_concept": "Transient loss of consciousness / syncope", "dosha_associations": ["Pitta", "Vata", "Tamas"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_FATIGUE",
+      "canonical_name": "Fatigue / Weakness",
+      "dataset_key": "fatigue / weakness",
+      "category": "Infectious Disease / General Medicine",
+      "description": "Persistent tiredness, low energy, physical exhaustion, or generalized body weakness.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "fatigue",
+          "synonyms": ["weakness", "tiredness", "tired", "exhaustion", "exhausted", "low energy", "feeling weak", "lethargy"],
+          "spelling_variants": ["fatige", "fatigu", "weaknes", "tirednes"]
+        },
+        "te": {
+          "term": "నీరసం",
+          "synonyms": ["అలసట", "బలహీనత", "సత్తువ లేకపోవడం", "ఒళ్ళు నీరసం"],
+          "transliterations": ["neerasam", "nirasam", "alasata", "balaheenata"]
+        },
+        "hi": {
+          "term": "थकान",
+          "synonyms": ["कमजोरी", "सुस्ती", "थकावट", "शरीर में कमजोरी"],
+          "transliterations": ["thakan", "thakaan", "kamjori", "kamzori", "susti", "thakawat"]
+        }
+      },
+      "related_condition_categories": ["Endocrinology", "Cardiology", "Rheumatology"],
+      "related_conditions": [
+        {"condition_name": "Hypothyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Major Depressive Disorder", "condition_category": "Mental Health", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Rheumatoid Arthritis", "condition_category": "Rheumatology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "क्लम / दौर्बल्य", "iast_term": "Klama / Daurbalya", "english_concept": "Fatigue without exertion / general debility", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (419 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_FEVER",
+      "canonical_name": "Fever",
+      "dataset_key": "fever",
+      "category": "Infectious Disease / General Medicine",
+      "description": "Elevated body temperature above the normal range, commonly associated with infection or inflammatory states.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "fever",
+          "synonyms": ["high temperature", "pyrexia", "feverish", "high fever", "mild fever", "running a temperature", "febrile"],
+          "spelling_variants": ["feaver", "fevr", "fiever", "feever", "feverr"]
+        },
+        "te": {
+          "term": "జ్వరం",
+          "synonyms": ["జ్వరము", "వేడి", "ఒళ్ళు వేడి", "అధిక జ్వరం"],
+          "transliterations": ["jwaram", "jvaram", "jvaramu", "jwaramu", "ollu vedi"]
+        },
+        "hi": {
+          "term": "बुखार",
+          "synonyms": ["ज्वर", "तेज बुखार", "बदन गर्म", "ताप"],
+          "transliterations": ["bukhar", "bukhaar", "bokhar", "jwar", "tez bukhar", "taap"]
+        }
+      },
+      "related_condition_categories": ["Infectious Disease / General Medicine", "Dermatology", "ENT"],
+      "related_conditions": [
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Dengue Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Typhoid Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Stevens-Johnson Syndrome", "condition_category": "Dermatology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "ज्वर", "iast_term": "Jvara", "english_concept": "Febrile condition / elevated bodily heat", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (232 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_FREQUENT_URINATION",
+      "canonical_name": "Frequent Urination",
+      "dataset_key": "frequent urination",
+      "category": "Urology",
+      "description": "Needing to pass urine more often than usual during the day or night.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "frequent urination",
+          "synonyms": ["peeing often", "urinating frequently", "polyuria", "nighttime urination", "nocturia"],
+          "spelling_variants": ["freqent urination", "frequnt urinating"]
+        },
+        "te": {
+          "term": "తరచుగా మూత్రవిసర్జన",
+          "synonyms": ["తరచుగా మూత్రం", "ఎక్కువ సార్లు మూత్రం"],
+          "transliterations": ["tarachuga mootram", "ekkuva sarlu mutram"]
+        },
+        "hi": {
+          "term": "बार-बार पेशाब",
+          "synonyms": ["बार बार पेशाब आना", "अधिक मूत्र आना"],
+          "transliterations": ["baar baar peshab", "bar bar peshab", "barbar peshab"]
+        }
+      },
+      "related_condition_categories": ["Urology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Benign Prostatic Hyperplasia (BPH)", "condition_category": "Urology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute pyelonephritis", "condition_category": "Urology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Diabetes Mellitus", "condition_category": "Endocrinology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "बहुमूत्रता", "iast_term": "Bahumutrata", "english_concept": "Excessive or frequent urination", "dosha_associations": ["Kapha", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (5 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_HAIR_LOSS",
+      "canonical_name": "Hair Fall / Hair Loss",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Noticeable thinning, shedding, or loss of hair from the scalp.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "hair loss",
+          "synonyms": ["hair fall", "hair thinning", "shedding hair", "balding", "alopecia"],
+          "spelling_variants": ["hairfal", "hairlos", "har fall"]
+        },
+        "te": {
+          "term": "జుట్టు రాలడం",
+          "synonyms": ["జుట్టు ఊడిపోవడం", "వెంట్రుకలు రాలడం"],
+          "transliterations": ["juttu raladam", "juttu oodipovadam", "ventrukalu raladam"]
+        },
+        "hi": {
+          "term": "बाल झड़ना",
+          "synonyms": ["बालों का झड़ना", "बाल गिरना", "गंजापन"],
+          "transliterations": ["baal jhadna", "bal jhadna", "baal girna", "ganjapan"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Hypothyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "clinical_category_related"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "खालित्य", "iast_term": "Khalitya", "english_concept": "Falling of scalp hair / alopecia", "dosha_associations": ["Pitta", "Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "curated multilingual symptom terminology aligned with Ayurveda hair/scalp concepts",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_HEADACHE",
+      "canonical_name": "Headache",
+      "dataset_key": "headache",
+      "category": "Neurology",
+      "description": "Pain, throbbing, or aching sensation in the head, temples, forehead, or scalp.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "headache",
+          "synonyms": ["head pain", "head ache", "migraine pain", "throbbing head", "pounding head", "tension headache"],
+          "spelling_variants": ["headach", "hedache", "headche", "headake", "headac"]
+        },
+        "te": {
+          "term": "తలనొప్పి",
+          "synonyms": ["తల నొప్పి", "తలలో నొప్పి", "తల పోటు"],
+          "transliterations": ["talanoppi", "tala noppi", "thalanoppi", "thala noppi", "tala potu"]
+        },
+        "hi": {
+          "term": "सिरदर्द",
+          "synonyms": ["सिर दर्द", "सर दर्द", "सिर में दर्द", "माथा दर्द"],
+          "transliterations": ["sirdard", "sir dard", "sar dard", "sir me dard", "sir mein dard", "matha dard"]
+        }
+      },
+      "related_condition_categories": ["Neurology", "Ophthalmology", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Migraine", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hypertension", "condition_category": "Cardiology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "शिरःशूल", "iast_term": "Shirahshula", "english_concept": "Headache / pain in the head", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (161 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_HEARTBURN",
+      "canonical_name": "Heartburn / Acid Reflux",
+      "dataset_key": "heartburn / acid reflux",
+      "category": "Gastroenterology",
+      "description": "A burning feeling behind the breastbone or sour fluid rising into the throat, often after meals.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "heartburn",
+          "synonyms": ["acid reflux", "acidity", "sour belching", "gastric burning", "reflux", "chest burning"],
+          "spelling_variants": ["hartburn", "heartbrn", "aciddity", "acidty"]
+        },
+        "te": {
+          "term": "ఎసిడిటీ",
+          "synonyms": ["పుల్లని తేనుపులు", "ఛాతీలో మంట", "గ్యాస్ మంట", "అజీర్ణం మంట"],
+          "transliterations": ["acidity", "pullani tenupulu", "chatilo manta", "gastric manta"]
+        },
+        "hi": {
+          "term": "एसिडिटी",
+          "synonyms": ["खट्टी डकार", "सीने में जलन", "अम्लपित्त", "गैस जलन"],
+          "transliterations": ["acidity", "khatti dakar", "seene me jalan", "amlapitta", "pet me jalan"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Emergency Medicine", "Cardiology"],
+      "related_conditions": [
+        {"condition_name": "Gastroesophageal Reflux Disease (GERD)", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Peptic Ulcer Disease", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अम्लपित्त", "iast_term": "Amlapitta", "english_concept": "Hyperacidity / sour regurgitation / heartburn", "dosha_associations": ["Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (109 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_HIVES_WHEALS",
+      "canonical_name": "Hives / Wheals",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Raised, itchy red or skin-colored welts (wheals) that appear suddenly and may shift location.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "hives",
+          "synonyms": ["urticaria", "wheals", "welts", "raised itchy bumps", "allergic welts"],
+          "spelling_variants": ["hivs", "urticeria", "wheal"]
+        },
+        "te": {
+          "term": "దద్దుర్లు",
+          "synonyms": ["ఉబ్బిన దద్దుర్లు", "అలర్జీ దద్దుర్లు", "శీతపిత్తం"],
+          "transliterations": ["daddurlu", "dadduru", "allergy daddurlu", "shitapittam"]
+        },
+        "hi": {
+          "term": "पित्ती",
+          "synonyms": ["पित्ती उछलना", "दाने", "एलर्जी के चकत्ते", "शीतपित्त"],
+          "transliterations": ["pitti", "pitti uchhalna", "shitapitta", "allergy daane"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Urticaria", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Allergy", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "शीतपित्त", "iast_term": "Shitapitta", "english_concept": "Urticaria-like raised itchy wheals", "dosha_associations": ["Vata", "Kapha", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_URTICARIA); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_INDIGESTION",
+      "canonical_name": "Indigestion / Bloating",
+      "dataset_key": null,
+      "category": "Gastroenterology",
+      "description": "Discomfort, fullness, gas, or bloating in the upper abdomen after eating.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "indigestion",
+          "synonyms": ["bloating", "bloated", "dyspepsia", "gas", "gassy", "stomach fullness", "heavy stomach"],
+          "spelling_variants": ["indigeston", "bloting", "indigestionn"]
+        },
+        "te": {
+          "term": "అజీర్ణం",
+          "synonyms": ["కడుపు ఉబ్బరం", "గ్యాస్", "కడుపులో గ్యాస్", "జీర్ణ సమస్య"],
+          "transliterations": ["ajeernam", "ajirnam", "kadupu ubbaram", "ubbaram", "gas"]
+        },
+        "hi": {
+          "term": "अपच",
+          "synonyms": ["बदहजमी", "पेट फूलना", "गैस", "पेट में गैस"],
+          "transliterations": ["apach", "badhajmi", "badhazmi", "pet phoolna", "pet fulna", "gas"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology"],
+      "related_conditions": [
+        {"condition_name": "Gastroesophageal Reflux Disease (GERD)", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "clinical_category_related"},
+        {"condition_name": "Irritable Bowel Syndrome", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "clinical_category_related"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अजीर्ण / आध्मान", "iast_term": "Ajirna / Adhmana", "english_concept": "Indigestion / abdominal distension with gas", "dosha_associations": ["Vata", "Kapha", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "curated multilingual symptom terminology aligned with Ayurveda GI concepts",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_INSECT_BITE",
+      "canonical_name": "Insect Bite / Sting",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Localized itchy, red, or raised bump or puncture mark caused by an insect bite or sting.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "insect bite",
+          "synonyms": ["bug bite", "mosquito bite", "bee sting", "ant bite", "bite mark", "sting mark"],
+          "spelling_variants": ["insect bit", "mosquito bit", "bug bit"]
+        },
+        "te": {
+          "term": "కీటక కాటు",
+          "synonyms": ["దోమ కాటు", "పురుగు కుట్టడం", "తేనెటీగ కుట్టడం"],
+          "transliterations": ["keetaka katu", "doma katu", "purugu kuttadam"]
+        },
+        "hi": {
+          "term": "कीड़े का काटना",
+          "synonyms": ["मच्छर काटना", "कीट दंश", "मधुमक्खी का डंक"],
+          "transliterations": ["keede ka katna", "machhar katna", "keet dansh"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Insect Bite", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कीटदंश", "iast_term": "Kitadamsha", "english_concept": "Insect bite / sting reaction", "dosha_associations": ["Pitta", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_INSECT_BITE); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_INSOMNIA",
+      "canonical_name": "Insomnia / Sleep Trouble",
+      "dataset_key": "insomnia / sleep trouble",
+      "category": "Mental Health",
+      "description": "Difficulty falling asleep, staying asleep, or experiencing unrefreshing sleep.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "insomnia",
+          "synonyms": ["sleep trouble", "trouble sleeping", "can't sleep", "cannot sleep", "sleeplessness", "poor sleep", "wake up at night"],
+          "spelling_variants": ["insominia", "insomna", "sleeplesness"]
+        },
+        "te": {
+          "term": "నిద్రలేమి",
+          "synonyms": ["నిద్ర పట్టకపోవడం", "నిద్ర రావడం లేదు", "తక్కువ నిద్ర"],
+          "transliterations": ["nidralemi", "nidra pattakapovadam", "nidra ravatam ledu"]
+        },
+        "hi": {
+          "term": "अनिद्रा",
+          "synonyms": ["नींद न आना", "नींद नहीं आ रही", "कम नींद", "नींद में दिक्कत"],
+          "transliterations": ["anidra", "neend na aana", "nind nahi aa rahi", "neend ki dikkat"]
+        }
+      },
+      "related_condition_categories": ["Mental Health", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Major Depressive Disorder", "condition_category": "Mental Health", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hyperthyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अनिद्रा", "iast_term": "Anidra (Nidranasha)", "english_concept": "Loss of sleep / insomnia", "dosha_associations": ["Vata", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (31 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_ITCHING",
+      "canonical_name": "Itching (Pruritus)",
+      "dataset_key": "itching",
+      "category": "Dermatology",
+      "description": "An uncomfortable skin sensation that provokes the urge to scratch (pruritus).",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "itching",
+          "synonyms": ["itch", "itchy", "itchy skin", "pruritus", "scratching", "skin itch"],
+          "spelling_variants": ["itiching", "itchng", "ithcing", "iching", "itchey"]
+        },
+        "te": {
+          "term": "దురద",
+          "synonyms": ["చర్మం దురద", "దురదగా ఉండటం", "గీకుకోవడం"],
+          "transliterations": ["durada", "dhurada", "duradaga", "charmam durada"]
+        },
+        "hi": {
+          "term": "खुजली",
+          "synonyms": ["त्वचा में खुजली", "खारिश", "खुजाना", "शरीर में खुजली"],
+          "transliterations": ["khujli", "khujlee", "kujli", "kharish", "khujali"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Infectious Disease / General Medicine", "ENT"],
+      "related_conditions": [
+        {"condition_name": "Eczema", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Plaque Psoriasis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Fungal Skin Infection", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Urticaria", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कण्डू", "iast_term": "Kandu", "english_concept": "Itching / pruritus", "dosha_associations": ["Kapha", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (176 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_JOINT_PAIN",
+      "canonical_name": "Joint Pain",
+      "dataset_key": "joint pain",
+      "category": "Rheumatology",
+      "description": "Aching, soreness, stiffness, or discomfort in one or more joints such as knees, hands, or shoulders.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "joint pain",
+          "synonyms": ["arthralgia", "painful joints", "knee pain", "aching joints", "stiff joints", "joint ache"],
+          "spelling_variants": ["jont pain", "joint pian", "arthalgea"]
+        },
+        "te": {
+          "term": "కీళ్ల నొప్పులు",
+          "synonyms": ["కీళ్ళ నొప్పి", "మోకాళ్ళ నొప్పి", "కీళ్లలో నొప్పి"],
+          "transliterations": ["keella noppulu", "killa noppi", "mokalla noppi", "keella noppi"]
+        },
+        "hi": {
+          "term": "जोड़ों का दर्द",
+          "synonyms": ["जोड़ों में दर्द", "घुटने का दर्द", "संधिशूल"],
+          "transliterations": ["jodo ka dard", "jodon me dard", "jodon ka dard", "ghutne ka dard", "sandhishul"]
+        }
+      },
+      "related_condition_categories": ["Rheumatology", "Infectious Disease / General Medicine", "Orthopedics"],
+      "related_conditions": [
+        {"condition_name": "Rheumatoid Arthritis", "condition_category": "Rheumatology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Arthritis", "condition_category": "Rheumatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Dengue Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "सन्धिशूल", "iast_term": "Sandhishula", "english_concept": "Pain in joints", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (24 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_JOINT_SWELLING",
+      "canonical_name": "Joint Swelling",
+      "dataset_key": "joint swelling",
+      "category": "Rheumatology",
+      "description": "Enlargement, puffiness, or fluid buildup around a joint, often with warmth or stiffness.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "joint swelling",
+          "synonyms": ["swollen joints", "swollen joint", "swollen knee", "puffy joints", "joint inflammation"],
+          "spelling_variants": ["joint sweling", "swolen joints"]
+        },
+        "te": {
+          "term": "కీళ్ల వాపు",
+          "synonyms": ["కీళ్ళు వాపు", "మోకాలి వాపు", "కీలు ఉబ్బడం"],
+          "transliterations": ["keella vapu", "killa vaapu", "mokali vapu"]
+        },
+        "hi": {
+          "term": "जोड़ों में सूजन",
+          "synonyms": ["घुटने में सूजन", "संधिशोथ", "सूजे जोड़"],
+          "transliterations": ["jodon me sujan", "jodo me sujan", "ghutne me sujan", "sandhishoth"]
+        }
+      },
+      "related_condition_categories": ["Rheumatology", "Orthopedics", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Rheumatoid Arthritis", "condition_category": "Rheumatology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Arthritis", "condition_category": "Rheumatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute ACL tear", "condition_category": "Orthopedics", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "सन्धिशोथ", "iast_term": "Sandhishotha", "english_concept": "Inflammation/swelling of joints", "dosha_associations": ["Vata", "Kapha", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (163 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_LEG_SWELLING",
+      "canonical_name": "Leg Swelling / Varicose Veins",
+      "dataset_key": "leg swelling / varicose veins",
+      "category": "Cardiology",
+      "description": "Swelling, heaviness, or visible bulging veins in the lower legs, ankles, or feet.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "leg swelling",
+          "synonyms": ["swollen legs", "swollen ankles", "varicose veins", "bulging leg veins", "pedal edema"],
+          "spelling_variants": ["leg sweling", "varicose viens"]
+        },
+        "te": {
+          "term": "కాళ్ళ వాపు",
+          "synonyms": ["కాలు వాపు", "పాదాల వాపు", "నరాలు ఉబ్బడం"],
+          "transliterations": ["kalla vapu", "kalu vaapu", "padala vapu"]
+        },
+        "hi": {
+          "term": "पैरों में सूजन",
+          "synonyms": ["पैर सूजना", "नसें फूलना", "टखनों में सूजन"],
+          "transliterations": ["pairo me sujan", "pairon me sujan", "pair sujna"]
+        }
+      },
+      "related_condition_categories": ["Cardiology"],
+      "related_conditions": [
+        {"condition_name": "Varicose Veins", "condition_category": "Cardiology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "पादशोथ / सिराग्रन्थि", "iast_term": "Padashotha / Siragranthi", "english_concept": "Lower limb swelling / dilated tortuous veins", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_LOSS_OF_APPETITE",
+      "canonical_name": "Loss of Appetite",
+      "dataset_key": "loss of appetite",
+      "category": "Gastroenterology",
+      "description": "Reduced desire or inability to eat normal amounts of food (anorexia as a symptom).",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "loss of appetite",
+          "synonyms": ["poor appetite", "no appetite", "don't feel like eating", "decreased appetite", "not hungry"],
+          "spelling_variants": ["loss of apetite", "no apetite"]
+        },
+        "te": {
+          "term": "ఆకలి లేకపోవడం",
+          "synonyms": ["ఆకలి తగ్గడం", "అరుచి", "ఆకలి కావడం లేదు"],
+          "transliterations": ["aakali lekapovadam", "akali taggadam", "aruchi"]
+        },
+        "hi": {
+          "term": "भूख न लगना",
+          "synonyms": ["भूख कम लगना", "खाने की इच्छा न होना", "अरुचि"],
+          "transliterations": ["bhookh na lagna", "bhukh kam lagna", "bhook nahi lagna", "aruchi"]
+        }
+      },
+      "related_condition_categories": ["Emergency Medicine", "Infectious Disease / General Medicine", "Gastroenterology"],
+      "related_conditions": [
+        {"condition_name": "Dengue Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Peptic Ulcer Disease", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Appendicitis", "condition_category": "Emergency Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अरुचि", "iast_term": "Aruchi", "english_concept": "Anorexia / loss of taste or appetite", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (9 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_LUMP_MASS",
+      "canonical_name": "Lump / Mass",
+      "dataset_key": "lump / mass",
+      "category": "Oncology",
+      "description": "A noticeable swelling, knot, nodule, or firm growth under or on the skin or soft tissue.",
+      "severity_hint": "moderate_to_high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "lump",
+          "synonyms": ["mass", "nodule", "bump under skin", "firm swelling", "knot", "growth"],
+          "spelling_variants": ["lmp", "nodul"]
+        },
+        "te": {
+          "term": "గడ్డ",
+          "synonyms": ["కణితి", "శరీరంపై గడ్డ", "చర్మం కింద గడ్డ"],
+          "transliterations": ["gadda", "kaniti", "charmam kinda gadda"]
+        },
+        "hi": {
+          "term": "गांठ",
+          "synonyms": ["गिल्टी", "उभार", "सूजन वाली गांठ"],
+          "transliterations": ["gaanth", "ganth", "gilti"]
+        }
+      },
+      "related_condition_categories": ["Oncology", "Dermatology", "Rheumatology"],
+      "related_conditions": [
+        {"condition_name": "Breast Cancer", "condition_category": "Oncology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Lymphoma", "condition_category": "Oncology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "ग्रन्थि", "iast_term": "Granthi", "english_concept": "Localized nodular swelling / lump", "dosha_associations": ["Kapha", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (60 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_MUSCLE_PAIN",
+      "canonical_name": "Muscle Weakness / Pain",
+      "dataset_key": "muscle weakness / pain",
+      "category": "Rheumatology",
+      "description": "Soreness, aching, cramping, or reduced strength in muscles (myalgia / body aches).",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "muscle pain",
+          "synonyms": ["body ache", "body aches", "muscle ache", "myalgia", "muscle weakness", "sore muscles", "body pain"],
+          "spelling_variants": ["musle pain", "mussel pain", "bodyach", "body achee"]
+        },
+        "te": {
+          "term": "కండరాల నొప్పి",
+          "synonyms": ["ఒళ్ళు నొప్పులు", "శరీరం నొప్పులు", "కండరాల బలహీనత"],
+          "transliterations": ["kandarala noppi", "ollu noppulu", "body noppulu", "shareeram noppulu"]
+        },
+        "hi": {
+          "term": "बदन दर्द",
+          "synonyms": ["मांसपेशियों में दर्द", "मांसपेशी दर्द", "शरीर दर्द", "अंग दर्द"],
+          "transliterations": ["badan dard", "maanspeshi dard", "sharir dard", "ang dard"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Infectious Disease / General Medicine", "Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Dengue Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "अङ्गमर्द", "iast_term": "Angamarda", "english_concept": "Generalized body ache / muscular soreness", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (17 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_NAUSEA",
+      "canonical_name": "Nausea",
+      "dataset_key": "nausea",
+      "category": "Gastroenterology",
+      "description": "An unsettled stomach sensation accompanied by the urge to vomit.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "nausea",
+          "synonyms": ["nauseous", "nauseated", "feeling sick", "queasy", "urge to vomit", "sick to stomach"],
+          "spelling_variants": ["nausia", "nauseaa", "nausous", "nausya", "queesy"]
+        },
+        "te": {
+          "term": "వికారం",
+          "synonyms": ["వాంతి వచ్చేలా ఉండటం", "కడుపులో తిప్పడం"],
+          "transliterations": ["vikaram", "vanti vacchela", "kadupulo tippadam"]
+        },
+        "hi": {
+          "term": "जी मिचलाना",
+          "synonyms": ["मतली", "उल्टी जैसा लगना", "मितली"],
+          "transliterations": ["ji michlana", "jee michlana", "matli", "mitli", "ulti jaisa lagna"]
+        }
+      },
+      "related_condition_categories": ["Emergency Medicine", "Gastroenterology", "Urology"],
+      "related_conditions": [
+        {"condition_name": "Acute Myocardial Infarction", "condition_category": "Cardiology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"},
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Appendicitis", "condition_category": "Emergency Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "हृल्लास", "iast_term": "Hrillasa", "english_concept": "Nausea / urge to vomit", "dosha_associations": ["Kapha", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (209 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_NECK_PAIN",
+      "canonical_name": "Neck Pain",
+      "dataset_key": "neck pain",
+      "category": "Orthopedics",
+      "description": "Pain, soreness, or stiffness along the neck or cervical spine.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "neck pain",
+          "synonyms": ["stiff neck", "neck stiffness", "cervical pain", "neck ache", "sore neck"],
+          "spelling_variants": ["nek pain", "stif neck", "neckpain"]
+        },
+        "te": {
+          "term": "మెడ నొప్పి",
+          "synonyms": ["మెడ పట్టేయడం", "మెడ బిగుతుగా ఉండటం"],
+          "transliterations": ["meda noppi", "meda patteyadam"]
+        },
+        "hi": {
+          "term": "गर्दन दर्द",
+          "synonyms": ["गर्दन में दर्द", "गर्दन अकड़ना", "गर्दन की जकड़न"],
+          "transliterations": ["gardan dard", "gardan me dard", "gardan akadna"]
+        }
+      },
+      "related_condition_categories": ["Neurology", "Orthopedics"],
+      "related_conditions": [
+        {"condition_name": "Cervical Spondylosis", "condition_category": "Orthopedics", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Migraine", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Subarachnoid hemorrhage", "condition_category": "Neurology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मन्यास्तम्भ", "iast_term": "Manyastambha", "english_concept": "Stiffness/pain of neck region", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (10 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_NUMBNESS_TINGLING",
+      "canonical_name": "Numbness / Tingling",
+      "dataset_key": "numbness / tingling",
+      "category": "Neurology",
+      "description": "Loss of sensation, pins-and-needles feeling, or prickling in hands, feet, arms, legs, or face.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "numbness",
+          "synonyms": ["tingling", "pins and needles", "paresthesia", "loss of feeling", "prickling", "numb hands", "numb feet"],
+          "spelling_variants": ["numbnes", "tinglng", "tingiling", "numness"]
+        },
+        "te": {
+          "term": "తిమ్మిర్లు",
+          "synonyms": ["తిమ్మిరి", "జలదరింపు", "సూదులు గుచ్చినట్లు ఉండటం"],
+          "transliterations": ["timmirlu", "timmiri", "thimmirlu", "jaladarimpu"]
+        },
+        "hi": {
+          "term": "सुन्नपन",
+          "synonyms": ["झुनझुनी", "सुन्न होना", "झनझनाहट"],
+          "transliterations": ["sunnapan", "sunn hona", "jhunjhuni", "jhanjhanahat"]
+        }
+      },
+      "related_condition_categories": ["Neurology", "Orthopedics"],
+      "related_conditions": [
+        {"condition_name": "Carpal Tunnel Syndrome", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Peripheral polyneuropathy", "condition_category": "Neurology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Transient Ischemic Attack (TIA)", "condition_category": "Neurology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "सुप्ति / चिमिचिमायन", "iast_term": "Supti / Chimichimayana", "english_concept": "Numbness / tingling (pins and needles)", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (151 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_ORAL_ULCER",
+      "canonical_name": "Oral / Mouth Ulcer",
+      "dataset_key": null,
+      "category": "ENT",
+      "description": "Painful small sores or ulcers inside the mouth, tongue, cheeks, or lips.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "mouth ulcer",
+          "synonyms": ["oral ulcer", "canker sore", "mouth sores", "tongue ulcer", "ulcer in mouth"],
+          "spelling_variants": ["moth ulcer", "mouth ulser", "oral ulser"]
+        },
+        "te": {
+          "term": "నోటి పుండ్లు",
+          "synonyms": ["నోటి పూత", "నాలుక పుండు"],
+          "transliterations": ["noti pundlu", "noti poota", "naluka pundu"]
+        },
+        "hi": {
+          "term": "मुंह के छाले",
+          "synonyms": ["मुँह में छाले", "जीभ पर छाले", "मुखपाक"],
+          "transliterations": ["muh ke chhale", "munh ke chhale", "jeebh ke chhale", "mukhpak"]
+        }
+      },
+      "related_condition_categories": ["ENT", "Gastroenterology"],
+      "related_conditions": [
+        {"condition_name": "Allergy", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "clinical_category_related"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मुखपाक", "iast_term": "Mukhapaka", "english_concept": "Inflammation/ulceration of oral cavity", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "curated multilingual symptom terminology aligned with Ayurveda ENT concepts",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_PAINFUL_URINATION",
+      "canonical_name": "Painful Urination",
+      "dataset_key": "painful urination",
+      "category": "Urology",
+      "description": "Pain, stinging, or burning sensation while passing urine (dysuria).",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "painful urination",
+          "synonyms": ["burning urination", "burning urine", "dysuria", "pain while peeing", "stinging urination"],
+          "spelling_variants": ["painfull urination", "dysurea"]
+        },
+        "te": {
+          "term": "మూత్రం మంట",
+          "synonyms": ["మూత్రవిసర్జనలో నొప్పి", "మూత్రం పోసేటప్పుడు మంట"],
+          "transliterations": ["mootram manta", "mutram manta", "mutramlo manta"]
+        },
+        "hi": {
+          "term": "पेशाब में जलन",
+          "synonyms": ["पेशाब करते समय दर्द", "मूत्रकृच्छ्र"],
+          "transliterations": ["peshab me jalan", "peshab mein jalan", "peshab me dard"]
+        }
+      },
+      "related_condition_categories": ["Urology", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Urinary Tract Infection", "condition_category": "Urology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute pyelonephritis", "condition_category": "Urology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मूत्रकृच्छ्र", "iast_term": "Mutrakricchra", "english_concept": "Painful or difficult urination", "dosha_associations": ["Pitta", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (3 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_PALPITATIONS",
+      "canonical_name": "Palpitations",
+      "dataset_key": "palpitations",
+      "category": "Cardiology",
+      "description": "Awareness of a fast, pounding, fluttering, or irregular heartbeat.",
+      "severity_hint": "moderate_to_high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "palpitations",
+          "synonyms": ["racing heart", "fast heartbeat", "pounding heart", "heart fluttering", "irregular heartbeat", "skipping beats"],
+          "spelling_variants": ["palpitashuns", "palpitaions", "palpatations"]
+        },
+        "te": {
+          "term": "గుండె దడ",
+          "synonyms": ["గుండె వేగంగా కొట్టుకోవడం", "గుండె కొట్టుకోవడం ఎక్కువ"],
+          "transliterations": ["gunde dada", "gunde vegamga kottukovadam"]
+        },
+        "hi": {
+          "term": "दिल की धड़कन तेज",
+          "synonyms": ["धड़कन बढ़ना", "दिल जोर से धड़कना", "छाती में धकधक"],
+          "transliterations": ["dil ki dhadkan tez", "dhadkan badhna", "dhakdhak"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Endocrinology", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Premature Atrial Contractions", "condition_category": "Cardiology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hyperthyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Hypertensive urgency", "condition_category": "Cardiology", "urgency_level": "Observation", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "हृद्द्रवत्व", "iast_term": "Hriddravatva", "english_concept": "Palpitations / rapid cardiac fluttering", "dosha_associations": ["Vata", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (12 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_PUS_OOZING",
+      "canonical_name": "Pus / Oozing Lesion",
+      "dataset_key": "pus / oozing lesion",
+      "category": "Dermatology",
+      "description": "Skin sore or bump producing pus, yellow/honey crust, or fluid discharge (often suggesting secondary infection).",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "pus",
+          "synonyms": ["oozing lesion", "oozing skin", "pus-filled", "discharge from sore", "weeping lesion", "yellow crust", "honey crust", "boil with pus"],
+          "spelling_variants": ["oozng", "ozing", "puss"]
+        },
+        "te": {
+          "term": "చీము",
+          "synonyms": ["చీము కారడం", "పుండు నుండి చీము", "చీము గడ్డ"],
+          "transliterations": ["cheemu", "chimu", "cheemu karadam"]
+        },
+        "hi": {
+          "term": "मवाद",
+          "synonyms": ["पीप", "घाव से पानी", "पस आना", "मवाद बहना"],
+          "transliterations": ["mawad", "mavaad", "peep", "pas"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Urology", "Endocrinology"],
+      "related_conditions": [
+        {"condition_name": "Impetigo", "condition_category": "Dermatology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acne Vulgaris", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Stevens-Johnson Syndrome", "condition_category": "Dermatology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "पूयस्राव", "iast_term": "Puyasrava", "english_concept": "Purulent discharge / pus oozing from lesion", "dosha_associations": ["Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (42 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_RADIATION_ARM_JAW",
+      "canonical_name": "Radiation to Arm or Jaw",
+      "dataset_key": "radiation to arm or jaw",
+      "category": "Emergency Medicine",
+      "description": "Pain or pressure spreading into the left arm, shoulder, neck, or jaw — a classic cardiac red flag when paired with chest discomfort.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "pain radiating to arm or jaw",
+          "synonyms": ["radiation to arm", "radiation to jaw", "left arm pain with chest", "jaw pain radiating", "spreading to left arm"],
+          "spelling_variants": ["raditing to arm", "radiating arm pain"]
+        },
+        "te": {
+          "term": "చేతికి లేదా దవడకు వ్యాపించే నొప్పి",
+          "synonyms": ["ఎడమ చేతికి నొప్పి వ్యాపించడం", "దవడకు నొప్పి పాకడం"],
+          "transliterations": ["edama chetiki noppi", "davadaku noppi"]
+        },
+        "hi": {
+          "term": "बांह या जबड़े में फैलता दर्द",
+          "synonyms": ["बाएं हाथ में फैलता दर्द", "जबड़े तक दर्द जाना"],
+          "transliterations": ["baah ya jabde me dard", "baye hath me dard failna"]
+        }
+      },
+      "related_condition_categories": ["Emergency Medicine", "Cardiology", "Neurology"],
+      "related_conditions": [
+        {"condition_name": "Acute Myocardial Infarction", "condition_category": "Cardiology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Coronary Syndrome", "condition_category": "Emergency Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [],
+      "source": "symptom_text_dataset/metadata.csv (40 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_REDNESS",
+      "canonical_name": "Skin Redness (Erythema)",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Visible reddening or flushing of the skin due to irritation, inflammation, allergy, or infection.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "redness",
+          "synonyms": ["red skin", "erythema", "flushed skin", "red patches", "skin redness", "red patch", "red spots"],
+          "spelling_variants": ["rednes", "rednss", "erythemaa"]
+        },
+        "te": {
+          "term": "ఎరుపు రంగు",
+          "synonyms": ["చర్మం ఎరుపు", "ఎర్రబడటం", "ఎర్రటి మచ్చలు", "ఎరుపు"],
+          "transliterations": ["erupu", "charmam erupu", "errabadatam", "errati macchalu"]
+        },
+        "hi": {
+          "term": "लालिमा",
+          "synonyms": ["त्वचा लाल होना", "लाल चकत्ते", "लालपन", "लाल धब्बे"],
+          "transliterations": ["lalima", "laalima", "lalpan", "laal chakte", "tvacha lal hona"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Contact Dermatitis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Eczema", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Urticaria", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "रक्तता / वैवर्ण्य", "iast_term": "Raktata / Vaivarnya", "english_concept": "Redness / skin discoloration associated with inflammation", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_RUNNY_NOSE",
+      "canonical_name": "Runny or Stuffy Nose",
+      "dataset_key": "runny or stuffy nose",
+      "category": "ENT",
+      "description": "Excess nasal discharge or blocked/congested nasal passages.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "runny nose",
+          "synonyms": ["stuffy nose", "nasal congestion", "blocked nose", "cold", "rhinitis", "congestion", "mucus from nose"],
+          "spelling_variants": ["runy nose", "stufy nose", "congeston"]
+        },
+        "te": {
+          "term": "జలుబు",
+          "synonyms": ["ముక్కు కారడం", "ముక్కు దిబ్బడ", "ముక్కు మూసుకుపోవడం"],
+          "transliterations": ["jalubu", "mukku karadam", "mukku dibbada"]
+        },
+        "hi": {
+          "term": "जुकाम",
+          "synonyms": ["बहती नाक", "नाक बंद", "सर्दी जुकाम", "नाक बहना"],
+          "transliterations": ["jukam", "zukaam", "bahti naak", "naak band", "sardi jukam", "sardi"]
+        }
+      },
+      "related_condition_categories": ["ENT", "Pulmonology"],
+      "related_conditions": [
+        {"condition_name": "Common Cold", "condition_category": "ENT", "urgency_level": "Self-Care / Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Allergy", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Chronic bronchitis", "condition_category": "Pulmonology", "urgency_level": "Observation", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "प्रतिश्याय", "iast_term": "Pratishyaya", "english_concept": "Coryza / nasal discharge / rhinitis", "dosha_associations": ["Kapha", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SCALY_PATCHES",
+      "canonical_name": "Scaly / Flaky Patches",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Thickened, silvery, flaky, or scaling patches on the skin surface.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "scaly patches",
+          "synonyms": ["scaly skin", "scaly rash", "flaky skin", "scaling", "scales", "silvery scales", "plaques", "scaly"],
+          "spelling_variants": ["scaley", "scally", "flakey skin"]
+        },
+        "te": {
+          "term": "పొలుసులుగా ఉండే మచ్చలు",
+          "synonyms": ["పొలుసులు రాలడం", "చర్మం పొలుసులు", "పొలుసు మచ్చలు"],
+          "transliterations": ["polusulu", "charmam polusulu", "polusuga"]
+        },
+        "hi": {
+          "term": "पपड़ीदार त्वचा",
+          "synonyms": ["पपड़ी जमना", "पपड़ीदार दाग", "पपड़ी झड़ना", "रूखी पपड़ी"],
+          "transliterations": ["papdidar tvacha", "papdi jamna", "papdi jhadna"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Psoriasis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Fungal / Tinea", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Eczema", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "मण्डल / किटिभ", "iast_term": "Mandala / Kitibha", "english_concept": "Rough, scaly skin patch concept (classical Kushtha terminology)", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_PSORIASIS, COND_FUNGAL_TINEA); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SHORTNESS_OF_BREATH",
+      "canonical_name": "Shortness of Breath",
+      "dataset_key": "shortness of breath",
+      "category": "Pulmonology",
+      "description": "Difficulty breathing, breathlessness, air hunger, or feeling unable to catch one's breath (dyspnea).",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "shortness of breath",
+          "synonyms": ["breathlessness", "difficulty breathing", "trouble breathing", "can't breathe", "dyspnea", "sob", "wheezing"],
+          "spelling_variants": ["shortnes of breath", "brethlessness", "dyspnoea", "whezing"]
+        },
+        "te": {
+          "term": "శ్వాస తీసుకోవడంలో ఇబ్బంది",
+          "synonyms": ["ఊపిరి ఆడకపోవడం", "ఆయాసం", "దమ్ము", "శ్వాస కష్టం"],
+          "transliterations": ["oopiri adakapovadam", "aayasam", "ayasam", "dammu", "shwasa kastam"]
+        },
+        "hi": {
+          "term": "सांस लेने में तकलीफ",
+          "synonyms": ["सांस फूलना", "दम घुटना", "श्वास कष्ट", "सांस की दिक्कत"],
+          "transliterations": ["saans lene me takleef", "sans fulna", "saans phoolna", "dam ghutna"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Pulmonology", "Emergency Medicine"],
+      "related_conditions": [
+        {"condition_name": "Unstable Angina", "condition_category": "Cardiology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Adult-onset asthma", "condition_category": "Pulmonology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute Myocardial Infarction", "condition_category": "Cardiology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "श्वास", "iast_term": "Shvasa", "english_concept": "Dyspnea / labored breathing", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (260 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SKIN_DISCOLORATION",
+      "canonical_name": "Skin Discoloration / White Patches",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Loss of skin pigment (white/pale patches) or uneven darkened areas of skin.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "skin discoloration",
+          "synonyms": ["white patches", "depigmentation", "pale patches", "loss of pigment", "pigment loss", "white spots on skin", "dark patches"],
+          "spelling_variants": ["discolouration", "depigmentaton", "white patchs"]
+        },
+        "te": {
+          "term": "తెల్ల మచ్చలు",
+          "synonyms": ["చర్మం రంగు మారడం", "బొల్లి మచ్చలు", "తెలుపు మచ్చలు"],
+          "transliterations": ["tella macchalu", "tella machalu", "bolli macchalu", "charmam rangu maradam"]
+        },
+        "hi": {
+          "term": "सफेद दाग",
+          "synonyms": ["त्वचा का रंग बदलना", "सफेद चकत्ते", "श्वित्र"],
+          "transliterations": ["safed daag", "safed dag", "tvacha ka rang badalna", "shvitra"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Vitiligo", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "श्वित्र / वैवर्ण्य", "iast_term": "Shvitra / Vaivarnya", "english_concept": "Depigmented/white skin patches / discoloration", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv (COND_VITILIGO); curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SKIN_PEELING_DRYNESS",
+      "canonical_name": "Skin Peeling / Dryness",
+      "dataset_key": "skin peeling / dryness",
+      "category": "Dermatology",
+      "description": "Dry, rough, cracked, or peeling outer skin layer (xerosis / desquamation).",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "dry skin",
+          "synonyms": ["skin dryness", "skin peeling", "peeling skin", "cracked skin", "dryness", "rough skin", "dry patches"],
+          "spelling_variants": ["drynes", "peling skin", "pealing skin"]
+        },
+        "te": {
+          "term": "పొడి చర్మం",
+          "synonyms": ["చర్మం పొడిబారడం", "చర్మం ఊడటం", "పగుళ్లు"],
+          "transliterations": ["podi charmam", "charmam podibaradam", "charmam oodatam"]
+        },
+        "hi": {
+          "term": "रूखी त्वचा",
+          "synonyms": ["त्वचा सूखना", "त्वचा छिलना", "सूखी त्वचा", "त्वचा फटना"],
+          "transliterations": ["rukhi tvacha", "sukhi tvacha", "tvacha chhilna"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Plaque Psoriasis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Eczema", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Tinea corporis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "रौक्ष्य / त्वचास्फुटन", "iast_term": "Raukshya / Tvachasphutana", "english_concept": "Roughness/dryness and cracking of skin", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (73 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SKIN_RASH",
+      "canonical_name": "Skin Rash",
+      "dataset_key": "skin rash",
+      "category": "Dermatology",
+      "description": "Change in skin color, texture, or appearance such as spots, bumps, or irritated patches.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": true,
+      "languages": {
+        "en": {
+          "term": "skin rash",
+          "synonyms": ["rash", "rashes", "eruption", "skin eruption", "irritated skin", "ringworm rash"],
+          "spelling_variants": ["rashh", "raash", "skn rash"]
+        },
+        "te": {
+          "term": "చర్మంపై దద్దుర్లు",
+          "synonyms": ["చర్మపు దద్దురు", "రాష్", "చర్మంపై మచ్చలు"],
+          "transliterations": ["charmam pai daddurlu", "dadduru", "charmapu daddurlu"]
+        },
+        "hi": {
+          "term": "त्वचा पर दाने",
+          "synonyms": ["चकत्ते", "रैश", "त्वचा के दाने", "शरीर पर चकत्ते"],
+          "transliterations": ["tvacha par dane", "chakte", "chakatte", "daane", "rash"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Rheumatology", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Plaque Psoriasis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Fungal Skin Infection", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Contact Dermatitis", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Stevens-Johnson Syndrome", "condition_category": "Dermatology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कुष्ठ / पिडका", "iast_term": "Kushtha / Pidaka", "english_concept": "Broad classical category for skin eruptions/rashes", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (194 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SNEEZING",
+      "canonical_name": "Sneezing",
+      "dataset_key": null,
+      "category": "ENT",
+      "description": "Involuntary sudden expulsion of air through the nose and mouth due to nasal irritation.",
+      "severity_hint": "mild",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "sneezing",
+          "synonyms": ["sneeze", "sneezes", "frequent sneezing", "allergic sneezing"],
+          "spelling_variants": ["snezing", "sneezingg"]
+        },
+        "te": {
+          "term": "తుమ్ములు",
+          "synonyms": ["తుమ్ము", "వరుస తుమ్ములు"],
+          "transliterations": ["tummulu", "thummulu", "tummu"]
+        },
+        "hi": {
+          "term": "छींक आना",
+          "synonyms": ["छींक", "लगातार छींकें", "छींकें"],
+          "transliterations": ["chheenk", "chink", "chheenk aana", "chhinke"]
+        }
+      },
+      "related_condition_categories": ["ENT"],
+      "related_conditions": [
+        {"condition_name": "Common Cold", "condition_category": "ENT", "urgency_level": "Self-Care / Routine", "relationship_type": "clinical_category_related"},
+        {"condition_name": "Allergy", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "clinical_category_related"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "क्षवथु", "iast_term": "Kshavathu", "english_concept": "Sneezing", "dosha_associations": ["Vata", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "curated multilingual symptom terminology aligned with Ayurveda ENT concepts",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SORE_THROAT",
+      "canonical_name": "Sore Throat",
+      "dataset_key": "sore throat",
+      "category": "ENT",
+      "description": "Pain, scratchiness, or irritation of the throat that often worsens when swallowing.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "sore throat",
+          "synonyms": ["throat pain", "scratchy throat", "throat irritation", "pain swallowing", "pharyngitis"],
+          "spelling_variants": ["soar throat", "sore throt", "thoat pain"]
+        },
+        "te": {
+          "term": "గొంతు నొప్పి",
+          "synonyms": ["గొంతు మంట", "గొంతు గరగర", "గొంతు ఇన్ఫెక్షన్"],
+          "transliterations": ["gonthu noppi", "gontu noppi", "gonthu manta", "gonthu garagara"]
+        },
+        "hi": {
+          "term": "गले में खराश",
+          "synonyms": ["गले में दर्द", "गला दर्द", "गला खराब"],
+          "transliterations": ["gale me kharash", "gale me dard", "gala dard", "gala kharab"]
+        }
+      },
+      "related_condition_categories": ["ENT", "Gastroenterology", "Pulmonology"],
+      "related_conditions": [
+        {"condition_name": "Common Cold", "condition_category": "ENT", "urgency_level": "Self-Care / Routine", "relationship_type": "clinical_category_related"},
+        {"condition_name": "Gastroesophageal Reflux Disease (GERD)", "condition_category": "Gastroenterology", "urgency_level": "Routine", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कण्ठशूल / गलग्रह", "iast_term": "Kanthashula / Galagraha", "english_concept": "Throat pain / irritation / discomfort", "dosha_associations": ["Kapha", "Vata", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (6 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SWEATING",
+      "canonical_name": "Sweating",
+      "dataset_key": "sweating",
+      "category": "Infectious Disease / General Medicine",
+      "description": "Excessive or unusual perspiration (diaphoresis), including cold sweats or night sweats.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "sweating",
+          "synonyms": ["excessive sweating", "sweaty", "diaphoresis", "night sweats", "cold sweat", "heavy sweating"],
+          "spelling_variants": ["sweting", "sweatng", "diaphoreses"]
+        },
+        "te": {
+          "term": "చెమటలు",
+          "synonyms": ["చెమట", "అధిక చెమటలు", "చల్లటి చెమటలు"],
+          "transliterations": ["chematalu", "chemata", "adhika chematalu"]
+        },
+        "hi": {
+          "term": "पसीना",
+          "synonyms": ["पसीना आना", "ज्यादा पसीना", "ठंडा पसीना"],
+          "transliterations": ["pasina", "paseena", "jyada pasina", "thanda pasina"]
+        }
+      },
+      "related_condition_categories": ["Cardiology", "Emergency Medicine", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Acute Myocardial Infarction", "condition_category": "Cardiology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"},
+        {"condition_name": "Unstable Angina", "condition_category": "Cardiology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "स्वेदाधिक्य", "iast_term": "Svedadhikya", "english_concept": "Excessive sweating / diaphoresis", "dosha_associations": ["Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022)", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (132 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_SWELLING",
+      "canonical_name": "Swelling (Localized)",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Localized puffiness, enlargement, or inflammation of the skin or soft tissues.",
+      "severity_hint": "mild_to_moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": true,
+      "languages": {
+        "en": {
+          "term": "swelling",
+          "synonyms": ["swollen", "puffiness", "inflammation", "edema", "swollen skin", "local swelling"],
+          "spelling_variants": ["sweling", "swoln", "oedema"]
+        },
+        "te": {
+          "term": "వాపు",
+          "synonyms": ["ఉబ్బడం", "వాపుగా ఉండటం", "శోథ"],
+          "transliterations": ["vapu", "vaapu", "ubbadam"]
+        },
+        "hi": {
+          "term": "सूजन",
+          "synonyms": ["फूलना", "सूज जाना", "शोथ"],
+          "transliterations": ["sujan", "soojan", "suj jana", "phoolna"]
+        }
+      },
+      "related_condition_categories": ["Dermatology", "Rheumatology"],
+      "related_conditions": [
+        {"condition_name": "Urticaria", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"},
+        {"condition_name": "Insect Bite", "condition_category": "Dermatology", "urgency_level": "Routine", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "शोथ", "iast_term": "Shotha", "english_concept": "Swelling / inflammatory edema", "dosha_associations": ["Kapha", "Vata", "Pitta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_VOMITING",
+      "canonical_name": "Vomiting",
+      "dataset_key": "vomiting",
+      "category": "Gastroenterology",
+      "description": "Forceful expulsion of stomach contents through the mouth (emesis).",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "vomiting",
+          "synonyms": ["vomit", "throwing up", "emesis", "puking", "vomiting blood"],
+          "spelling_variants": ["vomting", "vomitting", "vomitingg", "vomitng"]
+        },
+        "te": {
+          "term": "వాంతులు",
+          "synonyms": ["వాంతి", "వాంతులు కావడం"],
+          "transliterations": ["vantulu", "vanthulu", "vanti", "vaanthulu"]
+        },
+        "hi": {
+          "term": "उल्टी",
+          "synonyms": ["उल्टियां", "कै", "वमन", "उल्टी आना"],
+          "transliterations": ["ulti", "ultiya", "ultiyan", "ulti aana", "vaman"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Infectious Disease / General Medicine", "Neurology"],
+      "related_conditions": [
+        {"condition_name": "Malaria", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Jaundice", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Acute cholangitis", "condition_category": "Gastroenterology", "urgency_level": "Emergency", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "छर्दि", "iast_term": "Chhardi", "english_concept": "Vomiting / emesis", "dosha_associations": ["Kapha", "Pitta", "Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (102 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_WEIGHT_LOSS",
+      "canonical_name": "Weight Loss (Unintentional)",
+      "dataset_key": "weight loss",
+      "category": "Endocrinology",
+      "description": "Unexplained or unintentional decrease in body weight over time.",
+      "severity_hint": "moderate",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "weight loss",
+          "synonyms": ["losing weight", "unexplained weight loss", "unintentional weight loss", "weight drop"],
+          "spelling_variants": ["weigth loss", "weight los", "wieght loss"]
+        },
+        "te": {
+          "term": "బరువు తగ్గడం",
+          "synonyms": ["బరువు తగ్గిపోవడం", "సన్నబడటం"],
+          "transliterations": ["baruvu taggadam", "sannabadatam"]
+        },
+        "hi": {
+          "term": "वजन कम होना",
+          "synonyms": ["वजन घटना", "दुबला होना"],
+          "transliterations": ["vajan kam hona", "wazan kam hona", "vajan ghatna"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology", "Endocrinology", "Infectious Disease / General Medicine"],
+      "related_conditions": [
+        {"condition_name": "Hyperthyroidism", "condition_category": "Endocrinology", "urgency_level": "Routine", "relationship_type": "dataset_associated"},
+        {"condition_name": "Jaundice", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"},
+        {"condition_name": "Typhoid Fever", "condition_category": "Infectious Disease / General Medicine", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कार्श्य", "iast_term": "Karshya", "english_concept": "Emaciation / unintentional weight reduction", "dosha_associations": ["Vata"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (26 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_WOUND_SORE",
+      "canonical_name": "Wound / Cut / Open Sore",
+      "dataset_key": null,
+      "category": "Dermatology",
+      "description": "Break in the skin such as a cut, scrape, ulcer, or open sore requiring clean care and monitoring for infection.",
+      "severity_hint": "variable",
+      "is_red_flag_indicator": false,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "wound",
+          "synonyms": ["cut", "open sore", "scrape", "skin ulcer", "bleeding cut", "skin injury"],
+          "spelling_variants": ["woond", "wund"]
+        },
+        "te": {
+          "term": "గాయం",
+          "synonyms": ["పుండు", "కోత", "దెబ్బ"],
+          "transliterations": ["gaayam", "gayam", "pundu", "debba"]
+        },
+        "hi": {
+          "term": "घाव",
+          "synonyms": ["जख्म", "कट जाना", "चोट"],
+          "transliterations": ["ghaav", "ghav", "jakhm", "zakhm", "chot"]
+        }
+      },
+      "related_condition_categories": ["Dermatology"],
+      "related_conditions": [
+        {"condition_name": "Impetigo", "condition_category": "Dermatology", "urgency_level": "Urgent", "relationship_type": "skin_catalog_aligned"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "व्रण", "iast_term": "Vrana", "english_concept": "Wound / ulcer / tissue discontinuity", "dosha_associations": ["Vata", "Pitta", "Kapha"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "curated multilingual symptom terminology aligned with Ayurveda wound concepts",
+      "verification_status": "curated_dermatology_pending_md_and_linguist_review"
+    },
+    {
+      "symptom_id": "SYM_STD_YELLOW_SKIN_EYES",
+      "canonical_name": "Yellow Skin / Eyes (Jaundice)",
+      "dataset_key": "yellow skin / eyes (jaundice)",
+      "category": "Gastroenterology",
+      "description": "Yellowish discoloration of the skin or the whites of the eyes (sclera). Needs prompt medical assessment.",
+      "severity_hint": "high",
+      "is_red_flag_indicator": true,
+      "is_ambiguous_when_isolated": false,
+      "languages": {
+        "en": {
+          "term": "yellow skin",
+          "synonyms": ["jaundice", "yellow eyes", "yellowing of eyes", "yellowing of skin", "icterus"],
+          "spelling_variants": ["jandice", "jaundis", "yellw eyes"]
+        },
+        "te": {
+          "term": "కామెర్లు",
+          "synonyms": ["కళ్ళు పసుపుగా మారడం", "పసుపు చర్మం", "పచ్చకామెర్లు"],
+          "transliterations": ["kamerlu", "pachakamerlu", "kallu pasupuga"]
+        },
+        "hi": {
+          "term": "पीलिया",
+          "synonyms": ["आंखें पीली", "त्वचा पीली होना", "पीलापन"],
+          "transliterations": ["piliya", "peeliya", "aankhein peeli", "tvacha peeli"]
+        }
+      },
+      "related_condition_categories": ["Gastroenterology"],
+      "related_conditions": [
+        {"condition_name": "Jaundice", "condition_category": "Gastroenterology", "urgency_level": "Urgent", "relationship_type": "dataset_associated"}
+      ],
+      "ayurvedic_indications": [
+        {"sanskrit_term": "कामला", "iast_term": "Kamala", "english_concept": "Yellowish discoloration of eyes/skin (jaundice presentation)", "dosha_associations": ["Pitta", "Rakta"], "association_type": "traditional_symptom_concept", "source": "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal", "verification_status": "traditional_reference_pending_bams_review"}
+      ],
+      "source": "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+      "verification_status": "dataset_derived_pending_md_and_linguist_review"
+    }
+  ]
+}

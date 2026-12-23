@@ -21,6 +21,10 @@ use uuid::Uuid;
 use crate::api::schemas::{
     ChatAnalysisResponse, ChatJsonRequest, HealthResponse, ResearchRequest, ResearchResponse,
 };
+use crate::api::symptoms::{
+    classify_symptoms_handler, get_symptom_ayurvedic_indications, get_symptom_by_id,
+    get_symptom_conditions, get_symptom_translations, list_symptoms, search_symptoms,
+};
 use crate::logging::{read_logs_for_request, read_recent_logs};
 use crate::orchestrator::{Orchestrator, OrchestratorError, StreamProgressEvent};
 
@@ -41,6 +45,22 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/research", post(external_research))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
+        .route("/api/v1/symptoms", get(list_symptoms))
+        .route("/api/v1/symptoms/search", get(search_symptoms))
+        .route("/api/v1/symptoms/classify", post(classify_symptoms_handler))
+        .route("/api/v1/symptoms/{symptom_id}", get(get_symptom_by_id))
+        .route(
+            "/api/v1/symptoms/{symptom_id}/translations",
+            get(get_symptom_translations),
+        )
+        .route(
+            "/api/v1/symptoms/{symptom_id}/conditions",
+            get(get_symptom_conditions),
+        )
+        .route(
+            "/api/v1/symptoms/{symptom_id}/ayurvedic-indications",
+            get(get_symptom_ayurvedic_indications),
+        )
         .route("/api/v1/samples", get(list_samples))
         .route("/api/v1/samples/{sample_id}/{role}", get(get_sample_image))
         .route("/api/v1/artifacts/{artifact_id}", get(get_artifact))
@@ -80,6 +100,13 @@ async fn serve_docs_info() -> Json<Value> {
             "POST /api/v1/research (application/json)",
             "GET  /api/v1/knowledge/leaf-catalog",
             "GET  /api/v1/knowledge/sample-leaf/{filename}",
+            "GET  /api/v1/symptoms",
+            "GET  /api/v1/symptoms/search?q=...&lang=en|te|hi|all&limit=20",
+            "POST /api/v1/symptoms/classify (application/json)",
+            "GET  /api/v1/symptoms/{symptom_id}",
+            "GET  /api/v1/symptoms/{symptom_id}/translations",
+            "GET  /api/v1/symptoms/{symptom_id}/conditions",
+            "GET  /api/v1/symptoms/{symptom_id}/ayurvedic-indications",
             "GET  /api/v1/artifacts/{artifact_id}",
             "GET  /api/v1/logs/recent",
             "GET  /api/v1/logs/errors",
@@ -116,6 +143,7 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
             "plant_species": orch.kb.species.len(),
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
+            "multilingual_symptoms": orch.kb.symptom_catalog.len(),
         }),
         llm_status: honest_llm_status(),
     })

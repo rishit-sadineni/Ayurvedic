@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::knowledge::tokenize_text;
 use crate::logging::ExecutionTracker;
+use crate::symptoms::{detect_language, is_multilingual_symptom_text, tokenize_multilingual};
 
 pub const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_TEXT_CHARS: usize = 4000;
@@ -90,6 +91,8 @@ pub struct A1Output {
     pub original_text: Option<String>,
     pub normalized_text: Option<String>,
     pub symptoms_text: Option<String>,
+    #[serde(default)]
+    pub detected_language: Option<String>,
     pub extracted_symptom_tokens: Vec<String>,
     pub detected_urls: Vec<String>,
     pub validation_errors: Vec<String>,
@@ -286,15 +289,18 @@ fn validate_image(
         ));
     }
     if is_low_contrast {
-        quality_warnings.push("Image has very low contrast/detail and may be blank or uniform.".into());
+        quality_warnings
+            .push("Image has very low contrast/detail and may be blank or uniform.".into());
     }
     if is_too_dark {
-        quality_warnings.push("Image appears very dark; lighting may affect visual accuracy.".into());
+        quality_warnings
+            .push("Image appears very dark; lighting may affect visual accuracy.".into());
     } else if is_overexposed {
         quality_warnings.push("Image appears overexposed; bright glare may reduce detail.".into());
     }
     if is_low_sharpness && !is_low_contrast {
-        quality_warnings.push("Image appears blurry or soft; a sharper photo is recommended.".into());
+        quality_warnings
+            .push("Image appears blurry or soft; a sharper photo is recommended.".into());
     }
 
     let is_usable = !(is_low_contrast && is_low_sharpness);
@@ -305,7 +311,9 @@ fn validate_image(
         is_too_dark,
         is_overexposed,
         is_low_sharpness,
-        disclaimer: "Basic technical image-quality check only; not a clinical or botanical diagnosis.".into(),
+        disclaimer:
+            "Basic technical image-quality check only; not a clinical or botanical diagnosis."
+                .into(),
     };
 
     let mut hasher = Sha256::new();
@@ -338,7 +346,10 @@ pub fn classify_text_intent(
     has_skin_image: bool,
 ) -> (String, bool, Vec<String>) {
     let url_re = Regex::new(r"(?i)https?://\S+").expect("valid");
-    let urls: Vec<String> = url_re.find_iter(text).map(|m| m.as_str().to_string()).collect();
+    let urls: Vec<String> = url_re
+        .find_iter(text)
+        .map(|m| m.as_str().to_string())
+        .collect();
 
     let sym_re = Regex::new(
         r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
@@ -354,7 +365,7 @@ pub fn classify_text_intent(
     ).expect("valid");
 
     if has_plant_image && (has_skin_image || !text.is_empty()) {
-        if has_skin_image || sym_re.is_match(text) {
+        if has_skin_image || sym_re.is_match(text) || is_multilingual_symptom_text(text) {
             return ("combined".into(), false, urls);
         }
         return ("plant_only".into(), false, urls);
@@ -371,7 +382,7 @@ pub fn classify_text_intent(
         return ("external_research".into(), true, urls);
     }
 
-    let has_sym = sym_re.is_match(text);
+    let has_sym = sym_re.is_match(text) || is_multilingual_symptom_text(text);
     let has_plant = plant_re.is_match(text);
     let has_code_math = code_math_re.is_match(text);
 
@@ -419,9 +430,7 @@ pub fn run_a1(
     let mut has_oversized_input = false;
 
     let original_text = text.map(|s| s.to_string());
-    let normalized_text = text
-        .map(normalize_user_text)
-        .filter(|s| !s.is_empty());
+    let normalized_text = text.map(normalize_user_text).filter(|s| !s.is_empty());
     let text_was_empty = original_text.is_some() && normalized_text.is_none();
 
     let plant_meta = if let Some(bytes) = plant_bytes {
@@ -478,7 +487,9 @@ pub fn run_a1(
 
     if let Some(ref txt) = normalized_text {
         if txt.chars().count() > MAX_TEXT_CHARS {
-            errors.push(format!("Input text exceeds {MAX_TEXT_CHARS} character limit."));
+            errors.push(format!(
+                "Input text exceeds {MAX_TEXT_CHARS} character limit."
+            ));
         }
     }
 
@@ -512,20 +523,38 @@ pub fn run_a1(
     let (routing_mode, needs_web_search, detected_urls) = if !errors.is_empty() {
         ("invalid".into(), false, Vec::new())
     } else {
-        classify_text_intent(normalized_text.as_deref().unwrap_or(""), has_plant, has_skin)
+        classify_text_intent(
+            normalized_text.as_deref().unwrap_or(""),
+            has_plant,
+            has_skin,
+        )
     };
 
     if routing_mode == "symptoms_only" && !has_skin {
         warnings.push("No skin image provided; symptom analysis relies on text retrieval.".into());
     }
     if routing_mode == "symptoms_only" && has_skin && !has_text {
-        warnings.push("No symptom text provided; analysis relies on the skin photograph only.".into());
+        warnings
+            .push("No symptom text provided; analysis relies on the skin photograph only.".into());
     }
 
-    let tokens = normalized_text
+    let detected_language = normalized_text.as_deref().map(detect_language);
+    let mut tokens = normalized_text
         .as_deref()
         .map(tokenize_text)
         .unwrap_or_default();
+    if let Some(ref norm_txt) = normalized_text {
+        if matches!(
+            detected_language.as_deref(),
+            Some("te") | Some("hi") | Some("mixed")
+        ) {
+            for t in tokenize_multilingual(norm_txt) {
+                if !tokens.contains(&t) {
+                    tokens.push(t);
+                }
+            }
+        }
+    }
     let valid = errors.is_empty();
     let validation_status = if valid {
         "VALID".to_string()
@@ -542,7 +571,10 @@ pub fn run_a1(
                 "A1",
                 "COMPLETED",
                 "REAL_AGENT",
-                &format!("Validated routing_mode={routing_mode}, modalities={:?}", available_modalities.list),
+                &format!(
+                    "Validated routing_mode={routing_mode}, modalities={:?}",
+                    available_modalities.list
+                ),
                 None,
             );
         } else {
@@ -567,6 +599,7 @@ pub fn run_a1(
         original_text,
         normalized_text: normalized_text.clone(),
         symptoms_text: normalized_text,
+        detected_language,
         extracted_symptom_tokens: tokens,
         detected_urls,
         validation_errors: errors,
@@ -736,10 +769,7 @@ mod tests {
         assert!(!whitespace_only.valid);
         assert!(whitespace_only.metadata.text_was_empty);
         assert!(whitespace_only.normalized_text.is_none());
-        assert_eq!(
-            whitespace_only.original_text.as_deref(),
-            Some("   \n\t  ")
-        );
+        assert_eq!(whitespace_only.original_text.as_deref(), Some("   \n\t  "));
     }
 
     #[test]
@@ -754,8 +784,12 @@ mod tests {
             Some("I have itching and redness on my forearm")
         );
         assert!(out.available_modalities.symptom_text);
-        assert!(out.extracted_symptom_tokens.contains(&"itching".to_string()));
-        assert!(out.extracted_symptom_tokens.contains(&"redness".to_string()));
+        assert!(out
+            .extracted_symptom_tokens
+            .contains(&"itching".to_string()));
+        assert!(out
+            .extracted_symptom_tokens
+            .contains(&"redness".to_string()));
     }
 
     #[test]
@@ -784,12 +818,37 @@ mod tests {
     fn test_a1_poor_quality_images_flag_warnings() {
         // Low-resolution + dark + blank/uniform
         let low_res = make_textured_png(64, 64);
-        let out_lr = run_a1(Some(&low_res), Some("small.png"), None, None, None, None, None, None);
+        let out_lr = run_a1(
+            Some(&low_res),
+            Some("small.png"),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
         assert!(out_lr.valid);
-        assert!(out_lr.plant_image.as_ref().unwrap().quality_flags.is_low_resolution);
+        assert!(
+            out_lr
+                .plant_image
+                .as_ref()
+                .unwrap()
+                .quality_flags
+                .is_low_resolution
+        );
 
         let dark_blank = make_solid_png(200, 200, [3, 3, 3]);
-        let out_db = run_a1(None, None, None, Some(&dark_blank), Some("dark.png"), None, None, None);
+        let out_db = run_a1(
+            None,
+            None,
+            None,
+            Some(&dark_blank),
+            Some("dark.png"),
+            None,
+            None,
+            None,
+        );
         assert!(out_db.valid);
         let flags = &out_db.skin_image.as_ref().unwrap().quality_flags;
         assert!(flags.is_too_dark);
@@ -797,8 +856,24 @@ mod tests {
         assert!(!flags.is_usable);
 
         let bright = make_solid_png(200, 200, [252, 252, 252]);
-        let out_br = run_a1(Some(&bright), Some("glare.png"), None, None, None, None, None, None);
-        assert!(out_br.plant_image.as_ref().unwrap().quality_flags.is_overexposed);
+        let out_br = run_a1(
+            Some(&bright),
+            Some("glare.png"),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        assert!(
+            out_br
+                .plant_image
+                .as_ref()
+                .unwrap()
+                .quality_flags
+                .is_overexposed
+        );
     }
 
     #[test]

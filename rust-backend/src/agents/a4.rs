@@ -16,6 +16,7 @@ use crate::logging::ExecutionTracker;
 use crate::models::bioclip::ImageDomainObservation;
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
 use crate::ood_local::{evaluate_skin_ood, UnifiedOodAssessment};
+use crate::symptoms::SymptomClassificationResult;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A4Result {
@@ -30,6 +31,8 @@ pub struct A4Result {
     #[serde(default)]
     pub ood_assessment: Option<UnifiedOodAssessment>,
     pub symptom_text_analysis: Option<SymptomRetrievalResult>,
+    #[serde(default)]
+    pub structured_symptom_classification: Option<SymptomClassificationResult>,
     pub skin_condition_ids: Vec<String>,
     pub urgency_levels: Vec<String>,
     pub red_flags: Vec<String>,
@@ -178,6 +181,9 @@ pub fn run_a4_with_providers(
     let symptom_text_analysis = symptom_evidence
         .as_ref()
         .and_then(|ev| ev.raw_retrieval.clone());
+    let structured_symptom_classification = symptom_evidence
+        .as_ref()
+        .and_then(|ev| ev.structured_classification.clone());
 
     let fusion_report = fuse_symptom_and_skin_evidence(
         symptom_evidence.as_ref(),
@@ -338,6 +344,7 @@ pub fn run_a4_with_providers(
         skin_analysis,
         ood_assessment,
         symptom_text_analysis,
+        structured_symptom_classification,
         skin_condition_ids,
         urgency_levels,
         red_flags,
@@ -439,6 +446,7 @@ mod tests {
             skin_image_meta: None,
             skin_image_path: None,
             has_skin_bytes: has_skin,
+            detected_language: None,
             preprocessing: json!({}),
         }
     }
@@ -470,6 +478,7 @@ mod tests {
                 }],
                 red_flags: red_flags.into_iter().map(|s| s.to_string()).collect(),
                 raw_retrieval: None,
+                structured_classification: None,
             },
         }
     }

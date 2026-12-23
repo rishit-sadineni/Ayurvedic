@@ -821,6 +821,7 @@ impl Orchestrator {
                 skin_analysis: None,
                 ood_assessment: None,
                 symptom_text_analysis: None,
+                structured_symptom_classification: None,
                 skin_condition_ids: c.skin_top_condition_id.clone().into_iter().collect(),
                 urgency_levels: c.urgency_levels.clone(),
                 red_flags: c.red_flags.clone(),

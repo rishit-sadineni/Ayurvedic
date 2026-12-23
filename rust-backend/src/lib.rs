@@ -8,11 +8,12 @@ pub mod db;
 pub mod knowledge;
 pub mod logging;
 pub mod models;
-pub mod orchestrator;
-pub mod qa;
-pub mod tools;
 pub mod multi_plant;
 pub mod ood_local;
+pub mod orchestrator;
+pub mod qa;
+pub mod symptoms;
+pub mod tools;
 
 use std::sync::Arc;
 
@@ -28,14 +29,27 @@ use crate::models::bioclip::BioClipEngine;
 use crate::models::skin::SkinEngine;
 use crate::orchestrator::Orchestrator;
 
-pub async fn build_app_state(cfg: AppConfig, in_memory_db: bool, load_models: bool) -> Arc<Orchestrator> {
+pub async fn build_app_state(
+    cfg: AppConfig,
+    in_memory_db: bool,
+    load_models: bool,
+) -> Arc<Orchestrator> {
     let db = if in_memory_db {
-        Database::connect_in_memory().await.expect("in-memory sqlite")
+        Database::connect_in_memory()
+            .await
+            .expect("in-memory sqlite")
     } else {
-        Database::connect(&cfg.sqlite_path).await.expect("sqlite connection")
+        Database::connect(&cfg.sqlite_path)
+            .await
+            .expect("sqlite connection")
     };
 
     let kb = Arc::new(KnowledgeBase::load(&cfg));
+    if !kb.symptom_catalog.is_empty() {
+        if let Err(e) = db.sync_symptom_catalog(&kb.symptom_catalog).await {
+            tracing::warn!("Failed to sync symptom catalog to SQLite: {e}");
+        }
+    }
 
     let skin_engine = if load_models {
         let _ = crate::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);

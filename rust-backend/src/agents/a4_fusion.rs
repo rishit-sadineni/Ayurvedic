@@ -14,6 +14,7 @@ use crate::agents::a2::ExtractedContext;
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
 use crate::ood_local::SkinOodDecision;
+use crate::symptoms::{classify_symptoms, SymptomClassificationResult};
 
 pub const SKIN_HIGH_CONFIDENCE: f32 = 0.70;
 pub const SKIN_ACCEPT_CONFIDENCE: f32 = 0.55;
@@ -32,6 +33,8 @@ pub struct SymptomEvidenceInput {
     pub urgency_levels: Vec<String>,
     pub red_flags: Vec<String>,
     pub raw_retrieval: Option<SymptomRetrievalResult>,
+    #[serde(default)]
+    pub structured_classification: Option<SymptomClassificationResult>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,14 +56,33 @@ pub struct DatasetSymptomFallbackProvider<'a> {
 
 impl<'a> SymptomEvidenceProvider for DatasetSymptomFallbackProvider<'a> {
     fn extract_symptoms(&self, text: &str) -> Result<SymptomEvidenceInput, String> {
-        let tr = self.kb.search_symptom_records(text, 5);
+        let classification = if !self.kb.symptom_catalog.is_empty() {
+            Some(classify_symptoms(&self.kb.symptom_catalog, text, None))
+        } else {
+            None
+        };
+
+        // Enrich English dataset retrieval when multilingual (TE/HI/transliterated) symptoms are matched
+        // so non-English symptom descriptions still retrieve relevant records from symptom_text_dataset.
+        let retrieval_query = match classification.as_ref() {
+            Some(cls) if !cls.canonical_english_query_terms.is_empty() => {
+                if cls.detected_language == "en" {
+                    format!("{} {}", text, cls.canonical_english_query_terms.join(" "))
+                } else {
+                    cls.canonical_english_query_terms.join(" ")
+                }
+            }
+            _ => text.to_string(),
+        };
+
+        let tr = self.kb.search_symptom_records(&retrieval_query, 5);
         let mut candidates = Vec::new();
         for rec in &tr.matched_records {
             let sim = (rec.similarity_score as f32).clamp(0.0, 1.0);
             if !rec.condition_label.is_empty()
-                && !candidates
-                    .iter()
-                    .any(|c: &SymptomConditionCandidate| c.condition_name.eq_ignore_ascii_case(&rec.condition_label))
+                && !candidates.iter().any(|c: &SymptomConditionCandidate| {
+                    c.condition_name.eq_ignore_ascii_case(&rec.condition_label)
+                })
             {
                 candidates.push(SymptomConditionCandidate {
                     condition_name: rec.condition_label.clone(),
@@ -69,22 +91,66 @@ impl<'a> SymptomEvidenceProvider for DatasetSymptomFallbackProvider<'a> {
                 });
             }
         }
-        let syms = if !tr.extracted_symptoms.is_empty() {
-            tr.extracted_symptoms.clone()
+
+        let mut syms: Vec<String> = Vec::new();
+        let mut categories = tr.candidate_categories.clone();
+        let mut urgency_levels = tr.urgency_levels.clone();
+        let mut red_flags = tr.red_flags.clone();
+
+        if let Some(ref cls) = classification {
+            for term in &cls.canonical_english_query_terms {
+                if !syms.iter().any(|s| s.eq_ignore_ascii_case(term)) {
+                    syms.push(term.clone());
+                }
+            }
+            for cat in &cls.categories {
+                if !categories.iter().any(|c| c.eq_ignore_ascii_case(cat)) {
+                    categories.push(cat.clone());
+                }
+            }
+            for rf_id in &cls.red_flag_symptoms {
+                let label = self
+                    .kb
+                    .symptom_catalog
+                    .get_by_id(rf_id)
+                    .map(|s| format!("Red-flag symptom reported: {}", s.canonical_name))
+                    .unwrap_or_else(|| format!("Red-flag symptom reported: {rf_id}"));
+                if !red_flags.contains(&label) {
+                    red_flags.push(label);
+                }
+                if !urgency_levels.iter().any(|u| {
+                    u.eq_ignore_ascii_case("Urgent") || u.eq_ignore_ascii_case("Emergency")
+                }) {
+                    urgency_levels.push("Urgent".into());
+                }
+            }
+        }
+
+        if syms.is_empty() {
+            syms = if !tr.extracted_symptoms.is_empty() {
+                tr.extracted_symptoms.clone()
+            } else {
+                tr.query_tokens.iter().take(6).cloned().collect()
+            };
+        }
+
+        let provider_name = if classification.is_some() {
+            "multilingual_symptom_classifier + symptom_text_dataset_retrieval".into()
         } else {
-            tr.query_tokens.iter().take(6).cloned().collect()
+            "symptom_text_dataset_retrieval".into()
         };
 
         Ok(SymptomEvidenceInput {
-            provider_name: "symptom_text_dataset_retrieval".into(),
+            provider_name,
             provider_mode: "DATASET_FALLBACK".into(),
             llm_configured: false,
             extracted_symptoms: syms,
             candidate_conditions: candidates,
-            candidate_categories: tr.candidate_categories.clone(),
-            urgency_levels: tr.urgency_levels.clone(),
-            red_flags: tr.red_flags.clone(),
+            candidate_categories: categories,
+            urgency_levels,
+            red_flags,
             raw_retrieval: Some(tr),
+            structured_classification: classification,
         })
     }
 }
@@ -160,27 +226,104 @@ fn round4(v: f32) -> f32 {
 fn skin_condition_keywords(condition_name: &str) -> &'static [&'static str] {
     let low = condition_name.to_ascii_lowercase();
     if low.contains("acne") {
-        &["acne", "pimple", "pimples", "pustule", "comedone", "blackhead", "whitehead", "follicul"]
+        &[
+            "acne",
+            "pimple",
+            "pimples",
+            "pustule",
+            "comedone",
+            "blackhead",
+            "whitehead",
+            "follicul",
+        ]
     } else if low.contains("eczema") || low.contains("atopic") {
-        &["eczema", "atopic", "dermatitis", "itch", "itchy", "itching", "dry", "scaly", "rash", "redness"]
+        &[
+            "eczema",
+            "atopic",
+            "dermatitis",
+            "itch",
+            "itchy",
+            "itching",
+            "dry",
+            "scaly",
+            "rash",
+            "redness",
+        ]
     } else if low.contains("contact") {
-        &["contact", "dermatitis", "allergy", "allergic", "itch", "rash", "redness"]
+        &[
+            "contact",
+            "dermatitis",
+            "allergy",
+            "allergic",
+            "itch",
+            "rash",
+            "redness",
+        ]
     } else if low.contains("psoriasis") {
-        &["psoriasis", "plaque", "scaly", "scales", "silver", "elbow", "knee"]
+        &[
+            "psoriasis",
+            "plaque",
+            "scaly",
+            "scales",
+            "silver",
+            "elbow",
+            "knee",
+        ]
     } else if low.contains("tinea") || low.contains("fungal") {
-        &["tinea", "fungal", "fungus", "ringworm", "itch", "circular", "scaly"]
+        &[
+            "tinea", "fungal", "fungus", "ringworm", "itch", "circular", "scaly",
+        ]
     } else if low.contains("urticaria") || low.contains("hive") {
-        &["urticaria", "hives", "wheal", "welts", "allergy", "itch", "swelling"]
+        &[
+            "urticaria",
+            "hives",
+            "wheal",
+            "welts",
+            "allergy",
+            "itch",
+            "swelling",
+        ]
     } else if low.contains("herpes") {
-        &["herpes", "blister", "blisters", "vesicle", "burning", "tingling", "crust"]
+        &[
+            "herpes", "blister", "blisters", "vesicle", "burning", "tingling", "crust",
+        ]
     } else if low.contains("impetigo") {
-        &["impetigo", "bacterial", "crust", "crusting", "honey", "oozing", "blister"]
+        &[
+            "impetigo",
+            "bacterial",
+            "crust",
+            "crusting",
+            "honey",
+            "oozing",
+            "blister",
+        ]
     } else if low.contains("folliculitis") {
-        &["folliculitis", "follicle", "bump", "bumps", "pustule", "hair"]
+        &[
+            "folliculitis",
+            "follicle",
+            "bump",
+            "bumps",
+            "pustule",
+            "hair",
+        ]
     } else if low.contains("vitiligo") {
-        &["vitiligo", "pigment", "depigmentation", "white", "patch", "patches"]
+        &[
+            "vitiligo",
+            "pigment",
+            "depigmentation",
+            "white",
+            "patch",
+            "patches",
+        ]
     } else if low.contains("drug") {
-        &["drug", "medication", "medicine", "rash", "allergy", "reaction"]
+        &[
+            "drug",
+            "medication",
+            "medicine",
+            "rash",
+            "allergy",
+            "reaction",
+        ]
     } else if low.contains("insect") || low.contains("bite") {
         &["insect", "bite", "bites", "sting", "bump", "itch"]
     } else {
@@ -259,7 +402,9 @@ pub fn fuse_symptom_and_skin_evidence(
         uncertainty_flags.push("SINGLE_MODALITY_ONLY".into());
     }
 
-    let skin_suppressed = skin_ood.map(|d| d.suppress_class_diagnosis).unwrap_or(false);
+    let skin_suppressed = skin_ood
+        .map(|d| d.suppress_class_diagnosis)
+        .unwrap_or(false);
     if let Some(ood) = skin_ood {
         if ood.suppress_class_diagnosis {
             uncertainty_flags.push(format!(
@@ -347,7 +492,10 @@ pub fn fuse_symptom_and_skin_evidence(
 
             if let Some(sk) = matched_skin_key {
                 if let Some(existing) = by_name.get_mut(&sk) {
-                    if !existing.source_modalities.contains(&"symptom_text_m2".to_string()) {
+                    if !existing
+                        .source_modalities
+                        .contains(&"symptom_text_m2".to_string())
+                    {
                         existing.source_modalities.push("symptom_text_m2".into());
                     }
                     let prev_sym = existing.symptom_confidence.unwrap_or(0.0);
@@ -390,8 +538,12 @@ pub fn fuse_symptom_and_skin_evidence(
                 let text_supports_top_skin = top_kws.iter().any(|kw| sym_blob.contains(kw));
                 if text_supports_top_skin {
                     if let Some(entry) = by_name.get_mut(&top_key) {
-                        if !entry.source_modalities.contains(&"symptom_text_cues".to_string())
-                            && !entry.source_modalities.contains(&"symptom_text_m2".to_string())
+                        if !entry
+                            .source_modalities
+                            .contains(&"symptom_text_cues".to_string())
+                            && !entry
+                                .source_modalities
+                                .contains(&"symptom_text_m2".to_string())
                         {
                             entry.source_modalities.push("symptom_text_cues".into());
                             entry.support_level = "corroborated".into();
@@ -403,11 +555,24 @@ pub fn fuse_symptom_and_skin_evidence(
                     // Check for explicit conflict:
                     // 1) Symptom text is strongly non-dermatological
                     let non_derm = !ev.candidate_categories.is_empty()
-                        && ev.candidate_categories.iter().all(|c| is_non_dermatologic_category(c));
+                        && ev
+                            .candidate_categories
+                            .iter()
+                            .all(|c| is_non_dermatologic_category(c));
                     // 2) Or symptom text explicitly names a different skin condition
                     let other_explicit_skin = [
-                        "acne", "eczema", "psoriasis", "vitiligo", "tinea", "ringworm",
-                        "urticaria", "hives", "herpes", "impetigo", "folliculitis", "insect bite",
+                        "acne",
+                        "eczema",
+                        "psoriasis",
+                        "vitiligo",
+                        "tinea",
+                        "ringworm",
+                        "urticaria",
+                        "hives",
+                        "herpes",
+                        "impetigo",
+                        "folliculitis",
+                        "insect bite",
                     ]
                     .into_iter()
                     .filter(|term| !top_kws.contains(term) && sym_blob.contains(term))
@@ -474,7 +639,10 @@ pub fn fuse_symptom_and_skin_evidence(
         }
     }
 
-    let overall_confidence = candidates.first().map(|c| c.fused_confidence).unwrap_or(0.0);
+    let overall_confidence = candidates
+        .first()
+        .map(|c| c.fused_confidence)
+        .unwrap_or(0.0);
     if overall_confidence < 0.45 && !uncertainty_flags.iter().any(|f| f.contains("LOW_")) {
         uncertainty_flags.push("LOW_OVERALL_CONFIDENCE".into());
     }
@@ -497,8 +665,12 @@ pub fn fuse_symptom_and_skin_evidence(
             symptom_text_used: has_sym,
             skin_image_used: has_skin,
             symptom_provider_mode: symptom_ev.map(|e| e.provider_mode.clone()),
-            symptom_terms: symptom_ev.map(|e| e.extracted_symptoms.clone()).unwrap_or_default(),
-            symptom_categories: symptom_ev.map(|e| e.candidate_categories.clone()).unwrap_or_default(),
+            symptom_terms: symptom_ev
+                .map(|e| e.extracted_symptoms.clone())
+                .unwrap_or_default(),
+            symptom_categories: symptom_ev
+                .map(|e| e.candidate_categories.clone())
+                .unwrap_or_default(),
             skin_top_prediction: skin_res.and_then(|s| s.top_prediction.clone()),
             skin_top_confidence: skin_res.map(|s| round4(s.top_confidence)),
             skin_domain_status: skin_ood.map(|o| o.assessment.dataset_status.clone()),
