@@ -20,7 +20,7 @@ use crate::agents::a2::{run_a2_with_context, A4PayloadMeta, A5PayloadMeta};
 use crate::agents::a3::run_a3;
 use crate::agents::a4::{run_a4, run_a4_with_domain, A4Result};
 use crate::agents::a5::{run_a5_with_domain, run_a5_with_precomputed_and_domain, A5Result};
-use crate::agents::a6::{run_a6, A6Output};
+use crate::agents::a6::{run_a6_with_query, A6Output};
 use crate::api::schemas::{ChatAnalysisResponse, PerImageAnalysisResult, SourceLink};
 use crate::config::AppConfig;
 use crate::context::{
@@ -615,6 +615,69 @@ impl Orchestrator {
             let sources: Vec<SourceLink> = Vec::new();
             let mut flow = vec!["A1".to_string()];
 
+            // Task 8 (Level 1 Optimization): Resolve greetings, identity, FAQs, pure arithmetic,
+            // and simple predefined KB lookups deterministically without calling Gemini.
+            let qa_res = crate::qa::answer_deterministic(&user_q, &history, last_ctx.as_ref());
+            if qa_res.answered_locally {
+                flow.push("LocalQA".into());
+                flow.push("A3".into());
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "chunk",
+                    &stream_req_id,
+                    "LocalQA",
+                    "",
+                    Some(json!({ "delta": qa_res.answer })),
+                );
+                tracker.record_agent_stage(
+                    "LocalQA",
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    &format!("Answered locally at Level 1 ({})", qa_res.category),
+                    None,
+                );
+                let mut next_ctx = last_ctx.clone().unwrap_or_default();
+                next_ctx.routing_mode = Some("general_chat".into());
+                next_ctx.previous_intent = Some("general_chat".into());
+                if let Some(t) = qa_res.topic.clone() {
+                    next_ctx.last_general_topic = Some(t);
+                }
+                next_ctx.last_assistant_answer = Some(qa_res.answer.clone());
+                let _ = self.db.set_last_analysis_context(&cid, &next_ctx).await;
+
+                tracker.finish(
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    &format!("Completed Level 1 local general_chat ({})", qa_res.category),
+                    None,
+                );
+                let artifact_id = format!("chat_{}", &Uuid::new_v4().simple().to_string()[..12]);
+                let resp = ChatAnalysisResponse {
+                    request_id: tracker.request_id.clone(),
+                    artifact_id: artifact_id.clone(),
+                    conversation_id: cid.clone(),
+                    created_at: Utc::now().to_rfc3339(),
+                    routing_mode: "general_chat".into(),
+                    answer: qa_res.answer,
+                    image_analyses: Vec::new(),
+                    plant_identification: None,
+                    symptom_analysis: None,
+                    knowledge_mapping: None,
+                    sources,
+                    safety_notices: Vec::new(),
+                    llm_provider: "local_level1_deterministic".into(),
+                    llm_configured: true,
+                    execution_mode: "REAL_AGENT".into(),
+                    execution_flow: flow,
+                    execution_trace: tracker.to_value(),
+                    agents: json!({"a1_input_processing": a1_out, "level1_qa_category": qa_res.category}),
+                };
+                self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
+                    .await;
+                self.save_artifact(&artifact_id, &resp);
+                return Ok(resp);
+            }
+
             if is_cancelled(cancel_flag.as_ref()) {
                 tracker.finish(
                     "CANCELLED",
@@ -770,8 +833,9 @@ impl Orchestrator {
                 }
             }
 
-            let text_sym_hits: Vec<String> = tokenize_text(&user_q)
-                .into_iter()
+            let q_toks = tokenize_text(&user_q);
+            let text_sym_hits: Vec<String> = q_toks
+                .iter()
                 .filter(|t| {
                     matches!(
                         t.as_str(),
@@ -796,10 +860,36 @@ impl Orchestrator {
                             | "pain"
                             | "nausea"
                             | "dryness"
+                            | "scaling"
+                            | "acne"
+                            | "eczema"
+                            | "psoriasis"
+                            | "urticaria"
+                            | "hives"
+                            | "tinea"
+                            | "fungal"
+                            | "ringworm"
+                            | "dermatitis"
                     )
                 })
+                .cloned()
                 .collect();
-            let text_a4_opt = if !text_sym_hits.is_empty() {
+            let q_low_for_cond = user_q.to_ascii_lowercase();
+            let mut text_skin_cids: Vec<String> = Vec::new();
+            for (cid, kws) in [
+                ("COND_ACNE", &["acne", "pimples"][..]),
+                ("COND_ECZEMA_ATOPIC_DERMATITIS", &["eczema", "atopic dermatitis"]),
+                ("COND_PSORIASIS", &["psoriasis"]),
+                ("COND_URTICARIA", &["urticaria", "hives", "sheetapitta"]),
+                ("COND_FUNGAL_TINEA", &["fungal", "tinea", "ringworm", "dadru"]),
+                ("COND_CONTACT_DERMATITIS", &["contact dermatitis"]),
+                ("COND_DRUG_RASH", &["drug rash", "drug eruption"]),
+            ] {
+                if kws.iter().any(|k| q_low_for_cond.contains(k)) {
+                    text_skin_cids.push(cid.to_string());
+                }
+            }
+            let text_a4_opt = if !text_sym_hits.is_empty() || !text_skin_cids.is_empty() {
                 let d4_ret = self.kb.search_symptom_records(&user_q, 6);
                 let mut combined_syms = text_sym_hits;
                 for s in &d4_ret.extracted_symptoms {
@@ -818,22 +908,23 @@ impl Orchestrator {
                     skin_analysis: None,
                     ood_assessment: None,
                     symptom_text_analysis: Some(d4_ret.clone()),
-                    skin_condition_ids: Vec::new(),
+                    skin_condition_ids: text_skin_cids,
                     urgency_levels: d4_ret.urgency_levels,
                     red_flags: d4_ret.red_flags,
                     candidate_categories: d4_ret.candidate_categories,
                     fusion_report: None,
-                    notes: "Structured symptom extraction for botanical symptom-to-plant mapping"
+                    notes: "Structured symptom & skin condition extraction for botanical mapping"
                         .into(),
                 })
             } else {
                 None
             };
 
-            let a6_out = run_a6(
+            let a6_out = run_a6_with_query(
                 text_a4_opt.as_ref(),
                 None,
                 &named_plants,
+                Some(&user_q),
                 &self.kb,
                 Some(&mut tracker),
             );
@@ -932,7 +1023,38 @@ impl Orchestrator {
             };
 
             let mut flow = vec!["A1".into(), "A6".into(), "HybridRAG".into()];
-            let (answer, llm_provider, llm_configured) = if self.gemini_client.is_configured() {
+            let q_low_bot = user_q.to_ascii_lowercase();
+            let can_answer_level1_botanical = resolved.is_followup
+                && matches!(resolved.focus, FollowUpFocus::PlantLeaves | FollowUpFocus::PlantPart)
+                && !a6_out.matched_records.is_empty()
+                && !["research", "study", "clinical", "evidence", "compare", "skin", "eczema", "psoriasis", "acne", "tinea"]
+                    .iter()
+                    .any(|kw| q_low_bot.contains(kw));
+
+            let (answer, llm_provider, llm_configured) = if can_answer_level1_botanical {
+                emit_stream_event(
+                    progress_tx.as_ref(),
+                    "chunk",
+                    &stream_req_id,
+                    "LocalLevel1",
+                    "",
+                    Some(json!({ "delta": fallback_answer })),
+                );
+                tracker.record_agent_stage(
+                    "LocalLevel1",
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    "Answered botanical leaf/part follow-up from local 391 KB & monograph without calling Gemini",
+                    None,
+                );
+                flow.push("LocalLevel1".into());
+                flow.push("A3".into());
+                (
+                    fallback_answer.clone(),
+                    "local_level1_botanical_kb".into(),
+                    self.gemini_client.is_configured(),
+                )
+            } else if self.gemini_client.is_configured() {
                 let grounded_prompt = build_ayurvedic_system_prompt(
                     last_ctx.as_ref(),
                     None,
@@ -1194,10 +1316,11 @@ impl Orchestrator {
                     notes: "Resolved from stored skin and symptom session context".into(),
                 }
             });
-            let a6_out = run_a6(
+            let a6_out = run_a6_with_query(
                 dummy_a4.as_ref(),
                 None,
                 &resolved.target_plants,
+                Some(&user_q),
                 &self.kb,
                 Some(&mut tracker),
             );
@@ -1694,19 +1817,19 @@ impl Orchestrator {
             "Cross-checking botanical catalog, Hybrid RAG & safety rules...",
             None,
         );
-        let a6_out = run_a6(
-            a4_res.as_ref(),
-            a5_res.as_ref(),
-            &[],
-            &self.kb,
-            Some(&mut tracker),
-        );
-
         let user_question_opt = a1_out
             .symptoms_text
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
+        let a6_out = run_a6_with_query(
+            a4_res.as_ref(),
+            a5_res.as_ref(),
+            &[],
+            user_question_opt,
+            &self.kb,
+            Some(&mut tracker),
+        );
         let valid_plant_name = a5_res
             .as_ref()
             .filter(|p| !p.is_unsupported_image)
@@ -3390,10 +3513,11 @@ impl Orchestrator {
             "Mapping Dataset 4 symptoms, botanical catalog, contraindications & safety...",
             None,
         );
-        let a6_out = run_a6(
+        let a6_out = run_a6_with_query(
             a4_res.as_ref(),
             a5_res.as_ref(),
             &all_plant_names,
+            clean_user_text.as_deref(),
             &self.kb,
             Some(&mut tracker),
         );
@@ -3935,14 +4059,17 @@ Explain potential risks of applying herbal preparations to an unidentified rash,
 ### H. Recommended Next Steps\n\
 Provide practical educational guidance and explain clearly when an in-person clinical examination (e.g. dermatologist exam, KOH test, patch testing) is needed."
     } else if has_skin_or_concept {
-        "Response Structure (use these clear headings when plant and/or skin-condition recommendations apply; omit or mark N/A only if no plant was uploaded or self-treatment is unsafe):\n\
-1. **Identified Plant:** Common name, scientific name, Ayurvedic name, plant part(s) used, and key documented properties (if no plant image/name was given, briefly note the detected skin pattern first and move directly to Ayurvedic understanding & suitable botanical context).\n\
-2. **Can This Plant Help?** Explicitly evaluate whether the identified plant is Suitable, Potentially Useful, Unsupported, or Unsuitable for the detected skin condition, explaining *why or why not* based on Dataset 4, monographs, and retrieved external research. NEVER assume a plant is helpful just because it has general medicinal properties.\n\
-3. **How Is It Traditionally Used?** Explain documented plant part(s), traditional preparation (paste/Lepa, decoction/Kwatha, oil/Taila, juice, powder), route (topical vs oral), and what it is traditionally used for when reliably supported — and explicitly withhold topical/oral herb application when acute conditions (Drug Rash / Eruption, Herpes, Impetigo, severe allergies) require medical care. Never invent recipes, dosages, or durations.\n\
-4. **Other Suitable Plants:** If the uploaded plant lacks relevance or only skin was uploaded, compare curated condition-relevant alternatives from Dataset 4, `plants_kb.json` (`CONDITION_MATCHED_ALTERNATIVE`), and retrieved external research — comparing traditional use, research quality, and risks (or explain why no herbal alternative should be applied for acute reactions like Drug Rash / Eruption).\n\
-5. **Research Evidence:** Summarize relevant retrieved PubMed / EuropePMC peer-reviewed studies (include exact clickable `[Title](URL)` links when external studies are listed above), clearly distinguishing traditional Ayurvedic claims, laboratory findings, clinical studies/systematic reviews, and established medical treatment. If external research returned zero matches, state that limitation honestly.\n\
-6. **Practical Recommendation:** Give a helpful, concrete next step tailored to the user's question and condition (do NOT just repeat 'consult a doctor' without giving informative context; preserve differential clarity between urticaria, eczema, fungal infections, psoriasis, and drug eruptions, and NEVER infer the exact medicine someone used from before-and-after photographs).\n\
-7. **Safety:** Highlight only the important condition-specific precautions, contraindications, drug interactions, and Dataset 4 red-flag signs."
+        "Response Structure (use these clear headings, answer the user's question first, and explain why/why not rather than repeating generic disclaimers; omit or mark N/A only if a section does not apply):\n\
+1. **Identified Plant:** Common name, scientific name, Ayurvedic name, Telugu/Sanskrit name, plant part(s) used, and key documented properties (Rasa/Virya/Dosha lens if relevant; briefly note skin pattern if no plant was supplied).\n\
+2. **Detected or Suspected Skin Condition:** Top DenseNet201 finding(s), confidence/uncertainty status, and Dataset 4 / Ayurvedic concept context (*Vicharchika*, *Dadru*, *Mukhadushika*, *Sheetapitta*, *Ekakushtha*, etc.).\n\
+3. **Can This Plant Help?** Answer directly (Suitable / Potentially Useful Traditionally / Unsupported / Unsuitable & Unsafe).\n\
+4. **Why or Why Not?** Explain using Dataset 4, `plants_kb.json` monographs, and retrieved external research — NEVER assume general medicinal plants help every skin condition.\n\
+5. **How Is It Traditionally Used?** Documented plant part(s), traditional preparation (`Churna`, `Kwatha`, `Taila`, `Ghrita`, `Lepa`, `Swarasa`), route (topical vs oral), and target indications when safe — strictly withhold topical/oral use for suspected Drug Rash / Eruption, Herpes, Impetigo, or severe allergies.\n\
+6. **Other Suitable Plants:** Compare curated condition-matched alternatives from Dataset 4, `plants_kb.json` (`CONDITION_MATCHED_ALTERNATIVE`), and retrieved research — explaining WHY each is relevant, its preparation, evidence tier, and safety comparison (withhold if acute medical condition).\n\
+7. **Relevant Ayurvedic Formulations:** Classical formulations (`Churna`, `Kwatha`, `Taila`, `Ghrita`, `Lepa`, `Swarasa`, `Khanda`) from `ayurvedic_kb/formulations_kb.json` with ingredients, preparation method, administration route, source citations, and explicit distinction from modern commercial products.\n\
+8. **Research Evidence:** Cite retrieved PubMed / EuropePMC studies with authors, journal, year, DOI/clickable `[Title](URL)` link, clearly classifying Traditional Use vs. Laboratory/In-Vitro vs. Animal vs. Observational vs. Human Clinical Trial vs. Systematic Review, and note clearly if zero clinical studies were retrieved.\n\
+9. **Safety & Precautions (Contraindications & Dosage References):** Condition-specific risks, pregnancy/breastfeeding/age precautions, medication interactions, plant toxicity alerts, patch-testing guidance, and traceable reference dosages (explicitly stating when dosage is not established — never invent dosages).\n\
+10. **Practical Recommendation:** Concrete, actionable next step tailored to the user's case and clinical red flags."
     } else if has_plant_signal {
         "Response Structure:\n- Answer directly using clear Ayurvedic & botanical headings (e.g. **Identified Plant**, **How Is It Traditionally Used?**, **Research Evidence**, **Practical Recommendation**, **Safety**), including plant parts used, traditional preparations/routes, evidence vs clinical distinction, clickable retrieved PubMed/EuropePMC links when available, and concise safety precautions."
     } else {
@@ -4154,6 +4281,140 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
     }
 
     if let Some(r6) = a6_out {
+        if let Some(ref verdict) = r6.plant_evaluation_verdict {
+            let mut v_lines = vec![format!(
+                "Primary Plant Evaluation: {} | Target Condition: {} | Verdict: {} | Rationale: {}",
+                verdict.primary_plant,
+                verdict.target_condition.as_deref().unwrap_or("General / None specified"),
+                verdict.suitability_status,
+                verdict.rationale
+            )];
+            for alt in &verdict.alternative_candidates {
+                v_lines.push(format!(
+                    "- Alternative Candidate: {} (Common: {:?} | Ayurvedic: {:?}) | Why relevant: {} | Preparation: {:?} | {}",
+                    alt.scientific_name,
+                    alt.common_name,
+                    alt.ayurvedic_name,
+                    alt.why_relevant,
+                    alt.traditional_preparation,
+                    alt.safety_comparison
+                ));
+            }
+            parts.push(format!(
+                "Plant-Condition Suitability & Alternative Comparison:\n{}",
+                v_lines.join("\n")
+            ));
+        }
+        if !r6.disease_condition_chains.is_empty() {
+            let dc_lines: Vec<String> = r6
+                .disease_condition_chains
+                .iter()
+                .map(|dc| {
+                    format!(
+                        "- {} ({}) [Concept: {}] -> Symptoms: [{}] -> Plants: [{}] -> Formulations: [{}] -> Safety passed: {} ({})",
+                        dc.condition_name,
+                        dc.condition_id,
+                        dc.ayurvedic_concept,
+                        dc.symptoms.join(", "),
+                        dc.relevant_plants.join(", "),
+                        dc.relevant_formulations.join(", "),
+                        dc.safety_checks_passed,
+                        dc.suitability_summary
+                    )
+                })
+                .collect();
+            parts.push(format!(
+                "Disease-to-Plant-to-Formulation Mapping Chains:\n{}",
+                dc_lines.join("\n")
+            ));
+        }
+        if !r6.matched_formulations.is_empty() {
+            let flines: Vec<String> = r6
+                .matched_formulations
+                .iter()
+                .map(|f| {
+                    format!(
+                        "- {} [Category: {} | Type: {}]: Ingredients=[{}]; Scientific=[{}]; Parts=[{}]; Prep={}; Indication={}; Route={}; SkinConditions={:?}; Contraindications={}; DosageRef={} (established={}, population={}); Sources=[{}]",
+                        f.formulation_name,
+                        f.category,
+                        f.classification,
+                        f.ingredients.join(", "),
+                        f.ingredient_scientific_names.join(", "),
+                        f.plant_parts_used.join(", "),
+                        f.traditional_preparation_method,
+                        f.traditional_indication,
+                        f.administration_route,
+                        f.relevant_skin_conditions,
+                        f.contraindications_and_precautions,
+                        f.reference_dosage,
+                        f.dosage_established,
+                        f.intended_population,
+                        f.source_references.join("; ")
+                    )
+                })
+                .collect();
+            parts.push(format!(
+                "Documented Classical Ayurvedic Formulations (classical_ayurvedic_reference, distinct from commercial products):\n{}",
+                flines.join("\n")
+            ));
+        }
+        if !r6.dosage_references.is_empty() {
+            let dlines: Vec<String> = r6
+                .dosage_references
+                .iter()
+                .map(|d| {
+                    format!(
+                        "- {} ({}) [established={}]: {} | Route: {} | Population: {} | Source: {} | Precautions: {}",
+                        d.entity_name,
+                        d.entity_kind,
+                        d.is_established,
+                        d.dosage_value_and_unit,
+                        d.administration_route,
+                        d.intended_population,
+                        d.source,
+                        d.precautions
+                    )
+                })
+                .collect();
+            parts.push(format!(
+                "Traceable Reference Dosages (non-prescriptive; state 'Not established in available sources' when established=false):\n{}",
+                dlines.join("\n")
+            ));
+        }
+        {
+            let sv = &r6.safety_validation;
+            let mut sv_lines = Vec::new();
+            if !sv.patient_context_flags.is_empty() {
+                sv_lines.push(format!("Patient Context Flags: {}", sv.patient_context_flags.join(" | ")));
+            }
+            if !sv.plant_toxicity_alerts.is_empty() {
+                sv_lines.push(format!("Plant Toxicity Alerts: {}", sv.plant_toxicity_alerts.join(" | ")));
+            }
+            if !sv.condition_specific_risks.is_empty() {
+                sv_lines.push(format!("Condition-Specific Risks: {}", sv.condition_specific_risks.join(" | ")));
+            }
+            if !sv.pregnancy_and_lactation.is_empty() {
+                sv_lines.push(format!("Pregnancy/Lactation: {}", sv.pregnancy_and_lactation.join(" | ")));
+            }
+            if !sv.age_restrictions.is_empty() {
+                sv_lines.push(format!("Age Restrictions: {}", sv.age_restrictions.join(" | ")));
+            }
+            if !sv.known_allergies.is_empty() {
+                sv_lines.push(format!("Known Allergies/Sensitization: {}", sv.known_allergies.join(" | ")));
+            }
+            if !sv.medication_interactions.is_empty() {
+                sv_lines.push(format!("Medication Interactions: {}", sv.medication_interactions.join(" | ")));
+            }
+            if !sv.administration_route_guidance.is_empty() {
+                sv_lines.push(format!("Topical vs Oral Route Guidance: {}", sv.administration_route_guidance.join(" | ")));
+            }
+            if !sv.skin_irritation_risk.is_empty() {
+                sv_lines.push(format!("Skin Irritation/Patch-Test Risk: {}", sv.skin_irritation_risk.join(" | ")));
+            }
+            if !sv_lines.is_empty() {
+                parts.push(format!("Structured Safety Validation Checks:\n{}", sv_lines.join("\n")));
+            }
+        }
         if !r6.ayurvedic_concepts.is_empty() {
             let mut clines = Vec::new();
             for c in &r6.ayurvedic_concepts {
@@ -4343,7 +4604,23 @@ fn extract_open_world_plant_terms(text: &str) -> Vec<String> {
         ("aloe vera", "Aloe vera"),
         ("kumari", "Aloe vera"),
         ("neem", "Azadirachta indica"),
+        ("nimba", "Azadirachta indica"),
         ("tulsi", "Ocimum tenuiflorum"),
+        ("turmeric", "Curcuma longa"),
+        ("haridra", "Curcuma longa"),
+        ("manjistha", "Rubia cordifolia"),
+        ("khadira", "Acacia catechu"),
+        ("karanja", "Pongamia pinnata"),
+        ("daruharidra", "Berberis aristata"),
+        ("raktachandana", "Pterocarpus santalinus"),
+        ("red sandalwood", "Pterocarpus santalinus"),
+        ("madayantika", "Lawsonia inermis"),
+        ("henna", "Lawsonia inermis"),
+        ("calendula", "Calendula officinalis"),
+        ("ginger", "Zingiber officinale"),
+        ("shunthi", "Zingiber officinale"),
+        ("ashwagandha", "Withania somnifera"),
+        ("brahmi", "Bacopa monnieri"),
     ];
     let low = text.to_ascii_lowercase();
     for (kw, sci) in known_common_map {

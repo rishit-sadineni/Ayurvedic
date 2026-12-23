@@ -236,6 +236,18 @@ impl Database {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS research_query_cache (
+                query_key TEXT PRIMARY KEY,
+                articles_json TEXT NOT NULL,
+                cached_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -606,5 +618,53 @@ impl Database {
         .execute(&self.pool)
         .await?;
         Ok(profile.clone())
+    }
+
+    pub async fn get_cached_research(
+        &self,
+        query_key: &str,
+        max_age_hours: i64,
+    ) -> Result<Option<String>, sqlx::Error> {
+        let row = sqlx::query(
+            "SELECT articles_json, cached_at FROM research_query_cache WHERE query_key = ?",
+        )
+        .bind(query_key.trim())
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let cached_at: String = r.get("cached_at");
+        if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&cached_at) {
+            let age = Utc::now().signed_duration_since(dt.with_timezone(&Utc));
+            if age.num_hours() <= max_age_hours {
+                let raw: String = r.get("articles_json");
+                return Ok(Some(raw));
+            }
+        }
+        Ok(None)
+    }
+
+    pub async fn upsert_cached_research(
+        &self,
+        query_key: &str,
+        articles_json: &str,
+    ) -> Result<(), sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        sqlx::query(
+            r#"
+            INSERT INTO research_query_cache (query_key, articles_json, cached_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(query_key) DO UPDATE SET
+                articles_json = excluded.articles_json,
+                cached_at = excluded.cached_at
+            "#,
+        )
+        .bind(query_key.trim())
+        .bind(articles_json)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 }

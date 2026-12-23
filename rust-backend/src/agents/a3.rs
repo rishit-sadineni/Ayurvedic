@@ -273,9 +273,64 @@ pub fn run_a3(
         ));
     } else if a6.matched_records.is_empty()
         && a6.ayurvedic_concepts.is_empty()
+        && a6.matched_formulations.is_empty()
         && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query")
     {
         lines.push("No direct entry found in the local 391-species catalog or Dataset 4 for this query; provide established general knowledge clearly distinguished from local datasets, or state what is insufficiently supported.".into());
+    }
+
+    if let Some(ref verdict) = a6.plant_evaluation_verdict {
+        lines.push(format!(
+            "Plant suitability evaluation ({}): {} — {}",
+            verdict.primary_plant, verdict.suitability_status, verdict.rationale
+        ));
+    }
+
+    if !a6.matched_formulations.is_empty() {
+        let f_lines: Vec<String> = a6
+            .matched_formulations
+            .iter()
+            .take(3)
+            .map(|f| {
+                format!(
+                    "- {} ({}, {}): {} Route: {}. Reference dosage: {}. Caution: {}",
+                    f.formulation_name,
+                    f.category,
+                    f.classification,
+                    f.traditional_indication,
+                    f.administration_route,
+                    f.reference_dosage,
+                    f.contraindications_and_precautions
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "Documented classical Ayurvedic formulations:\n{}",
+            f_lines.join("\n")
+        ));
+    }
+
+    if !a6.dosage_references.is_empty() {
+        let d_lines: Vec<String> = a6
+            .dosage_references
+            .iter()
+            .take(4)
+            .map(|d| {
+                format!(
+                    "- {} [{}]: {} (Route: {}; Population: {}; Source: {})",
+                    d.entity_name,
+                    if d.is_established { "Reference range" } else { "Not established" },
+                    d.dosage_value_and_unit,
+                    d.administration_route,
+                    d.intended_population,
+                    d.source
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "Traceable dosage references (non-prescriptive):\n{}",
+            d_lines.join("\n")
+        ));
     }
 
     let mut ext_sources = Vec::new();

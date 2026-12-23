@@ -1,0 +1,231 @@
+[
+  {
+    "plant_id": "SUPP_CURCUMA_LONGA",
+    "common_name": "Turmeric",
+    "scientific_name": "Curcuma longa",
+    "ayurvedic_name": "Haridra",
+    "telugu_name": "Pasupu (పసుపు)",
+    "sanskrit_name": "Haridra / Nisha",
+    "botanical_family": "Zingiberaceae",
+    "plant_parts_used": [
+      "Rhizome"
+    ],
+    "associated_symptoms": [
+      "redness",
+      "inflammation",
+      "itching",
+      "swelling",
+      "rash",
+      "acne",
+      "urticaria",
+      "fungal infection",
+      "wound"
+    ],
+    "traditional_uses": "Traditional anti-inflammatory (Shothahara), Kandughna, Varnya (skin complexion/healing support), and respiratory/digestive soothing.",
+    "skin_applications": "Intact-skin Haridra Lepa paste and oral/Khanda support in Acne, Urticaria (Sheetapitta via Haridra Khanda), and mild inflammatory rashes.",
+    "preparation_methods": "Rhizome powder (Churna) in warm milk/water; topical paste (Lepa) mixed with water/rosewater for intact skin.",
+    "administration_route": "Oral (dietary/Churna) and Topical (Lepa on intact skin).",
+    "contraindications": "Bile duct obstruction, symptomatic gallstones, active bleeding disorders, upcoming surgery (stop 2 weeks prior).",
+    "side_effects": "Mild dyspepsia, acid reflux, or nausea at high supplemental doses; temporary skin staining topically.",
+    "drug_interactions": "Additive bleeding risk with anticoagulants/antiplatelets (warfarin, aspirin, clopidogrel); additive hypoglycemia with diabetes drugs.",
+    "safety_warnings": "Avoid concentrated curcumin supplements during pregnancy or alongside blood thinners without physician approval.",
+    "dosage_information": "Reference text (API Vol. I): Traditional Churna dose reported as 1–3 g/day; not an individualized treatment dose.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Haridra); WHO Monographs Vol. 1.",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Katu",
+      "guna": "Ruksha, Laghu",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata; Pitta-moderating in small skin applications"
+    }
+  },
+  {
+    "plant_id": "SUPP_RUBIA_CORDIFOLIA",
+    "common_name": "Indian Madder (Manjistha)",
+    "scientific_name": "Rubia cordifolia",
+    "ayurvedic_name": "Manjistha",
+    "telugu_name": "Manjishta / Chiranji (మంజిష్ఠ)",
+    "sanskrit_name": "Manjistha / Yojanavalli",
+    "botanical_family": "Rubiaceae",
+    "plant_parts_used": [
+      "Root",
+      "Stem"
+    ],
+    "associated_symptoms": [
+      "eczema",
+      "psoriasis",
+      "acne",
+      "urticaria",
+      "itching",
+      "redness",
+      "inflammation"
+    ],
+    "traditional_uses": "Premier classical Raktaprasadana / Kushthaghna herb (key ingredient of Manjisthadi Kwatha) used traditionally for chronic inflammatory skin diseases.",
+    "skin_applications": "Classical Raktashodhaka reference for Vicharchika (eczema), Ekakushtha (psoriasis), and Mukhadushika (acne).",
+    "preparation_methods": "Root decoction (Manjisthadi Kwatha), fine Churna, or infused Lepa/Taila externally.",
+    "administration_route": "Oral (clinician-guided Kwatha/Churna) and External Lepa/Taila.",
+    "contraindications": "Pregnancy (traditional uterotonic caution), lactation, heavy active bleeding, known Rubia hypersensitivity.",
+    "side_effects": "Harmless reddish-pink discoloration of urine/saliva; GI mild upset; avoid unmonitored chronic hepatic load.",
+    "drug_interactions": "May additive-affect anticoagulants/antiplatelets or blood-pressure drugs.",
+    "safety_warnings": "Discontinue and consult a physician if hypersensitivity or GI distress occurs.",
+    "dosage_information": "Reference text (API Vol. III): Root Churna 1–3 g/day or Kwatha under Ayurvedic physician care.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. III (Manjistha).",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya, Madhura",
+      "guna": "Guru, Ruksha",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Pitta and Kapha (Raktaprasadana)"
+    }
+  },
+  {
+    "plant_id": "SUPP_ACACIA_CATECHU",
+    "common_name": "Black Catechu (Khadira)",
+    "scientific_name": "Acacia catechu",
+    "ayurvedic_name": "Khadira",
+    "telugu_name": "Sandra / Khadiramu (సండ్ర)",
+    "sanskrit_name": "Khadira",
+    "botanical_family": "Fabaceae",
+    "plant_parts_used": [
+      "Heartwood"
+    ],
+    "associated_symptoms": [
+      "fungal infection",
+      "urticaria",
+      "itching",
+      "eczema",
+      "oral ulcer"
+    ],
+    "traditional_uses": "Called Kushthaghnanam Agrya (foremost classical skin herb in Charaka Samhita) for fungal scaling, pruritus, and chronic dermatitis washes.",
+    "skin_applications": "Heartwood Kwatha wash (Khadiradi Kwatha) in tinea (Dadru), urticaria, and weeping pruritic lesions (non-infected).",
+    "preparation_methods": "Heartwood decoction (Kwatha) for wash/gargle or physician-guided oral Khadirarishta/Kwatha.",
+    "administration_route": "External wash or physician-guided oral.",
+    "contraindications": "Pregnancy, severe constipation, iron-deficiency anemia (tannins impair iron absorption).",
+    "side_effects": "Constipation or mild dry mouth.",
+    "drug_interactions": "Tannins bind oral minerals/drugs if taken simultaneously (separate doses by 2+ hours).",
+    "safety_warnings": "Avoid unsupervised prolonged oral tannin intake alongside iron supplements or pregnancy.",
+    "dosage_information": "Reference text (API Part I Vol. I): Khadira heartwood powder/decoction raw equivalent ~3–6 g/day in classical texts.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Khadira); Charaka Samhita Sutrasthana 25/40.",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Pitta"
+    }
+  },
+  {
+    "plant_id": "SUPP_BERBERIS_ARISTATA",
+    "common_name": "Indian Barberry (Daruharidra)",
+    "scientific_name": "Berberis aristata",
+    "ayurvedic_name": "Daruharidra",
+    "telugu_name": "Kasturi Pasupu / Daruharidra (దారుహరిద్ర)",
+    "sanskrit_name": "Daruharidra / Darvi",
+    "botanical_family": "Berberidaceae",
+    "plant_parts_used": [
+      "Stem",
+      "Root",
+      "Concentrated aqueous extract (Rasanjana)"
+    ],
+    "associated_symptoms": [
+      "fungal infection",
+      "acne",
+      "inflammation",
+      "itching",
+      "boils",
+      "wound"
+    ],
+    "traditional_uses": "Berberine-rich antimicrobial/anti-inflammatory bark and Rasanjana used in classical skin washes and Tailas (Jatyadi/Marichyadi).",
+    "skin_applications": "Antimicrobial/anti-inflammatory component of Jatyadi and Manjisthadi classical formulations.",
+    "preparation_methods": "Stem Kwatha external wash or compound Taila/Kwatha.",
+    "administration_route": "External wash/Taila or physician-guided oral.",
+    "contraindications": "CONTRAINDICATED in pregnancy, breastfeeding, and newborns/jaundiced infants (berberine displaces bilirubin -> kernicterus risk!).",
+    "side_effects": "GI cramping or constipation orally.",
+    "drug_interactions": "MAJOR CYP3A4/2D6/P-gp INHIBITOR: Raises blood levels of cyclosporine, statins, blood thinners, antihypertensives, and antidiabetics.",
+    "safety_warnings": "NEONATE & PREGNANCY CONTRAINDICATION: Strictly avoid berberine-containing herbs in pregnancy, lactation, and infants.",
+    "dosage_information": "Reference text (API Vol. II): Stem Kwatha external wash; internal berberine/stem extracts strictly clinician-monitored.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Daruharidra).",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Laghu, Ruksha",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Pitta"
+    }
+  },
+  {
+    "plant_id": "SUPP_ZINGIBER_OFFICINALE",
+    "common_name": "Ginger",
+    "scientific_name": "Zingiber officinale",
+    "ayurvedic_name": "Shunthi / Ardraka",
+    "telugu_name": "Allam / Sonti (అల్లం / సొంటి)",
+    "sanskrit_name": "Shunthi (dried) / Ardraka (fresh)",
+    "botanical_family": "Zingiberaceae",
+    "plant_parts_used": [
+      "Rhizome"
+    ],
+    "associated_symptoms": [
+      "nausea",
+      "indigestion",
+      "bloating",
+      "cough",
+      "cold",
+      "joint pain"
+    ],
+    "traditional_uses": "Vishwabheshaja — traditional digestive stimulant (Deepana-Pachana), anti-nausea, cold/cough and ingredient in Haridra Khanda.",
+    "skin_applications": "Oral digestive-metabolic adjunct in Haridra Khanda (urticaria); do NOT apply fresh ginger juice to sensitive/inflamed facial or eczematous skin.",
+    "preparation_methods": "Warm tea/infusion; dried Shunthi powder.",
+    "administration_route": "Oral.",
+    "contraindications": "Active bleeding disorders, peptic ulcer flare, high doses before surgery.",
+    "side_effects": "Heartburn or mild stomach upset.",
+    "drug_interactions": "Additive bleeding risk with warfarin/antiplatelets; additive glucose/BP lowering.",
+    "safety_warnings": "Avoid high medicinal doses with blood thinners.",
+    "dosage_information": "Reference text (API Vol. I): Dried powder 1–2 g/day traditionally reported.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I & II.",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Katu",
+      "guna": "Laghu, Snigdha (Shunthi) / Guru, Ruksha, Tikshna (Ardraka)",
+      "virya": "Ushna",
+      "vipaka": "Madhura",
+      "dosha_karma": "Pacifies Vata and Kapha"
+    }
+  },
+  {
+    "plant_id": "SUPP_DATURA_METEL",
+    "common_name": "Thorn Apple (Dhattura)",
+    "scientific_name": "Datura metel",
+    "ayurvedic_name": "Dhattura",
+    "telugu_name": "Ummetta (ఉమ్మెత్త)",
+    "sanskrit_name": "Dhattura",
+    "botanical_family": "Solanaceae",
+    "plant_parts_used": [
+      "TOXIC PLANT — tropane alkaloids in seeds, leaves, flowers"
+    ],
+    "associated_symptoms": [
+      "none recommended for self-use"
+    ],
+    "traditional_uses": "Schedule E-1 poisonous herb in Ayurveda; only specialized purified (Shodhana) formulations used under strict physician care.",
+    "skin_applications": "NOT SAFE FOR HOME SKIN OR ORAL USE.",
+    "preparation_methods": "NOT SAFE FOR HOME PREPARATION.",
+    "administration_route": "Unsafe for self-administration.",
+    "contraindications": "Strictly contraindicated for self-use, children, pregnancy, glaucoma, tachycardia.",
+    "side_effects": "Anticholinergic poisoning: dilated pupils, hallucinations, tachycardia, seizures, coma.",
+    "drug_interactions": "Severe synergy with anticholinergics and psychiatric medications.",
+    "safety_warnings": "HIGH TOXICITY WARNING: Schedule E-1 poisonous plant containing atropine/scopolamine-like alkaloids.",
+    "dosage_information": "NO SAFE HOME DOSAGE — Schedule E-1 toxic herb.",
+    "source_details": "Drugs and Cosmetics Rules (India) Schedule E-1; API Vol. IV.",
+    "verification_status": "verified_reference_monograph",
+    "ayurvedic_properties": {
+      "rasa": "Madhura, Katu, Tikta, Kashaya",
+      "guna": "Laghu, Ruksha, Vyavayi, Vikasi",
+      "virya": "Ushna (Schedule E-1 Poisonous Herb)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata in purified clinical trace amounts only"
+    }
+  }
+]

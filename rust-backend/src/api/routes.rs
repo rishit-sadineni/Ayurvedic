@@ -46,6 +46,8 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/chat/reset", post(chat_reset))
         .route("/api/v1/analyze", post(analyze_multipart))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
+        .route("/api/v1/knowledge/search", get(knowledge_search))
+        .route("/api/v1/knowledge/formulations", get(knowledge_formulations))
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
         .route("/api/v1/samples", get(list_samples))
         .route("/api/v1/samples/{sample_id}/{role}", get(get_sample_image))
@@ -643,10 +645,74 @@ async fn leaf_catalog(
             "dataset_pulled": !orch.kb.species.is_empty(),
             "species_count": orch.kb.species.len(),
             "leaf_image_metadata_count": orch.kb.unique_leaf_count,
+            "formulations_count": orch.kb.formulations.len(),
             "bioclip_live_inference_ready": orch.bioclip_engine.is_some(),
         },
         "image_match": image_match,
         "species_matches": species_matches,
+    }))
+}
+
+#[derive(Deserialize)]
+struct KnowledgeSearchQuery {
+    q: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_search(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<KnowledgeSearchQuery>,
+) -> Json<Value> {
+    let q = params.q.as_deref().unwrap_or("");
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let res = orch.kb.search_knowledge(q, limit);
+    Json(serde_json::to_value(res).unwrap_or_else(|_| json!({"query": q})))
+}
+
+#[derive(Deserialize)]
+struct FormulationQuery {
+    q: Option<String>,
+    plant: Option<String>,
+    condition: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_formulations(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<FormulationQuery>,
+) -> Json<Value> {
+    let plants: Vec<String> = params
+        .plant
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let conds: Vec<String> = params
+        .condition
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let matched = orch
+        .kb
+        .lookup_formulations(&plants, &conds, params.q.as_deref(), limit);
+    let list = if matched.is_empty()
+        && plants.is_empty()
+        && conds.is_empty()
+        && params.q.as_deref().map(str::trim).unwrap_or("").is_empty()
+    {
+        orch.kb.formulations.iter().take(limit).cloned().collect()
+    } else {
+        matched
+    };
+    let dosages = orch.kb.extract_dosage_references(&plants, &list);
+    Json(json!({
+        "total_catalog_formulations": orch.kb.formulations.len(),
+        "formulations": list,
+        "dosage_references": dosages,
     }))
 }
 

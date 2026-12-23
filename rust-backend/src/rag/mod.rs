@@ -467,34 +467,100 @@ pub async fn enrich_hybrid_rag_with_external_research(
     .iter()
     .any(|kw| topic_low.contains(kw));
 
+    // Task 8 optimization: Skip external PubMed/EuropePMC calls for pure morphology/parts/name queries
+    // that are already answered deterministically from 391-species KB & plants_kb.json.
+    let pure_local_morph_query = cond_terms.is_empty()
+        && !topic_asks_research_or_skin
+        && !topic_low.is_empty()
+        && ["leaf", "leaves", "shape", "margin", "texture", "morphology", "part", "botanical family", "telugu", "sanskrit"]
+            .iter()
+            .any(|kw| topic_low.contains(kw))
+        && !topic_low.contains("benefit")
+        && !topic_low.contains("disease")
+        && !topic_low.contains("use");
+
+    if pure_local_morph_query {
+        rag.retrieval_notes.push(
+            "Skipped external research HTTP query (Task 8): morphology/part question answered directly from local botanical KB.".into(),
+        );
+        return;
+    }
+
     if primary_plants.is_empty() && cond_terms.is_empty() && !topic_asks_research_or_skin {
         return;
     }
 
-    let mut fetched: Vec<PubMedArticle> = Vec::new();
-    let mut seen_urls: HashSet<String> = HashSet::new();
+    // Build deterministic normalized cache key so identical queries reuse cached research without network calls
+    let mut norm_plants: Vec<String> = primary_plants
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    norm_plants.sort();
+    norm_plants.dedup();
+    let mut norm_conds: Vec<String> = cond_terms
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    norm_conds.sort();
+    norm_conds.dedup();
+    let norm_topic = if topic_asks_research_or_skin && norm_plants.is_empty() && norm_conds.is_empty() {
+        topic_low.as_str()
+    } else {
+        ""
+    };
+    let cache_key = format!(
+        "p=[{}]|c=[{}]|t=[{}]|self={}",
+        norm_plants.join(","),
+        norm_conds.join(","),
+        norm_topic,
+        self_treatment_appropriate
+    );
 
-    if !primary_plants.is_empty() && !cond_terms.is_empty() {
-        // Run plant+condition paper lookup AND condition-alternative plant research concurrently
-        let alt_fut = async {
-            if self_treatment_appropriate {
-                web_tools
-                    .search_ayurvedic_research(&[], &cond_terms, None, true, 3)
-                    .await
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
+    let mut fetched: Vec<PubMedArticle> = Vec::new();
+    let mut served_from_cache = false;
+    if let Ok(Some(cached_json)) = db.get_cached_research(&cache_key, 24).await {
+        if let Ok(cached_articles) = serde_json::from_str::<Vec<PubMedArticle>>(&cached_json) {
+            fetched = cached_articles;
+            served_from_cache = true;
+        }
+    }
+
+    let mut seen_urls: HashSet<String> = HashSet::new();
+    if !served_from_cache {
+        if !primary_plants.is_empty() && !cond_terms.is_empty() {
+            // Run plant+condition paper lookup AND condition-alternative plant research concurrently
+            let alt_fut = async {
+                if self_treatment_appropriate {
+                    web_tools
+                        .search_ayurvedic_research(&[], &cond_terms, None, true, 3)
+                        .await
+                        .unwrap_or_default()
+                } else {
+                    Vec::new()
+                }
+            };
+            let (pair_res, alt_res) = tokio::join!(
+                web_tools.search_ayurvedic_research(primary_plants, &cond_terms, None, true, 3),
+                alt_fut
+            );
+            if let Ok(list) = pair_res {
+                for mut art in list {
+                    art.relevance_note = format!(
+                        "Specific research on {} + {}: {}",
+                        primary_plants.join("/"),
+                        skin_condition_names.join("/"),
+                        art.study_type
+                    );
+                    if seen_urls.insert(art.url.clone()) {
+                        fetched.push(art);
+                    }
+                }
             }
-        };
-        let (pair_res, alt_res) = tokio::join!(
-            web_tools.search_ayurvedic_research(primary_plants, &cond_terms, None, true, 3),
-            alt_fut
-        );
-        if let Ok(list) = pair_res {
-            for mut art in list {
+            for mut art in alt_res {
                 art.relevance_note = format!(
-                    "Specific research on {} + {}: {}",
-                    primary_plants.join("/"),
+                    "Condition-relevant Ayurvedic/plant study for {}: {}",
                     skin_condition_names.join("/"),
                     art.study_type
                 );
@@ -502,54 +568,50 @@ pub async fn enrich_hybrid_rag_with_external_research(
                     fetched.push(art);
                 }
             }
-        }
-        for mut art in alt_res {
-            art.relevance_note = format!(
-                "Condition-relevant Ayurvedic/plant study for {}: {}",
-                skin_condition_names.join("/"),
-                art.study_type
-            );
-            if seen_urls.insert(art.url.clone()) {
-                fetched.push(art);
+        } else if !cond_terms.is_empty() {
+            let topic_hint = if self_treatment_appropriate {
+                None
+            } else {
+                Some("clinical diagnosis safety")
+            };
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(&[], &cond_terms, topic_hint, true, 4)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        fetched.push(art);
+                    }
+                }
             }
-        }
-    } else if !cond_terms.is_empty() {
-        let topic_hint = if self_treatment_appropriate {
-            None
-        } else {
-            Some("clinical diagnosis safety")
-        };
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(&[], &cond_terms, topic_hint, true, 4)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
+        } else if !primary_plants.is_empty() {
+            let tq = topic_query.filter(|_| topic_asks_research_or_skin);
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(primary_plants, &[], tq, false, 3)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        fetched.push(art);
+                    }
+                }
+            }
+        } else if topic_asks_research_or_skin {
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(&[], &[], topic_query, false, 3)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        fetched.push(art);
+                    }
                 }
             }
         }
-    } else if !primary_plants.is_empty() {
-        let tq = topic_query.filter(|_| topic_asks_research_or_skin);
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(primary_plants, &[], tq, false, 3)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
-                }
-            }
-        }
-    } else if topic_asks_research_or_skin {
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(&[], &[], topic_query, false, 3)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
-                }
+
+        if !fetched.is_empty() {
+            if let Ok(raw_json) = serde_json::to_string(&fetched) {
+                let _ = db.upsert_cached_research(&cache_key, &raw_json).await;
             }
         }
     }
@@ -613,7 +675,8 @@ pub async fn enrich_hybrid_rag_with_external_research(
         let _ = db.upsert_rag_chunks(&db_chunks).await;
     }
     rag.retrieval_notes.push(format!(
-        "Retrieved {} relevant peer-reviewed Ayurvedic/dermatological study record(s) from EuropePMC/PubMed.",
+        "{} {} relevant peer-reviewed Ayurvedic/dermatological study record(s) from EuropePMC/PubMed.",
+        if served_from_cache { "Reused cached" } else { "Retrieved" },
         rag.pubmed_papers.len()
     ));
 }
@@ -695,15 +758,27 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             .iter()
             .take(5)
             .map(|a| {
-                let st = if a.study_type.is_empty() {
-                    "Peer-Reviewed"
-                } else {
+                let tier = if !a.evidence_tier.is_empty() {
+                    a.evidence_tier.as_str()
+                } else if !a.study_type.is_empty() {
                     a.study_type.as_str()
+                } else {
+                    "Peer-Reviewed Literature"
                 };
                 let rel = if a.relevance_note.is_empty() {
                     String::new()
                 } else {
                     format!(" | {}", a.relevance_note)
+                };
+                let auth_str = if a.authors.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | Authors: {}", a.authors)
+                };
+                let doi_str = if a.doi.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | DOI: {}", a.doi)
                 };
                 let abs = if a.abstract_snippet.is_empty() {
                     String::new()
@@ -711,7 +786,7 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
                     format!("\n  Abstract finding: {}", a.abstract_snippet)
                 };
                 format!(
-                    "- [{st}{rel} | ID {}] {} — {} ({}) {}{abs}",
+                    "- [Evidence Tier: {tier}{rel} | ID {}{auth_str}{doi_str}] {} — {} ({}) {}{abs}",
                     a.pmid, a.title, a.journal, a.pubdate, a.url
                 )
             })

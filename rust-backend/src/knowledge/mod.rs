@@ -102,6 +102,20 @@ pub struct LeafMorphologyRecord {
     pub leaf_texture: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AyurvedicProperties {
+    #[serde(default)]
+    pub rasa: String,
+    #[serde(default)]
+    pub guna: String,
+    #[serde(default)]
+    pub virya: String,
+    #[serde(default)]
+    pub vipaka: String,
+    #[serde(default)]
+    pub dosha_karma: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlantMonographRecord {
     #[serde(default)]
@@ -125,6 +139,8 @@ pub struct PlantMonographRecord {
     #[serde(default)]
     pub traditional_uses: String,
     #[serde(default)]
+    pub skin_applications: String,
+    #[serde(default)]
     pub preparation_methods: String,
     #[serde(default)]
     pub administration_route: String,
@@ -144,6 +160,65 @@ pub struct PlantMonographRecord {
     pub verification_status: String,
     #[serde(default)]
     pub leaf_morphology: LeafMorphologyRecord,
+    #[serde(default)]
+    pub ayurvedic_properties: AyurvedicProperties,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct FormulationRecord {
+    #[serde(default)]
+    pub formulation_id: String,
+    #[serde(default)]
+    pub formulation_name: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub classification: String,
+    #[serde(default)]
+    pub ingredients: Vec<String>,
+    #[serde(default)]
+    pub ingredient_scientific_names: Vec<String>,
+    #[serde(default)]
+    pub plant_parts_used: Vec<String>,
+    #[serde(default)]
+    pub traditional_preparation_method: String,
+    #[serde(default)]
+    pub traditional_indication: String,
+    #[serde(default)]
+    pub administration_route: String,
+    #[serde(default)]
+    pub relevant_skin_conditions: Vec<String>,
+    #[serde(default)]
+    pub contraindications_and_precautions: String,
+    #[serde(default)]
+    pub reference_dosage: String,
+    #[serde(default)]
+    pub intended_population: String,
+    #[serde(default)]
+    pub dosage_established: bool,
+    #[serde(default)]
+    pub source_references: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct DosageReferenceEntry {
+    pub entity_name: String,
+    pub entity_kind: String, // "plant" | "formulation"
+    pub dosage_value_and_unit: String,
+    pub administration_route: String,
+    pub intended_population: String,
+    pub source: String,
+    pub precautions: String,
+    pub is_established: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct KnowledgeSearchResult {
+    pub query: String,
+    pub matched_plants: Vec<PlantMonographRecord>,
+    pub matched_catalog_species: Vec<SpeciesRecord>,
+    pub matched_formulations: Vec<FormulationRecord>,
+    pub matched_skin_concepts: Vec<AyurvedicSkinConcept>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -208,6 +283,8 @@ pub fn tokenize_text(text: &str) -> Vec<String> {
 pub struct KnowledgeBase {
     pub species: Vec<SpeciesRecord>,
     pub monographs: HashMap<String, PlantMonographRecord>,
+    pub supplemental_monographs: HashMap<String, PlantMonographRecord>,
+    pub formulations: Vec<FormulationRecord>,
     pub leaf_index: HashMap<String, LeafImageRecord>,
     pub unique_leaf_count: usize,
     pub symptoms: Vec<SymptomRecord>,
@@ -218,8 +295,11 @@ pub struct KnowledgeBase {
 impl KnowledgeBase {
     pub fn load(cfg: &AppConfig) -> Self {
         let species = load_species_csv(&cfg.plant_dataset_dir.join("species_catalog.csv"));
-        let monographs =
-            load_plants_kb_json(&cfg.project_root.join("ayurvedic_kb").join("plants_kb.json"));
+        let kb_dir = cfg.project_root.join("ayurvedic_kb");
+        let monographs = load_plants_kb_json(&kb_dir.join("plants_kb.json"));
+        let supplemental_monographs =
+            load_plants_kb_json(&kb_dir.join("supplemental_monographs.json"));
+        let formulations = load_formulations_kb_json(&kb_dir.join("formulations_kb.json"));
         let (leaf_index, unique_leaf_count) =
             load_leaf_metadata_csv(&cfg.plant_dataset_dir.join("metadata.csv"));
         let symptoms = load_symptom_csv(&cfg.symptom_dataset_dir.join("metadata.csv"));
@@ -228,6 +308,8 @@ impl KnowledgeBase {
         Self {
             species,
             monographs,
+            supplemental_monographs,
+            formulations,
             leaf_index,
             unique_leaf_count,
             symptoms,
@@ -236,12 +318,331 @@ impl KnowledgeBase {
         }
     }
 
-    pub fn lookup_monograph(&self, scientific_name: &str) -> Option<&PlantMonographRecord> {
-        let key = scientific_name.trim().to_ascii_lowercase();
+    pub fn lookup_monograph(&self, name_or_ayurvedic: &str) -> Option<&PlantMonographRecord> {
+        let key = name_or_ayurvedic.trim().to_ascii_lowercase();
         if key.is_empty() {
             return None;
         }
-        self.monographs.get(&key)
+        if let Some(m) = self.monographs.get(&key) {
+            return Some(m);
+        }
+        if let Some(m) = self.supplemental_monographs.get(&key) {
+            return Some(m);
+        }
+        self.monographs
+            .values()
+            .chain(self.supplemental_monographs.values())
+            .find(|m| {
+                m.verification_status == "verified_reference_monograph"
+                    && (m.common_name.eq_ignore_ascii_case(&key)
+                        || m.ayurvedic_name
+                            .split(['/', ','])
+                            .any(|a| a.trim().eq_ignore_ascii_case(&key))
+                        || m.sanskrit_name
+                            .split(['/', ','])
+                            .any(|a| a.trim().eq_ignore_ascii_case(&key)))
+            })
+    }
+
+    /// Match classical Ayurvedic formulations by plant names, skin condition IDs, or free-text query
+    /// (formulation name, category like Churna/Kwatha/Taila/Ghrita/Lepa/Swarasa, or preparation/indication).
+    /// Suppresses formulation suggestions for high-risk acute conditions (`COND_DRUG_RASH`, `COND_HERPES`, `COND_IMPETIGO_BACTERIAL`)
+    /// unless the user explicitly queried a specific formulation name/category in text.
+    pub fn lookup_formulations(
+        &self,
+        plant_names: &[String],
+        skin_condition_ids: &[String],
+        query_text: Option<&str>,
+        limit: usize,
+    ) -> Vec<FormulationRecord> {
+        if self.formulations.is_empty() {
+            return Vec::new();
+        }
+        let high_risk_skin = skin_condition_ids.iter().any(|cid| {
+            matches!(
+                cid.as_str(),
+                "COND_DRUG_RASH" | "COND_HERPES" | "COND_IMPETIGO_BACTERIAL"
+            )
+        });
+        let q_low = query_text.unwrap_or("").trim().to_ascii_lowercase();
+        let explicit_form_q = ["churna", "kwatha", "taila", "ghrita", "lepa", "swarasa", "khanda", "triphala", "manjisthadi", "khadiradi", "karanja", "mahatiktaka", "dashanga", "jatyadi", "marichyadi", "nimbadi", "formulation", "preparation", "decoction"]
+            .iter()
+            .any(|kw| q_low.contains(kw));
+        if high_risk_skin && !explicit_form_q {
+            return Vec::new();
+        }
+
+        let q_tokens = tokenize_text(&q_low);
+        let p_lows: Vec<String> = plant_names
+            .iter()
+            .map(|p| p.trim().to_ascii_lowercase())
+            .filter(|s| s.len() >= 3)
+            .collect();
+
+        let mut scored: Vec<(i32, &FormulationRecord)> = Vec::new();
+        for f in &self.formulations {
+            let mut score = 0i32;
+            let name_low = f.formulation_name.to_ascii_lowercase();
+            let cat_low = f.category.to_ascii_lowercase();
+            let hay = format!(
+                "{} {} {} {} {} {} {} {}",
+                f.formulation_name,
+                f.category,
+                f.ingredients.join(" "),
+                f.ingredient_scientific_names.join(" "),
+                f.plant_parts_used.join(" "),
+                f.traditional_preparation_method,
+                f.traditional_indication,
+                f.contraindications_and_precautions
+            )
+            .to_ascii_lowercase();
+
+            if !q_low.is_empty() && name_low.contains(&q_low) {
+                score += 12;
+            }
+            for cid in skin_condition_ids {
+                if f.relevant_skin_conditions.iter().any(|c| c == cid) {
+                    score += 8;
+                }
+            }
+            for p in &p_lows {
+                if f.ingredient_scientific_names
+                    .iter()
+                    .any(|s| s.to_ascii_lowercase().contains(p.as_str()))
+                    || f.ingredients
+                        .iter()
+                        .any(|i| i.to_ascii_lowercase().contains(p.as_str()))
+                {
+                    score += 6;
+                }
+            }
+            for qt in &q_tokens {
+                if cat_low.contains(qt.as_str()) {
+                    score += 5;
+                } else if name_low.contains(qt.as_str()) {
+                    score += 4;
+                } else if hay.contains(qt.as_str()) {
+                    score += 2;
+                }
+            }
+            // Also check skin condition synonym matches in free text when no skin_condition_ids are supplied
+            if skin_condition_ids.is_empty() && !q_low.is_empty() {
+                for (cid, kw_list) in [
+                    ("COND_URTICARIA", &["urticaria", "hives", "sheetapitta"][..]),
+                    ("COND_ECZEMA_ATOPIC_DERMATITIS", &["eczema", "atopic", "vicharchika"]),
+                    ("COND_ACNE", &["acne", "pimples", "mukhadushika"]),
+                    ("COND_PSORIASIS", &["psoriasis", "ekakushtha"]),
+                    ("COND_FUNGAL_TINEA", &["fungal", "tinea", "ringworm", "dadru"]),
+                    ("COND_INSECT_BITE", &["insect bite"]),
+                ] {
+                    if kw_list.iter().any(|k| q_low.contains(k))
+                        && f.relevant_skin_conditions.iter().any(|c| c == cid)
+                    {
+                        score += 6;
+                    }
+                }
+            }
+
+            if score > 0 {
+                scored.push((score, f));
+            }
+        }
+        scored.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| a.1.formulation_name.cmp(&b.1.formulation_name))
+        });
+        scored
+            .into_iter()
+            .take(limit)
+            .map(|(_, f)| f.clone())
+            .collect()
+    }
+
+    /// Build traceable dosage reference records from verified monographs and classical formulations.
+    /// Never invents dosage figures: marks missing references with `is_established = false`.
+    pub fn extract_dosage_references(
+        &self,
+        plant_names: &[String],
+        formulations: &[FormulationRecord],
+    ) -> Vec<DosageReferenceEntry> {
+        let mut entries = Vec::new();
+        let mut seen = HashSet::new();
+
+        for pname in plant_names {
+            let Some(m) = self.lookup_monograph(pname) else {
+                if !pname.trim().is_empty() && seen.insert(pname.to_ascii_lowercase()) {
+                    entries.push(DosageReferenceEntry {
+                        entity_name: pname.clone(),
+                        entity_kind: "plant".into(),
+                        dosage_value_and_unit: "Not established in available sources — do not generate an assumed dosage.".into(),
+                        administration_route: "Unverified in local Knowledge Base".into(),
+                        intended_population: "Not established (consult qualified clinician)".into(),
+                        source: "Not available in local pharmacopoeial monographs".into(),
+                        precautions: "Do not self-dose an unverified medicinal species.".into(),
+                        is_established: false,
+                    });
+                }
+                continue;
+            };
+            if !seen.insert(m.scientific_name.to_ascii_lowercase()) {
+                continue;
+            }
+            let raw = m.dosage_information.trim();
+            let unverified = raw.is_empty()
+                || raw.contains("Unknown / Not verified")
+                || raw.contains("not standardized")
+                || raw.contains("not established")
+                || raw.contains("NO SAFE HOME");
+            entries.push(DosageReferenceEntry {
+                entity_name: format!("{} ({})", m.scientific_name, m.ayurvedic_name),
+                entity_kind: "plant".into(),
+                dosage_value_and_unit: if raw.is_empty() || (unverified && !raw.contains("NO SAFE HOME")) {
+                    "Not established in available sources — do not generate an assumed dosage.".into()
+                } else {
+                    raw.to_string()
+                },
+                administration_route: if m.administration_route.is_empty() {
+                    "Not specified".into()
+                } else {
+                    m.administration_route.clone()
+                },
+                intended_population: if raw.contains("NO SAFE HOME") {
+                    "NOT SAFE FOR SELF-USE (Schedule E-1 / Toxic flora)".into()
+                } else {
+                    "General adult reference only (avoid unverified self-dosing in children/pregnancy)".into()
+                },
+                source: if m.source_details.is_empty() {
+                    "Ayurvedic Knowledge Base".into()
+                } else {
+                    m.source_details.clone()
+                },
+                precautions: m.safety_warnings.clone(),
+                is_established: !unverified,
+            });
+        }
+
+        for f in formulations {
+            if !seen.insert(f.formulation_id.clone()) {
+                continue;
+            }
+            entries.push(DosageReferenceEntry {
+                entity_name: format!("{} ({})", f.formulation_name, f.category),
+                entity_kind: "formulation".into(),
+                dosage_value_and_unit: if f.reference_dosage.trim().is_empty() {
+                    "Not established in available sources — do not generate an assumed dosage.".into()
+                } else {
+                    f.reference_dosage.clone()
+                },
+                administration_route: f.administration_route.clone(),
+                intended_population: f.intended_population.clone(),
+                source: f.source_references.join("; "),
+                precautions: f.contraindications_and_precautions.clone(),
+                is_established: f.dosage_established,
+            });
+        }
+        entries
+    }
+
+    /// Unified multi-axis search across plants (common/scientific/Ayurvedic/Sanskrit/Telugu/parts/uses/contraindications),
+    /// classical formulations, and Ayurvedic skin concepts.
+    pub fn search_knowledge(&self, query: &str, limit: usize) -> KnowledgeSearchResult {
+        let q = query.trim().to_ascii_lowercase();
+        let tokens = tokenize_text(&q);
+        if q.is_empty() {
+            return KnowledgeSearchResult {
+                query: String::new(),
+                ..Default::default()
+            };
+        }
+
+        let mut scored_plants: Vec<(i32, &PlantMonographRecord)> = Vec::new();
+        for m in self
+            .monographs
+            .values()
+            .chain(self.supplemental_monographs.values())
+        {
+            let hay = format!(
+                "{} {} {} {} {} {} {} {} {} {} {} {} {}",
+                m.plant_id,
+                m.common_name,
+                m.scientific_name,
+                m.ayurvedic_name,
+                m.sanskrit_name,
+                m.telugu_name,
+                m.botanical_family,
+                m.plant_parts_used.join(" "),
+                m.associated_symptoms.join(" "),
+                m.traditional_uses,
+                m.skin_applications,
+                m.preparation_methods,
+                m.contraindications
+            )
+            .to_ascii_lowercase();
+            let mut score = 0i32;
+            if m.scientific_name.eq_ignore_ascii_case(&q)
+                || m.common_name.eq_ignore_ascii_case(&q)
+                || m.ayurvedic_name.to_ascii_lowercase().contains(&q)
+            {
+                score += 12;
+            }
+            for t in &tokens {
+                if hay.contains(t.as_str()) {
+                    score += if m.verification_status == "verified_reference_monograph" {
+                        3
+                    } else {
+                        1
+                    };
+                }
+            }
+            if score > 0 {
+                scored_plants.push((score, m));
+            }
+        }
+        scored_plants.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.scientific_name.cmp(&b.1.scientific_name)));
+        let matched_plants: Vec<PlantMonographRecord> = scored_plants
+            .into_iter()
+            .take(limit)
+            .map(|(_, m)| m.clone())
+            .collect();
+
+        let matched_catalog_species = self.lookup_species(query);
+        let matched_formulations = self.lookup_formulations(&[], &[], Some(query), limit);
+
+        let all_skin_cids = [
+            "COND_ACNE",
+            "COND_CONTACT_DERMATITIS",
+            "COND_DRUG_RASH",
+            "COND_ECZEMA_ATOPIC_DERMATITIS",
+            "COND_FOLLICULITIS",
+            "COND_FUNGAL_TINEA",
+            "COND_HERPES",
+            "COND_IMPETIGO_BACTERIAL",
+            "COND_INSECT_BITE",
+            "COND_PSORIASIS",
+            "COND_URTICARIA",
+            "COND_VITILIGO",
+        ];
+        let mut matched_skin_concepts = Vec::new();
+        for cid in all_skin_cids {
+            if let Some(c) = lookup_ayurvedic_skin_concept(cid) {
+                let c_hay = format!(
+                    "{} {} {} {}",
+                    c.clinical_name, c.ayurvedic_concept, c.traditional_dosha_lens, c.botanical_guidance_note
+                )
+                .to_ascii_lowercase();
+                if c_hay.contains(&q) || tokens.iter().any(|t| c_hay.contains(t.as_str())) {
+                    matched_skin_concepts.push(c);
+                }
+            }
+        }
+
+        KnowledgeSearchResult {
+            query: query.trim().to_string(),
+            matched_plants,
+            matched_catalog_species,
+            matched_formulations,
+            matched_skin_concepts,
+        }
     }
 
     pub fn lookup_species(&self, query: &str) -> Vec<SpeciesRecord> {
@@ -252,7 +653,7 @@ impl KnowledgeBase {
         self.species
             .iter()
             .filter(|sp| {
-                let hay = format!(
+                let mut hay = format!(
                     "{} {} {} {} {} {}",
                     sp.scientific_name,
                     sp.common_name,
@@ -260,9 +661,22 @@ impl KnowledgeBase {
                     sp.botanical_family,
                     sp.leaf_shape,
                     sp.medicinal_uses
-                )
-                .to_ascii_lowercase();
-                hay.contains(&q)
+                );
+                if let Some(mono) = self
+                    .monographs
+                    .get(&sp.scientific_name.trim().to_ascii_lowercase())
+                {
+                    if mono.verification_status == "verified_reference_monograph" {
+                        hay.push_str(&format!(
+                            " {} {} {} {}",
+                            mono.ayurvedic_name,
+                            mono.sanskrit_name,
+                            mono.telugu_name,
+                            mono.skin_applications
+                        ));
+                    }
+                }
+                hay.to_ascii_lowercase().contains(&q)
             })
             .take(15)
             .cloned()
@@ -451,14 +865,39 @@ impl KnowledgeBase {
             if pname.trim().is_empty() {
                 continue;
             }
-            for sp in self.lookup_species(pname) {
-                if !seen_sci.insert(sp.scientific_name.clone()) {
-                    continue;
+            let hits = self.lookup_species(pname);
+            if !hits.is_empty() {
+                for sp in hits {
+                    if !seen_sci.insert(sp.scientific_name.clone()) {
+                        continue;
+                    }
+                    matched_species.push(to_mapped_entry(
+                        &sp,
+                        vec![format!("identified_plant:{pname}")],
+                    ));
                 }
-                matched_species.push(to_mapped_entry(
-                    &sp,
-                    vec![format!("identified_plant:{pname}")],
-                ));
+            } else if let Some(m) = self.lookup_monograph(pname) {
+                if seen_sci.insert(m.scientific_name.clone()) {
+                    matched_species.push(MappedSpeciesEntry {
+                        scientific_name: m.scientific_name.clone(),
+                        common_name: m.common_name.clone(),
+                        botanical_family: m.botanical_family.clone(),
+                        genus: m
+                            .scientific_name
+                            .split_whitespace()
+                            .next()
+                            .unwrap_or("")
+                            .to_string(),
+                        leaf_shape: m.leaf_morphology.leaf_shape.clone(),
+                        leaf_margin: m.leaf_morphology.leaf_margin.clone(),
+                        leaf_texture: m.leaf_morphology.leaf_texture.clone(),
+                        medicinal_uses: m.traditional_uses.clone(),
+                        health_conditions: m.associated_symptoms.join(", "),
+                        sources: m.source_details.clone(),
+                        matched_by: vec![format!("identified_plant:{pname}")],
+                        knowledge_source: "ayurvedic_kb/supplemental_monographs.json".into(),
+                    });
+                }
             }
         }
 
@@ -1035,6 +1474,13 @@ fn load_plants_kb_json(path: &Path) -> HashMap<String, PlantMonographRecord> {
         }
     }
     map
+}
+
+fn load_formulations_kb_json(path: &Path) -> Vec<FormulationRecord> {
+    let Ok(raw) = fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    serde_json::from_str::<Vec<FormulationRecord>>(&raw).unwrap_or_default()
 }
 
 #[cfg(test)]

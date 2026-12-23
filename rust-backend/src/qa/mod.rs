@@ -226,6 +226,7 @@ fn lookup_programming_kb(low: &str) -> Option<(&'static str, &'static str)> {
     }
     if low.contains("java")
         && (low.contains("inheritance") || low.contains("extends") || low.contains("oop"))
+        && !low.contains("example")
     {
         return Some((
             "java_oop",

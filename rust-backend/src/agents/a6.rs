@@ -5,10 +5,76 @@ use serde::{Deserialize, Serialize};
 use crate::agents::a4::A4Result;
 use crate::agents::a5::A5Result;
 use crate::knowledge::{
-    lookup_ayurvedic_skin_concept, skin_condition_keywords, AyurvedicSkinConcept, KnowledgeBase,
+    lookup_ayurvedic_skin_concept, skin_condition_keywords, AyurvedicProperties,
+    AyurvedicSkinConcept, DosageReferenceEntry, FormulationRecord, KnowledgeBase,
     MappedSpeciesEntry,
 };
 use crate::logging::ExecutionTracker;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SafetyValidationReport {
+    #[serde(default)]
+    pub age_restrictions: Vec<String>,
+    #[serde(default)]
+    pub pregnancy_and_lactation: Vec<String>,
+    #[serde(default)]
+    pub known_allergies: Vec<String>,
+    #[serde(default)]
+    pub medication_interactions: Vec<String>,
+    #[serde(default)]
+    pub contraindications: Vec<String>,
+    #[serde(default)]
+    pub plant_toxicity_alerts: Vec<String>,
+    #[serde(default)]
+    pub administration_route_guidance: Vec<String>,
+    #[serde(default)]
+    pub skin_irritation_risk: Vec<String>,
+    #[serde(default)]
+    pub condition_specific_risks: Vec<String>,
+    #[serde(default)]
+    pub patient_context_flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct DiseaseMappingChain {
+    pub condition_id: String,
+    pub condition_name: String,
+    pub ayurvedic_concept: String,
+    #[serde(default)]
+    pub symptoms: Vec<String>,
+    #[serde(default)]
+    pub relevant_plants: Vec<String>,
+    #[serde(default)]
+    pub relevant_formulations: Vec<String>,
+    pub traditional_uses_summary: String,
+    pub research_evidence_note: String,
+    pub safety_checks_passed: bool,
+    pub suitability_summary: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AlternativePlantComparison {
+    pub scientific_name: String,
+    #[serde(default)]
+    pub common_name: Option<String>,
+    #[serde(default)]
+    pub ayurvedic_name: Option<String>,
+    pub why_relevant: String,
+    #[serde(default)]
+    pub traditional_preparation: Option<String>,
+    pub safety_comparison: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PlantEvaluationVerdict {
+    pub primary_plant: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_condition: Option<String>,
+    pub suitability_status: String,
+    pub rationale: String,
+    #[serde(default)]
+    pub alternative_candidates: Vec<AlternativePlantComparison>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PerPlantMappingEntry {
@@ -56,6 +122,10 @@ pub struct PerPlantMappingEntry {
     pub dosage_information: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consistency_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ayurvedic_properties: Option<AyurvedicProperties>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suitability_status: Option<String>,
     pub precautions: Vec<String>,
 }
 
@@ -72,6 +142,16 @@ pub struct A6Output {
     pub matched_records: Vec<MappedSpeciesEntry>,
     #[serde(default)]
     pub per_plant_mappings: Vec<PerPlantMappingEntry>,
+    #[serde(default)]
+    pub matched_formulations: Vec<FormulationRecord>,
+    #[serde(default)]
+    pub dosage_references: Vec<DosageReferenceEntry>,
+    #[serde(default)]
+    pub disease_condition_chains: Vec<DiseaseMappingChain>,
+    #[serde(default)]
+    pub safety_validation: SafetyValidationReport,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plant_evaluation_verdict: Option<PlantEvaluationVerdict>,
     pub safety_notices: Vec<String>,
     pub source_references: Vec<String>,
 }
@@ -243,41 +323,33 @@ fn map_individual_species(
     };
 
     let skin_applications = mono
-        .map(|m| {
-            let skin_syms: Vec<String> = m
-                .associated_symptoms
-                .iter()
-                .filter(|s| {
-                    let low = s.to_ascii_lowercase();
-                    [
-                        "skin",
-                        "rash",
-                        "itch",
-                        "acne",
-                        "fungal",
-                        "eczema",
-                        "psoriasis",
-                        "scal",
-                        "redness",
-                        "boil",
-                        "wound",
-                        "burn",
-                        "irritat",
-                        "bite",
-                    ]
+        .map(|m| m.skin_applications.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            mono.map(|m| {
+                let skin_syms: Vec<String> = m
+                    .associated_symptoms
                     .iter()
-                    .any(|kw| low.contains(kw))
-                })
-                .cloned()
-                .collect();
-            if !skin_syms.is_empty() {
-                skin_syms.join(", ")
-            } else {
-                rec_opt
-                    .as_ref()
-                    .map(|r| r.health_conditions.clone())
-                    .unwrap_or_default()
-            }
+                    .filter(|s| {
+                        let low = s.to_ascii_lowercase();
+                        [
+                            "skin", "rash", "itch", "acne", "fungal", "eczema", "psoriasis",
+                            "scal", "redness", "boil", "wound", "burn", "irritat", "bite",
+                        ]
+                        .iter()
+                        .any(|kw| low.contains(kw))
+                    })
+                    .cloned()
+                    .collect();
+                if !skin_syms.is_empty() {
+                    skin_syms.join(", ")
+                } else {
+                    rec_opt
+                        .as_ref()
+                        .map(|r| r.health_conditions.clone())
+                        .unwrap_or_default()
+                }
+            })
         })
         .filter(|s| !s.is_empty())
         .or_else(|| {
@@ -286,6 +358,14 @@ fn map_individual_species(
                 .map(|r| r.health_conditions.clone())
                 .filter(|s| !s.is_empty())
         });
+
+    let ayurvedic_properties = mono
+        .filter(|m| {
+            !m.ayurvedic_properties.rasa.is_empty()
+                || !m.ayurvedic_properties.virya.is_empty()
+                || !m.ayurvedic_properties.dosha_karma.is_empty()
+        })
+        .map(|m| m.ayurvedic_properties.clone());
 
     let preparation_methods = mono
         .map(|m| m.preparation_methods.clone())
@@ -303,14 +383,15 @@ fn map_individual_species(
         })
         .unwrap_or_default();
 
-    let mut cond_terms: Vec<String> = Vec::new();
+    let mut skin_only_terms: Vec<String> = Vec::new();
     for cid in skin_ids {
         for &kw in skin_condition_keywords(cid) {
-            if kw != "skin" && !cond_terms.iter().any(|t| t == kw) {
-                cond_terms.push(kw.to_string());
+            if kw != "skin" && !skin_only_terms.iter().any(|t| t == kw) {
+                skin_only_terms.push(kw.to_string());
             }
         }
     }
+    let mut sym_only_terms: Vec<String> = Vec::new();
     for sym in symptoms {
         let low = sym.trim().to_ascii_lowercase();
         if low.len() >= 3
@@ -318,18 +399,19 @@ fn map_individual_species(
                 low.as_str(),
                 "skin" | "plant" | "plants" | "help" | "other" | "better"
             )
-            && !cond_terms.iter().any(|t| t == &low)
+            && !sym_only_terms.iter().any(|t| t == &low)
         {
-            cond_terms.push(low);
+            sym_only_terms.push(low);
         }
     }
-    let condition_relevance = if cond_terms.is_empty() {
+    let condition_relevance = if skin_only_terms.is_empty() && sym_only_terms.is_empty() {
         None
     } else {
         let corpus = format!(
-            "{} {} {}",
+            "{} {} {} {}",
             mono.map(|m| m.associated_symptoms.join(" "))
                 .unwrap_or_default(),
+            skin_applications.as_deref().unwrap_or(""),
             trad_uses,
             rec_opt
                 .as_ref()
@@ -337,7 +419,12 @@ fn map_individual_species(
                 .unwrap_or("")
         )
         .to_ascii_lowercase();
-        let matched_kws: Vec<String> = cond_terms
+        let matched_skin: Vec<String> = skin_only_terms
+            .iter()
+            .filter(|kw| corpus.contains(kw.as_str()))
+            .cloned()
+            .collect();
+        let matched_sym: Vec<String> = sym_only_terms
             .iter()
             .filter(|kw| corpus.contains(kw.as_str()))
             .cloned()
@@ -349,15 +436,38 @@ fn map_individual_species(
             )
         }) {
             Some("Unsuitable for self-treatment — acute condition requires medical evaluation; do not apply topical herbal preparations.".into())
-        } else if !matched_kws.is_empty() {
+        } else if !skin_only_terms.is_empty() {
+            if !matched_skin.is_empty() {
+                Some(format!(
+                    "Documented traditional/catalog match for condition keywords: {}",
+                    matched_skin.join(", ")
+                ))
+            } else {
+                Some("No direct match for this skin condition in local monograph/catalog (general medicinal plant only — verify external research before suggesting use).".into())
+            }
+        } else if !matched_sym.is_empty() {
             Some(format!(
                 "Documented traditional/catalog match for condition keywords: {}",
-                matched_kws.join(", ")
+                matched_sym.join(", ")
             ))
         } else {
             Some("No direct match for this skin condition in local monograph/catalog (general medicinal plant only — verify external research before suggesting use).".into())
         }
     };
+
+    let suitability_status = condition_relevance.as_ref().map(|cr| {
+        if cr.starts_with("Unsuitable") || contraindications.contains("TOXIC") || evidence_status == "botanical_catalog_only_unverified_monograph" && cr.starts_with("No direct match") {
+            if cr.starts_with("Unsuitable") {
+                "Unsuitable / Unsafe for Condition".to_string()
+            } else {
+                "Unsupported for This Condition".to_string()
+            }
+        } else if cr.starts_with("Documented traditional/catalog match") {
+            "Potentially Relevant (Traditional Reference)".to_string()
+        } else {
+            "Unsupported for This Condition".to_string()
+        }
+    });
 
     let entry = PerPlantMappingEntry {
         plant_index,
@@ -387,6 +497,8 @@ fn map_individual_species(
         drug_interactions,
         dosage_information,
         consistency_status,
+        ayurvedic_properties,
+        suitability_status,
         precautions,
     };
 
@@ -402,6 +514,17 @@ pub fn run_a6(
     a4: Option<&A4Result>,
     a5: Option<&A5Result>,
     extra_plant_names: &[String],
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> A6Output {
+    run_a6_with_query(a4, a5, extra_plant_names, None, kb, tracker)
+}
+
+pub fn run_a6_with_query(
+    a4: Option<&A4Result>,
+    a5: Option<&A5Result>,
+    extra_plant_names: &[String],
+    user_query: Option<&str>,
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> A6Output {
@@ -525,6 +648,8 @@ pub fn run_a6(
                         drug_interactions: None,
                         dosage_information: None,
                         consistency_status: None,
+                        ayurvedic_properties: None,
+                        suitability_status: Some("Uncertain / Unidentified Plant".into()),
                         precautions: vec!["Upload a clearer close-up of this plant alone before interpreting botanical uses.".into()],
                     });
                 }
@@ -667,15 +792,75 @@ pub fn run_a6(
         }
     }
 
+    // Task 2: Classical Ayurvedic Formulations (matched cleanly by condition, plants, and user query)
+    let matched_formulations = kb.lookup_formulations(&plants, &skin_ids, user_query, 5);
+
+    // Task 3: Structured Dosage References
+    let dosage_references = kb.extract_dosage_references(&plants, &matched_formulations);
+
+    // Task 3: Structured 9-Axis Safety Validation Layer
+    let safety_validation = build_safety_validation_report(
+        &per_plant_mappings,
+        &matched_formulations,
+        &ayurvedic_concepts,
+        &urgencies,
+        &red_flags,
+        user_query,
+    );
+    for flag in &safety_validation.patient_context_flags {
+        if !safety_notices.contains(flag) {
+            safety_notices.push(flag.clone());
+        }
+    }
+    for tox in &safety_validation.plant_toxicity_alerts {
+        if !safety_notices.contains(tox) {
+            safety_notices.push(tox.clone());
+        }
+    }
+
+    // Task 4: Disease -> Symptom -> Plant -> Formulation -> Evidence -> Safety Chains
+    let disease_condition_chains = build_disease_condition_chains(
+        &skin_ids,
+        &symptoms,
+        &ayurvedic_concepts,
+        &per_plant_mappings,
+        &matched_formulations,
+        &safety_validation,
+        kb,
+    );
+
+    // Task 6: Primary Plant Suitability Verdict & Condition-Specific Alternative Comparisons
+    let plant_evaluation_verdict = build_plant_evaluation_verdict(
+        a5,
+        &per_plant_mappings,
+        &ayurvedic_concepts,
+        &skin_ids,
+        &matched_formulations,
+        kb,
+    );
+
+    // Add formulation source references without duplicate entries
+    let mut source_references = source_references;
+    for form in &matched_formulations {
+        for s in &form.source_references {
+            let line = format!("ayurvedic_kb/formulations_kb.json ({}: {s})", form.formulation_name);
+            if !source_references.contains(&line) {
+                source_references.push(line);
+            }
+        }
+    }
+
     if let Some(t) = tracker_opt.as_deref_mut() {
         t.record_agent_stage(
             "A6",
             "COMPLETED",
             "REAL_AGENT",
             &format!(
-                "Retrieved {} botanical catalog record(s) across {} per-plant mapping(s)",
+                "Retrieved {} catalog record(s), {} per-plant mapping(s), {} formulation(s), {} dosage ref(s)",
                 matched_records.len(),
-                per_plant_mappings.len()
+                per_plant_mappings.len(),
+                matched_formulations.len(),
+                dosage_references.len()
             ),
             None,
         );
@@ -691,7 +876,382 @@ pub fn run_a6(
         ayurvedic_concepts,
         matched_records,
         per_plant_mappings,
+        matched_formulations,
+        dosage_references,
+        disease_condition_chains,
+        safety_validation,
+        plant_evaluation_verdict,
         safety_notices,
         source_references,
     }
+}
+
+fn push_unique(target: &mut Vec<String>, item: String) {
+    let trimmed = item.trim();
+    if !trimmed.is_empty() && !target.iter().any(|x| x == trimmed) {
+        target.push(trimmed.to_string());
+    }
+}
+
+fn build_safety_validation_report(
+    mappings: &[PerPlantMappingEntry],
+    formulations: &[FormulationRecord],
+    concepts: &[AyurvedicSkinConcept],
+    urgencies: &[String],
+    red_flags: &[String],
+    user_query: Option<&str>,
+) -> SafetyValidationReport {
+    let mut rep = SafetyValidationReport::default();
+    let q_low = user_query.unwrap_or("").to_ascii_lowercase();
+
+    for m in mappings {
+        let name = m
+            .scientific_name
+            .as_deref()
+            .or(m.common_name.as_deref())
+            .unwrap_or("Identified plant");
+        let contra_low = m.contraindications.to_ascii_lowercase();
+        let side_low = m.side_effects.as_deref().unwrap_or("").to_ascii_lowercase();
+        let route_low = m
+            .administration_route
+            .as_deref()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let warn_all = m.precautions.join(" ").to_ascii_lowercase();
+
+        if contra_low.contains("pregnan") || contra_low.contains("lactat") || contra_low.contains("breastfeed") {
+            push_unique(
+                &mut rep.pregnancy_and_lactation,
+                format!("{name}: {}", m.contraindications),
+            );
+        }
+        if contra_low.contains("child") || contra_low.contains("infant") || contra_low.contains("neonate") {
+            push_unique(
+                &mut rep.age_restrictions,
+                format!("{name}: Avoid/restrict in infants or young children ({}).", m.contraindications),
+            );
+        }
+        if contra_low.contains("allerg") || side_low.contains("contact dermatitis") || warn_all.contains("allerg") {
+            push_unique(
+                &mut rep.known_allergies,
+                format!("{name}: Allergy / contact-sensitivity risk noted ({}).", m.contraindications),
+            );
+        }
+        if let Some(ref di) = m.drug_interactions {
+            if !di.trim().is_empty() && !di.contains("Unknown") && !di.starts_with("None significant") {
+                push_unique(
+                    &mut rep.medication_interactions,
+                    format!("{name}: {di}"),
+                );
+            }
+        }
+        if !m.contraindications.trim().is_empty() && !m.contraindications.contains("Unknown") {
+            push_unique(
+                &mut rep.contraindications,
+                format!("{name}: {}", m.contraindications),
+            );
+        }
+        if warn_all.contains("toxic")
+            || warn_all.contains("poison")
+            || warn_all.contains("schedule e-1")
+            || warn_all.contains("ricin")
+            || warn_all.contains("vinca")
+            || warn_all.contains("solanine")
+            || warn_all.contains("phototox")
+        {
+            push_unique(
+                &mut rep.plant_toxicity_alerts,
+                format!("TOXICITY ALERT ({name}): {}", m.precautions.first().cloned().unwrap_or_else(|| m.contraindications.clone())),
+            );
+        }
+        if let Some(ref r) = m.administration_route {
+            if !r.trim().is_empty() && !r.contains("Unknown") {
+                push_unique(
+                    &mut rep.administration_route_guidance,
+                    format!("{name}: {r}"),
+                );
+            }
+        }
+        if route_low.contains("external") || route_low.contains("topical") || warn_all.contains("patch test") || side_low.contains("dermatitis") {
+            push_unique(
+                &mut rep.skin_irritation_risk,
+                format!("{name}: Perform a small intact-skin patch test 24h before broader topical use; avoid broken, oozing, or blistering skin."),
+            );
+        }
+    }
+
+    for f in formulations {
+        let fc_low = f.contraindications_and_precautions.to_ascii_lowercase();
+        if !f.contraindications_and_precautions.trim().is_empty() {
+            push_unique(
+                &mut rep.contraindications,
+                format!("{}: {}", f.formulation_name, f.contraindications_and_precautions),
+            );
+        }
+        if fc_low.contains("pregnan") || fc_low.contains("lactat") {
+            push_unique(
+                &mut rep.pregnancy_and_lactation,
+                format!("{}: Avoid during pregnancy/breastfeeding without physician approval.", f.formulation_name),
+            );
+        }
+        if fc_low.contains("children") || fc_low.contains("infant") {
+            push_unique(
+                &mut rep.age_restrictions,
+                format!("{}: Restricted in infants/children ({})", f.formulation_name, f.intended_population),
+            );
+        }
+        if fc_low.contains("mineral") || fc_low.contains("heavy-metal") || fc_low.contains("calotropis") {
+            push_unique(
+                &mut rep.plant_toxicity_alerts,
+                format!("FORMULATION SAFETY CHECK ({}): {}", f.formulation_name, f.contraindications_and_precautions),
+            );
+        }
+        push_unique(
+            &mut rep.administration_route_guidance,
+            format!("{} ({}): {}", f.formulation_name, f.category, f.administration_route),
+        );
+    }
+
+    for c in concepts {
+        if !c.self_treatment_appropriate {
+            push_unique(
+                &mut rep.condition_specific_risks,
+                format!("{}: {}", c.clinical_name, c.botanical_guidance_note),
+            );
+        }
+    }
+    if urgencies.iter().any(|u| u.eq_ignore_ascii_case("EMERGENCY") || u.eq_ignore_ascii_case("URGENT")) || !red_flags.is_empty() {
+        push_unique(
+            &mut rep.condition_specific_risks,
+            format!(
+                "Urgent triage / red-flag signs present (urgency: {:?}; red flags: {:?}). Prioritize timely in-person physician evaluation over herbal experimentation.",
+                urgencies, red_flags
+            ),
+        );
+    }
+
+    // Check explicit patient risk modifiers mentioned in the user's question
+    if q_low.contains("pregnan") || q_low.contains("breastfeed") || q_low.contains("nursing") {
+        push_unique(
+            &mut rep.patient_context_flags,
+            "PATIENT CONTEXT FLAG (Pregnancy/Breastfeeding): Many traditional skin & detoxifying herbs (Neem, Manjistha, Khadira, Ashwagandha, Ashoka, Ruta, Berberine/Daruharidra, oral Aloe latex) are contraindicated during pregnancy or lactation. Do not self-use without obstetrician/physician approval.".into(),
+        );
+    }
+    if q_low.contains("child") || q_low.contains("baby") || q_low.contains("infant") || q_low.contains("toddler") || q_low.contains("kid") {
+        push_unique(
+            &mut rep.patient_context_flags,
+            "PATIENT CONTEXT FLAG (Pediatric/Infant): Infants and young children have higher systemic toxicity sensitivity (e.g., Neem seed oil encephalopathy, Camphor seizures, Lawsone/G6PD hemolysis, Berberine bilirubin displacement). Pediatrician review is mandatory.".into(),
+        );
+    }
+    if q_low.contains("warfarin")
+        || q_low.contains("blood thinner")
+        || q_low.contains("aspirin")
+        || q_low.contains("diabetes")
+        || q_low.contains("metformin")
+        || q_low.contains("insulin")
+        || q_low.contains("thyroid")
+        || q_low.contains("immunosuppress")
+        || q_low.contains("medication")
+        || q_low.contains("tablet")
+    {
+        push_unique(
+            &mut rep.patient_context_flags,
+            "PATIENT CONTEXT FLAG (Medication Interactions): User referenced current medicines/conditions — check herb-drug interactions carefully (Curcuma/Piper/Zingiber with anticoagulants; Azadirachta/Tinospora with antidiabetics/immunosuppressants; Withania with thyroid/sedatives; Hypericum with CYP3A4 drugs).".into(),
+        );
+    }
+    if q_low.contains("allerg") {
+        push_unique(
+            &mut rep.patient_context_flags,
+            "PATIENT CONTEXT FLAG (Known Allergy): Discontinue suspect triggers immediately; seek emergency care if lip/tongue swelling, wheezing, or dizziness appears.".into(),
+        );
+    }
+    if rep.skin_irritation_risk.is_empty() && !concepts.is_empty() {
+        rep.skin_irritation_risk.push(
+            "Topical botanicals can trigger contact sensitization on inflamed skin; never apply herbal pastes over broken blisters or weeping wounds without clinician guidance.".into(),
+        );
+    }
+
+    rep
+}
+
+fn build_disease_condition_chains(
+    skin_ids: &[String],
+    symptoms: &[String],
+    concepts: &[AyurvedicSkinConcept],
+    mappings: &[PerPlantMappingEntry],
+    formulations: &[FormulationRecord],
+    safety: &SafetyValidationReport,
+    kb: &KnowledgeBase,
+) -> Vec<DiseaseMappingChain> {
+    let mut chains = Vec::new();
+    for cid in skin_ids {
+        let concept_opt = concepts.iter().find(|c| &c.condition_id == cid);
+        let cname = concept_opt
+            .map(|c| c.clinical_name.clone())
+            .or_else(|| kb.skin_condition_names.get(cid).cloned())
+            .unwrap_or_else(|| cid.clone());
+        let ayur_concept = concept_opt
+            .map(|c| c.ayurvedic_concept.clone())
+            .unwrap_or_else(|| "No direct classical Ayurvedic mapping verified".into());
+        let self_ok = concept_opt
+            .map(|c| c.self_treatment_appropriate)
+            .unwrap_or(false);
+
+        let relevant_plants: Vec<String> = mappings
+            .iter()
+            .filter(|m| {
+                m.suitability_status
+                    .as_deref()
+                    .map(|s| s.starts_with("Potentially Relevant"))
+                    .unwrap_or(false)
+            })
+            .filter_map(|m| {
+                m.scientific_name.as_ref().map(|sci| {
+                    if let Some(ref comm) = m.common_name {
+                        format!("{sci} ({comm})")
+                    } else {
+                        sci.clone()
+                    }
+                })
+            })
+            .collect();
+
+        let relevant_formulations: Vec<String> = formulations
+            .iter()
+            .filter(|f| f.relevant_skin_conditions.iter().any(|c| c == cid))
+            .map(|f| format!("{} [{}]", f.formulation_name, f.category))
+            .collect();
+
+        let uses_summary = if !self_ok {
+            format!(
+                "Herbal self-treatment is withheld/inappropriate for suspected {cname} — requires medical diagnosis and prescription care."
+            )
+        } else if relevant_plants.is_empty() && relevant_formulations.is_empty() {
+            format!(
+                "No locally verified botanicals or formulations establish disease-specific efficacy for {cname}."
+            )
+        } else {
+            format!(
+                "Educational traditional references connect {cname} with {} plant candidate(s) and {} classical formulation(s) strictly as supportive adjuncts.",
+                relevant_plants.len(),
+                relevant_formulations.len()
+            )
+        };
+
+        chains.push(DiseaseMappingChain {
+            condition_id: cid.clone(),
+            condition_name: cname.clone(),
+            ayurvedic_concept: ayur_concept,
+            symptoms: symptoms.to_vec(),
+            relevant_plants,
+            relevant_formulations,
+            traditional_uses_summary: uses_summary,
+            research_evidence_note: "Visual model screening + traditional literature references only; verify human clinical evidence per retrieved PubMed/EuropePMC citations and consult a dermatologist.".into(),
+            safety_checks_passed: self_ok && safety.plant_toxicity_alerts.is_empty(),
+            suitability_summary: if self_ok {
+                "Supportive educational botanical & classical formulation discussion permitted with patch-testing and medical precautions.".into()
+            } else {
+                "Unsuitable for self-care herbal remedies — prompt medical evaluation required.".into()
+            },
+        });
+    }
+    chains
+}
+
+fn build_plant_evaluation_verdict(
+    a5: Option<&A5Result>,
+    mappings: &[PerPlantMappingEntry],
+    concepts: &[AyurvedicSkinConcept],
+    skin_ids: &[String],
+    formulations: &[FormulationRecord],
+    kb: &KnowledgeBase,
+) -> Option<PlantEvaluationVerdict> {
+    let primary = mappings
+        .iter()
+        .find(|m| m.is_primary_plant)
+        .or_else(|| {
+            if a5.is_some() {
+                mappings.first()
+            } else {
+                None
+            }
+        })?;
+    let p_name = primary
+        .scientific_name
+        .clone()
+        .or_else(|| primary.common_name.clone())
+        .unwrap_or_else(|| "Unidentified Specimen".into());
+    let target_cond = concepts
+        .first()
+        .map(|c| c.clinical_name.clone())
+        .or_else(|| {
+            skin_ids
+                .first()
+                .and_then(|cid| kb.skin_condition_names.get(cid).cloned())
+        });
+
+    let suitability_status = if concepts.iter().any(|c| !c.self_treatment_appropriate) {
+        "Unsuitable / Unsafe for Self-Use".to_string()
+    } else if primary
+        .precautions
+        .iter()
+        .any(|p| p.contains("HIGH TOXICITY") || p.contains("Schedule E-1") || p.contains("CYTOTOXIC") || p.contains("PHOTOTOXIC"))
+    {
+        "Unsuitable / Unsafe for Self-Use".to_string()
+    } else if let Some(ref st) = primary.suitability_status {
+        st.clone()
+    } else if target_cond.is_none() {
+        "General Botanical Profile Only (No Target Condition)".to_string()
+    } else {
+        "Unsupported for This Condition".to_string()
+    };
+
+    let mut alt_candidates = Vec::new();
+    for m in mappings.iter().filter(|m| !m.is_primary_plant) {
+        let Some(ref sci) = m.scientific_name else {
+            continue;
+        };
+        let matching_form = formulations
+            .iter()
+            .find(|f| f.ingredient_scientific_names.iter().any(|s| s.eq_ignore_ascii_case(sci)))
+            .map(|f| format!("{} ({})", f.formulation_name, f.traditional_preparation_method));
+        alt_candidates.push(AlternativePlantComparison {
+            scientific_name: sci.clone(),
+            common_name: m.common_name.clone(),
+            ayurvedic_name: m.ayurvedic_name.clone(),
+            why_relevant: m
+                .condition_relevance
+                .clone()
+                .unwrap_or_else(|| m.traditional_uses.clone()),
+            traditional_preparation: matching_form.or_else(|| m.preparation_methods.clone()),
+            safety_comparison: format!(
+                "Evidence: {} | Contraindications: {}",
+                m.evidence_status, m.contraindications
+            ),
+        });
+    }
+
+    let rationale = match target_cond {
+        Some(ref cname) => format!(
+            "Evaluated {} against {cname}: {} (Alternative condition-relevant options compared: {}).",
+            p_name,
+            primary
+                .condition_relevance
+                .as_deref()
+                .unwrap_or("See traditional monograph."),
+            alt_candidates.len()
+        ),
+        None => format!(
+            "Retrieved verified monograph/catalog profile for {}; no skin disease selected for cross-suitability comparison.",
+            p_name
+        ),
+    };
+
+    Some(PlantEvaluationVerdict {
+        primary_plant: p_name,
+        target_condition: target_cond,
+        suitability_status,
+        rationale,
+        alternative_candidates: alt_candidates,
+    })
 }

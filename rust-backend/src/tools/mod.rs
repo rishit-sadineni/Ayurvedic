@@ -841,14 +841,45 @@ impl WebTools {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
+            let authors = item
+                .get("authors")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .take(3)
+                        .filter_map(|a| a.get("name").and_then(|n| n.as_str()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default();
+            let doi = item
+                .get("articleids")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| {
+                    arr.iter().find_map(|id_obj| {
+                        if id_obj.get("idtype").and_then(|t| t.as_str()) == Some("doi") {
+                            id_obj
+                                .get("value")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string())
+                        } else {
+                            None
+                        }
+                    })
+                })
+                .unwrap_or_default();
+            let evidence_tier = classify_evidence_tier("PubMed Indexed", &title.to_ascii_lowercase());
             articles.push(PubMedArticle {
                 pmid: pmid.clone(),
                 title,
+                authors,
+                doi,
                 journal,
                 pubdate,
                 url: format!("https://pubmed.ncbi.nlm.nih.gov/{pmid}/"),
                 abstract_snippet: String::new(),
                 study_type: "PubMed Indexed".into(),
+                evidence_tier,
                 relevance_note: String::new(),
             });
         }
@@ -996,6 +1027,10 @@ pub struct WikipediaSummary {
 pub struct PubMedArticle {
     pub pmid: String,
     pub title: String,
+    #[serde(default)]
+    pub authors: String,
+    #[serde(default)]
+    pub doi: String,
     pub journal: String,
     pub pubdate: String,
     pub url: String,
@@ -1004,7 +1039,50 @@ pub struct PubMedArticle {
     #[serde(default)]
     pub study_type: String,
     #[serde(default)]
+    pub evidence_tier: String,
+    #[serde(default)]
     pub relevance_note: String,
+}
+
+pub fn classify_evidence_tier(study_type: &str, corpus_low: &str) -> String {
+    let st_low = study_type.to_ascii_lowercase();
+    if st_low.contains("systematic review") || st_low.contains("meta-analysis") {
+        "Systematic Review / Meta-Analysis".into()
+    } else if st_low.contains("clinical trial")
+        || corpus_low.contains("randomized controlled trial")
+        || corpus_low.contains("human trial")
+        || corpus_low.contains("clinical study")
+        || corpus_low.contains("patients")
+    {
+        "Human Clinical Trial".into()
+    } else if corpus_low.contains("observational")
+        || corpus_low.contains("cohort")
+        || corpus_low.contains("cross-sectional")
+        || corpus_low.contains("case report")
+    {
+        "Observational Study".into()
+    } else if corpus_low.contains("mice")
+        || corpus_low.contains("rats")
+        || corpus_low.contains("animal model")
+        || corpus_low.contains("in vivo")
+        || corpus_low.contains("wistar")
+    {
+        "Animal Study".into()
+    } else if corpus_low.contains("in vitro")
+        || corpus_low.contains("cell line")
+        || corpus_low.contains("mic ")
+        || corpus_low.contains("antimicrobial assay")
+        || corpus_low.contains("ic50")
+    {
+        "Laboratory / In-Vitro Research".into()
+    } else if corpus_low.contains("samhita")
+        || corpus_low.contains("traditional ayurved")
+        || corpus_low.contains("ayurvedic literature")
+    {
+        "Traditional Ayurvedic Use".into()
+    } else {
+        "Peer-Reviewed Literature".into()
+    }
 }
 
 fn strip_simple_xml_tags(input: &str) -> String {
@@ -1086,6 +1164,13 @@ pub fn parse_europepmc_json(
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .trim()
+            .to_string();
+        let authors = item
+            .get("authorString")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .trim_end_matches('.')
             .to_string();
 
         let url = if !pmid.is_empty() {
@@ -1178,6 +1263,8 @@ pub fn parse_europepmc_json(
             format!("Botanical/Ayurvedic literature ({study_type})")
         };
 
+        let evidence_tier = classify_evidence_tier(&study_type, &corpus);
+
         scored.push((
             score,
             PubMedArticle {
@@ -1186,14 +1273,17 @@ pub fn parse_europepmc_json(
                 } else if !pmcid.is_empty() {
                     pmcid
                 } else {
-                    doi
+                    doi.clone()
                 },
                 title,
+                authors,
+                doi,
                 journal,
                 pubdate,
                 url,
                 abstract_snippet,
                 study_type,
+                evidence_tier,
                 relevance_note,
             },
         ));
