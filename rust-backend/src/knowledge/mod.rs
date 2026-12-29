@@ -483,6 +483,20 @@ impl KnowledgeBase {
             if name_low.len() >= 5 && q_low.contains(&name_low) {
                 s = 120;
             }
+            let base_name = name_low.split('(').next().unwrap_or(&name_low).trim();
+            if s == 0 && base_name.len() >= 5 {
+                if q_low.contains(base_name) {
+                    s = 118;
+                } else {
+                    for seg in base_name.split('/') {
+                        let seg_t = seg.trim();
+                        if seg_t.len() >= 6 && q_low.contains(seg_t) {
+                            s = 116;
+                            break;
+                        }
+                    }
+                }
+            }
             for alias in &f.search_aliases {
                 let a = alias.trim().to_ascii_lowercase();
                 if a.len() >= 6 && q_low.contains(&a) {

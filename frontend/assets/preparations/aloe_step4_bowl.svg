@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Extracted translucent Aloe vera inner gel in a clean glass bowl">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f4f6f4"/><stop offset="100%" stop-color="#e7ece7"/></linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dfe5df"/><stop offset="100%" stop-color="#cfd6cf"/></linearGradient>
+    <radialGradient id="gelGrad" cx="50%" cy="42%" r="58%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/><stop offset="55%" stop-color="#e2f4ea" stop-opacity="0.82"/><stop offset="100%" stop-color="#bfe2cd" stop-opacity="0.88"/></radialGradient>
+    <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#c8d6d0"/><stop offset="50%" stop-color="#f7fbf9"/><stop offset="100%" stop-color="#b7c8c1"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <ellipse cx="200" cy="316" rx="134" ry="26" fill="#000000" opacity="0.08"/>
+  <rect x="0" y="295" width="400" height="105" fill="url(#table)" opacity="0.38"/>
+  <!-- Glass Bowl Body -->
+  <path d="M88 186 C88 268, 128 308, 200 308 C272 308, 312 268, 312 186 Z" fill="#eaf3ee" fill-opacity="0.55" stroke="#9eb5ab" stroke-width="3"/>
+  <!-- Clear Inner Aloe Gel Mass -->
+  <path d="M98 206 C120 194, 155 190, 200 192 C245 194, 278 197, 302 206 C296 266, 260 296, 200 296 C140 296, 104 266, 98 206 Z" fill="url(#gelGrad)"/>
+  <!-- Translucent gel cubes / smooth surface sheen -->
+  <path d="M132 206 Q168 185 212 197 Q254 208 272 200" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <ellipse cx="164" cy="212" rx="28" ry="12" fill="#ffffff" opacity="0.52"/>
+  <ellipse cx="228" cy="218" rx="34" ry="14" fill="#d9efe2" opacity="0.65"/>
+  <ellipse cx="195" cy="242" rx="46" ry="18" fill="#ffffff" opacity="0.35"/>
+  <circle cx="152" cy="236" r="5" fill="#ffffff" opacity="0.72"/>
+  <circle cx="240" cy="230" r="4" fill="#ffffff" opacity="0.68"/>
+  <circle cx="212" cy="252" r="3.5" fill="#ffffff" opacity="0.6"/>
+  <!-- Bowl Rim -->
+  <ellipse cx="200" cy="186" rx="112" ry="26" fill="none" stroke="url(#glassRim)" stroke-width="5"/>
+  <ellipse cx="200" cy="186" rx="108" ry="23" fill="none" stroke="#9eb5ab" stroke-width="1.5" opacity="0.75"/>
+  <!-- Stainless Spoon Accent -->
+  <path d="M254 198 L334 128 C341 122, 349 130, 342 137 L268 204 Z" fill="#cfd6d8" stroke="#9aa4a7" stroke-width="1.5"/>
+  <ellipse cx="256" cy="200" rx="17" ry="10" transform="rotate(-35 256 200)" fill="#e4eaec" stroke="#9aa4a7" stroke-width="1.5"/>
+  <!-- Fresh cut aloe tip on side for botanical context -->
+  <path d="M50 288 Q82 272 114 282 Q92 300 54 298 Z" fill="#4f8f5b" stroke="#3b6e45" stroke-width="1.5"/>
+  <path d="M108 282 Q116 286 112 292 Q102 290 108 282 Z" fill="#dff3e6"/>
+</svg>

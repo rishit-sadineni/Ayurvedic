@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Final strained amber-green Neem leaf decoction (Nimbadi Kwatha) in a clean glass cup">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5f5f1"/><stop offset="100%" stop-color="#e8ebe4"/></linearGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b7324"/><stop offset="55%" stop-color="#6b5617"/><stop offset="100%" stop-color="#4b3c0f"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <ellipse cx="200" cy="316" rx="108" ry="20" fill="#000000" opacity="0.09"/>
+  <!-- Glass Handle -->
+  <path d="M276 176 C318 176, 320 250, 270 256" fill="none" stroke="#b9c6c1" stroke-width="11" stroke-linecap="round"/>
+  <path d="M276 176 C318 176, 320 250, 270 256" fill="none" stroke="#f6faf8" stroke-width="4" stroke-linecap="round"/>
+  <!-- Glass Vessel -->
+  <path d="M114 146 L128 294 C132 308, 268 308, 272 294 L286 146 Z" fill="#eef4f1" fill-opacity="0.65" stroke="#9db2aa" stroke-width="3"/>
+  <!-- Strained Kwatha Amber-Green Decoction -->
+  <path d="M120 182 L130 288 C134 300, 266 300, 270 288 L280 182 Z" fill="url(#liquid)" opacity="0.92"/>
+  <ellipse cx="200" cy="182" rx="80" ry="18" fill="#a2882f" stroke="#c3aa4f" stroke-width="1.5"/>
+  <!-- Specular Glass Highlights -->
+  <path d="M134 166 L142 282" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.48"/>
+  <ellipse cx="200" cy="146" rx="86" ry="20" fill="none" stroke="#a6b9b1" stroke-width="3.5"/>
+  <!-- Fresh Neem Leaf Sprig beside cup -->
+  <path d="M68 306 Q98 286 132 292" fill="none" stroke="#3c672e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M74 298 Q82 280 98 288 Q90 302 74 298 Z" fill="#4f843c" stroke="#355a27" stroke-width="1.2"/>
+  <path d="M96 290 Q106 272 122 282 Q112 296 96 290 Z" fill="#599044" stroke="#355a27" stroke-width="1.2"/>
+</svg>

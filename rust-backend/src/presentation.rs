@@ -86,15 +86,45 @@ pub struct FlowchartDiagram {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PreparationStepImage {
+    pub step_number: usize,
+    /// "Raw Ingredients" | "Preparation Process" | "Final Product"
+    pub stage: String,
+    pub image_url: String,
+    pub fallback_image_url: String,
+    pub alt: String,
+    pub caption: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PreparationGallery {
+    pub entity_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scientific_name: Option<String>,
+    pub formulation_type: String,
+    pub preparation_summary: String,
+    pub reference_notice: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safety_caution: Option<String>,
+    pub is_broken_skin_contraindicated: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<PreparationStepImage>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ExpandableSection {
     pub id: String,
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub badge: Option<String>,
+    #[serde(default)]
+    pub default_open: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paragraphs: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bullets: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub preparation_galleries: Vec<PreparationGallery>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<SourceLink>,
 }
@@ -909,15 +939,23 @@ fn build_formulation_presentation(
         })
         .collect();
 
-    let expandable_sections = if exp_bullets.is_empty() {
+    let prep_galleries: Vec<PreparationGallery> = forms
+        .iter()
+        .take(if is_comp { 3 } else { 2 })
+        .filter_map(|f| build_formulation_preparation_gallery(f, input.kb))
+        .collect();
+
+    let expandable_sections = if exp_bullets.is_empty() && prep_galleries.is_empty() {
         Vec::new()
     } else {
         vec![ExpandableSection {
-            id: "formulation_sources".into(),
-            title: "Classical Sources & Preparation Notes".into(),
-            badge: Some("AFI / AURVEDHA".into()),
+            id: "preparation_methods".into(),
+            title: "Preparation Methods & Classical Sources".into(),
+            badge: Some("Illustrative Reference".into()),
+            default_open: query_mentions_preparation(input.user_query) || !prep_galleries.is_empty(),
             paragraphs: Vec::new(),
             bullets: exp_bullets,
+            preparation_galleries: prep_galleries,
             sources: Vec::new(),
         }]
     };
@@ -1723,8 +1761,32 @@ fn build_expandable_sections(
                 id: "ayurveda_details".into(),
                 title: "Ayurvedic Info, Uses & Precautions".into(),
                 badge: Some("Optional details".into()),
+                default_open: false,
                 paragraphs: paras,
                 bullets,
+                preparation_galleries: Vec::new(),
+                sources: Vec::new(),
+            });
+        }
+
+        let prep_galleries = collect_preparation_galleries(input, mode);
+        if !prep_galleries.is_empty() {
+            let prep_notes: Vec<String> = prep_galleries
+                .iter()
+                .map(|g| format!("{}: {}", g.entity_name, g.preparation_summary))
+                .collect();
+            sections.push(ExpandableSection {
+                id: "preparation_methods".into(),
+                title: "Preparation Methods".into(),
+                badge: Some("Illustrative Reference".into()),
+                default_open: query_mentions_preparation(input.user_query)
+                    || matches!(mode, "plant_profile" | "multi_plant" | "plant_skin_check"),
+                paragraphs: vec![
+                    "Visual images below show illustrative Ayurvedic preparation stages only. They do not imply clinical proof, sterility, or personal medical suitability."
+                        .into(),
+                ],
+                bullets: prep_notes,
+                preparation_galleries: prep_galleries,
                 sources: Vec::new(),
             });
         }
@@ -1771,11 +1833,473 @@ fn build_expandable_sections(
             } else {
                 Some(format!("{} sources", clean_sources.len()))
             },
+            default_open: false,
             paragraphs: Vec::new(),
             bullets: tech_bullets,
+            preparation_galleries: Vec::new(),
             sources: clean_sources,
         });
     }
 
     sections
+}
+
+const PREP_REFERENCE_NOTICE: &str =
+    "Illustrative preparation reference only — visual stages do not establish clinical efficacy or personal safety.";
+
+const PREP_TOPICAL_BROKEN_SKIN_WARNING: &str =
+    "Do NOT apply preparations onto broken, infected, oozing, blistering, or severely inflamed skin; perform a 24-hour intact-skin patch test and review contraindications before use.";
+
+fn query_mentions_preparation(query: &str) -> bool {
+    let low = query.to_ascii_lowercase();
+    [
+        "prepare",
+        "preparation",
+        "how to make",
+        "how is it made",
+        "how is it prepared",
+        "steps",
+        "swarasa",
+        "kwatha",
+        "lepa",
+        "churna",
+        "taila",
+        "ghrita",
+        "decoction",
+        "paste",
+        "gel",
+        "recipe",
+    ]
+    .iter()
+    .any(|kw| low.contains(kw))
+}
+
+fn infer_preparation_method_kind(category_or_method: &str) -> &'static str {
+    let low = category_or_method.to_ascii_lowercase();
+    if low.contains("lepa") || low.contains("paste") || low.contains("poultice") {
+        "lepa"
+    } else if low.contains("swarasa") || low.contains("inner gel") || low.contains("mucilage") || low.contains("juice") {
+        "swarasa"
+    } else if low.contains("kwatha") || low.contains("kashaya") || low.contains("decoction") {
+        "kwatha"
+    } else if low.contains("churna") || low.contains("curna") || low.contains("powder") {
+        "churna"
+    } else if low.contains("taila") || low.contains("oil") {
+        "taila"
+    } else if low.contains("ghrita") || low.contains("ghrta") || low.contains("ghee") {
+        "ghrita"
+    } else if low.contains("arishta") || low.contains("arista") || low.contains("asava") {
+        "arishta"
+    } else {
+        "kwatha"
+    }
+}
+
+fn aloe_swarasa_steps(kb: &KnowledgeBase, label: &str) -> Vec<PreparationStepImage> {
+    let raw_url = species_image_url(kb, Some("Aloe vera"))
+        .unwrap_or_else(|| "/static/assets/preparations/raw_herb_fallback.svg".into());
+    vec![
+        PreparationStepImage {
+            step_number: 1,
+            stage: "Raw Ingredients".into(),
+            image_url: raw_url,
+            fallback_image_url: "/static/assets/preparations/raw_herb_fallback.svg".into(),
+            alt: format!("Fresh Aloe vera (Kumari) leaves for {label}"),
+            caption: format!("1. Fresh Aloe vera (Kumari) leaf — raw botanical ingredient for {label}."),
+        },
+        PreparationStepImage {
+            step_number: 2,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/aloe_step2_cut.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/swarasa_process.svg".into(),
+            alt: "Washed and sectioned fresh Aloe vera leaf on clean surface".into(),
+            caption: "2. Washed and cleanly cut Aloe vera leaf sections ready to drain yellow sap.".into(),
+        },
+        PreparationStepImage {
+            step_number: 3,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/aloe_step3_latex_gel.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/swarasa_process.svg".into(),
+            alt: "Draining yellow Aloe latex and extracting transparent inner gel".into(),
+            caption: "3. Removal of irritating yellow latex (aloin rind sap) and scooping the transparent inner gel.".into(),
+        },
+        PreparationStepImage {
+            step_number: 4,
+            stage: "Final Product".into(),
+            image_url: "/static/assets/preparations/aloe_step4_bowl.svg".into(),
+            fallback_image_url: "/static/assets/preparations/swarasa_final.svg".into(),
+            alt: "Extracted transparent Aloe vera inner gel in a clean glass bowl".into(),
+            caption: "4. Final extracted clear Aloe vera inner gel (Kumari Swarasa) in a clean glass bowl.".into(),
+        },
+    ]
+}
+
+fn neem_kwatha_steps(kb: &KnowledgeBase, label: &str) -> Vec<PreparationStepImage> {
+    let raw_url = species_image_url(kb, Some("Azadirachta indica"))
+        .unwrap_or_else(|| "/static/assets/preparations/raw_herb_fallback.svg".into());
+    vec![
+        PreparationStepImage {
+            step_number: 1,
+            stage: "Raw Ingredients".into(),
+            image_url: raw_url,
+            fallback_image_url: "/static/assets/preparations/raw_herb_fallback.svg".into(),
+            alt: format!("Fresh Azadirachta indica (Neem) leaves for {label}"),
+            caption: format!("1. Fresh Azadirachta indica (Neem) leaves — raw botanical ingredient for {label}."),
+        },
+        PreparationStepImage {
+            step_number: 2,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/neem_step2_prep.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/kwatha_process.svg".into(),
+            alt: "Measured clean Neem leaves prepared with water for decoction".into(),
+            caption: "2. Cleaned Neem leaves measured with purified water before gentle boiling.".into(),
+        },
+        PreparationStepImage {
+            step_number: 3,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/neem_step3_vessel.svg".into(),
+            fallback_image_url: "/static/assets/preparations/kwatha_process.svg".into(),
+            alt: "Neem leaves simmering in water inside a clean decoction vessel".into(),
+            caption: "3. Decoction simmering gently in an uncovered clean vessel per classical Kwatha rules.".into(),
+        },
+        PreparationStepImage {
+            step_number: 4,
+            stage: "Final Product".into(),
+            image_url: "/static/assets/preparations/neem_step4_decoction.svg".into(),
+            fallback_image_url: "/static/assets/preparations/kwatha_final.svg".into(),
+            alt: "Final strained Neem leaf decoction (Nimbadi Kwatha)".into(),
+            caption: "4. Final strained Nimbadi Kwatha (Neem leaf decoction) cooled to lukewarm before safe use.".into(),
+        },
+    ]
+}
+
+fn raktachandana_lepa_steps(kb: &KnowledgeBase, label: &str) -> Vec<PreparationStepImage> {
+    let sci_fallback = species_image_url(kb, Some("Pterocarpus santalinus"))
+        .unwrap_or_else(|| "/static/assets/preparations/raw_herb_fallback.svg".into());
+    vec![
+        PreparationStepImage {
+            step_number: 1,
+            stage: "Raw Ingredients".into(),
+            image_url: "/static/assets/preparations/sandal_step1_heartwood.jpg".into(),
+            fallback_image_url: sci_fallback,
+            alt: format!("Pterocarpus santalinus (Red Sandalwood) heartwood and fine crimson powder for {label}"),
+            caption: format!("1. Genuine Red Sandalwood (Pterocarpus santalinus) heartwood and fine crimson powder for {label}."),
+        },
+        PreparationStepImage {
+            step_number: 2,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/sandal_step2_mix.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/lepa_process.svg".into(),
+            alt: "Red Sandalwood powder being mixed with clean water in porcelain mortar".into(),
+            caption: "2. Fine Red Sandalwood powder being blended gradually with purified clean water.".into(),
+        },
+        PreparationStepImage {
+            step_number: 3,
+            stage: "Preparation Process".into(),
+            image_url: "/static/assets/preparations/sandal_step3_paste.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/lepa_process.svg".into(),
+            alt: "Pestle smoothing Red Sandalwood paste in mortar".into(),
+            caption: "3. Grinding and stirring until a smooth, lump-free cooling Lepa paste forms.".into(),
+        },
+        PreparationStepImage {
+            step_number: 4,
+            stage: "Final Product".into(),
+            image_url: "/static/assets/preparations/sandal_step4_bowl.jpg".into(),
+            fallback_image_url: "/static/assets/preparations/lepa_final.svg".into(),
+            alt: "Final smooth Raktachandana Lepa paste in a small ceramic bowl".into(),
+            caption: "4. Final prepared Raktachandana Lepa paste in a small bowl (intact skin only; patch-test first).".into(),
+        },
+    ]
+}
+
+fn generic_preparation_steps(
+    entity_name: &str,
+    scientific_name: Option<&str>,
+    part_used_hint: Option<&str>,
+    method_kind: &str,
+    kb: &KnowledgeBase,
+) -> Vec<PreparationStepImage> {
+    let raw_url = species_image_url(kb, scientific_name)
+        .unwrap_or_else(|| "/static/assets/preparations/raw_herb_fallback.svg".into());
+    let sci_note = scientific_name
+        .map(|s| format!(" ({s})"))
+        .unwrap_or_default();
+    let part_note = part_used_hint
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| format!(" [{s}]"))
+        .unwrap_or_default();
+
+    let (step2_url, step2_fb, step2_cap, step3_url, step3_fb, step3_cap) = match method_kind {
+        "churna" => (
+            "/static/assets/preparations/churna_process.jpg",
+            "/static/assets/preparations/lepa_process.svg",
+            format!("2. Shade-dried botanicals for {entity_name} pulverized in mortar and fine-sieved."),
+            "/static/assets/preparations/churna_final.jpg",
+            "/static/assets/preparations/churna_process.jpg",
+            format!("3. Final homogeneous herbal Churna powder of {entity_name} stored cleanly."),
+        ),
+        "lepa" => (
+            "/static/assets/preparations/lepa_process.svg",
+            "/static/assets/preparations/lepa_process.svg",
+            format!("2. Fine botanical powder of {entity_name} mixed with clean aqueous base into a paste."),
+            "/static/assets/preparations/lepa_final.svg",
+            "/static/assets/preparations/lepa_final.svg",
+            format!("3. Final smooth {entity_name} paste in a clean bowl (for intact, non-broken skin only)."),
+        ),
+        "swarasa" => (
+            "/static/assets/preparations/swarasa_process.svg",
+            "/static/assets/preparations/swarasa_process.svg",
+            format!("2. Cleaned fresh botanical material of {entity_name} crushed and strained through clean cloth."),
+            "/static/assets/preparations/swarasa_final.svg",
+            "/static/assets/preparations/swarasa_final.svg",
+            format!("3. Final strained fresh {entity_name} Swarasa prepared right before guidance-based use."),
+        ),
+        "taila" => (
+            "/static/assets/preparations/taila_process.svg",
+            "/static/assets/preparations/taila_process.svg",
+            format!("2. Slow Ayurvedic Taila Paka simmering of {entity_name} herb paste, oil, and decoction."),
+            "/static/assets/preparations/taila_final.svg",
+            "/static/assets/preparations/taila_final.svg",
+            format!("3. Final moisture-free strained {entity_name} medicated Taila in an amber vessel."),
+        ),
+        "ghrita" => (
+            "/static/assets/preparations/taila_process.svg",
+            "/static/assets/preparations/taila_process.svg",
+            format!("2. Controlled Ghrita Paka lipid infusion of {entity_name} herbs with clarified butter."),
+            "/static/assets/preparations/ghrita_final.svg",
+            "/static/assets/preparations/ghrita_final.svg",
+            format!("3. Final clarified {entity_name} medicated Ghrita in a clean glass jar."),
+        ),
+        "arishta" => (
+            "/static/assets/preparations/kwatha_process.svg",
+            "/static/assets/preparations/kwatha_process.svg",
+            format!("2. Boiled herbal Kwatha base prepared prior to controlled Sandhana maturation for {entity_name}."),
+            "/static/assets/preparations/arishta_final.svg",
+            "/static/assets/preparations/arishta_final.svg",
+            format!("3. Final filtered {entity_name} fermented formulation in a clean amber glass bottle."),
+        ),
+        _ => (
+            "/static/assets/preparations/kwatha_process.svg",
+            "/static/assets/preparations/kwatha_process.svg",
+            format!("2. Coarsely prepared {entity_name} botanicals simmered in water for Kwatha reduction."),
+            "/static/assets/preparations/kwatha_final.svg",
+            "/static/assets/preparations/kwatha_final.svg",
+            format!("3. Final strained {entity_name} decoction ready at lukewarm temperature."),
+        ),
+    };
+
+    vec![
+        PreparationStepImage {
+            step_number: 1,
+            stage: "Raw Ingredients".into(),
+            image_url: raw_url,
+            fallback_image_url: "/static/assets/preparations/raw_herb_fallback.svg".into(),
+            alt: format!("Botanical ingredient{sci_note} for {entity_name}"),
+            caption: format!("1. Raw medicinal ingredient for {entity_name}{sci_note}{part_note}."),
+        },
+        PreparationStepImage {
+            step_number: 2,
+            stage: "Preparation Process".into(),
+            image_url: step2_url.into(),
+            fallback_image_url: step2_fb.into(),
+            alt: format!("{entity_name} preparation step"),
+            caption: step2_cap,
+        },
+        PreparationStepImage {
+            step_number: 3,
+            stage: "Final Product".into(),
+            image_url: step3_url.into(),
+            fallback_image_url: step3_fb.into(),
+            alt: format!("Final prepared {entity_name}"),
+            caption: step3_cap,
+        },
+    ]
+}
+
+fn build_formulation_preparation_gallery(
+    f: &FormulationRecord,
+    kb: &KnowledgeBase,
+) -> Option<PreparationGallery> {
+    let disp_name = clean_formulation_display_name(f);
+    let fid = f.formulation_id.to_ascii_uppercase();
+    let name_low = disp_name.to_ascii_lowercase();
+    let method_kind = infer_preparation_method_kind(&format!("{} {}", f.category, f.traditional_preparation_method));
+
+    let primary_sci = f
+        .ingredient_scientific_names
+        .iter()
+        .find(|s| species_image_url(kb, Some(s)).is_some())
+        .or_else(|| f.ingredient_scientific_names.first())
+        .cloned();
+    let parts_hint = (!f.plant_parts_used.is_empty()).then(|| f.plant_parts_used.join(", "));
+
+    let steps = if fid == "FORM_KUMARI_SWARASA" || name_low.contains("kumari") || primary_sci.as_deref() == Some("Aloe vera") {
+        aloe_swarasa_steps(kb, &disp_name)
+    } else if fid == "FORM_NIMBADI_KWATHA" || (name_low.contains("nimbadi") && method_kind == "kwatha") {
+        neem_kwatha_steps(kb, &disp_name)
+    } else if fid == "FORM_RAKTACHANDANA_LEPA" || (name_low.contains("raktachandana") && method_kind == "lepa") {
+        raktachandana_lepa_steps(kb, &disp_name)
+    } else {
+        generic_preparation_steps(
+            &disp_name,
+            primary_sci.as_deref(),
+            parts_hint.as_deref(),
+            method_kind,
+            kb,
+        )
+    };
+
+    let topical = f.administration_route.to_ascii_lowercase().contains("external")
+        || matches!(method_kind, "lepa" | "swarasa" | "taila");
+    let caution_txt = if f.contraindications_and_precautions.trim().is_empty() {
+        topical.then(|| PREP_TOPICAL_BROKEN_SKIN_WARNING.to_string())
+    } else if topical && !f.contraindications_and_precautions.to_ascii_lowercase().contains("broken") {
+        Some(format!(
+            "{} {}",
+            short_sentence(&f.contraindications_and_precautions, 150),
+            PREP_TOPICAL_BROKEN_SKIN_WARNING
+        ))
+    } else {
+        Some(short_sentence(&f.contraindications_and_precautions, 180))
+    };
+
+    Some(PreparationGallery {
+        entity_name: disp_name,
+        scientific_name: primary_sci,
+        formulation_type: f.category.clone(),
+        preparation_summary: short_sentence(&f.traditional_preparation_method, 220),
+        reference_notice: PREP_REFERENCE_NOTICE.into(),
+        safety_caution: caution_txt,
+        is_broken_skin_contraindicated: topical,
+        steps,
+    })
+}
+
+fn build_plant_preparation_gallery(
+    m: &crate::agents::a6::PerPlantMappingEntry,
+    kb: &KnowledgeBase,
+) -> Option<PreparationGallery> {
+    let prep = m.preparation_methods.as_deref()?.trim();
+    if prep.is_empty() || prep.starts_with("Unknown /") {
+        return None;
+    }
+    let sci = m.scientific_name.as_deref();
+    let display = m
+        .common_name
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .or(sci)
+        .unwrap_or("Medicinal Plant")
+        .to_string();
+    let sci_low = sci.unwrap_or("").to_ascii_lowercase();
+    let disp_low = display.to_ascii_lowercase();
+    let method_kind = infer_preparation_method_kind(prep);
+
+    let steps = if sci_low.contains("aloe vera") || sci_low.contains("aloe barbadensis") || disp_low.contains("aloe") {
+        aloe_swarasa_steps(kb, &display)
+    } else if sci_low.contains("azadirachta indica") || disp_low.contains("neem") {
+        if method_kind == "lepa" {
+            generic_preparation_steps(
+                &display,
+                sci,
+                (!m.plant_parts_used.is_empty()).then(|| m.plant_parts_used.join(", ")).as_deref(),
+                "lepa",
+                kb,
+            )
+        } else {
+            neem_kwatha_steps(kb, &display)
+        }
+    } else if sci_low.contains("pterocarpus santalinus") || disp_low.contains("red sandal") || disp_low.contains("raktachandana") {
+        raktachandana_lepa_steps(kb, &display)
+    } else {
+        generic_preparation_steps(
+            &display,
+            sci,
+            (!m.plant_parts_used.is_empty()).then(|| m.plant_parts_used.join(", ")).as_deref(),
+            method_kind,
+            kb,
+        )
+    };
+
+    let route_low = m.administration_route.as_deref().unwrap_or("").to_ascii_lowercase();
+    let topical = route_low.contains("external") || route_low.contains("topical") || matches!(method_kind, "lepa" | "taila" | "swarasa");
+    let caution_txt = if m.contraindications.trim().is_empty() || m.contraindications.starts_with("Unknown /") {
+        Some(PREP_TOPICAL_BROKEN_SKIN_WARNING.to_string())
+    } else if topical {
+        Some(format!(
+            "{} {}",
+            short_sentence(&m.contraindications, 140),
+            PREP_TOPICAL_BROKEN_SKIN_WARNING
+        ))
+    } else {
+        Some(short_sentence(&m.contraindications, 170))
+    };
+
+    Some(PreparationGallery {
+        entity_name: display,
+        scientific_name: m.scientific_name.clone(),
+        formulation_type: match method_kind {
+            "swarasa" => "Swarasa / Fresh Extract".into(),
+            "kwatha" => "Kwatha / Decoction".into(),
+            "lepa" => "Lepa / External Paste".into(),
+            "churna" => "Churna / Powder".into(),
+            "taila" => "Taila / Medicated Oil".into(),
+            "ghrita" => "Ghrita / Medicated Ghee".into(),
+            _ => "Traditional Reference".into(),
+        },
+        preparation_summary: short_sentence(prep, 220),
+        reference_notice: PREP_REFERENCE_NOTICE.into(),
+        safety_caution: caution_txt,
+        is_broken_skin_contraindicated: topical,
+        steps,
+    })
+}
+
+fn collect_preparation_galleries(input: &PresentationInput<'_>, mode: &str) -> Vec<PreparationGallery> {
+    let mut galleries = Vec::new();
+    let mut seen_names: Vec<String> = Vec::new();
+    let Some(a6) = input.a6 else {
+        return galleries;
+    };
+
+    // Prioritize explicitly matched formulations if the query is formulation/preparation-focused
+    // or if no plant-specific 4-step override already covers the same herb.
+    for m in a6.per_plant_mappings.iter().take(if mode == "multi_plant" { 3 } else { 2 }) {
+        if m.is_uncertain && a6.matched_formulations.is_empty() && !query_mentions_preparation(input.user_query) {
+            continue;
+        }
+        if let Some(g) = build_plant_preparation_gallery(m, input.kb) {
+            let key = g.entity_name.to_ascii_lowercase();
+            if !seen_names.contains(&key) {
+                seen_names.push(key);
+                galleries.push(g);
+            }
+        }
+    }
+
+    for f in a6.matched_formulations.iter().take(2) {
+        if let Some(g) = build_formulation_preparation_gallery(f, input.kb) {
+            let sci_low = g.scientific_name.as_deref().unwrap_or("").to_ascii_lowercase();
+            let key = g.entity_name.to_ascii_lowercase();
+            let already_has_same_single_plant = !sci_low.is_empty()
+                && galleries.iter().any(|existing| {
+                    existing
+                        .scientific_name
+                        .as_deref()
+                        .unwrap_or("")
+                        .eq_ignore_ascii_case(&sci_low)
+                })
+                && galleries.len() == 1
+                && (sci_low.contains("aloe vera") || sci_low.contains("azadirachta indica") || sci_low.contains("pterocarpus santalinus"));
+            if already_has_same_single_plant && !query_mentions_preparation(input.user_query) {
+                continue;
+            }
+            if !seen_names.contains(&key) {
+                seen_names.push(key);
+                galleries.push(g);
+            }
+        }
+    }
+
+    galleries.into_iter().take(3).collect()
 }

@@ -522,5 +522,35 @@
     "source_references": [
       "Ayurvedic Formulary of India (AFI) Part I, 3:30 (Avaleha/Khanda — Bhaishajya Ratnavali Sheetapitta 12-16)"
     ]
+  },
+  {
+    "formulation_id": "FORM_RAKTACHANDANA_LEPA",
+    "formulation_name": "Raktachandana Lepa (Red Sandalwood Intact-Skin Paste)",
+    "category": "Lepa / External Paste",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Raktachandana (Pterocarpus santalinus — fine heartwood powder)"
+    ],
+    "ingredient_scientific_names": [
+      "Pterocarpus santalinus"
+    ],
+    "plant_parts_used": [
+      "Heartwood (powder)"
+    ],
+    "traditional_preparation_method": "Classical Shita Lepa / external paste (API Part I Vol. III / Charaka Samhita): Rub clean Raktachandana heartwood on a clean sandalwood stone (or mix fine heartwood Churna) with purified clean water / rose water into a smooth cooling paste immediately before external use.",
+    "traditional_indication": "Classical Pittaja Twak Vikara cooling intact-skin reference (mild non-infected blemishes, warmth, and non-broken soothing topical reference).",
+    "administration_route": "External intact skin only; patch test 24 hours first; rinse gently once dry. Do NOT apply to broken, blistering, weeping, infected, or freshly burned skin.",
+    "relevant_skin_conditions": [
+      "COND_ACNE",
+      "COND_SUN_DAMAGE"
+    ],
+    "contraindications_and_precautions": "Never apply paste onto open wounds, blisters, Drug Rash, Herpes, Impetigo, Eczema cracks, or fresh burns (occlusive pastes trap heat and risk infection). Verify genuine CITES-compliant Pterocarpus santalinus source; discontinue if irritation or contact sensitivity develops.",
+    "reference_dosage": "External reference only (topical Lepa thickness ~1/4 angula per classical texts on intact skin; rinse before fully cracking). No internal self-dosage established.",
+    "intended_population": "Adults for intact, non-broken external skin only after a 24-hour patch test.",
+    "dosage_established": false,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. III (Raktachandana — Pterocarpus santalinus)",
+      "Sharngadhara Samhita Uttarakhanda Ch. 11 (Lepa Kalpana)"
+    ]
   }
 ]

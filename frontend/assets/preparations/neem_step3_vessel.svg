@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Neem leaves simmering in water inside a clean stainless decoction vessel">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f4f5f2"/><stop offset="100%" stop-color="#e7e9e4"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#aeb7bc"/><stop offset="32%" stop-color="#eef2f4"/><stop offset="68%" stop-color="#cfd6da"/><stop offset="100%" stop-color="#96a0a6"/></linearGradient>
+    <radialGradient id="decoct" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#8b9c4a"/><stop offset="70%" stop-color="#6b7a32"/><stop offset="100%" stop-color="#515d23"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <ellipse cx="200" cy="316" rx="124" ry="22" fill="#000000" opacity="0.09"/>
+  <!-- Steam wisps -->
+  <path d="M150 132 Q138 106 154 84 Q168 62 152 44" fill="none" stroke="#c3ccc7" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M202 124 Q190 96 206 72 Q220 50 204 34" fill="none" stroke="#c3ccc7" stroke-width="4.5" stroke-linecap="round" opacity="0.8"/>
+  <path d="M250 136 Q240 112 254 90 Q266 70 252 52" fill="none" stroke="#c3ccc7" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+  <!-- Pot Handles -->
+  <path d="M74 198 C50 198, 50 228, 76 230" fill="none" stroke="#859096" stroke-width="7" stroke-linecap="round"/>
+  <path d="M326 198 C350 198, 350 228, 324 230" fill="none" stroke="#859096" stroke-width="7" stroke-linecap="round"/>
+  <!-- Pot Body -->
+  <path d="M78 186 L92 292 C96 310, 140 318, 200 318 C260 318, 304 310, 308 292 L322 186 Z" fill="url(#steel)" stroke="#8b959b" stroke-width="2.5"/>
+  <!-- Pot Rim & Liquid Surface -->
+  <ellipse cx="200" cy="186" rx="122" ry="34" fill="#d9e0e3" stroke="#8b959b" stroke-width="2.5"/>
+  <ellipse cx="200" cy="190" rx="111" ry="27" fill="url(#decoct)"/>
+  <!-- Simmering Neem Leaflets & Bubbles -->
+  <path d="M142 192 Q158 178 176 188 Q160 202 142 192 Z" fill="#4f7c3b" stroke="#365728" stroke-width="1.2"/>
+  <path d="M196 184 Q216 172 232 184 Q214 196 196 184 Z" fill="#598943" stroke="#365728" stroke-width="1.2"/>
+  <path d="M226 196 Q246 186 264 198 Q244 208 226 196 Z" fill="#456f34" stroke="#304e23" stroke-width="1.2"/>
+  <path d="M168 202 Q188 192 204 204 Q184 214 168 202 Z" fill="#52823d" stroke="#365728" stroke-width="1.2"/>
+  <circle cx="136" cy="185" r="4" fill="#d7e4a8" opacity="0.7"/>
+  <circle cx="268" cy="186" r="3.5" fill="#d7e4a8" opacity="0.7"/>
+  <circle cx="188" cy="195" r="3" fill="#e6f0c2" opacity="0.8"/>
+  <circle cx="220" cy="204" r="4" fill="#e6f0c2" opacity="0.75"/>
+</svg>

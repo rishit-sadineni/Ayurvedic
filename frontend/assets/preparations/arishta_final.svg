@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Final matured Ayurvedic Arishta / Asava liquid formulation in an amber apothecary bottle">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6f4f0"/><stop offset="100%" stop-color="#e9e4dc"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="316" rx="112" ry="20" fill="#000" opacity="0.08"/>
+  <path d="M148 164 L168 124 L232 124 L252 164 L252 296 C252 306, 244 312, 234 312 L166 312 C156 312, 148 306, 148 296 Z" fill="#5e2a12" stroke="#3d1a0a" stroke-width="2.5"/>
+  <rect x="174" y="88" width="52" height="36" rx="6" fill="#2c3135"/>
+  <rect x="166" y="190" width="68" height="72" rx="6" fill="#f7f3ea"/>
+</svg>

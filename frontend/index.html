@@ -701,6 +701,160 @@
     .expand-body { padding: 0 12px 10px; border-top: 0.5px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.48; }
     .expand-body p { margin: 7px 0 4px; }
 
+    /* Preparation Methods Visual Reference Gallery */
+    .prep-gallery-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .prep-gallery-card {
+      padding: 10px 12px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-2);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prep-gallery-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .prep-gallery-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dsw-alias-label-primary);
+    }
+    .prep-gallery-sci {
+      font-size: 11.5px;
+      font-style: italic;
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .prep-gallery-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .prep-gallery-summary {
+      font-size: 12px;
+      color: var(--dsw-alias-label-secondary);
+      line-height: 1.42;
+    }
+    .prep-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .prep-step-card {
+      appearance: none;
+      text-align: left;
+      padding: 6px;
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      cursor: zoom-in;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--dsw-font-family);
+      transition: border-color 120ms ease, transform 120ms ease;
+    }
+    .prep-step-card:hover {
+      border-color: var(--dsw-alias-state-business-primary);
+      transform: translateY(-1px);
+    }
+    .prep-step-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--dsw-alias-bg-layer-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .prep-step-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .prep-stage-pill {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 20, 0.78);
+      color: #f3f7f4;
+      backdrop-filter: blur(4px);
+    }
+    .prep-step-caption {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .prep-gallery-notice {
+      font-size: 11px;
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .prep-gallery-caution {
+      padding: 7px 9px;
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-card-safety-bg);
+      border: 0.5px solid var(--dsw-card-safety-border);
+      font-size: 11.5px;
+      color: var(--dsw-alias-label-primary);
+      line-height: 1.38;
+    }
+    .prep-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(10, 14, 13, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .prep-lightbox[hidden] { display: none; }
+    .prep-lightbox-dialog {
+      position: relative;
+      max-width: 620px;
+      width: 100%;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-alias-border-l3);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 22px 48px rgba(0,0,0,0.45);
+    }
+    .prep-lightbox-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .prep-lightbox-title { font-size: 13px; font-weight: 700; color: var(--dsw-alias-label-primary); }
+    .prep-lightbox-close {
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      width: 28px; height: 28px;
+      border-radius: 999px;
+      font-size: 16px; line-height: 1; cursor: pointer;
+    }
+    .prep-lightbox-img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .prep-lightbox-caption { font-size: 12.5px; color: var(--dsw-alias-label-primary); line-height: 1.45; }
+    .prep-lightbox-note { font-size: 11px; color: var(--dsw-alias-label-tertiary); line-height: 1.38; }
+
     .actionsRow { display: flex; align-items: center; gap: 8px; height: 26px; margin-top: 6px; margin-left: -4px; }
     .actionBtn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -884,6 +1038,18 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="prepLightbox" class="prep-lightbox" hidden role="dialog" aria-modal="true" aria-label="Preparation image reference">
+    <div class="prep-lightbox-dialog">
+      <div class="prep-lightbox-head">
+        <span id="prepLightboxTitle" class="prep-lightbox-title">Illustrative Preparation Reference</span>
+        <button type="button" id="prepLightboxClose" class="prep-lightbox-close" aria-label="Close enlarged image">×</button>
+      </div>
+      <img id="prepLightboxImg" class="prep-lightbox-img" src="" alt="" />
+      <div id="prepLightboxCaption" class="prep-lightbox-caption"></div>
+      <div id="prepLightboxNote" class="prep-lightbox-note"></div>
     </div>
   </div>
 
@@ -1451,10 +1617,47 @@
           );
         }
 
-        // 9. Collapsed Expandable Ayurvedic Info & Sources
+        // 9. Expandable Ayurvedic Info, Preparation Galleries & Sources
         if (Array.isArray(pres.expandable_sections) && pres.expandable_sections.length) {
           const expHtml = pres.expandable_sections.map(sec => {
             const paras = (sec.paragraphs || []).map(p => '<p>' + escapeHtml(p) + '</p>').join('');
+            const galleries = (Array.isArray(sec.preparation_galleries) && sec.preparation_galleries.length)
+              ? '<div class="prep-gallery-stack">' + sec.preparation_galleries.map(g => {
+                  const sci = g.scientific_name ? ' <span class="prep-gallery-sci">(' + escapeHtml(g.scientific_name) + ')</span>' : '';
+                  const stepsHtml = (Array.isArray(g.steps) ? g.steps : []).map(st => {
+                    const imgSrc = sanitizeUrl(st.image_url);
+                    const fbSrc = sanitizeUrl(st.fallback_image_url);
+                    const cap = st.caption || '';
+                    return '<button type="button" class="prep-step-card"' +
+                      ' data-lightbox-src="' + escapeHtml(imgSrc) + '"' +
+                      ' data-lightbox-fallback="' + escapeHtml(fbSrc) + '"' +
+                      ' data-lightbox-title="' + escapeHtml(g.entity_name + ' — ' + (st.stage || 'Preparation Step')) + '"' +
+                      ' data-lightbox-caption="' + escapeHtml(cap) + '"' +
+                      ' data-lightbox-notice="' + escapeHtml((g.reference_notice || '') + (g.safety_caution ? ' ' + g.safety_caution : '')) + '">' +
+                      '<figure style="margin:0;display:flex;flex-direction:column;gap:6px;">' +
+                        '<div class="prep-step-thumb-wrap">' +
+                          '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(st.alt || cap || g.entity_name) + '" data-prep-fallback="' + escapeHtml(fbSrc) + '" loading="lazy" />' +
+                          '<span class="prep-stage-pill">' + escapeHtml(st.stage || ('Step ' + (st.step_number || ''))) + '</span>' +
+                        '</div>' +
+                        '<figcaption class="prep-step-caption">' + escapeHtml(cap) + '</figcaption>' +
+                      '</figure>' +
+                    '</button>';
+                  }).join('');
+                  return '<div class="prep-gallery-card">' +
+                    '<div class="prep-gallery-head">' +
+                      '<div class="prep-gallery-title">' + escapeHtml(g.entity_name) + sci + '</div>' +
+                      '<div class="prep-gallery-badges">' +
+                        '<span class="status-pill info">' + escapeHtml(g.formulation_type || 'Reference') + '</span>' +
+                        '<span class="mini-tag">Illustrative Reference Only</span>' +
+                      '</div>' +
+                    '</div>' +
+                    (g.preparation_summary ? '<div class="prep-gallery-summary">' + escapeHtml(g.preparation_summary) + '</div>' : '') +
+                    (stepsHtml ? '<div class="prep-gallery-grid">' + stepsHtml + '</div>' : '') +
+                    (g.reference_notice ? '<div class="prep-gallery-notice">' + escapeHtml(g.reference_notice) + '</div>' : '') +
+                    (g.safety_caution ? '<div class="prep-gallery-caution"><strong>Safety Notice:</strong> ' + escapeHtml(g.safety_caution) + '</div>' : '') +
+                  '</div>';
+                }).join('') + '</div>'
+              : '';
             const bullets = (sec.bullets && sec.bullets.length)
               ? '<ul class="clean-list">' + sec.bullets.map(b => '<li>' + escapeHtml(b) + '</li>').join('') + '</ul>'
               : '';
@@ -1465,10 +1668,11 @@
                     : '<li>' + escapeHtml(s.title || '') + '</li>'
                 ).join('') + '</ul>'
               : '';
-            return '<details class="expand-drawer"><summary>' +
+            const openAttr = sec.default_open ? ' open' : '';
+            return '<details class="expand-drawer"' + openAttr + '><summary>' +
               '<span class="expand-sum-left"><span class="expand-chev">' + ILLUS.chevron + '</span><span>' + escapeHtml(sec.title) + '</span></span>' +
               (sec.badge ? '<span class="mini-tag">' + escapeHtml(sec.badge) + '</span>' : '') +
-              '</summary><div class="expand-body">' + paras + bullets + srcs + '</div></details>';
+              '</summary><div class="expand-body">' + paras + galleries + bullets + srcs + '</div></details>';
           }).join('');
           blocks.push('<div class="expand-group">' + expHtml + '</div>');
         }
@@ -1596,6 +1800,17 @@
                 if (img.parentElement) img.parentElement.innerHTML = ILLUS.herb;
               }, { once: true });
             });
+            extra.querySelectorAll('img[data-prep-fallback]').forEach(img => {
+              img.addEventListener('error', () => {
+                const fb = img.getAttribute('data-prep-fallback');
+                if (fb && fb !== '#' && !img.dataset.prepTriedFallback && img.src !== fb) {
+                  img.dataset.prepTriedFallback = '1';
+                  img.src = fb;
+                } else if (img.parentElement) {
+                  img.parentElement.innerHTML = ILLUS.herb;
+                }
+              });
+            });
             aRoot.appendChild(extra);
           } else {
             const mdDiv = document.createElement('div');
@@ -1656,7 +1871,56 @@
         requestAnimationFrame(() => { scrollBody.scrollTop = scrollBody.scrollHeight; });
       }
 
+      const prepLightbox = document.getElementById('prepLightbox');
+      const prepLightboxTitle = document.getElementById('prepLightboxTitle');
+      const prepLightboxImg = document.getElementById('prepLightboxImg');
+      const prepLightboxCaption = document.getElementById('prepLightboxCaption');
+      const prepLightboxNote = document.getElementById('prepLightboxNote');
+      const prepLightboxClose = document.getElementById('prepLightboxClose');
+
+      function openPrepLightbox(src, fallbackSrc, title, caption, notice) {
+        if (!prepLightbox || !src || src === '#') return;
+        prepLightboxTitle.textContent = title || 'Illustrative Preparation Reference';
+        prepLightboxImg.dataset.lbFbTried = '';
+        prepLightboxImg.onerror = () => {
+          if (fallbackSrc && fallbackSrc !== '#' && !prepLightboxImg.dataset.lbFbTried) {
+            prepLightboxImg.dataset.lbFbTried = '1';
+            prepLightboxImg.src = fallbackSrc;
+          }
+        };
+        prepLightboxImg.src = src;
+        prepLightboxImg.alt = caption || title || 'Preparation step reference';
+        prepLightboxCaption.textContent = caption || '';
+        prepLightboxNote.textContent = notice || '';
+        prepLightbox.hidden = false;
+      }
+      function closePrepLightbox() {
+        if (!prepLightbox) return;
+        prepLightbox.hidden = true;
+        prepLightboxImg.src = '';
+      }
+      if (prepLightboxClose) prepLightboxClose.addEventListener('click', closePrepLightbox);
+      if (prepLightbox) {
+        prepLightbox.addEventListener('click', (e) => {
+          if (e.target === prepLightbox) closePrepLightbox();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && prepLightbox && !prepLightbox.hidden) closePrepLightbox();
+      });
+
       chatColumn.addEventListener('click', (e) => {
+        const prepBtn = e.target.closest('button[data-lightbox-src]');
+        if (prepBtn) {
+          openPrepLightbox(
+            prepBtn.getAttribute('data-lightbox-src'),
+            prepBtn.getAttribute('data-lightbox-fallback'),
+            prepBtn.getAttribute('data-lightbox-title'),
+            prepBtn.getAttribute('data-lightbox-caption'),
+            prepBtn.getAttribute('data-lightbox-notice')
+          );
+          return;
+        }
         const fqBtn = e.target.closest('button[data-followup-prompt]');
         if (fqBtn) {
           const prompt = fqBtn.getAttribute('data-followup-prompt') || '';

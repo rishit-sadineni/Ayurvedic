@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Final smooth herbal Lepa paste inside a small white ceramic bowl">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5f6f2"/><stop offset="100%" stop-color="#e8ebe4"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="308" rx="124" ry="22" fill="#000" opacity="0.08"/>
+  <path d="M90 198 C90 268, 134 300, 200 300 C266 300, 310 268, 310 198 Z" fill="#fbfcfb" stroke="#cdd5d0" stroke-width="3"/>
+  <ellipse cx="200" cy="198" rx="110" ry="26" fill="#eff2f0" stroke="#cdd5d0" stroke-width="2"/>
+  <ellipse cx="200" cy="199" rx="92" ry="20" fill="#6f8449"/>
+  <path d="M150 196 Q198 182 246 196 Q198 210 150 196 Z" fill="#829958"/>
+</svg>

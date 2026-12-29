@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Ayurvedic botanical specimen reference">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3f6f2"/><stop offset="100%" stop-color="#e4ebe3"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="118" fill="#ffffff" fill-opacity="0.72" stroke="#c4d3c2" stroke-width="2"/>
+  <path d="M135 270 Q196 218 256 122" fill="none" stroke="#3d6b3c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M150 245 C140 185, 195 130, 260 120 C252 195, 206 250, 150 245 Z" fill="#5e9658" fill-opacity="0.88" stroke="#366132" stroke-width="2.5"/>
+  <path d="M170 218 L206 202 M186 192 L222 178 M202 166 L236 156" stroke="#b9dbaf" stroke-width="2" stroke-linecap="round"/>
+  <path d="M176 238 C196 238, 224 252, 232 270 C206 270, 182 256, 176 238 Z" fill="#76ab6f" stroke="#366132" stroke-width="2"/>
+</svg>

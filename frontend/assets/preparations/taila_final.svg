@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Final strained medicated Ayurvedic Taila oil in an amber glass dropper bottle and cup">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f7f5ef"/><stop offset="100%" stop-color="#ece8db"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="316" rx="116" ry="20" fill="#000" opacity="0.08"/>
+  <rect x="132" y="138" width="90" height="168" rx="16" fill="#7d4a16" stroke="#57310c" stroke-width="2.5"/>
+  <rect x="158" y="96" width="38" height="42" rx="6" fill="#2f3437"/>
+  <rect x="148" y="192" width="58" height="62" rx="6" fill="#f7f3e8"/>
+  <path d="M242 260 C242 292, 260 306, 294 306 C328 306, 346 292, 346 260 Z" fill="#fafbfa" stroke="#cdd5d0" stroke-width="2.5"/>
+  <ellipse cx="294" cy="260" rx="52" ry="12" fill="#d49b2f"/>
+</svg>

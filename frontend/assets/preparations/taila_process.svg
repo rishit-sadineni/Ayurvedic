@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Slow Taila / Ghrita lipid infusion inside a clean heavy-bottomed pan">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f7f5ef"/><stop offset="100%" stop-color="#ede9dc"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="312" rx="124" ry="20" fill="#000" opacity="0.08"/>
+  <path d="M78 194 L94 286 C98 302, 144 308, 200 308 C256 308, 302 302, 306 286 L322 194 Z" fill="#cfd6da" stroke="#8a959b" stroke-width="2.5"/>
+  <ellipse cx="200" cy="194" rx="122" ry="30" fill="#e5eaec" stroke="#8a959b" stroke-width="2"/>
+  <ellipse cx="200" cy="197" rx="110" ry="24" fill="#c98e27"/>
+  <ellipse cx="182" cy="194" rx="20" ry="7" fill="#705421" opacity="0.72"/>
+</svg>

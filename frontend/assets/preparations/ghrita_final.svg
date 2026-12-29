@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Final clarified Ayurvedic Ghrita preparation in a clean glass jar">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6ef"/><stop offset="100%" stop-color="#eee9db"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="316" rx="108" ry="20" fill="#000" opacity="0.08"/>
+  <rect x="122" y="150" width="156" height="156" rx="22" fill="#eef4f1" fill-opacity="0.72" stroke="#9db2aa" stroke-width="3"/>
+  <rect x="130" y="182" width="140" height="114" rx="14" fill="#dfaa2f"/>
+  <ellipse cx="200" cy="182" rx="70" ry="12" fill="#f0c34e"/>
+  <rect x="138" y="120" width="124" height="30" rx="8" fill="#8b9498"/>
+</svg>

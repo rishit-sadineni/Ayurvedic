@@ -126,7 +126,7 @@ pub fn classify_query_intent_category(
     }
     let low = text.trim().to_ascii_lowercase();
     let form_word_re = Regex::new(
-        r"(?i)\b(?:\w*(?:arishta|asava|churna|kwatha|guggulu|ghrita|taila|avaleha|lepa|khanda)|triphala|chyawanprash|cyavanaprasa|amrtaprasa|sitopaladi|avipattikar)\b",
+        r"(?i)\b(?:\w*(?:arishta|asava|churna|kwatha|guggulu|ghrita|taila|avaleha|lepa|khanda|swarasa)|triphala|chyawanprash|cyavanaprasa|amrtaprasa|sitopaladi|avipattikar)\b",
     )
     .expect("valid");
     if form_word_re.is_match(&low) {
@@ -146,7 +146,7 @@ pub fn classify_query_intent_category(
     )
     .expect("valid");
     let herb_re = Regex::new(
-        r"(?i)\b(?:ashwagandha|withania|tulsi|ocimum|neem|azadirachta|turmeric|curcuma|haridra|aloe|kumari|brahmi|centella|bacopa|giloy|guduchi|tinospora|moringa|manjistha|khadira|karanja|daruharidra|ginger|shunthi|garlic|cinnamon|pennerugadda|plant|herb|leaf|leaves)\b",
+        r"(?i)\b(?:ashwagandha|withania|tulsi|ocimum|neem|azadirachta|turmeric|curcuma|haridra|aloe|kumari|brahmi|centella|bacopa|giloy|guduchi|tinospora|moringa|manjistha|khadira|karanja|daruharidra|sandalwood|raktachandana|pterocarpus|triphala|amalaki|amla|haritaki|bibhitaki|ginger|shunthi|garlic|cinnamon|pennerugadda|plant|herb|leaf|leaves)\b",
     )
     .expect("valid");
 

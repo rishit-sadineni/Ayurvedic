@@ -217,7 +217,7 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
 
     // Deliberately load with load_models=false to verify honest 503 error on image inference.
     let state = build_app_state(cfg, true, false).await;
-    let app = build_router(state);
+    let app = build_router(state.clone());
 
     // Health check
     let res = app
@@ -1552,7 +1552,7 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
     cfg.gemini_api_base_url = format!("http://{addr}");
 
     let state = build_app_state(cfg.clone(), false, false).await;
-    let app = build_router(state);
+    let app = build_router(state.clone());
 
     // 0. /api/v1/llm/status confirms configured Gemini without leaking the secret key
     let st_res = app
@@ -1963,7 +1963,7 @@ async fn test_open_world_plant_rag_sqlite_and_condition_assistance() {
         .await
         .unwrap();
 
-    let app = build_router(state);
+    let app = build_router(state.clone());
     let r = app
         .oneshot(
             Request::builder()
@@ -2793,7 +2793,7 @@ async fn test_multi_image_mixed_gemini_continuity_and_503_fallback() {
         eprintln!("Skipping ONNX-dependent multi-image test because ONNX engines are unavailable");
         return;
     }
-    let app = build_router(state);
+    let app = build_router(state.clone());
 
     async fn post_multi_images(
         app_c: axum::Router,
@@ -3099,7 +3099,7 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         );
         return;
     }
-    let app = build_router(state);
+    let app = build_router(state.clone());
 
     async fn post_images(
         app_c: axum::Router,
@@ -3765,4 +3765,178 @@ async fn test_ayurvedic_grounded_response_pipeline() {
     assert!(v_fm["total_formulations"].as_u64().unwrap() > 700);
     assert!(v_fm["total_treatments"].as_u64().unwrap() >= 90);
     assert!(!v_fm["formulations"].as_array().unwrap().is_empty());
+
+    // 14. Dynamic Preparation Methods Visual Galleries (Aloe, Neem, Red Sandalwood, Triphala, Safety Suppression & Static Serve)
+    for (asset_path, expect_ctype) in [
+        ("/static/assets/preparations/aloe_step2_cut.jpg", "image/jpeg"),
+        ("/static/assets/preparations/aloe_step4_bowl.svg", "image/svg+xml"),
+        ("/static/assets/preparations/neem_step2_prep.jpg", "image/jpeg"),
+        ("/static/assets/preparations/neem_step4_decoction.svg", "image/svg+xml"),
+        ("/static/assets/preparations/sandal_step1_heartwood.jpg", "image/jpeg"),
+        ("/static/assets/preparations/sandal_step4_bowl.jpg", "image/jpeg"),
+        ("/static/assets/preparations/churna_final.jpg", "image/jpeg"),
+    ] {
+        let res_asset = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(asset_path)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            res_asset.status(),
+            StatusCode::OK,
+            "Static preparation asset must be served: {asset_path}"
+        );
+        let ctype = res_asset
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert!(
+            ctype.contains(expect_ctype),
+            "Unexpected content-type {ctype} for {asset_path}"
+        );
+    }
+
+    // 14a. Aloe vera / Kumari Patra Swarasa 4-step gallery
+    let aloe_res = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("How to prepare Kumari Patra Swarasa (Aloe vera gel)?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    let aloe_pres = aloe_res.presentation.expect("aloe presentation");
+    let aloe_sec = aloe_pres
+        .expandable_sections
+        .iter()
+        .find(|s| !s.preparation_galleries.is_empty())
+        .expect("Aloe preparation_galleries must exist");
+    assert!(aloe_sec.default_open, "Preparation drawer should auto-open for preparation query");
+    let aloe_gal = &aloe_sec.preparation_galleries[0];
+    assert_eq!(aloe_gal.steps.len(), 4, "Aloe preparation must have 4 steps");
+    let aloe_urls: Vec<&str> = aloe_gal.steps.iter().map(|s| s.image_url.as_str()).collect();
+    assert!(aloe_urls[0].contains("Aloe+vera"), "Step 1 must show Aloe vera: {:?}", aloe_urls);
+    assert!(aloe_urls[1].ends_with("aloe_step2_cut.jpg"), "{:?}", aloe_urls);
+    assert!(aloe_urls[2].ends_with("aloe_step3_latex_gel.jpg"), "{:?}", aloe_urls);
+    assert!(aloe_urls[3].ends_with("aloe_step4_bowl.svg"), "{:?}", aloe_urls);
+    assert!(aloe_gal.reference_notice.contains("Illustrative preparation reference"));
+    assert!(aloe_gal.safety_caution.as_deref().unwrap_or("").contains("broken"));
+
+    // 14b. Neem / Nimbadi Kwatha 4-step gallery (NO hardcoded Aloe images!)
+    let neem_res = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("How to prepare Nimbadi Kwatha?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    let neem_pres = neem_res.presentation.expect("neem presentation");
+    let neem_sec = neem_pres
+        .expandable_sections
+        .iter()
+        .find(|s| !s.preparation_galleries.is_empty())
+        .expect("Neem preparation_galleries must exist");
+    let neem_gal = &neem_sec.preparation_galleries[0];
+    assert_eq!(neem_gal.steps.len(), 4, "Neem Kwatha must have 4 steps");
+    let neem_urls: Vec<&str> = neem_gal.steps.iter().map(|s| s.image_url.as_str()).collect();
+    assert!(neem_urls[0].contains("Azadirachta+indica"), "{:?}", neem_urls);
+    assert!(neem_urls[1].ends_with("neem_step2_prep.jpg"), "{:?}", neem_urls);
+    assert!(neem_urls[2].ends_with("neem_step3_vessel.svg"), "{:?}", neem_urls);
+    assert!(neem_urls[3].ends_with("neem_step4_decoction.svg"), "{:?}", neem_urls);
+    assert!(!neem_urls.iter().any(|u| u.to_ascii_lowercase().contains("aloe")), "Never hardcode Aloe on Neem!");
+
+    // 14c. Red Sandalwood / Raktachandana Lepa 4-step gallery
+    let sandal_res = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("How to prepare Raktachandana Lepa?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    let sandal_pres = sandal_res.presentation.expect("sandalwood presentation");
+    let sandal_sec = sandal_pres
+        .expandable_sections
+        .iter()
+        .find(|s| !s.preparation_galleries.is_empty())
+        .expect("Raktachandana Lepa preparation_galleries must exist");
+    let sandal_gal = &sandal_sec.preparation_galleries[0];
+    assert_eq!(sandal_gal.steps.len(), 4, "Raktachandana Lepa must have 4 steps");
+    let sandal_urls: Vec<&str> = sandal_gal.steps.iter().map(|s| s.image_url.as_str()).collect();
+    assert!(sandal_urls[0].ends_with("sandal_step1_heartwood.jpg"), "{:?}", sandal_urls);
+    assert!(sandal_urls[1].ends_with("sandal_step2_mix.jpg"), "{:?}", sandal_urls);
+    assert!(sandal_urls[2].ends_with("sandal_step3_paste.jpg"), "{:?}", sandal_urls);
+    assert!(sandal_urls[3].ends_with("sandal_step4_bowl.jpg"), "{:?}", sandal_urls);
+    assert!(!sandal_urls.iter().any(|u| u.to_ascii_lowercase().contains("aloe")), "Never hardcode Aloe on Red Sandalwood!");
+
+    // 14d. Dynamic generic formulation (Triphala Churna) -> dynamic Churna process + raw ingredient
+    let tri_res = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("How is Triphala Churna prepared?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    let tri_pres = tri_res.presentation.expect("triphala presentation");
+    let tri_sec = tri_pres
+        .expandable_sections
+        .iter()
+        .find(|s| !s.preparation_galleries.is_empty())
+        .expect("Triphala Churna dynamic preparation gallery must exist");
+    let tri_urls: Vec<&str> = tri_sec.preparation_galleries[0]
+        .steps
+        .iter()
+        .map(|s| s.image_url.as_str())
+        .collect();
+    assert!(tri_urls.iter().any(|u| u.ends_with("churna_final.jpg")), "{:?}", tri_urls);
+    assert!(!tri_urls.iter().any(|u| u.to_ascii_lowercase().contains("aloe")));
+
+    // 14e. Safety check: acute charcoal burn suppresses home preparation galleries completely
+    let burn_res = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("My feet got burned with charcoal. Should I prepare an aloe paste?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    let burn_pres = burn_res.presentation.expect("burn presentation");
+    assert_eq!(burn_pres.mode, "first_aid");
+    assert!(
+        burn_pres.expandable_sections.iter().all(|s| s.preparation_galleries.is_empty()),
+        "Acute burns must NEVER display home preparation galleries"
+    );
 }

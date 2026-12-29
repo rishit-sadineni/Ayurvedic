@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Botanical powder mixed with clean water in a white porcelain mortar for Lepa paste">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6f6f3"/><stop offset="100%" stop-color="#e9ebe6"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/><ellipse cx="200" cy="310" rx="126" ry="22" fill="#000" opacity="0.08"/>
+  <path d="M84 192 C84 268, 128 304, 200 304 C272 304, 316 268, 316 192 Z" fill="#fafbfa" stroke="#cdd4cf" stroke-width="3"/>
+  <ellipse cx="200" cy="192" rx="116" ry="28" fill="#f2f4f2" stroke="#cdd4cf" stroke-width="2.5"/>
+  <ellipse cx="200" cy="196" rx="94" ry="20" fill="#7f8c54"/>
+  <path d="M222 186 L290 92 C298 81, 314 92, 306 104 L238 198 Z" fill="#f5f6f5" stroke="#c3cbc5" stroke-width="2.5"/>
+  <ellipse cx="212" cy="194" rx="22" ry="11" fill="#63703f" opacity="0.75"/>
+</svg>
