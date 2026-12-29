@@ -134,9 +134,9 @@ export const SkinAnalysisPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
+          <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] px-3 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#8BCB55]">
             <ScanFace className="h-3.5 w-3.5" />
-            AUSHIQ Skin Screening · DenseNet201 + A4/A6 Agent Pipeline
+            Visual Skin Pattern Reference
           </span>
           <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#0B3B2B] dark:text-[#F8F6ED]">
             Skin Condition Visual Analysis
@@ -261,7 +261,7 @@ export const SkinAnalysisPage: React.FC = () => {
               </h2>
               <p className="mx-auto max-w-md text-xs leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
                 Select or capture an image, choose the affected area, and check the non-diagnostic
-                approval box to run the live DenseNet201 + PlantDomainNet pipeline.
+                confirmation box to review visual patterns and Ayurvedic precautions.
               </p>
             </div>
           )}
@@ -349,7 +349,7 @@ export const SkinAnalysisPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#123D2A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B3B2B]"
                   >
                     <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
-                    Discuss in AI Assistant
+                    Discuss in Ask AUSHIQ
                   </button>
                   <button
                     type="button"
@@ -393,7 +393,7 @@ export const SkinAnalysisPage: React.FC = () => {
                   </div>
                   {result.relatedPlants.length === 0 ? (
                     <p className="text-xs text-[#62756B] dark:text-[#A8C2AE]">
-                      No specific plant mapping returned. Add observations or ask AI Assistant for
+                      No specific plant mapping returned. Add observations or use Ask AUSHIQ for
                       classical monograph context.
                     </p>
                   ) : (

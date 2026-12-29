@@ -7,9 +7,12 @@ import {
   Camera,
   CheckCircle2,
   CircleHelp,
+  Cpu,
+  Database,
   Info,
   KeyRound,
   LogOut,
+  RefreshCw,
   Save,
   Server,
   Settings,
@@ -21,8 +24,14 @@ import type { UserProfile } from '../types/ayurveda';
 import { getLocalizedStrings } from '../utils/i18n';
 
 export const SettingsPage: React.FC = () => {
-  const { userProfile, updateUserProfile, handleLogout, backendStatus, refreshBackendHealth } =
-    useApp();
+  const {
+    userProfile,
+    updateUserProfile,
+    handleLogout,
+    backendStatus,
+    healthInfo,
+    refreshBackendHealth,
+  } = useApp();
 
   const [draft, setDraft] = useState<UserProfile>(userProfile);
   const strings = getLocalizedStrings(draft.preferences.language);
@@ -507,6 +516,84 @@ export const SettingsPage: React.FC = () => {
         </section>
       </div>
 
+      {/* SYSTEM & MODELS (Hidden off main workspace, preserved for inspection & demos) */}
+      <section id="system-models" className="ayur-card bg-white p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+                System &amp; Models
+              </h2>
+              <p className="text-xs text-[#62756B] dark:text-[#A8C2AE]">
+                Backend connectivity, vision models, retrieval index, and dataset status.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void refreshBackendHealth()}
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#123D2A]/16 dark:border-[#A8C2AE]/25 bg-[#F6F8F5] dark:bg-[#0D3324] px-3 py-1.5 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:border-[#16834A]/50"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+            Refresh Status
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-[10px] glass-level-1 p-3.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">
+              <Server className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+              Backend API
+            </div>
+            <div className="text-sm font-semibold capitalize text-[#0B3B2B] dark:text-[#F8F6ED]">
+              {backendStatus}
+            </div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+              Proxy: /api → 127.0.0.1:8000
+            </div>
+          </div>
+
+          <div className="rounded-[10px] glass-level-1 p-3.5 space-y-1">
+            <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">
+              Plant Vision Model
+            </div>
+            <div className="text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              BioCLIP 2.5
+            </div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+              {healthInfo?.datasets_ready?.plant_species ?? 391} species · 1,357 zero-shot index
+            </div>
+          </div>
+
+          <div className="rounded-[10px] glass-level-1 p-3.5 space-y-1">
+            <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">
+              Skin Vision Model
+            </div>
+            <div className="text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              DenseNet201 (ONNX)
+            </div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+              {healthInfo?.datasets_ready?.skin_conditions ?? 12} skin classes · A4/A6 pipeline
+            </div>
+          </div>
+
+          <div className="rounded-[10px] glass-level-1 p-3.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">
+              <Database className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
+              Language &amp; RAG
+            </div>
+            <div className="text-sm font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              {healthInfo?.models_ready?.gemini_configured ? 'Gemini + Hybrid RAG' : 'Local Datasets + RAG'}
+            </div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+              A1–A6 orchestrator · SQLite KB
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ADDITIONAL INFORMATION */}
       <section className="ayur-card bg-white p-6">
         <div className="flex items-center gap-2 mb-4">
@@ -555,15 +642,15 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                   <img
                     src="/aushiq-logo-full.png"
-                    alt="AUSHIQ — Nature Meets Intelligence"
+                    alt="AUSHIQ"
                     className="h-24 w-auto shrink-0 object-contain"
                   />
                   <div>
-                    <p className="font-semibold text-[#0B3B2B]">AUSHIQ — Nature Meets Intelligence</p>
+                    <p className="font-semibold text-[#0B3B2B]">AUSHIQ — Ayurvedic Herbarium</p>
                     <p className="mt-1">
-                      AI-Powered Ayurvedic Intelligence combining classical Ayurvedic botanical
-                      monographs (Charaka Samhita, Bhavaprakasha Nighantu) with modern plant vision,
-                      skin screening, and natural-language AI pipelines.
+                      Botanical plant lookup, skin pattern notes, and classical Ayurvedic reference
+                      monographs (Charaka Samhita, Bhavaprakasha Nighantu) backed by verified
+                      literature.
                     </p>
                   </div>
                 </div>

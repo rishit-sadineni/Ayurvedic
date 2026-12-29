@@ -323,7 +323,7 @@ export interface AppStrings {
 }
 
 const ENGLISH_STRINGS: AppStrings = {
-  brandSubtitle: 'Nature Meets Intelligence',
+  brandSubtitle: 'Ayurvedic Herbarium',
   navOverview: 'Overview',
   navAnalytics: 'Analytics',
   navCompare: 'Compare',
@@ -331,13 +331,13 @@ const ENGLISH_STRINGS: AppStrings = {
   navMyPlants: 'My Plants',
   navDashboard: 'Dashboard',
   navIdentify: 'Plant Identification',
-  navSymptoms: 'Symptom Analysis',
-  navAiAnalysis: 'AI Analysis',
-  navKnowledgeBase: 'Knowledge Base',
+  navSymptoms: 'Explore Symptoms',
+  navAiAnalysis: 'Deep Study',
+  navKnowledgeBase: 'Explore Plants',
   navComparePlants: 'Compare Plants',
   navKnowledgeGraph: 'Knowledge Graph',
   navReports: 'Previous Reports',
-  navAiAssistant: 'AI Assistant',
+  navAiAssistant: 'Ask AUSHIQ',
   navSettings: 'Settings',
   navSignOut: 'Sign Out',
   navSectionLabel: 'Navigation',
@@ -352,7 +352,7 @@ const ENGLISH_STRINGS: AppStrings = {
   allPlants: 'All Plants',
   noMatchingPlants: 'No matching plants found.',
   symptomsWellness: 'Symptoms & Wellness',
-  analyzer: 'Analyzer',
+  analyzer: 'Explore',
   noMatchingSymptoms: 'No matching symptoms found.',
   reportsTools: 'Reports & Tools',
   allReports: 'All Reports',
@@ -379,14 +379,14 @@ const ENGLISH_STRINGS: AppStrings = {
   heroTitle: 'What would you like to discover today?',
   heroSubtitle:
     'Explore medicinal plants, discover traditional Ayurvedic knowledge, and uncover botanical insights powered by AI.',
-  brandPhilosophy: 'Nature Meets Intelligence — Ancient Ayurvedic knowledge combined with modern artificial intelligence.',
+  brandPhilosophy: 'Botanical plant lookup, skin pattern notes, and classical Ayurvedic reference backed by verified literature.',
   quickIdentify: 'Identify a Plant',
   quickSymptoms: 'Analyze Symptoms',
   quickAiAnalysis: 'AI Analysis',
   quickCompare: 'Compare Plants',
   quickGraph: 'Knowledge Graph',
 
-  stage3dBadge: 'Interactive 3D Botanical Stage · Drag or Hover Hotspots',
+  stage3dBadge: 'Botanical Specimen View · Drag or Hover Hotspots',
   stagePhotoBadge: 'Botanical Specimen Stage · Hover Annotations',
   savePlant: 'Save Plant',
   savedBadge: 'Saved',
@@ -400,8 +400,8 @@ const ENGLISH_STRINGS: AppStrings = {
   partsCitations: 'Parts & Citations',
   familyLabel: 'Family',
 
-  aiAnalyticsTag: 'AI Analytics',
-  intelligenceActivity: 'Intelligence Activity',
+  aiAnalyticsTag: 'Overview',
+  intelligenceActivity: 'Activity Summary',
   trend: 'Trend',
   modules: 'Modules',
   reportsLabel: 'Reports',
@@ -432,8 +432,8 @@ const ENGLISH_STRINGS: AppStrings = {
 
   dossierSubtitle: 'Dravyaguna Pharmacognosy',
   dossierHeading: 'Ayurvedic Energetics & Preparation Dossier',
-  askAiAboutHerb: 'Ask AI About Herb',
-  symptomMatch: 'Symptom Match',
+  askAiAboutHerb: 'Ask AUSHIQ',
+  symptomMatch: 'Explore Symptoms',
   rasaTaste: 'Rasa (Taste)',
   viryaVipaka: 'Virya & Vipaka',
   traditionalPreps: 'Traditional Preparations',
@@ -465,7 +465,7 @@ const ENGLISH_STRINGS: AppStrings = {
   launchKnowledgeGraph: 'Launch Knowledge Graph',
 
   askAyurvedaAi: 'Ask AUSHIQ',
-  aiAssistantSubtitle: 'Liquid Botanical Intelligence Assistant',
+  aiAssistantSubtitle: 'Classical Ayurvedic Reference Desk',
   fullStudio: 'Full Studio',
   aiWelcomeMessage:
     'Namaste! I am AUSHIQ. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
@@ -604,7 +604,7 @@ const ENGLISH_STRINGS: AppStrings = {
   sortOldest: 'Oldest',
   sortTitle: 'Title',
   noReportsTitle: 'No reports match your filters',
-  noReportsDesc: 'Generate a new report from Plant Identification, Symptom Analysis, or AI Analysis.',
+  noReportsDesc: 'Generate a new report from Plant Identification, Explore Symptoms, or Ask AUSHIQ.',
   colReportId: 'Report ID',
   colReportTitle: 'Report Title',
   colAnalysisType: 'Analysis Type',
@@ -1275,7 +1275,7 @@ const TELUGU_STRINGS: AppStrings = {
 
 const SANSKRIT_STRINGS: AppStrings = {
   ...ENGLISH_STRINGS,
-  brandSubtitle: 'Nature Meets Intelligence',
+  brandSubtitle: 'Ayurvedic Herbarium',
   greetingMorning: 'Suprabhatam · Good Morning',
   greetingAfternoon: 'Namaste · Good Afternoon',
   greetingEvening: 'Shubha Sandhya · Good Evening',

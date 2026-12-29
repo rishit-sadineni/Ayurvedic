@@ -133,10 +133,10 @@ export const GlassSearch: React.FC = () => {
           setIsSearchOpen(true);
           inputRef.current?.focus();
         }}
-        className={`flex h-9 w-[155px] sm:w-[215px] lg:w-[240px] items-center gap-2 rounded-full px-3 transition-all duration-200 cursor-text ${
+        className={`flex h-9 w-[200px] sm:w-[275px] lg:w-[330px] items-center gap-2 rounded-[10px] px-3 transition-all duration-200 cursor-text ${
           isSearchOpen
-            ? 'glass-level-3 ring-2 ring-[#397A5B]/30'
-            : 'glass-level-1 hover:bg-white/70'
+            ? 'glass-level-3 ring-2 ring-[#397A5B]/25'
+            : 'glass-level-1 hover:border-[#123D2A]/28'
         }`}
       >
         <Search className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55] shrink-0" />
@@ -178,17 +178,13 @@ export const GlassSearch: React.FC = () => {
           >
             <X className="h-3 w-3" />
           </button>
-        ) : (
-          <kbd className="hidden md:inline-flex items-center rounded-md bg-white/80 border border-[#183D32]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#183D32] shrink-0">
-            ⌘K
-          </kbd>
-        )}
+        ) : null}
       </div>
 
       {/* Centered, Evenly Divided Liquid Glass Search Window */}
       <AnimatePresence>
         {isSearchOpen && (
-          <div className="fixed inset-x-0 top-[74px] z-50 flex justify-center px-3 sm:px-6 pointer-events-none">
+          <div className="fixed inset-x-0 top-[76px] z-[65] flex justify-center px-3 sm:px-6 pointer-events-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -202,7 +198,7 @@ export const GlassSearch: React.FC = () => {
               style={{ transformOrigin: 'top center' }}
               role="dialog"
               aria-label="Global Botanical Search Results"
-              className="pointer-events-auto w-full max-w-[700px] overflow-hidden rounded-[26px] glass-level-3"
+              className="pointer-events-auto w-full max-w-[700px] overflow-hidden rounded-[12px] glass-level-3"
             >
               {/* Balanced 2-Column Content */}
               {results.hasQuery &&

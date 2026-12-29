@@ -5,18 +5,17 @@ import {
   ArrowRight,
   Bookmark,
   BookOpen,
-  BrainCircuit,
   FileChartColumn,
   FlaskConical,
   History,
   Leaf,
+  MessageSquareText,
   ScanSearch,
   ShieldAlert,
   Sprout,
 } from 'lucide-react';
 import { GlassCard } from '../components/glass/LiquidGlass';
 import { ActivityTimeline } from '../components/dashboard/ActivityTimeline';
-import { AnalyticsPanel } from '../components/dashboard/AnalyticsPanel';
 import { BotanicalHero } from '../components/dashboard/BotanicalHero';
 import { DiscoveryCarousel } from '../components/dashboard/DiscoveryCarousel';
 import { PlantDetailsPanel } from '../components/dashboard/PlantDetailsPanel';
@@ -268,8 +267,8 @@ export const DashboardPage: React.FC = () => {
                   }
                   className="inline-flex items-center gap-1.5 rounded-full glass-level-4 px-3.5 py-1.5 text-xs font-medium text-white hover:brightness-110"
                 >
-                  <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
-                  {strings.askAiAboutHerb}
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#C9A44C]" />
+                  Ask AUSHIQ
                 </button>
                 <button
                   type="button"
@@ -277,7 +276,7 @@ export const DashboardPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 rounded-full glass-level-1 px-3.5 py-1.5 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED]"
                 >
                   <Activity className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
-                  {strings.symptomMatch}
+                  Explore Symptoms
                 </button>
               </div>
             </div>
@@ -470,7 +469,6 @@ export const DashboardPage: React.FC = () => {
 
         {/* RIGHT COLUMN */}
         <div className="flex flex-col gap-5 h-full">
-          <AnalyticsPanel />
           <PlantDetailsPanel plant={selectedPlant} focusedSection={focusedDetail} />
           <ActivityTimeline />
         </div>

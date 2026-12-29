@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  BrainCircuit,
+  BookOpen,
   ImagePlus,
   Loader2,
+  MessageSquareText,
   Send,
   Trash2,
   X,
@@ -28,7 +29,7 @@ const STARTER_PROMPTS = [
   'What are the traditional Ayurvedic properties and precautions of Tulsi?',
   'Compare Neem and Turmeric for skin wellness support in Ayurveda.',
   'Which classical plants are referenced for seasonal cough and throat comfort?',
-  'Explain what BioCLIP 2.5 and the A1–A6 agent orchestrator do in AUSHIQ.',
+  'How are Kwatha (decoction), Phanta (infusion), and Lepa (paste) prepared?',
 ];
 
 const CHAT_HISTORY_KEY = 'aushiq_desktop_assistant_v1';
@@ -148,7 +149,7 @@ export const AiAssistantPage: React.FC = () => {
           ? `${err.method} ${err.endpoint}: ${err.message}`
           : err instanceof Error
             ? err.message
-            : 'AI Assistant could not reach the backend service.';
+            : 'Could not reach the reference service.';
       setMessages((prev) => [
         ...prev,
         {
@@ -167,16 +168,15 @@ export const AiAssistantPage: React.FC = () => {
     <div className="space-y-5 animate-fade-slide">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
-            <BrainCircuit className="h-3.5 w-3.5" />
-            AUSHIQ Multi-Agent Reasoning · Hybrid RAG + Gemini
+          <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] px-3 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#8BCB55]">
+            <BookOpen className="h-3.5 w-3.5" />
+            Classical Ayurvedic Reference Desk
           </span>
           <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#0B3B2B] dark:text-[#F8F6ED]">
-            AI Assistant
+            Ask AUSHIQ
           </h1>
           <p className="mt-1 text-sm text-[#62756B] dark:text-[#A8C2AE]">
-            Ask questions about Ayurvedic plants, symptoms, or attach an image for multimodal A1–A6
-            analysis.
+            Ask about medicinal plants, symptoms, skin observations, or classical preparations.
           </p>
         </div>
 
@@ -200,16 +200,16 @@ export const AiAssistantPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-6">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#123D2A] text-[#C9A44C]">
-                <BrainCircuit className="h-7 w-7" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-[12px] border border-[#123D2A]/15 bg-[#F6F8F5] dark:bg-[#0D3324] text-[#123D2A] dark:text-[#8BCB55]">
+                <MessageSquareText className="h-6 w-6" />
               </div>
               <div className="max-w-lg space-y-1.5">
                 <h2 className="font-heading text-xl font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
-                  Start a Conversation with AUSHIQ
+                  Start a Conversation
                 </h2>
                 <p className="text-xs text-[#62756B] dark:text-[#A8C2AE]">
-                  Responses come live from the Rust backend orchestrator (`POST /api/chat` and
-                  `POST /api/analyze/multimodal`).
+                  Search botanical monographs, compare herbs, or attach a plant or skin photo for
+                  structured reference notes.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl w-full">
@@ -290,7 +290,7 @@ export const AiAssistantPage: React.FC = () => {
             <div className="flex justify-start">
               <div className="inline-flex items-center gap-2 rounded-2xl glass-level-1 px-4 py-2.5 text-xs text-[#123D2A] dark:text-[#F8F6ED]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#16834A]" />
-                <span>Consulting AUSHIQ A1–A6 agents...</span>
+                <span>Looking up reference notes...</span>
               </div>
             </div>
           )}
@@ -371,19 +371,23 @@ export const AiAssistantPage: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask AUSHIQ about herbs, symptoms, skin observations, or preparations..."
-              className="flex-1 rounded-2xl glass-level-1 px-4 py-3 text-xs text-[#123D2A] dark:text-[#F8F6ED] placeholder:text-[#62756B] dark:placeholder:text-[#A8C2AE]"
+              placeholder="Ask about herbs, symptoms, skin observations, or preparations..."
+              className="flex-1 rounded-[10px] glass-level-1 px-4 py-3 text-xs text-[#123D2A] dark:text-[#F8F6ED] placeholder:text-[#62756B] dark:placeholder:text-[#A8C2AE]"
             />
 
             <button
               type="submit"
               disabled={isSending || (!input.trim() && !attachedFile)}
-              className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[#16834A] px-5 text-xs font-semibold text-white hover:bg-[#123D2A] disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#16834A] px-5 text-xs font-semibold text-white hover:bg-[#123D2A] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Send</span>
             </button>
           </form>
+
+          <p className="text-center text-[11px] text-[#62756B] dark:text-[#A8C2AE]">
+            Ayurvedic reference database · Educational use only, not a medical diagnosis
+          </p>
         </div>
       </div>
     </div>

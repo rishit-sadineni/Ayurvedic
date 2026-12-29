@@ -19,7 +19,6 @@ import {
   HeartPulse,
   Layers,
   Leaf,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
@@ -157,7 +156,7 @@ const LAYER_OPTIONS: {
   { key: 'family', label: 'Family', filterKey: 'Medicinal Plants', icon: Layers },
   { key: 'parts', label: 'Plant Parts', filterKey: 'Medicinal Properties', icon: Leaf },
   { key: 'symptoms', label: 'Symptoms', filterKey: 'Symptoms', icon: HeartPulse },
-  { key: 'uses', label: 'Traditional Uses', filterKey: 'Traditional Uses', icon: Sparkles },
+  { key: 'uses', label: 'Traditional Uses', filterKey: 'Traditional Uses', icon: BookOpen },
   { key: 'preparations', label: 'Preparations', filterKey: 'Preparation Methods', icon: FlaskConical },
   { key: 'references', label: 'References', filterKey: 'References', icon: BookOpen },
 ];
@@ -330,7 +329,7 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
   return (
     <div className="space-y-5">
       {/* Control Strip */}
-      <section className="ayur-card bg-white p-4 sm:p-5 space-y-4">
+      <section className="ayur-card relative z-20 bg-white dark:bg-[#103828] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <label

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, motion } from 'motion/react';
-import { BookOpen, BrainCircuit, ScanFace, ScanSearch, Sprout, X } from 'lucide-react';
+import { BookOpen, MessageSquareText, ScanFace, ScanSearch, Sprout, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getLocalizedStrings, localizePlantTitle } from '../../utils/i18n';
 import { CAPSULE_SPRING } from '../../utils/motionVariants';
@@ -31,7 +31,7 @@ export const GlassNavigation: React.FC = () => {
   const navItems = [
     { key: 'identify', to: '/identify', label: 'Identify Plant', icon: ScanSearch },
     { key: 'skin', to: '/skin', label: 'Skin Analysis', icon: ScanFace },
-    { key: 'assistant', to: '/assistant', label: 'AI Assistant', icon: BrainCircuit },
+    { key: 'assistant', to: '/assistant', label: 'Ask AUSHIQ', icon: MessageSquareText },
     { key: 'compare', to: '/compare', label: strings.navCompare, icon: BookOpen },
     { key: 'graph', to: '/knowledge-graph', label: strings.navGraph, icon: Sprout },
   ];

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
 import { getLocalizedStrings } from '../../utils/i18n';
@@ -24,7 +24,7 @@ export const DiscoveryCarousel: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#397A5B]">
-            <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
+            <BookOpen className="h-3.5 w-3.5 text-[#16834A]" />
             {strings.discoveryTag} · {AYURVEDIC_PLANTS.length}
           </span>
           <h2 className="mt-1 font-heading text-2xl sm:text-[28px] font-semibold text-[#183D32]">

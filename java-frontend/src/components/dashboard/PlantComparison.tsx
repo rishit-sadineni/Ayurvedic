@@ -7,7 +7,6 @@ import {
   FlaskConical,
   Leaf,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
@@ -80,7 +79,7 @@ export const PlantComparison: React.FC<PlantComparisonProps> = ({
     },
     {
       label: strings.rowDravyaguna,
-      icon: Sparkles,
+      icon: BookOpen,
       leftContent: (
         <div className="space-y-1 text-xs text-[#26332D]">
           <p>
@@ -327,7 +326,7 @@ export const PlantComparison: React.FC<PlantComparisonProps> = ({
             }
             className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
+            <BookOpen className="h-3.5 w-3.5 text-[#C2A36C]" />
             {strings.askAiCompareBoth}
           </button>
         </div>

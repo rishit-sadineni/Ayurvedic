@@ -4,10 +4,10 @@ import { LayoutGroup, motion } from 'motion/react';
 import {
   Activity,
   Bookmark,
-  BrainCircuit,
   FileChartColumn,
   LayoutDashboard,
   LogOut,
+  MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
   ScanFace,
@@ -25,10 +25,10 @@ export const SIDEBAR_ROUTE_ITEMS = [
   { to: '/', key: 'navDashboard' as const, label: 'Dashboard', icon: LayoutDashboard },
   { to: '/identify', key: 'navIdentify' as const, label: 'Plant Identification', icon: ScanSearch },
   { to: '/skin', key: null, label: 'Skin Analysis', icon: ScanFace },
-  { to: '/assistant', key: 'navAiAssistant' as const, label: 'AI Assistant', icon: BrainCircuit },
+  { to: '/assistant', key: 'navAiAssistant' as const, label: 'Ask AUSHIQ', icon: MessageSquareText },
   { to: '/knowledge-base', key: null, label: 'Explore Plants', icon: Sprout },
+  { to: '/symptoms', key: 'navSymptoms' as const, label: 'Explore Symptoms', icon: Activity },
   { to: '/saved', key: null, label: 'My Saved Plants', icon: Bookmark },
-  { to: '/symptoms', key: 'navSymptoms' as const, label: 'Symptom Analysis', icon: Activity },
   { to: '/reports', key: null, label: 'Reports', icon: FileChartColumn },
   { to: '/settings', key: 'navSettings' as const, label: 'Settings', icon: Settings },
 ] as const;
@@ -52,8 +52,8 @@ export const GlassSidebar: React.FC = () => {
       {/* Desktop Fixed & Collapsible Glass Sidebar */}
       <aside
         aria-label="Primary Sidebar Navigation"
-        className={`hidden md:flex md:sticky md:top-[84px] md:h-[calc(100vh-100px)] shrink-0 flex-col justify-between rounded-[26px] glass-level-2 py-3.5 px-2.5 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 ${
-          expanded ? 'w-[248px]' : 'w-[72px]'
+        className={`hidden md:flex md:sticky md:top-[84px] md:h-[calc(100vh-100px)] shrink-0 flex-col justify-between rounded-[12px] glass-level-2 py-3.5 px-2.5 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 ${
+          expanded ? 'w-[244px]' : 'w-[72px]'
         }`}
       >
         {/* Top AUSHIQ Brand Lockup */}
@@ -75,8 +75,8 @@ export const GlassSidebar: React.FC = () => {
                   <div className="font-ui text-[15px] font-bold tracking-[0.16em] text-[#0B3B2B] dark:text-[#F8F6ED]">
                     AUSHIQ
                   </div>
-                  <div className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-[#16834A] dark:text-[#8BCB55]">
-                    Nature Meets Intelligence
+                  <div className="truncate text-[10px] font-medium text-[#62756B] dark:text-[#A8C2AE]">
+                    Ayurvedic Herbarium
                   </div>
                 </div>
               )}
@@ -106,7 +106,7 @@ export const GlassSidebar: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   aria-label={label}
-                  className={`group relative flex items-center rounded-2xl transition-colors ${
+                  className={`group relative flex items-center rounded-[10px] transition-colors ${
                     expanded ? 'justify-between px-3 py-2.5' : 'justify-center h-10 w-10 mx-auto'
                   } ${
                     isActive
@@ -118,7 +118,7 @@ export const GlassSidebar: React.FC = () => {
                     <motion.span
                       layoutId="glass-sidebar-active-capsule"
                       transition={CAPSULE_SPRING}
-                      className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#E9F4EC] to-white/90 dark:from-[#16834A]/38 dark:to-[#123D2A]/80 border border-[#C9A44C]/35 shadow-[0_6px_16px_-6px_rgba(11,59,43,0.18)]"
+                      className="absolute inset-0 rounded-[10px] bg-[#E9F4EC] dark:bg-[#16834A]/32 border border-[#123D2A]/16 dark:border-[#8BCB55]/30"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-3 min-w-0">
@@ -147,9 +147,9 @@ export const GlassSidebar: React.FC = () => {
         {/* Bottom User Profile, Account Info & Collapse Control */}
         <div className="pt-2.5 border-t border-[#123D2A]/10 dark:border-[#C9A44C]/18 space-y-2">
           {expanded ? (
-            <div className="rounded-2xl glass-level-1 p-2.5">
+            <div className="rounded-[10px] glass-level-1 p-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#123D2A] text-xs font-semibold text-[#C9A44C]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#123D2A] text-[11px] font-semibold text-[#C9A44C]">
                   {initials || <UserRound className="h-4 w-4" />}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -161,28 +161,18 @@ export const GlassSidebar: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="mt-2 flex items-center justify-between text-[10.5px] text-[#62756B] dark:text-[#A8C2AE]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      backendStatus === 'connected'
-                        ? 'bg-[#16834A] dark:bg-[#8BCB55]'
-                        : backendStatus === 'checking'
-                          ? 'bg-[#C9A44C]'
-                          : 'bg-red-500'
-                    }`}
-                  />
-                  {backendStatus === 'connected'
-                    ? 'Engine Online'
-                    : backendStatus === 'checking'
-                      ? 'Connecting'
-                      : 'Engine Offline'}
-                </span>
+              <div className={`mt-2 flex items-center text-[10.5px] text-[#62756B] dark:text-[#A8C2AE] ${backendStatus === 'offline' ? 'justify-between' : 'justify-end'}`}>
+                {backendStatus === 'offline' && (
+                  <span className="inline-flex items-center gap-1.5 text-[#8A4B08] dark:text-[#E7B567]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#C98A2C]" />
+                    Offline
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
                   aria-label={strings.navSignOut}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/70 dark:hover:bg-[#16834A]/25"
+                  className="inline-flex items-center gap-1 rounded-[8px] px-2 py-0.5 font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-[#E9F4EC] dark:hover:bg-[#16834A]/25"
                 >
                   <LogOut className="h-3 w-3" />
                   <span>{strings.navSignOut}</span>
@@ -227,7 +217,7 @@ export const GlassSidebar: React.FC = () => {
       {/* Compact Responsive Bottom Navigation (< md screens) */}
       <nav
         aria-label="Compact Navigation"
-        className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden items-center justify-around rounded-[24px] glass-level-3 px-2 py-2 overflow-x-auto"
+        className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden items-center justify-around rounded-[12px] glass-level-3 px-2 py-2 overflow-x-auto"
       >
         {[
           SIDEBAR_ROUTE_ITEMS[0],
@@ -236,7 +226,7 @@ export const GlassSidebar: React.FC = () => {
           SIDEBAR_ROUTE_ITEMS[3],
           SIDEBAR_ROUTE_ITEMS[4],
           SIDEBAR_ROUTE_ITEMS[5],
-          SIDEBAR_ROUTE_ITEMS[7],
+          SIDEBAR_ROUTE_ITEMS[6],
           SIDEBAR_ROUTE_ITEMS[8],
         ].map((item) => {
           const Icon = item.icon;

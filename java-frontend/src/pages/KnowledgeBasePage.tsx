@@ -6,11 +6,19 @@ import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
-  BrainCircuit,
+  MessageSquareText,
   Search,
   ShieldAlert,
   Sprout,
 } from 'lucide-react';
+import {
+  BotanicalTaxonomyFlow,
+  DoshaBalanceDiagram,
+  DravyagunaDiagram,
+  parsePlantDoshaEffect,
+  PlantExplanationDiagram,
+  ResearchSearchLinks,
+} from '../components/common/BotanicalDiagrams';
 import { useApp } from '../context/AppContext';
 import type { AyurvedicPlant } from '../types/ayurveda';
 import { getLocalizedStrings, localizeKbFilter, localizePlantTitle } from '../utils/i18n';
@@ -184,15 +192,15 @@ export const KnowledgeBasePage: React.FC = () => {
                     type="button"
                     onClick={() =>
                       navigate(
-                        `/ai-analysis?query=${encodeURIComponent(
+                        `/assistant?prompt=${encodeURIComponent(
                           `Explain the medicinal properties and preparation methods of ${selectedPlant.commonName}`
                         )}`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
+                    className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
                   >
-                    <BrainCircuit className="h-3.5 w-3.5 text-[#C9A44C]" />
-                    {strings.analyzeWithAi}
+                    <MessageSquareText className="h-3.5 w-3.5 text-[#C9A44C]" />
+                    Ask AUSHIQ
                   </button>
                   <button
                     type="button"
@@ -216,28 +224,58 @@ export const KnowledgeBasePage: React.FC = () => {
 
             {/* Ayurvedic Pharmacology Grid */}
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-2xl bg-[#FDF9DC] p-4">
-                <div className="text-[11px] font-semibold text-[#6A5E14]">{strings.doshaEffectLabel}</div>
-                <div className="mt-1 text-xs text-[#26332D]">{selectedPlant.doshaEffect}</div>
+              <div className="rounded-[10px] border border-[#123D2A]/12 bg-[#F6F8F5] dark:bg-[#0D3324] p-4">
+                <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">{strings.doshaEffectLabel}</div>
+                <div className="mt-1 text-xs font-medium text-[#0B3B2B] dark:text-[#F8F6ED]">{selectedPlant.doshaEffect}</div>
               </div>
-              <div className="rounded-2xl bg-[#FCEEE1] p-4">
-                <div className="text-[11px] font-semibold text-[#7C4B24]">{strings.rasaTaste}</div>
-                <div className="mt-1 text-xs text-[#26332D]">{selectedPlant.rasa}</div>
+              <div className="rounded-[10px] border border-[#123D2A]/12 bg-[#F6F8F5] dark:bg-[#0D3324] p-4">
+                <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">{strings.rasaTaste}</div>
+                <div className="mt-1 text-xs font-medium text-[#0B3B2B] dark:text-[#F8F6ED]">{selectedPlant.rasa}</div>
               </div>
-              <div className="rounded-2xl bg-[#F3F3F1] p-4">
-                <div className="text-[11px] font-semibold text-[#3E4944]">{strings.viryaLabel}</div>
-                <div className="mt-1 text-xs text-[#26332D]">{selectedPlant.virya}</div>
+              <div className="rounded-[10px] border border-[#123D2A]/12 bg-[#F6F8F5] dark:bg-[#0D3324] p-4">
+                <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">{strings.viryaLabel}</div>
+                <div className="mt-1 text-xs font-medium text-[#0B3B2B] dark:text-[#F8F6ED]">{selectedPlant.virya}</div>
               </div>
-              <div className="rounded-2xl bg-[#E2F7E6] p-4">
-                <div className="text-[11px] font-semibold text-[#183D32]">
+              <div className="rounded-[10px] border border-[#123D2A]/12 bg-[#F6F8F5] dark:bg-[#0D3324] p-4">
+                <div className="text-[11px] font-semibold text-[#62756B] dark:text-[#A8C2AE]">
                   {strings.vipakaRegionLabel}
                 </div>
-                <div className="mt-1 text-xs text-[#26332D]">
+                <div className="mt-1 text-xs font-medium text-[#0B3B2B] dark:text-[#F8F6ED]">
                   {selectedPlant.vipaka} · {selectedPlant.nativeRegion}
                 </div>
               </div>
             </div>
+
+            <div className="mt-4">
+              <BotanicalTaxonomyFlow plant={selectedPlant} />
+            </div>
           </motion.div>
+
+          {/* Unique Shape Explanation Diagram (different visual shape per plant) */}
+          <PlantExplanationDiagram plant={selectedPlant} />
+
+          {/* Diagrammatic Representations: Dosha Balance + Dravyaguna & Plant Anatomy */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <DoshaBalanceDiagram
+              title="Dosha Effect Diagram"
+              subtitle={selectedPlant.doshaEffect}
+              effects={parsePlantDoshaEffect(selectedPlant.doshaEffect)}
+            />
+            <DravyagunaDiagram plant={selectedPlant} />
+          </div>
+
+          {/* Search More About This Plant */}
+          <ResearchSearchLinks
+            subject={selectedPlant.commonName.split(' (')[0]}
+            scientificName={selectedPlant.scientificName}
+            topicChips={[
+              'Phytochemistry',
+              'Clinical studies',
+              'Classical formulations',
+              'Contraindications',
+              'Morphology & habitat',
+            ]}
+          />
 
           {/* Structured Botanical Monograph */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -339,19 +377,19 @@ export const KnowledgeBasePage: React.FC = () => {
           </div>
 
           {/* Prominent Search & Filter Bar */}
-          <section className="ayur-card bg-white p-5 space-y-4">
-            <div className="flex items-center rounded-full bg-[#F7F5ED] border border-[#183D32]/12 px-5 py-3">
-              <Search className="h-4 w-4 text-[#397A5B] shrink-0" />
+          <section className="ayur-card bg-white dark:bg-[#103828] p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center rounded-[10px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] px-4 py-2.5">
+              <Search className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55] shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={strings.searchPlaceholder}
-                className="ml-3 w-full bg-transparent text-sm text-[#26332D] placeholder:text-[#77877C] focus:outline-none"
+                className="ml-3 w-full bg-transparent text-sm text-[#0B3B2B] dark:text-[#F8F6ED] placeholder:text-[#62756B] dark:placeholder:text-[#A8C2AE] focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {KB_FILTERS.map((filter) => {
                 const isActive = activeFilter === filter;
                 return (
@@ -359,18 +397,13 @@ export const KnowledgeBasePage: React.FC = () => {
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      isActive ? 'text-white' : 'bg-[#F7F5ED] text-[#26332D] hover:bg-[#E8EFE5]'
+                    className={`rounded-[8px] border px-3 py-1.5 text-xs font-medium transition ${
+                      isActive
+                        ? 'border-[#123D2A] bg-[#123D2A] text-white'
+                        : 'border-[#123D2A]/12 dark:border-[#A8C2AE]/20 bg-[#F6F8F5] dark:bg-[#0D3324] text-[#123D2A] dark:text-[#F8F6ED] hover:border-[#16834A]/50'
                     }`}
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="kb-filter-pill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                        className="absolute inset-0 rounded-full bg-[#183D32]"
-                      />
-                    )}
-                    <span className="relative z-10">{localizeKbFilter(filter, lang)}</span>
+                    {localizeKbFilter(filter, lang)}
                   </button>
                 );
               })}

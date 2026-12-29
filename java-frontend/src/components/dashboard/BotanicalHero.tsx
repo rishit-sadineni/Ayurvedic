@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
   ArrowRight,
-  BrainCircuit,
-  Calendar,
+  Leaf,
+  MessageSquareText,
   ScanFace,
   ScanSearch,
-  Server,
+  WifiOff,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getGreetingForHour } from '../../utils/i18n';
@@ -15,7 +14,7 @@ import { GlassCard } from '../glass/LiquidGlass';
 
 export const BotanicalHero: React.FC = () => {
   const navigate = useNavigate();
-  const { userProfile, backendStatus, healthInfo } = useApp();
+  const { userProfile, backendStatus } = useApp();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -29,98 +28,96 @@ export const BotanicalHero: React.FC = () => {
 
   const dateLabel = now.toLocaleDateString(undefined, {
     weekday: 'short',
-    month: 'short',
     day: 'numeric',
+    month: 'short',
   });
 
-  const speciesCount = healthInfo?.datasets_ready?.plant_species ?? 391;
-  const skinCount = healthInfo?.datasets_ready?.skin_conditions ?? 12;
-
   return (
-    <GlassCard level={2} hoverLift={false} refraction className="p-5 sm:p-7 space-y-5">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#123D2A] px-3.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-[#C9A44C] uppercase">
-              <img src="/aushiq-symbol.png" alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
-              Nature Meets Intelligence
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full glass-level-1 px-3 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED]">
-              <Calendar className="h-3 w-3 text-[#16834A] dark:text-[#8BCB55]" />
-              {greeting}, {explorerName} · {dateLabel}
-            </span>
-          </div>
+    <GlassCard level={2} hoverLift={false} refraction={false} className="p-5 sm:p-6 space-y-5">
+      {backendStatus === 'offline' && (
+        <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#C98A2C]/35 bg-[#FDF7EC] dark:bg-[#2F2614] px-3.5 py-2 text-xs text-[#8A4B08] dark:text-[#E7B567]">
+          <span className="inline-flex items-center gap-2">
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
+            Reference server is currently disconnected. Browsing local herbarium monographs.
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            className="shrink-0 font-semibold underline hover:opacity-80"
+          >
+            System Info
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl space-y-1.5">
+          <p className="text-xs font-medium text-[#62756B] dark:text-[#A8C2AE]">
+            {dateLabel} · {greeting}, {explorerName}
+          </p>
 
           <h1 className="font-heading text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-[#0B3B2B] dark:text-[#F8F6ED]">
             Welcome to AUSHIQ
           </h1>
 
           <p className="max-w-xl text-sm leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
-            AI-Powered Ayurvedic Intelligence combining BioCLIP plant identification, visual skin
-            condition screening, and classical botanical knowledge backed by real research sources.
+            Botanical plant lookup, skin pattern notes, and classical Ayurvedic reference backed by
+            verified literature.
           </p>
         </div>
 
-        {/* Backend Connection Status Summary */}
-        <div className="w-full lg:w-[320px] shrink-0 rounded-[22px] glass-level-1 p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
-              <Server className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
-              Backend Connection
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                backendStatus === 'connected'
-                  ? 'bg-[#E9F4EC] text-[#123D2A] dark:bg-[#16834A]/30 dark:text-[#8BCB55]'
-                  : backendStatus === 'checking'
-                    ? 'bg-[#F8F6ED] text-[#C9A44C]'
-                    : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
-              }`}
-            >
-              <Activity className="h-3 w-3" />
-              {backendStatus === 'connected'
-                ? 'Connected'
-                : backendStatus === 'checking'
-                  ? 'Checking'
-                  : 'Offline'}
-            </span>
+        {/* Calm Reference Archive Summary */}
+        <div className="flex items-center gap-4 shrink-0 rounded-[10px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] px-4 py-3">
+          <div className="flex items-center gap-2 text-[#123D2A] dark:text-[#F8F6ED]">
+            <Leaf className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55] shrink-0" />
+            <div>
+              <div className="text-sm font-semibold leading-tight">1,357</div>
+              <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">Species</div>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-white/80 dark:bg-[#08291D]/70 px-2 py-1.5">
-              <div className="text-xs font-bold text-[#0B3B2B] dark:text-[#F8F6ED]">{speciesCount}</div>
-              <div className="text-[10px] text-[#62756B] dark:text-[#A8C2AE]">Plant Species</div>
+          <div className="h-7 w-px bg-[#123D2A]/12 dark:bg-[#A8C2AE]/20" />
+          <div>
+            <div className="text-sm font-semibold leading-tight text-[#123D2A] dark:text-[#F8F6ED]">
+              759
             </div>
-            <div className="rounded-xl bg-white/80 dark:bg-[#08291D]/70 px-2 py-1.5">
-              <div className="text-xs font-bold text-[#0B3B2B] dark:text-[#F8F6ED]">{skinCount}</div>
-              <div className="text-[10px] text-[#62756B] dark:text-[#A8C2AE]">Skin Classes</div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">Formulations</div>
+          </div>
+          <div className="h-7 w-px bg-[#123D2A]/12 dark:bg-[#A8C2AE]/20" />
+          <div>
+            <div className="text-sm font-semibold leading-tight text-[#123D2A] dark:text-[#F8F6ED]">
+              18
             </div>
-            <div className="rounded-xl bg-white/80 dark:bg-[#08291D]/70 px-2 py-1.5">
-              <div className="text-xs font-bold text-[#0B3B2B] dark:text-[#C9A44C]">
-                {healthInfo?.models_ready?.gemini_configured ? 'Gemini' : 'Local'}
-              </div>
-              <div className="text-[10px] text-[#62756B] dark:text-[#A8C2AE]">AI Mode</div>
-            </div>
+            <div className="text-[11px] text-[#62756B] dark:text-[#A8C2AE]">Symptom Guides</div>
           </div>
         </div>
       </div>
 
-      {/* Prominent Primary Actions: Plant Identification + Skin Analysis + AI Assistant */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+      {/* Primary Workspace Actions — flat herbarium cards with grounded visuals */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
         <button
           type="button"
           onClick={() => navigate('/identify')}
-          className="group relative flex flex-col justify-between rounded-[22px] bg-[#123D2A] p-5 text-left text-white shadow-sm transition hover:bg-[#0B3B2B]"
+          className="group relative overflow-hidden flex flex-col justify-between rounded-[12px] border border-[#123D2A]/18 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] p-4.5 text-left transition hover:border-[#16834A]/55"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#16834A] text-white">
-              <ScanSearch className="h-5 w-5" />
+          {/* Subtle grounded herbarium thumbnail accent */}
+          <img
+            src="/images/tulsi-leaf-macro.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-3 -bottom-3 h-24 w-24 rounded-tl-[12px] object-cover opacity-18 grayscale contrast-110 transition-opacity group-hover:opacity-28"
+          />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#123D2A]/14 bg-white dark:bg-[#123D2A] text-[#123D2A] dark:text-[#8BCB55]">
+              <ScanSearch className="h-4.5 w-4.5" />
             </div>
-            <ArrowRight className="h-4 w-4 text-[#8BCB55] transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#62756B] dark:text-[#A8C2AE] transition-transform group-hover:translate-x-0.5 group-hover:text-[#123D2A] dark:group-hover:text-white" />
           </div>
-          <div className="mt-4">
-            <h2 className="font-heading text-lg font-semibold text-white">Plant Identification</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#E9F4EC]/85">
-              Scan or upload a leaf or flower photo to identify Ayurvedic species and morphology.
+          <div className="relative z-10 mt-3.5 pr-12">
+            <h2 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              Plant Identification
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-[#62756B] dark:text-[#A8C2AE]">
+              Identify a leaf or flower photo with morphology notes.
             </p>
           </div>
         </button>
@@ -128,18 +125,33 @@ export const BotanicalHero: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/skin')}
-          className="group relative flex flex-col justify-between rounded-[22px] bg-gradient-to-br from-[#0B3B2B] to-[#16834A] p-5 text-left text-white shadow-sm transition hover:brightness-105"
+          className="group relative overflow-hidden flex flex-col justify-between rounded-[12px] border border-[#123D2A]/18 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] p-4.5 text-left transition hover:border-[#16834A]/55"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-[#C9A44C]">
-              <ScanFace className="h-5 w-5" />
+          {/* Subtle monochrome botanical line-art */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute -right-2 -bottom-2 h-24 w-24 text-[#123D2A] dark:text-[#A8C2AE] opacity-12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          >
+            <path d="M98 106C62 96 34 68 24 30c38 10 64 38 74 76Z" />
+            <path d="M24 30c22 24 46 48 74 76" />
+            <path d="M44 50l18-2M54 62l22-1M64 74l22-1M46 52l-1 18M58 64l-1 20" />
+          </svg>
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#123D2A]/14 bg-white dark:bg-[#123D2A] text-[#123D2A] dark:text-[#8BCB55]">
+              <ScanFace className="h-4.5 w-4.5" />
             </div>
-            <ArrowRight className="h-4 w-4 text-[#C9A44C] transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#62756B] dark:text-[#A8C2AE] transition-transform group-hover:translate-x-0.5 group-hover:text-[#123D2A] dark:group-hover:text-white" />
           </div>
-          <div className="mt-4">
-            <h2 className="font-heading text-lg font-semibold text-white">Skin Analysis</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#E9F4EC]/85">
-              Visual dermatological pattern screening paired with non-diagnostic Ayurvedic precautions.
+          <div className="relative z-10 mt-3.5 pr-12">
+            <h2 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              Skin Analysis
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-[#62756B] dark:text-[#A8C2AE]">
+              Review visible skin patterns with Ayurvedic precautions.
             </p>
           </div>
         </button>
@@ -147,20 +159,33 @@ export const BotanicalHero: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/assistant')}
-          className="group relative flex flex-col justify-between rounded-[22px] glass-level-1 border border-[#C9A44C]/35 p-5 text-left transition hover:border-[#16834A]"
+          className="group relative overflow-hidden flex flex-col justify-between rounded-[12px] border border-[#123D2A]/18 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] p-4.5 text-left transition hover:border-[#16834A]/55"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E9F4EC] dark:bg-[#16834A]/25 text-[#123D2A] dark:text-[#8BCB55]">
-              <BrainCircuit className="h-5 w-5" />
+          {/* Subtle monochrome herbarium emblem line-art */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute -right-2 -bottom-2 h-24 w-24 text-[#123D2A] dark:text-[#A8C2AE] opacity-12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          >
+            <circle cx="72" cy="70" r="34" />
+            <path d="M72 36v68M38 70h68" strokeDasharray="3 4" />
+            <path d="M72 52c10 6 10 28 0 36-10-8-10-30 0-36Z" />
+          </svg>
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#123D2A]/14 bg-white dark:bg-[#123D2A] text-[#123D2A] dark:text-[#8BCB55]">
+              <MessageSquareText className="h-4.5 w-4.5" />
             </div>
-            <ArrowRight className="h-4 w-4 text-[#16834A] dark:text-[#C9A44C] transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#62756B] dark:text-[#A8C2AE] transition-transform group-hover:translate-x-0.5 group-hover:text-[#123D2A] dark:group-hover:text-white" />
           </div>
-          <div className="mt-4">
-            <h2 className="font-heading text-lg font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
-              AI Assistant
+          <div className="relative z-10 mt-3.5 pr-10">
+            <h2 className="font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+              Ask AUSHIQ
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
-              Ask multi-agent Ayurvedic questions or attach plant and skin images directly in chat.
+            <p className="mt-1 text-xs leading-snug text-[#62756B] dark:text-[#A8C2AE]">
+              Ask about plants, symptoms, or preparations with citations.
             </p>
           </div>
         </button>

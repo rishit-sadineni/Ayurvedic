@@ -51,7 +51,7 @@ export const AnalyticsPanel: React.FC = () => {
     const breakdownData = [
       { name: 'Identify', count: idCount },
       { name: 'Symptom', count: symptomCount },
-      { name: 'AI Query', count: aiCount },
+      { name: 'Queries', count: aiCount },
       { name: 'Saved', count: savedPlants.length },
     ];
 
@@ -66,23 +66,23 @@ export const AnalyticsPanel: React.FC = () => {
   }, [reports, savedPlants.length, catalogTotal]);
 
   return (
-    <GlassCard level={2} refraction className="p-5 space-y-4">
+    <GlassCard level={2} refraction={false} className="p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397A5B]">
             <TrendingUp className="h-3.5 w-3.5 text-[#C2A36C]" />
-            {strings.aiAnalyticsTag}
+            Overview
           </span>
           <h2 className="mt-1 font-heading text-lg font-semibold text-[#183D32]">
-            {strings.intelligenceActivity}
+            Activity Summary
           </h2>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full glass-level-1 p-1">
+        <div className="flex items-center gap-1 rounded-[10px] glass-level-1 p-1">
           <button
             type="button"
             onClick={() => setViewMode('trend')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[11px] font-medium transition ${
               viewMode === 'trend'
                 ? 'glass-level-4 text-white'
                 : 'text-[#77877C] hover:text-[#183D32]'
@@ -94,7 +94,7 @@ export const AnalyticsPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setViewMode('breakdown')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[11px] font-medium transition ${
               viewMode === 'breakdown'
                 ? 'glass-level-4 text-white'
                 : 'text-[#77877C] hover:text-[#183D32]'
@@ -108,7 +108,7 @@ export const AnalyticsPanel: React.FC = () => {
 
       {/* Real Activity Counters */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl glass-level-1 px-3 py-2">
+        <div className="rounded-[10px] glass-level-1 px-3 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-[#77877C]">
             {strings.reportsLabel}
           </div>
@@ -116,7 +116,7 @@ export const AnalyticsPanel: React.FC = () => {
             {reports.length}
           </div>
         </div>
-        <div className="rounded-2xl glass-level-1 px-3 py-2">
+        <div className="rounded-[10px] glass-level-1 px-3 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-[#77877C]">
             {strings.savedPlantsLabel}
           </div>
@@ -124,7 +124,7 @@ export const AnalyticsPanel: React.FC = () => {
             {savedPlants.length}
           </div>
         </div>
-        <div className="rounded-2xl glass-level-4 px-3 py-2">
+        <div className="rounded-[10px] glass-level-4 px-3 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-[#A8BBA3]">
             {strings.archiveLabel}
           </div>

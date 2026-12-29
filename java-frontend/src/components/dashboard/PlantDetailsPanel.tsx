@@ -5,11 +5,11 @@ import {
   ArrowUpRight,
   BookOpen,
   ChevronDown,
+  FlaskConical,
   GitCompareArrows,
   Layers,
   Leaf,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
@@ -99,7 +99,7 @@ export const PlantDetailsPanel: React.FC<PlantDetailsPanelProps> = ({
     {
       key: 'properties',
       title: strings.sectionPropertiesPreps,
-      icon: Sparkles,
+      icon: FlaskConical,
       content: (
         <div className="space-y-2.5 text-xs text-[#26332D]">
           <div className="flex flex-wrap gap-1.5">

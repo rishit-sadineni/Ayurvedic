@@ -8,9 +8,9 @@ import {
   GitCompareArrows,
   HeartPulse,
   Leaf,
+  MessageSquareText,
   Network,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -187,7 +187,7 @@ export const SearchCommand: React.FC = () => {
                       }}
                       className="inline-flex items-center gap-2 rounded-full bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-[#C2A36C]" />
+                      <MessageSquareText className="h-3.5 w-3.5 text-[#C2A36C]" />
                       Ask AUSHIQ about &ldquo;{query}&rdquo;
                     </button>
                   </div>

@@ -9,7 +9,6 @@ import {
   Layers,
   Leaf,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { AyurvedicPlant } from '../../types/ayurveda';
@@ -125,11 +124,11 @@ export const BotanicalVisualization: React.FC<BotanicalVisualizationProps> = ({
   const isTulsi3D = selectedPlant.id === 'tulsi';
 
   return (
-    <GlassCard level={2} hoverLift={false} refraction className="flex flex-col justify-between p-4 sm:p-6">
+    <GlassCard level={2} hoverLift={false} refraction={false} className="flex flex-col justify-between p-4 sm:p-6">
       {/* Top Specimen Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 z-20">
-        <span className="inline-flex items-center gap-1.5 rounded-full glass-level-1 px-3 py-1 text-[11px] font-semibold text-[#183D32]">
-          <Sparkles className="h-3 w-3 text-[#C2A36C]" />
+        <span className="inline-flex items-center gap-1.5 rounded-[8px] glass-level-1 px-3 py-1 text-[11px] font-semibold text-[#183D32] dark:text-[#F8F6ED]">
+          <Leaf className="h-3 w-3 text-[#16834A] dark:text-[#8BCB55]" />
           {isTulsi3D ? strings.stage3dBadge : strings.stagePhotoBadge}
         </span>
 

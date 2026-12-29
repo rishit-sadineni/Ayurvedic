@@ -49,8 +49,8 @@ interface GlassCardProps {
 
 export const GlassCard: React.FC<GlassCardProps> = ({
   level = 2,
-  hoverLift = true,
-  refraction = true,
+  hoverLift = false,
+  refraction = false,
   className = '',
   children,
 }) => {
@@ -69,9 +69,9 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   return (
     <motion.section
       onMouseMove={refraction ? handlePointerMove : undefined}
-      whileHover={hoverLift ? { y: -2 } : undefined}
-      transition={{ duration: 0.25 }}
-      className={`rounded-[26px] glass-level-${level} ${
+      whileHover={hoverLift ? { y: -1 } : undefined}
+      transition={{ duration: 0.2 }}
+      className={`rounded-[12px] glass-level-${level} ${
         refraction ? 'liquid-refraction' : ''
       } ${className}`}
     >
@@ -132,9 +132,9 @@ export const GlassDropdown: React.FC<GlassDropdownProps> = ({
           animate="visible"
           exit="exit"
           style={{ transformOrigin: align === 'right' ? 'top right' : 'top left' }}
-          className={`absolute top-[calc(100%+10px)] ${
+          className={`absolute top-[calc(100%+8px)] ${
             align === 'right' ? 'right-0' : 'left-0'
-          } z-50 overflow-hidden rounded-[24px] glass-level-3 ${className}`}
+          } z-[70] overflow-hidden rounded-[12px] glass-level-3 bg-white dark:bg-[#123D2A] ${className}`}
         >
           {children}
         </motion.div>
@@ -200,7 +200,7 @@ export const GlassModal: React.FC<GlassModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`w-full ${maxWidthClass} overflow-hidden rounded-[28px] glass-level-3`}
+            className={`w-full ${maxWidthClass} overflow-hidden rounded-[12px] glass-level-3`}
           >
             {children}
           </motion.div>

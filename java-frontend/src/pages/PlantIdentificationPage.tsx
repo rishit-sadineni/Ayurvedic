@@ -207,9 +207,9 @@ export const PlantIdentificationPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 px-3 py-1 text-[11px] font-semibold text-[#123D2A] dark:text-[#8BCB55]">
+          <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/24 bg-[#F6F8F5] dark:bg-[#0D3324] px-3 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#8BCB55]">
             <ScanSearch className="h-3.5 w-3.5" />
-            AUSHIQ Botanical Vision · BioCLIP 2.5 + PlantDomainNet
+            Botanical Specimen Lookup
           </span>
           <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#0B3B2B] dark:text-[#F8F6ED]">
             {strings.identifyTitle}
@@ -263,9 +263,8 @@ export const PlantIdentificationPage: React.FC = () => {
                 Ready for Botanical Identification
               </h2>
               <p className="mx-auto max-w-md text-xs leading-relaxed text-[#62756B] dark:text-[#A8C2AE]">
-                Upload a photo or capture from your camera on the left. Real BioCLIP 2.5 and
-                PlantDomainNet predictions, regional names, morphology, and KB sources will appear
-                here without simulated placeholders.
+                Upload a photo or capture from your camera on the left. Botanical matches, regional
+                names, leaf morphology, and classical literature sources will appear here.
               </p>
             </div>
           )}
@@ -303,8 +302,8 @@ export const PlantIdentificationPage: React.FC = () => {
                         {statusLabel}
                       </span>
 
-                      <span className="rounded-full bg-[#123D2A] px-3.5 py-1 text-xs font-semibold text-[#C9A44C]">
-                        {result.confidence}% Model Confidence
+                      <span className="rounded-[8px] bg-[#123D2A] px-3 py-1 text-xs font-semibold text-[#C9A44C]">
+                        {result.confidence}% Match
                       </span>
                     </div>
 

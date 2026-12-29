@@ -4,7 +4,6 @@ import { useMotionValueEvent, useScroll } from 'motion/react';
 import {
   Activity,
   Bookmark,
-  BrainCircuit,
   ChevronDown,
   ChevronRight,
   CircleHelp,
@@ -12,8 +11,8 @@ import {
   Home,
   Languages,
   LogOut,
+  MessageSquareText,
   Moon,
-  Server,
   Settings,
   Sun,
   UserRound,
@@ -40,9 +39,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/identify': 'Plant Identification',
   '/skin': 'Skin Analysis',
-  '/assistant': 'AI Assistant',
-  '/symptoms': 'Symptom Analysis',
-  '/ai-analysis': 'Deep AI Studio',
+  '/assistant': 'Ask AUSHIQ',
+  '/symptoms': 'Explore Symptoms',
+  '/ai-analysis': 'Deep Study',
   '/knowledge-base': 'Explore Plants',
   '/saved': 'My Saved Plants',
   '/compare': 'Compare Plants',
@@ -101,12 +100,12 @@ export const MorphingHeader: React.FC = () => {
     .toUpperCase();
 
   return (
-    <div className="sticky top-0 z-50 h-[76px] w-full px-3 sm:px-6 pt-2.5 pointer-events-none">
+    <div className="sticky top-0 z-[60] h-[76px] w-full px-3 sm:px-6 pt-2.5 pointer-events-none">
       <header
         className={`pointer-events-auto relative mx-auto flex w-full items-center justify-between gap-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled
-            ? 'h-[56px] max-w-[1640px] rounded-[24px] px-4 sm:px-5'
-            : 'h-[66px] max-w-[1680px] rounded-[16px] px-2 sm:px-3'
+            ? 'h-[56px] max-w-[1640px] rounded-[12px] px-4 sm:px-5'
+            : 'h-[64px] max-w-[1680px] rounded-[12px] px-3 sm:px-4'
         }`}
       >
         <div
@@ -148,31 +147,18 @@ export const MorphingHeader: React.FC = () => {
         <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
           <GlassSearch />
 
-          {/* Backend Status Indicator */}
-          <button
-            type="button"
-            onClick={() => navigate('/settings')}
-            title="Backend connectivity status"
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full glass-level-1 px-2.5 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED]"
-          >
-            <Server className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
-            <Activity
-              className={`h-3.5 w-3.5 ${
-                backendStatus === 'connected'
-                  ? 'text-[#16834A] dark:text-[#8BCB55]'
-                  : backendStatus === 'checking'
-                    ? 'text-[#C9A44C]'
-                    : 'text-red-500'
-              }`}
-            />
-            <span className="hidden xl:inline text-[11px]">
-              {backendStatus === 'connected'
-                ? 'Online'
-                : backendStatus === 'checking'
-                  ? 'Checking'
-                  : 'Offline'}
-            </span>
-          </button>
+          {/* Only surface status in top bar when disconnected */}
+          {backendStatus === 'offline' && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              title="Reference service disconnected — open Settings > System & Models"
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#C98A2C]/40 bg-[#FDF7EC] dark:bg-[#2F2614] px-2.5 text-[11px] font-medium text-[#8A4B08] dark:text-[#E7B567]"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Disconnected</span>
+            </button>
+          )}
 
           {/* Theme Toggle */}
           <button
@@ -331,8 +317,8 @@ export const MorphingHeader: React.FC = () => {
                   }}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-white/75 dark:hover:bg-[#16834A]/20"
                 >
-                  <BrainCircuit className="h-4 w-4 text-[#C9A44C]" />
-                  AI Assistant
+                  <MessageSquareText className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
+                  Ask AUSHIQ
                 </button>
                 <button
                   type="button"
