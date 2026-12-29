@@ -232,17 +232,24 @@ pub fn run_a3(
                 tr.extracted_symptoms.join(", ")
             };
             let cats = if tr.candidate_categories.is_empty() {
-                "unspecified".to_string()
+                "general symptom".to_string()
             } else {
                 tr.candidate_categories.join(", ")
             };
-            let urgs = if tr.urgency_levels.is_empty() {
-                "unspecified".to_string()
+            let user_low = a1.symptoms_text.as_deref().unwrap_or("").to_ascii_lowercase();
+            let has_user_red_flag = [
+                "fever", "breath", "chest pain", "swell", "blister", "oozing", "severe",
+                "rapid", "spreading", "new medicine",
+            ]
+            .iter()
+            .any(|k| user_low.contains(k));
+            let urg_note = if has_user_red_flag {
+                "Urgent signs noted — seek prompt in-person medical care."
             } else {
-                tr.urgency_levels.join(", ")
+                "Share where it is, how long it has lasted, and whether you have itching, pain, or fever. Seek prompt medical care if it spreads quickly, blisters, or comes with fever."
             };
             lines.push(format!(
-                "Symptom triage: {syms} (category: {cats}; urgency: {urgs}). If symptoms are severe or worsening rapidly, seek urgent medical care."
+                "Symptom triage: {syms} ({cats}). {urg_note}"
             ));
         }
     }

@@ -380,6 +380,24 @@ pub async fn retrieve_hybrid_botanical_rag(
                 source_url: None,
             });
         }
+        // Also pull matching SQLite RAG chunks (including AURVEDHA formulations & treatment methods)
+        let mut seen_cids: HashSet<String> = candidate_chunks.iter().map(|c| c.chunk_id.clone()).collect();
+        for tok in tokenize_text(query_str).into_iter().take(4) {
+            if let Ok(rows) = db.fetch_rag_chunks_for_entity(&tok, 4).await {
+                for (cid_chunk, stype, title, content, url) in rows {
+                    if seen_cids.insert(cid_chunk.clone()) {
+                        candidate_chunks.push(RagEvidenceChunk {
+                            chunk_id: cid_chunk,
+                            source_type: format!("cached_{stype}"),
+                            title,
+                            content,
+                            score: 0.88,
+                            source_url: url,
+                        });
+                    }
+                }
+            }
+        }
     }
 
     let rank_q = if query_str.is_empty() {

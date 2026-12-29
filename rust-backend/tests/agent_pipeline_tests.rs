@@ -554,8 +554,8 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         serde_json::from_slice(&llm_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(llm_json, health_json["llm_status"]);
 
-    // 3. Unconfigured general_chat returns 503 mentioning GEMINI_API_KEY (never fake ChatGPT answers)
-    let math_res = app
+    // 3. Unconfigured GEMINI_API_KEY on in-domain general health query returns 503 (out-of-domain math is declined cleanly)
+    let ood_math_res = app
         .clone()
         .oneshot(
             Request::builder()
@@ -567,9 +567,34 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         )
         .await
         .unwrap();
-    assert_eq!(math_res.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(ood_math_res.status(), StatusCode::OK);
+    let ood_math_json: Value =
+        serde_json::from_slice(&ood_math_res.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    assert_eq!(ood_math_json["routing_mode"], "out_of_domain_declined");
+    assert!(ood_math_json["answer"]
+        .as_str()
+        .unwrap_or("")
+        .contains("specialized in Ayurvedic healthcare"));
+
+    let health_503_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"What are general preventive health checkups?"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(health_503_res.status(), StatusCode::SERVICE_UNAVAILABLE);
     let math_json: Value =
-        serde_json::from_slice(&math_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        serde_json::from_slice(&health_503_res.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
     assert!(math_json["detail"]["message"]
         .as_str()
         .unwrap_or("")
@@ -1218,8 +1243,8 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
     assert!(!kf_json["formulations"].as_array().unwrap().is_empty());
     assert!(!kf_json["dosage_references"].as_array().unwrap().is_empty());
 
-    // Simple greeting, identity, arithmetic & Java constructor lookup MUST run locally with 0 Gemini API calls!
-    for q in ["Hello!", "What is your name?", "What is 1+1?", "Explain Java constructors."] {
+    // Greetings and Ayurvedic identity run locally with 0 Gemini API calls!
+    for q in ["Hello!", "What is your name?"] {
         let r = app
             .clone()
             .oneshot(
@@ -1237,9 +1262,97 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
             serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
         assert_eq!(rv["llm_provider"], "local_level1_deterministic");
     }
+
+    // Strict Ayurvedic Domain Restriction: out-of-domain queries are declined BEFORE calling Gemini (0 API calls)
+    for ood_q in [
+        "What is 1+1?",
+        "Explain Java constructors.",
+        "What is photosynthesis?",
+        "What is the capital of France and who was Napoleon?",
+        "Write a poem about outer space.",
+        "Recommend top sci-fi movies on Netflix.",
+    ] {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat/json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::json!({"message": ood_q}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let rv: Value =
+            serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(
+            rv["routing_mode"], "out_of_domain_declined",
+            "Expected decline for OOD query: {ood_q}"
+        );
+        assert!(rv["answer"]
+            .as_str()
+            .unwrap_or("")
+            .contains("specialized in Ayurvedic healthcare"));
+    }
     assert_eq!(
         *gemini_calls.lock().unwrap(),
         0,
-        "Expected 0 Gemini API calls for Level-1 deterministic queries"
+        "Expected 0 Gemini API calls for greetings, identity, and all out-of-domain declined queries"
+    );
+
+    // Health vs Science distinction & Mixed Queries:
+    // "What is diabetes?", "What is the Ayurvedic perspective on diabetes?", "What is the medicinal importance of Tulsi?" MUST answer;
+    // Mixed queries must answer ONLY the healthcare part and decline the off-topic part.
+    for (q, expected_mode) in [
+        ("What is diabetes?", "symptoms_only"),
+        ("What is the Ayurvedic perspective on diabetes?", "botanical_query"),
+        ("What is the medicinal importance of Tulsi?", "botanical_query"),
+    ] {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat/json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::json!({"message": q}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let rv: Value =
+            serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(rv["routing_mode"], expected_mode, "Failed query: {q}");
+    }
+
+    let mixed_r = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What is the medicinal importance of Tulsi and also explain Java constructors?"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(mixed_r.status(), StatusCode::OK);
+    let mixed_v: Value =
+        serde_json::from_slice(&mixed_r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(mixed_v["routing_mode"], "botanical_query");
+    let mixed_ans = mixed_v["answer"].as_str().unwrap_or("");
+    assert!(
+        mixed_ans.contains("Stub Gemini synthesis")
+            && mixed_ans.contains("specialized in Ayurvedic healthcare"),
+        "Mixed query must answer healthcare portion AND decline unrelated part: {mixed_ans}"
     );
 }

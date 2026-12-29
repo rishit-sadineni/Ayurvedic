@@ -49,6 +49,7 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/knowledge/search", get(knowledge_search))
         .route("/api/v1/knowledge/formulations", get(knowledge_formulations))
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
+        .route("/api/v1/knowledge/species-image", get(species_image))
         .route("/api/v1/samples", get(list_samples))
         .route("/api/v1/samples/{sample_id}/{role}", get(get_sample_image))
         .route("/api/v1/artifacts/{artifact_id}", get(get_artifact))
@@ -135,6 +136,10 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
         }),
         datasets_ready: json!({
             "plant_species": orch.kb.species.len(),
+            "aurvedha_plants": orch.kb.aurvedha_plants.len(),
+            "aurvedha_formulations": orch.kb.formulations.len(),
+            "aurvedha_treatment_methods": orch.kb.treatment_methods.len(),
+            "aurvedha_source_references": orch.kb.aurvedha_reference_count,
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
         }),
@@ -644,8 +649,11 @@ async fn leaf_catalog(
         "status": {
             "dataset_pulled": !orch.kb.species.is_empty(),
             "species_count": orch.kb.species.len(),
+            "aurvedha_species_count": orch.kb.aurvedha_plants.len(),
             "leaf_image_metadata_count": orch.kb.unique_leaf_count,
             "formulations_count": orch.kb.formulations.len(),
+            "treatment_methods_count": orch.kb.treatment_methods.len(),
+            "aurvedha_source_references_count": orch.kb.aurvedha_reference_count,
             "bioclip_live_inference_ready": orch.bioclip_engine.is_some(),
         },
         "image_match": image_match,
@@ -732,6 +740,42 @@ async fn sample_leaf(
         Err(_) => (
             StatusCode::NOT_FOUND,
             Json(json!({"detail": "Unable to read image file."})),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct SpeciesImageQuery {
+    species: String,
+}
+
+async fn species_image(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<SpeciesImageQuery>,
+) -> Response {
+    let Some(path) = orch.kb.find_species_image_file(&params.species) else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": format!("Species image '{}' not found.", params.species)})),
+        )
+            .into_response();
+    };
+    let ct = match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("webp") => "image/webp",
+        _ => "image/jpeg",
+    };
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => ([("content-type", ct)], bytes).into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": "Unable to read species image file."})),
         )
             .into_response(),
     }

@@ -440,6 +440,267 @@
       color: var(--dsw-card-safety-text);
     }
 
+    /* 5-Second Action-First Visual Presentation */
+    .pres-wrap { display: flex; flex-direction: column; gap: 10px; }
+
+    .takeaway-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 15px;
+      border-radius: var(--dsw-radius-md);
+      background: color-mix(in srgb, var(--dsw-alias-state-business-tertiary) 45%, var(--dsw-alias-bg-layer-1));
+      border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 35%, var(--dsw-alias-border-l2));
+    }
+    .takeaway-card.emergency {
+      background: color-mix(in srgb, var(--dsw-pill-warn-bg) 55%, var(--dsw-alias-bg-layer-1));
+      border-color: color-mix(in srgb, var(--dsw-static-red-400) 45%, transparent);
+    }
+    .takeaway-icon {
+      width: 36px; height: 36px; border-radius: var(--dsw-radius-sm);
+      display: grid; place-items: center; flex: none;
+      background: var(--dsw-alias-state-business-tertiary);
+      color: var(--dsw-alias-state-business-primary);
+    }
+    .takeaway-card.emergency .takeaway-icon {
+      background: var(--dsw-pill-warn-bg);
+      color: var(--dsw-pill-warn-text);
+    }
+    .takeaway-kicker {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--dsw-alias-label-tertiary); margin-bottom: 2px;
+    }
+    .takeaway-text {
+      font-size: 15.5px; line-height: 1.38; font-weight: 600;
+      color: var(--dsw-alias-label-primary);
+    }
+
+    .brief-reply {
+      font-size: 13.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary);
+      padding: 2px 2px;
+    }
+    .brief-reply p { margin: 4px 0; }
+    .brief-reply ul, .brief-reply ol { margin: 4px 0; padding-left: 18px; }
+    .brief-reply h1, .brief-reply h2, .brief-reply h3, .brief-reply h4 { font-size: 13.5px; font-weight: 600; margin: 6px 0 3px; color: var(--dsw-alias-label-primary); }
+
+    .dodont-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 9px;
+    }
+    .do-card, .dont-card {
+      padding: 10px 13px;
+      border-radius: var(--dsw-radius-md);
+      font-size: 13px; line-height: 1.42;
+    }
+    .do-card {
+      background: var(--dsw-card-plant-bg);
+      border: 0.5px solid var(--dsw-card-plant-border);
+    }
+    .dont-card {
+      background: color-mix(in srgb, var(--dsw-pill-warn-bg) 35%, var(--dsw-alias-bg-layer-1));
+      border: 0.5px solid color-mix(in srgb, var(--dsw-static-red-400) 28%, var(--dsw-alias-border-l2));
+    }
+    .dodont-head {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .do-card .dodont-head { color: var(--dsw-pill-ok-text); }
+    .dont-card .dodont-head { color: var(--dsw-pill-warn-text); }
+    .dodont-list { margin: 0; padding-left: 16px; }
+    .dodont-list li { margin-bottom: 3px; color: var(--dsw-alias-label-primary); }
+
+    .safety-banner {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 13px;
+      border-radius: var(--dsw-radius-md);
+      border: 0.5px solid var(--dsw-card-safety-border);
+      background: var(--dsw-card-safety-bg);
+      color: var(--dsw-card-safety-text);
+      font-size: 12.5px; line-height: 1.45;
+    }
+    .safety-banner.emergency {
+      background: color-mix(in srgb, var(--dsw-pill-warn-bg) 82%, transparent);
+      border-color: color-mix(in srgb, var(--dsw-static-red-400) 50%, transparent);
+      color: var(--dsw-pill-warn-text);
+    }
+    .safety-banner-icon { flex: none; margin-top: 2px; display: inline-flex; }
+    .safety-banner-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+    .safety-banner-list { margin: 4px 0 0 15px; padding: 0; font-size: 12px; }
+    .safety-banner-list li { margin-bottom: 2px; }
+
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: var(--dsw-pill-ok-bg); color: var(--dsw-pill-ok-text); white-space: nowrap;
+    }
+    .status-pill.warn { background: var(--dsw-card-safety-bg); color: var(--dsw-card-safety-text); }
+    .status-pill.danger { background: var(--dsw-pill-warn-bg); color: var(--dsw-pill-warn-text); }
+    .status-pill.info { background: var(--dsw-alias-state-business-tertiary); color: var(--dsw-alias-label-primary-bluish); }
+
+    .plant-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 9px;
+    }
+    .plant-card {
+      display: flex; gap: 11px; align-items: center;
+      padding: 10px 12px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-card-plant-bg);
+      border: 0.5px solid var(--dsw-card-plant-border);
+      font-size: 12.5px; line-height: 1.42;
+    }
+    .plant-thumb {
+      width: 54px; height: 54px; flex: none; border-radius: var(--dsw-radius-sm);
+      overflow: hidden; border: 0.5px solid var(--dsw-card-plant-border);
+      background: var(--dsw-alias-bg-layer-1);
+      display: grid; place-items: center;
+      color: var(--dsw-pill-ok-text);
+    }
+    .plant-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .plant-card-meta { flex: 1; min-width: 0; }
+    .plant-card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .plant-card-name { font-weight: 600; font-size: 13.5px; color: var(--dsw-alias-label-primary); }
+    .plant-card-sci { font-style: italic; font-size: 11.5px; color: var(--dsw-alias-label-tertiary); }
+    .plant-card-summary { margin-top: 3px; color: var(--dsw-alias-label-secondary); }
+    .mini-tag {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
+      border: 0.5px solid var(--dsw-alias-border-l1);
+    }
+
+    .firstaid-card {
+      padding: 11px 13px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid color-mix(in srgb, var(--dsw-static-red-400) 28%, var(--dsw-alias-border-l2));
+    }
+    .firstaid-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .firstaid-step {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 8px 10px;
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-2);
+      border: 0.5px solid var(--dsw-alias-border-l1);
+    }
+    .firstaid-num {
+      width: 22px; height: 22px; flex: none; border-radius: 999px;
+      background: var(--dsw-pill-warn-bg); color: var(--dsw-pill-warn-text);
+      font-size: 12px; font-weight: 700; display: grid; place-items: center;
+    }
+    .firstaid-step-title { font-size: 12.5px; font-weight: 700; color: var(--dsw-alias-label-primary); }
+    .firstaid-step-act { font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.4; margin-top: 1px; }
+
+    .formulation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 10px;
+    }
+    .formulation-card {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 12px 13px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-card-plant-bg);
+      border: 0.5px solid var(--dsw-card-plant-border);
+      font-size: 12.5px; line-height: 1.44;
+    }
+    .formulation-head {
+      display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .formulation-head-left { display: flex; gap: 9px; align-items: center; min-width: 0; }
+    .formulation-badge-box {
+      width: 46px; height: 46px; flex: none; border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-card-plant-border);
+      display: grid; place-items: center;
+      color: var(--dsw-pill-ok-text); overflow: hidden;
+    }
+    .formulation-badge-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .formulation-name { font-size: 13.5px; font-weight: 700; color: var(--dsw-alias-label-primary); }
+    .formulation-cap { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+    .ing-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ing-chip {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 0.5px solid var(--dsw-alias-border-l1);
+      color: var(--dsw-alias-label-primary);
+    }
+    .formulation-row { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .formulation-row strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+    .formulation-prec {
+      padding: 6px 8px; border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-alias-border-l1);
+      font-size: 11.5px; color: var(--dsw-alias-label-secondary);
+    }
+
+    .flowchart-card {
+      padding: 10px 13px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+    }
+    .subcard-title { font-size: 11.5px; font-weight: 700; color: var(--dsw-alias-label-tertiary); margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .flowchart-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .flow-node {
+      flex: 1 1 115px; min-width: 105px; padding: 7px 9px;
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-2);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      font-size: 12px;
+    }
+    .flow-node.accent { border-color: var(--dsw-alias-state-business-primary); background: color-mix(in srgb, var(--dsw-alias-state-business-tertiary) 45%, var(--dsw-alias-bg-layer-2)); }
+    .flow-node.warn { border-color: var(--dsw-card-safety-border); background: var(--dsw-card-safety-bg); }
+    .flow-node.ok { border-color: var(--dsw-card-plant-border); background: var(--dsw-card-plant-bg); }
+    .flow-node-lbl { font-weight: 600; color: var(--dsw-alias-label-primary); }
+    .flow-node-note { font-size: 11px; color: var(--dsw-alias-label-tertiary); margin-top: 2px; }
+    .flow-arrow { flex: none; color: var(--dsw-alias-label-tertiary); display: inline-flex; align-items: center; }
+
+    .followup-box {
+      padding: 10px 13px;
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-1);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+    }
+    .followup-q { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 8px; }
+    .followup-bar { display: flex; flex-wrap: wrap; gap: 7px; }
+    .selector-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 0.5px solid var(--dsw-alias-border-l3);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--dsw-font-family); font-size: 12.5px; font-weight: 500;
+      cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .selector-chip:hover {
+      background: var(--dsw-alias-state-business-tertiary);
+      border-color: var(--dsw-alias-state-business-primary);
+    }
+    .selector-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-state-business-primary); flex: none; }
+    .selector-dot.alert { background: var(--dsw-static-red-400); }
+    .selector-dot.herb { background: var(--dsw-static-green-500); }
+
+    .expand-group { display: flex; flex-direction: column; gap: 6px; }
+    .expand-drawer {
+      border-radius: var(--dsw-radius-md);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-layer-1);
+      font-size: 12.5px;
+    }
+    .expand-drawer > summary {
+      list-style: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; font-weight: 500; color: var(--dsw-alias-label-secondary);
+      user-select: none;
+    }
+    .expand-drawer > summary::-webkit-details-marker { display: none; }
+    .expand-drawer > summary:hover { color: var(--dsw-alias-label-primary); }
+    .expand-sum-left { display: flex; align-items: center; gap: 7px; }
+    .expand-chev { transition: transform 140ms ease; display: inline-flex; }
+    .expand-drawer[open] .expand-chev { transform: rotate(90deg); }
+    .expand-body { padding: 0 12px 10px; border-top: 0.5px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.48; }
+    .expand-body p { margin: 7px 0 4px; }
+
     .actionsRow { display: flex; align-items: center; gap: 8px; height: 26px; margin-top: 6px; margin-left: -4px; }
     .actionBtn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -581,7 +842,7 @@
                 <span>Ayurvedic AI Assistant</span>
                 <span class="previewBadge">BioCLIP 2.5 + DenseNet201</span>
               </div>
-              <div class="heroSub">Upload a plant or skin photo, describe symptoms, ask general questions, or pick a sample case from +</div>
+              <div class="heroSub">Upload a plant or skin photo, describe symptoms, or ask about Ayurveda and medicinal plants</div>
             </div>
           </div>
 
@@ -593,7 +854,7 @@
             <div class="inputCard">
               <div id="attachmentRail" class="attachmentRail"></div>
               <div class="inputScroll">
-                <textarea id="draftInput" class="draftTextarea" rows="1" placeholder="Ask about an uploaded plant, skin condition, symptoms, or general questions..." aria-label="Message input"></textarea>
+                <textarea id="draftInput" class="draftTextarea" rows="1" placeholder="Ask about a symptom, medicinal plant, skin issue, or Ayurveda..." aria-label="Message input"></textarea>
               </div>
               <div class="composerRow">
                 <div class="tools">
@@ -1001,6 +1262,220 @@
           '<div class="multi-plant-grid">' + itemsHtml + '</div></div>';
       }
 
+      const ILLUS = {
+        skin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M9 12c1-2 5-2 6 0M10 15.5c1.3.7 2.7.7 4 0" stroke-linecap="round"/></svg>',
+        herb: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 4C11 4 6 9 6 17c4 0 11-3 13-13Z" stroke-linejoin="round"/><path d="M6 17c0-4 3-7 7-9M6 17l-2 3" stroke-linecap="round"/></svg>',
+        ayurveda: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c3 4 4 7 4 10a4 4 0 0 1-8 0c0-3 1-6 4-10Z"/><path d="M5 14c3 0 5 2 5 5M19 14c-3 0-5 2-5 5" stroke-linecap="round"/></svg>',
+        triage: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>',
+        burn_first_aid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h10v3H4zM14 6.5h4a2 2 0 0 1 2 2V11" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 14c1.2 1.8 1.5 3.1.5 4.3a1.9 1.9 0 0 1-3 0c-1-1.2-.7-2.5.5-4.3l1-1.5 1 1.5Z"/><path d="M3 18h10M6 15v6M10 15v6" stroke-linecap="round"/></svg>',
+        arishta: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6M10 3v4l-3.5 4.5A3 3 0 0 0 6 13.3V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5.7a3 3 0 0 0-.5-1.8L14 7V3" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15h10" stroke-linecap="round"/></svg>',
+        churna: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13a7 7 0 0 0 14 0H5Z" stroke-linejoin="round"/><path d="M9 20h6M15 5l-3 6" stroke-linecap="round"/></svg>',
+        kwatha: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4Z"/><path d="M9 5c0 1.5 1 2 1 3.5M14 4c0 1.5 1 2 1 3.5" stroke-linecap="round"/></svg>',
+        taila: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3c3.5 4.5 5 8 5 11a5 5 0 0 1-10 0c0-3 1.5-6.5 5-11Z"/><path d="M10 15.5c.5 1 1.5 1.5 2.5 1.5" stroke-linecap="round"/></svg>',
+        evidence: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2.5 20h19L12 3Z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke-linecap="round"/></svg>',
+        arrow: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        chevron: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3.5 10.5 8 6 12.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      };
+
+      function renderSafetyBanner(banner) {
+        if (!banner) return '';
+        const cls = banner.severity === 'emergency' ? 'safety-banner emergency' : 'safety-banner';
+        const flags = Array.isArray(banner.red_flags) && banner.red_flags.length
+          ? '<ul class="safety-banner-list">' + banner.red_flags.map(f => '<li>' + escapeHtml(f) + '</li>').join('') + '</ul>'
+          : '';
+        return '<div class="' + cls + '">' +
+          '<span class="safety-banner-icon">' + ILLUS.alert + '</span>' +
+          '<div><div class="safety-banner-title">' + escapeHtml(banner.title || 'Safety Note') + '</div>' +
+          '<div>' + escapeHtml(banner.message || '') + '</div>' + flags + '</div></div>';
+      }
+
+      function stripDuplicateFirstSentence(answer, takeaway) {
+        const raw = String(answer || '').trim();
+        if (!raw || !takeaway) return raw;
+        const norm = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, '').trim();
+        const tNorm = norm(takeaway);
+        const firstEnd = raw.search(/[.!?](\s|$)/);
+        if (firstEnd > 0) {
+          const first = raw.slice(0, firstEnd + 1);
+          const fNorm = norm(first);
+          if (fNorm && tNorm && (fNorm === tNorm || fNorm.startsWith(tNorm.slice(0, 28)) || tNorm.startsWith(fNorm.slice(0, 28)))) {
+            return raw.slice(firstEnd + 1).trim();
+          }
+        }
+        return raw;
+      }
+
+      function renderVisualPresentation(pres, turn) {
+        if (!pres) return '';
+        const blocks = [];
+        const isEmergency = pres.mode === 'emergency' || (pres.safety_banner && pres.safety_banner.severity === 'emergency');
+
+        // 1. Urgent safety alert goes FIRST when emergency/unsafe
+        if (pres.safety_banner && pres.safety_banner.severity === 'emergency') {
+          blocks.push(renderSafetyBanner(pres.safety_banner));
+        }
+
+        // 2. Large, clear main takeaway (<= 15 words) — 5-second priority
+        if (pres.main_takeaway) {
+          const icon = ILLUS[pres.illustration] || (isEmergency ? ILLUS.alert : ILLUS.triage);
+          blocks.push(
+            '<div class="takeaway-card ' + (isEmergency ? 'emergency' : '') + '">' +
+              '<div class="takeaway-icon">' + icon + '</div>' +
+              '<div>' +
+                '<div class="takeaway-kicker">' + (isEmergency ? 'Action Needed' : 'Main Takeaway') + '</div>' +
+                '<div class="takeaway-text">' + escapeHtml(pres.main_takeaway) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // 3. Concise conversational reply (without duplicating the takeaway sentence)
+        const trimmedAnswer = stripDuplicateFirstSentence(turn.answer, pres.main_takeaway);
+        if (trimmedAnswer) {
+          blocks.push('<div class="brief-reply">' + renderMarkdown(trimmedAnswer) + '</div>');
+        }
+
+        // 3b. Numbered First-Aid Steps (shown immediately for burns/injuries)
+        if (Array.isArray(pres.first_aid_steps) && pres.first_aid_steps.length) {
+          const stepsHtml = pres.first_aid_steps.map(st =>
+            '<div class="firstaid-step">' +
+              '<div class="firstaid-num">' + escapeHtml(String(st.step_number || '')) + '</div>' +
+              '<div><div class="firstaid-step-title">' + escapeHtml(st.title || '') + '</div>' +
+              '<div class="firstaid-step-act">' + escapeHtml(st.action || '') + '</div></div>' +
+            '</div>'
+          ).join('');
+          blocks.push('<div class="firstaid-card"><div class="subcard-title">Immediate First-Aid Steps</div><div class="firstaid-grid">' + stepsHtml + '</div></div>');
+        }
+
+        // 3c. Side-by-Side Formulation Comparison / Single Formulation Cards
+        if (Array.isArray(pres.formulation_cards) && pres.formulation_cards.length) {
+          const fHtml = pres.formulation_cards.map(f => {
+            const fallbackIcon = ILLUS[f.icon_kind] || ILLUS.arishta;
+            const visualBox = f.image_url
+              ? '<img src="' + escapeHtml(sanitizeUrl(f.image_url)) + '" alt="' + escapeHtml(f.image_caption || f.formulation_name) + '" data-plant-fallback="1" />'
+              : fallbackIcon;
+            const chips = Array.isArray(f.key_ingredients) && f.key_ingredients.length
+              ? '<div class="ing-chips">' + f.key_ingredients.slice(0, 4).map(ing => '<span class="ing-chip">' + escapeHtml(ing) + '</span>').join('') + '</div>'
+              : '';
+            return '<div class="formulation-card">' +
+              '<div class="formulation-head">' +
+                '<div class="formulation-head-left">' +
+                  '<div class="formulation-badge-box" title="' + escapeHtml(f.image_caption || f.formulation_type || '') + '">' + visualBox + '</div>' +
+                  '<div><div class="formulation-name">' + escapeHtml(f.formulation_name) + '</div>' +
+                  (f.image_caption ? '<div class="formulation-cap">' + escapeHtml(f.image_caption) + '</div>' : '') + '</div>' +
+                '</div>' +
+                '<span class="status-pill info">' + escapeHtml(f.formulation_type || 'Formulation') + '</span>' +
+              '</div>' +
+              chips +
+              '<div class="formulation-row"><strong>Indications:</strong> ' + escapeHtml(f.traditional_indications || 'Not specified') + '</div>' +
+              '<div class="formulation-row"><strong>Dosage:</strong> ' + escapeHtml(f.dosage || 'Consult a qualified Ayurvedic practitioner') + '</div>' +
+              (f.precautions ? '<div class="formulation-prec"><strong>Precautions:</strong> ' + escapeHtml(f.precautions) + '</div>' : '') +
+              (f.classical_reference ? '<div class="formulation-cap">Source: ' + escapeHtml(f.classical_reference) + '</div>' : '') +
+            '</div>';
+          }).join('');
+          blocks.push('<div class="formulation-grid">' + fHtml + '</div>');
+        }
+
+        // 4. Compact DO / DON'T cards (max 2-3 short items each)
+        const hasDo = Array.isArray(pres.do_actions) && pres.do_actions.length > 0;
+        const hasDont = Array.isArray(pres.dont_actions) && pres.dont_actions.length > 0;
+        if (hasDo || hasDont) {
+          let dodontHtml = '<div class="dodont-grid">';
+          if (hasDo) {
+            dodontHtml += '<div class="do-card"><div class="dodont-head">' + SVG.check + '<span>DO</span></div><ul class="dodont-list">' +
+              pres.do_actions.slice(0, 3).map(x => '<li>' + escapeHtml(x) + '</li>').join('') +
+              '</ul></div>';
+          }
+          if (hasDont) {
+            dodontHtml += '<div class="dont-card"><div class="dodont-head"><span>✕ DON\'T</span></div><ul class="dodont-list">' +
+              pres.dont_actions.slice(0, 3).map(x => '<li>' + escapeHtml(x) + '</li>').join('') +
+              '</ul></div>';
+          }
+          dodontHtml += '</div>';
+          blocks.push(dodontHtml);
+        }
+
+        // 5. Compact non-emergency safety caution ONLY when medically relevant
+        if (pres.safety_banner && pres.safety_banner.severity !== 'emergency') {
+          blocks.push(renderSafetyBanner(pres.safety_banner));
+        }
+
+        // 6. Compact Plant Cards (only when appropriate & safe; details sit in expandable section)
+        if (Array.isArray(pres.plant_cards) && pres.plant_cards.length) {
+          const pHtml = pres.plant_cards.map(p => {
+            const thumb = p.image_url
+              ? '<img src="' + escapeHtml(sanitizeUrl(p.image_url)) + '" alt="' + escapeHtml(p.image_alt || p.common_name) + '" data-plant-fallback="1" />'
+              : ILLUS.herb;
+            const tone = p.badge_tone || 'ok';
+            return '<div class="plant-card">' +
+              '<div class="plant-thumb">' + thumb + '</div>' +
+              '<div class="plant-card-meta">' +
+                '<div class="plant-card-title-row">' +
+                  '<span class="plant-card-name">' + escapeHtml(p.common_name) + '</span>' +
+                  (p.badge ? '<span class="status-pill ' + escapeHtml(tone) + '">' + escapeHtml(p.badge) + '</span>' : '') +
+                '</div>' +
+                (p.scientific_name ? '<div class="plant-card-sci">' + escapeHtml(p.scientific_name) + '</div>' : '') +
+                (p.summary_line ? '<div class="plant-card-summary">' + escapeHtml(p.summary_line) + '</div>' : '') +
+              '</div>' +
+            '</div>';
+          }).join('');
+          blocks.push('<div class="plant-cards-grid">' + pHtml + '</div>');
+        }
+
+        // 7. Minimal Flowchart ONLY when simplifying a multi-branch decision
+        if (pres.flowchart && Array.isArray(pres.flowchart.nodes) && pres.flowchart.nodes.length) {
+          const nodesHtml = pres.flowchart.nodes.map((n, idx) => {
+            const tone = n.tone || 'neutral';
+            const arrow = idx > 0 ? '<span class="flow-arrow">' + ILLUS.arrow + '</span>' : '';
+            return arrow + '<div class="flow-node ' + escapeHtml(tone) + '">' +
+              '<div class="flow-node-lbl">' + escapeHtml(n.label) + '</div>' +
+              (n.note ? '<div class="flow-node-note">' + escapeHtml(n.note) + '</div>' : '') +
+            '</div>';
+          }).join('');
+          blocks.push('<div class="flowchart-card"><div class="subcard-title">' + escapeHtml(pres.flowchart.title || 'Decision Flow') + '</div><div class="flowchart-row">' + nodesHtml + '</div></div>');
+        }
+
+        // 8. One follow-up question at a time + compact visual selectors
+        if (pres.follow_up_question || (Array.isArray(pres.follow_up_selectors) && pres.follow_up_selectors.length)) {
+          const chips = (pres.follow_up_selectors || []).map(fq => {
+            const dotCls = fq.icon === 'alert' ? 'alert' : (fq.icon === 'herb' ? 'herb' : '');
+            return '<button type="button" class="selector-chip" data-followup-prompt="' + escapeHtml(fq.prompt) + '">' +
+              '<span class="selector-dot ' + dotCls + '"></span><span>' + escapeHtml(fq.label) + '</span></button>';
+          }).join('');
+          blocks.push(
+            '<div class="followup-box">' +
+              (pres.follow_up_question ? '<div class="followup-q">' + escapeHtml(pres.follow_up_question) + '</div>' : '') +
+              (chips ? '<div class="followup-bar">' + chips + '</div>' : '') +
+            '</div>'
+          );
+        }
+
+        // 9. Collapsed Expandable Ayurvedic Info & Sources
+        if (Array.isArray(pres.expandable_sections) && pres.expandable_sections.length) {
+          const expHtml = pres.expandable_sections.map(sec => {
+            const paras = (sec.paragraphs || []).map(p => '<p>' + escapeHtml(p) + '</p>').join('');
+            const bullets = (sec.bullets && sec.bullets.length)
+              ? '<ul class="clean-list">' + sec.bullets.map(b => '<li>' + escapeHtml(b) + '</li>').join('') + '</ul>'
+              : '';
+            const srcs = (sec.sources && sec.sources.length)
+              ? '<ul class="clean-list">' + sec.sources.map(s =>
+                  s.url
+                    ? '<li><a href="' + escapeHtml(sanitizeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(s.title || s.url) + '</a>' + (s.source ? ' <span class="muted">(' + escapeHtml(s.source) + ')</span>' : '') + '</li>'
+                    : '<li>' + escapeHtml(s.title || '') + '</li>'
+                ).join('') + '</ul>'
+              : '';
+            return '<details class="expand-drawer"><summary>' +
+              '<span class="expand-sum-left"><span class="expand-chev">' + ILLUS.chevron + '</span><span>' + escapeHtml(sec.title) + '</span></span>' +
+              (sec.badge ? '<span class="mini-tag">' + escapeHtml(sec.badge) + '</span>' : '') +
+              '</summary><div class="expand-body">' + paras + bullets + srcs + '</div></details>';
+          }).join('');
+          blocks.push('<div class="expand-group">' + expHtml + '</div>');
+        }
+
+        return '<div class="pres-wrap">' + blocks.join('') + '</div>';
+      }
+
       /* App State & DOM */
       const STORAGE_CONV_KEY = 'ayurvedic_conversation_id';
       const STORAGE_THEME_KEY = 'dsh_theme';
@@ -1113,27 +1588,38 @@
           const aRoot = document.createElement('div');
           aRoot.className = 'assistantRoot';
 
-          const mdDiv = document.createElement('div');
-          mdDiv.className = 'markdown';
-          mdDiv.innerHTML = renderMarkdown(turn.answer || '');
-          aRoot.appendChild(mdDiv);
-
-          const cardsHtml =
-            (Array.isArray(turn.image_analyses) && turn.image_analyses.length >= 2
-              ? renderMultiImageCard(turn.image_analyses) +
-                ((turn.symptom_analysis || (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length))
-                  ? renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping)
-                  : '')
-              : ((turn.plant_identification
-                  ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
-                  : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
-                renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping))) +
-            renderSourcesCard(turn.sources) +
-            ((turn.safety_notices && turn.safety_notices[0]) ? '<div class="safety-note">' + escapeHtml(turn.safety_notices[0]) + '</div>' : '');
-          if (cardsHtml) {
+          if (turn.presentation) {
             const extra = document.createElement('div');
-            extra.innerHTML = cardsHtml;
+            extra.innerHTML = renderVisualPresentation(turn.presentation, turn);
+            extra.querySelectorAll('img[data-plant-fallback]').forEach(img => {
+              img.addEventListener('error', () => {
+                if (img.parentElement) img.parentElement.innerHTML = ILLUS.herb;
+              }, { once: true });
+            });
             aRoot.appendChild(extra);
+          } else {
+            const mdDiv = document.createElement('div');
+            mdDiv.className = 'markdown';
+            mdDiv.innerHTML = renderMarkdown(turn.answer || '');
+            aRoot.appendChild(mdDiv);
+
+            const cardsHtml =
+              (Array.isArray(turn.image_analyses) && turn.image_analyses.length >= 2
+                ? renderMultiImageCard(turn.image_analyses) +
+                  ((turn.symptom_analysis || (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length))
+                    ? renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping)
+                    : '')
+                : ((turn.plant_identification
+                    ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
+                    : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
+                  renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping))) +
+              renderSourcesCard(turn.sources) +
+              ((turn.safety_notices && turn.safety_notices[0]) ? '<div class="safety-note">' + escapeHtml(turn.safety_notices[0]) + '</div>' : '');
+            if (cardsHtml) {
+              const extra = document.createElement('div');
+              extra.innerHTML = cardsHtml;
+              aRoot.appendChild(extra);
+            }
           }
 
           respFlow.appendChild(aRoot);
@@ -1171,6 +1657,17 @@
       }
 
       chatColumn.addEventListener('click', (e) => {
+        const fqBtn = e.target.closest('button[data-followup-prompt]');
+        if (fqBtn) {
+          const prompt = fqBtn.getAttribute('data-followup-prompt') || '';
+          if (prompt && !state.sending) {
+            draftInput.value = prompt;
+            autoResizeDraft();
+            updateSendState();
+            submitChat();
+          }
+          return;
+        }
         const btn = e.target.closest('button[data-copy-code]');
         if (!btn) return;
         const codeEl = document.getElementById(btn.getAttribute('data-copy-code'));
@@ -1620,6 +2117,7 @@
               knowledge_mapping: finalData.knowledge_mapping || null,
               sources: finalData.sources || [],
               safety_notices: finalData.safety_notices || [],
+              presentation: finalData.presentation || null,
             });
           }
         } catch (err) {
@@ -1692,6 +2190,7 @@
                 knowledge_mapping: m.knowledge_mapping || null,
                 sources: Array.isArray(m.sources) ? m.sources : [],
                 safety_notices: Array.isArray(m.safety_notices) ? m.safety_notices : [],
+                presentation: m.presentation || null,
               });
           renderChat();
         } catch (_) {}

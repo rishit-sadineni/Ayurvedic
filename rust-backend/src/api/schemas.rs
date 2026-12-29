@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::presentation::ResponsePresentation;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HealthResponse {
     pub status: String,
@@ -65,6 +67,8 @@ pub struct ChatAnalysisResponse {
     pub knowledge_mapping: Option<Value>,
     pub sources: Vec<SourceLink>,
     pub safety_notices: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<ResponsePresentation>,
     pub llm_provider: String,
     pub llm_configured: bool,
     pub execution_mode: String,

@@ -12,6 +12,7 @@ pub mod models;
 pub mod multi_plant;
 pub mod ood_local;
 pub mod orchestrator;
+pub mod presentation;
 pub mod qa;
 pub mod rag;
 pub mod tools;

@@ -44,10 +44,17 @@ fn make_png(w: u32, h: u32) -> Vec<u8> {
 
 #[test]
 fn test_deterministic_qa_math_greetings_identity_java_followup() {
-    let math = answer_deterministic("What is 1+1?", &[], None);
-    assert!(math.answered_locally);
-    assert_eq!(math.category, "arithmetic");
-    assert_eq!(math.answer, "1+1 = 2");
+    use ayurvedic_rust_backend::agents::a1::{classify_ayurvedic_domain, AyurvedicDomainStatus};
+
+    // Out-of-domain math, programming, photosynthesis are NOT answered locally in Ayurvedic-only mode
+    let math_dom = classify_ayurvedic_domain("What is 1+1?", false, false, false);
+    assert_eq!(math_dom.status, AyurvedicDomainStatus::OutOfDomainDecline);
+    let java_dom = classify_ayurvedic_domain("Explain Java constructors.", false, false, false);
+    assert_eq!(java_dom.status, AyurvedicDomainStatus::OutOfDomainDecline);
+    let photo_dom = classify_ayurvedic_domain("What is photosynthesis?", false, false, false);
+    assert_eq!(photo_dom.status, AyurvedicDomainStatus::OutOfDomainDecline);
+    let diab_dom = classify_ayurvedic_domain("What is diabetes?", false, false, false);
+    assert_eq!(diab_dom.status, AyurvedicDomainStatus::InDomainHealthcare);
 
     let greet = answer_deterministic("Hello!", &[], None);
     assert!(greet.answered_locally);
@@ -56,10 +63,7 @@ fn test_deterministic_qa_math_greetings_identity_java_followup() {
     let id = answer_deterministic("What is your name?", &[], None);
     assert!(id.answered_locally);
     assert_eq!(id.category, "identity");
-
-    let java = answer_deterministic("Explain Java constructors.", &[], None);
-    assert!(java.answered_locally);
-    assert!(java.answer.to_lowercase().contains("constructor"));
+    assert!(id.answer.contains("Ayurvedic healthcare"));
 
     let ctx = SessionAnalysisContext {
         routing_mode: Some("plant_only".into()),
@@ -228,8 +232,8 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 
-    // Unconfigured GEMINI_API_KEY on general_chat -> 503 configuration error (never fake ChatGPT answers)
-    let r_math = app
+    // Out-of-domain "1 + 1" is declined cleanly; unconfigured GEMINI_API_KEY on in-domain general health query -> 503
+    let r_ood = app
         .clone()
         .oneshot(
             Request::builder()
@@ -241,8 +245,27 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         )
         .await
         .unwrap();
-    assert_eq!(r_math.status(), StatusCode::SERVICE_UNAVAILABLE);
-    let body_bytes = r_math.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(r_ood.status(), StatusCode::OK);
+    let v_ood: Value =
+        serde_json::from_slice(&r_ood.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_ood["routing_mode"], "out_of_domain_declined");
+
+    let r_health_503 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"What are general preventive health checkups?"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_health_503.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let body_bytes = r_health_503.into_body().collect().await.unwrap().to_bytes();
     let v: Value = serde_json::from_slice(&body_bytes).unwrap();
     let detail_msg = v["detail"]["message"].as_str().unwrap_or("");
     assert!(
@@ -250,11 +273,11 @@ async fn test_api_models_unavailable_returns_503_and_qa_works() {
         "Must clearly report GEMINI_API_KEY requirement: {v}"
     );
 
-    // Deterministic QA unit helper remains verified directly
-    let qa_math = answer_deterministic("1 + 1", &[], None);
-    assert_eq!(qa_math.answer, "1 + 1 = 2");
-    let qa_java = answer_deterministic("Explain Java constructors", &[], None);
-    assert!(qa_java.answer.contains("constructor"));
+    // Deterministic QA unit helper remains restricted to Ayurvedic identity & FAQs
+    let qa_id = answer_deterministic("What is your name?", &[], None);
+    assert!(qa_id.answer.contains("Ayurvedic healthcare"));
+    let qa_ood = answer_deterministic("Explain Java constructors", &[], None);
+    assert!(!qa_ood.answered_locally);
 
     // Ayurvedic text query -> A1 -> A6 -> A3
     let r_ayur = app
@@ -718,7 +741,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             || t5_watch.answer.contains("Urgency")
     );
 
-    // TEST 6: Without GEMINI_API_KEY, general_chat must report configuration error honestly (never fake ChatGPT answers)
+    // TEST 6: Without GEMINI_API_KEY, in-domain general health question must report configuration error honestly (never fake answers)
     let g1_err = state
         .run_analysis(
             None,
@@ -727,7 +750,7 @@ async fn test_full_real_onnx_models_plant_skin_combined_and_followup() {
             None,
             None,
             None,
-            Some("Explain Java constructors.".into()),
+            Some("What are general preventive health checkups?".into()),
             None,
         )
         .await
@@ -1556,14 +1579,34 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
     assert!(st_txt.contains("google_gemini"));
     assert!(!st_txt.contains("TEST_SECRET_DO_NOT_LEAK"));
 
-    // 1. General AI question (also exercises retry after transient 503)
+    // 1. General Healthcare questions & Out-of-Domain Guard
+    let ood_ai = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"message":"What is photosynthesis?"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ood_ai.status(), StatusCode::OK);
+    let v_ood_ai: Value =
+        serde_json::from_slice(&ood_ai.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v_ood_ai["routing_mode"], "out_of_domain_declined");
+    assert!(v_ood_ai["answer"]
+        .as_str()
+        .unwrap()
+        .contains("specialized in Ayurvedic healthcare"));
+
     let mut cid = String::new();
     for (idx, q) in [
-        "What is artificial intelligence?",
-        "Explain Java inheritance with an example.",
-        "Explain this Java code line by line: class A { int x = 1; }",
-        "What is photosynthesis?",
-        "Write a C program to check whether a number is prime.",
+        "What are preventive health checkups?",
+        "What is the role of preventive blood tests in routine healthcare?",
         "Explain that in more detail.",
     ]
     .iter()
@@ -1667,7 +1710,7 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
         .unwrap()
         .contains("Azadirachta indica"));
 
-    // Unrelated Java code question right after botanical turns must NOT stay trapped in botanical_query
+    // Unrelated Java code question right after botanical turns must NOT stay trapped in botanical_query; must be declined cleanly
     let r_java_after = app
         .clone()
         .oneshot(
@@ -1683,7 +1726,7 @@ async fn test_gemini_chatgpt_conversational_memory_and_streaming() {
     let v_java_after: Value =
         serde_json::from_slice(&r_java_after.into_body().collect().await.unwrap().to_bytes())
             .unwrap();
-    assert_eq!(v_java_after["routing_mode"], "general_chat");
+    assert_eq!(v_java_after["routing_mode"], "out_of_domain_declined");
 
     // 3. Simulated backend restart on the same SQLite database preserves conversation & plant context!
     let state2 = build_app_state(cfg.clone(), false, false).await;
@@ -2066,8 +2109,8 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
     // Load real BioCLIP 2.5 ONNX + DenseNet201 ONNX + Dataset 4 + 391 Catalog
     let state = build_app_state(cfg.clone(), false, true).await;
 
-    // 1. General Chat (+ tests 429 rate-limit automatic retry)
-    let r_gen = state
+    // 1. In-domain general healthcare query (+ tests 429 rate-limit automatic retry) & out-of-domain rejection
+    let r_ood_math = state
         .run_analysis(
             None,
             None,
@@ -2076,6 +2119,21 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             Some("What is 15 * 4?".into()),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(r_ood_math.routing_mode, "out_of_domain_declined");
+
+    let r_gen = state
+        .run_analysis(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("What are general preventive health checkups?".into()),
             None,
         )
         .await
@@ -2229,7 +2287,7 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
         "Combined route must pass both plant & skin images to Gemini Vision: {img_counts:?}"
     );
 
-    // 6. Exhausted 429 rate-limit failure on general_chat fails clearly (never fabricates answers)
+    // 6. Exhausted 429 rate-limit failure on in-domain health query fails clearly (never fabricates answers)
     spy.lock().unwrap().force_429_remaining = 10;
     let err_429 = state
         .run_analysis(
@@ -2239,7 +2297,7 @@ async fn test_all_major_routes_with_gemini_and_real_onnx_models() {
             None,
             None,
             None,
-            Some("Explain recursion in C".into()),
+            Some("What are general preventive health checkups?".into()),
             None,
         )
         .await
@@ -2408,7 +2466,7 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
         (st, serde_json::from_slice::<Value>(&bytes).unwrap())
     };
 
-    // 8. Normal text-only question with Web Search OFF
+    // 8. Out-of-domain & non-medical science questions are cleanly declined BEFORE WebSearch/Gemini
     let r_txt = app
         .clone()
         .oneshot(
@@ -2426,14 +2484,14 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
     assert_eq!(r_txt.status(), StatusCode::OK);
     let v_txt: Value =
         serde_json::from_slice(&r_txt.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    assert_eq!(v_txt["routing_mode"], "general_chat");
+    assert_eq!(v_txt["routing_mode"], "out_of_domain_declined");
     assert!(!v_txt["execution_flow"]
         .as_array()
         .unwrap()
         .iter()
         .any(|s| s == "WebSearch"));
 
-    // 9a. Botanical & ordinary questions strictly stay local (no WebSearch or external_research)
+    // 9a. Botanical & ordinary health questions strictly stay local (no WebSearch or external_research)
     let r_bot_off = app
         .clone()
         .oneshot(
@@ -2475,7 +2533,7 @@ async fn test_universal_image_upload_auto_routing_all_scenarios() {
     assert_eq!(r_no_ext.status(), StatusCode::OK);
     let v_no_ext: Value =
         serde_json::from_slice(&r_no_ext.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    assert_eq!(v_no_ext["routing_mode"], "general_chat");
+    assert_eq!(v_no_ext["routing_mode"], "out_of_domain_declined");
     assert!(!v_no_ext["execution_flow"]
         .as_array()
         .unwrap()
@@ -3000,24 +3058,11 @@ async fn test_ayurvedic_grounded_response_pipeline() {
                     st.lock().unwrap().last_system = sys.clone();
                     let has_drug_rash =
                         sys.contains("Drug Rash / Eruption") || sys.contains("COND_DRUG_RASH");
-                    let has_skin_ag = sys.contains("A. Skin Image Analysis")
-                        && sys.contains("B. Possible Skin Conditions")
-                        && sys.contains("C. Explanation")
-                        && sys.contains("D. Ayurvedic Perspective")
-                        && sys.contains("E. Relevant Medicinal Plants")
-                        && sys.contains("F. Scientific Evidence")
-                        && sys.contains("Traditional Ayurvedic usage")
-                        && sys.contains("Laboratory research")
-                        && sys.contains("Human clinical research")
-                        && sys.contains("G. Safety Information")
-                        && sys.contains("H. Recommended Next Steps");
-                    let has_7sec = sys.contains("Identified Plant:")
-                        && sys.contains("Can This Plant Help?")
-                        && sys.contains("How Is It Traditionally Used?")
-                        && sys.contains("Other Suitable Plants:")
-                        && sys.contains("Research Evidence:")
-                        && sys.contains("Practical Recommendation:")
-                        && sys.contains("Safety:");
+                    let has_skin_ag = sys.contains("Skin Image Check:")
+                        && sys.contains("Ayurvedic & Safety Note:")
+                        && sys.contains("5-SECOND UNDERSTANDING");
+                    let has_7sec = sys.contains("Can This Plant Help?")
+                        && sys.contains("5-SECOND UNDERSTANDING");
                     let reply = format!(
                     "Gemini Ayurveda Reply (has_skin_ag={has_skin_ag}, has_7sec={has_7sec}, has_drug_rash={has_drug_rash})"
                 );
@@ -3210,10 +3255,10 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         "missing clarifying questions in Gemini prompt:\n{sys_ecz}"
     );
     assert!(
-        sys_ecz.contains("A. Skin Image Analysis")
-            && sys_ecz.contains("F. Scientific Evidence")
-            && sys_ecz.contains("H. Recommended Next Steps"),
-        "missing A-H skin assessment format:\n{sys_ecz}"
+        sys_ecz.contains("Skin Image Check:")
+            && sys_ecz.contains("Ayurvedic & Safety Note:")
+            && sys_ecz.contains("5-SECOND UNDERSTANDING"),
+        "missing 5-second skin assessment format:\n{sys_ecz}"
     );
     let ecz_cid = v_ecz["conversation_id"].as_str().unwrap().to_string();
 
@@ -3244,9 +3289,9 @@ async fn test_ayurvedic_grounded_response_pipeline() {
     let sys_ecz_fu = captured.lock().unwrap().last_system.clone();
     assert!(
         sys_ecz_fu.contains("DenseNet201 Top-3 Differential Candidates:")
-            && sys_ecz_fu.contains("A. Skin Image Analysis")
+            && sys_ecz_fu.contains("Skin Image Check:")
             && sys_ecz_fu.contains("Botanical Monograph & Safety Mapping:"),
-        "skin follow-up must restore differential candidates, A-H skin format & condition monographs:\n{sys_ecz_fu}"
+        "skin follow-up must restore differential candidates, 5-second skin format & condition monographs:\n{sys_ecz_fu}"
     );
 
     // 2c. Blurry dark skin image -> UnclearImage wipes differential predictions completely
@@ -3371,4 +3416,279 @@ async fn test_ayurvedic_grounded_response_pipeline() {
         sys_tri.contains("Other Local Knowledge (391-species catalog, plants_kb.json monographs, SQLite Hybrid RAG): NO DIRECT MATCHING ENTRIES FOUND"),
         "Tridosha query should explicitly report no local catalog match so Gemini uses Level 2 fallback:\n{sys_tri}"
     );
+
+    // 5. Brief unspecified symptom "I have a rash" -> 5-second action-first cards, <=15w takeaway, <=10w DO/DON'T, 1 question, no plant dump
+    let res_brief_rash = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "I have a rash",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_brief_rash.status(), StatusCode::OK);
+    let v_br: Value =
+        serde_json::from_slice(&res_brief_rash.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    let sys_br = captured.lock().unwrap().last_system.clone();
+    assert!(
+        sys_br.contains("Brief Unspecified Symptom Mode"),
+        "Expected brief unspecified symptom prompt guidance for 'I have a rash':\n{sys_br}"
+    );
+    let pres_br = &v_br["presentation"];
+    assert_eq!(pres_br["mode"], "symptom_guide");
+    let takeaway_wc = pres_br["main_takeaway"]
+        .as_str()
+        .unwrap()
+        .split_whitespace()
+        .count();
+    assert!(takeaway_wc > 0 && takeaway_wc <= 15, "takeaway exceeded 15 words: {pres_br}");
+    assert_eq!(pres_br["safety_banner"]["severity"], "caution");
+    let dos = pres_br["do_actions"].as_array().unwrap();
+    let donts = pres_br["dont_actions"].as_array().unwrap();
+    assert!(!dos.is_empty() && dos.len() <= 3);
+    assert!(!donts.is_empty() && donts.len() <= 3);
+    for item in dos.iter().chain(donts.iter()) {
+        assert!(item.as_str().unwrap().split_whitespace().count() <= 10);
+    }
+    assert!(pres_br["plant_cards"].as_array().is_none_or(|a| a.is_empty()));
+    assert!(pres_br["follow_up_question"].as_str().is_some_and(|s| !s.is_empty()));
+    assert!(!pres_br["follow_up_selectors"].as_array().unwrap().is_empty());
+
+    // 5b. Emergency red-flag symptom -> prioritizes emergency care and hides medicinal plant cards
+    let res_emerg = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "I have a painful blistering rash with high fever spreading fast",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_emerg.status(), StatusCode::OK);
+    let v_em: Value =
+        serde_json::from_slice(&res_emerg.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    let pres_em = &v_em["presentation"];
+    assert_eq!(pres_em["mode"], "emergency");
+    assert_eq!(pres_em["safety_banner"]["severity"], "emergency");
+    assert!(pres_em["plant_cards"].as_array().is_none_or(|a| a.is_empty()));
+
+    // 5c. Informational condition question "What is diabetes?" -> general ayurvedic_qa presentation, never skin/rash instructions
+    let res_diab = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "What is diabetes?",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_diab.status(), StatusCode::OK);
+    let v_diab: Value =
+        serde_json::from_slice(&res_diab.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    let pres_diab = &v_diab["presentation"];
+    assert_eq!(pres_diab["mode"], "ayurvedic_qa");
+    assert!(pres_diab["safety_banner"].is_null());
+    assert!(!pres_diab["do_actions"].to_string().contains("lukewarm water"));
+
+    // Verify Plant + Skin presentation includes real species image endpoint & minimal flowchart
+    let pres_mix = &v_mix["presentation"];
+    assert_eq!(pres_mix["mode"], "plant_skin_check");
+    let mix_plants = pres_mix["plant_cards"].as_array().unwrap();
+    assert!(!mix_plants.is_empty());
+    assert_eq!(
+        mix_plants[0]["image_url"].as_str(),
+        Some("/api/v1/knowledge/species-image?species=Azadirachta+indica")
+    );
+    assert!(!pres_mix["flowchart"]["nodes"].as_array().unwrap().is_empty());
+
+    // 6. Species image lookup endpoint serves JPEG for Azadirachta indica and blocks traversal
+    let res_img_ok = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/v1/knowledge/species-image?species=Azadirachta+indica")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_img_ok.status(), StatusCode::OK);
+    let res_img_bad = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/v1/knowledge/species-image?species=../etc/passwd")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_img_bad.status(), StatusCode::NOT_FOUND);
+
+    // 7. Formulation Comparison: Abhayarishta vs Ashwagandharishta
+    let res_cmp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "Tell me about Abhayarishta and Ashwagandharishta — their formulation type, key ingredients, dosage, and traditional indications.",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_cmp.status(), StatusCode::OK);
+    let v_cmp: Value =
+        serde_json::from_slice(&res_cmp.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let pres_cmp = &v_cmp["presentation"];
+    assert_eq!(pres_cmp["layout_type"], "formulation_comparison", "got {pres_cmp}");
+    assert_eq!(pres_cmp["mode"], "formulation_comparison");
+    let fcards = pres_cmp["formulation_cards"].as_array().unwrap();
+    assert_eq!(fcards.len(), 2, "expected 2 side-by-side formulation cards: {fcards:?}");
+    let cmp_dump = format!("{v_cmp}");
+    assert!(!cmp_dump.contains("KHADIRADI GUTIKA"), "unrelated Khadiradi leaked into comparison");
+    assert!(!cmp_dump.contains("Marichyadi Taila"), "unrelated Marichyadi leaked into comparison");
+    assert!(!cmp_dump.contains("heavy-metal toxicity"), "herbal arishtas must not emit heavy-metal alert");
+    let plant_tox_alerts = v_cmp["knowledge_mapping"]["safety_validation"]["plant_toxicity_alerts"]
+        .as_array()
+        .unwrap();
+    assert!(plant_tox_alerts.is_empty(), "expected no plant toxicity alert on arishta comparison: {plant_tox_alerts:?}");
+
+    // 8. Acute First-Aid & Burn Care: "My feet got burned with charcoal. What treatment should I do?"
+    let res_burn = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/chat/json")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "message": "My feet got burned with charcoal. What treatment should I do?",
+                        "conversation_id": null
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_burn.status(), StatusCode::OK);
+    let v_burn: Value =
+        serde_json::from_slice(&res_burn.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let pres_burn = &v_burn["presentation"];
+    assert_eq!(pres_burn["layout_type"], "first_aid", "got {pres_burn}");
+    assert_eq!(pres_burn["mode"], "first_aid");
+    assert_eq!(pres_burn["safety_banner"]["severity"], "emergency");
+    assert_eq!(pres_burn["illustration"], "burn_first_aid");
+    let fa_steps = pres_burn["first_aid_steps"].as_array().unwrap();
+    assert_eq!(fa_steps.len(), 4, "expected 4 immediate burn steps");
+    let first_act = fa_steps[0]["action"].as_str().unwrap().to_ascii_lowercase();
+    assert!(
+        first_act.contains("cool") && first_act.contains("running") && first_act.contains("20 minutes"),
+        "first burn step must cool with running water: {:?}",
+        fa_steps[0]
+    );
+    assert!(
+        pres_burn["dont_actions"].to_string().to_ascii_lowercase().contains("ghee"),
+        "must explicitly warn against applying ghee on fresh burn"
+    );
+    assert!(pres_burn["plant_cards"].as_array().is_none_or(|a| a.is_empty()));
+    assert!(!pres_burn["flowchart"]["nodes"].as_array().unwrap().is_empty());
+
+    // 9. Single Formulation ("What is Triphala?"), Single Plant ("What is Ashwagandha used for?"),
+    //    Fever ("I have a fever."), and Ayurvedic concept ("What is Jwara in Ayurveda?")
+    for (msg, expected_layout, disallowed_substr) in [
+        ("What is Triphala?", "formulation_info", "KHADIRADI GUTIKA"),
+        ("What is Ashwagandha used for?", "plant_info", "Marichyadi Taila"),
+        ("I have a fever.", "symptom_guide", "shingles"),
+        ("What is Jwara in Ayurveda?", "ayurvedic_concept", "KHADIRADI GUTIKA"),
+    ] {
+        let res_q = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat/json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "message": msg, "conversation_id": null }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res_q.status(), StatusCode::OK, "query failed: {msg}");
+        let v_q: Value =
+            serde_json::from_slice(&res_q.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        let pres_q = &v_q["presentation"];
+        assert_eq!(
+            pres_q["layout_type"], expected_layout,
+            "unexpected layout_type for '{msg}': {pres_q}"
+        );
+        assert!(
+            !format!("{v_q}").contains(disallowed_substr),
+            "disallowed text '{disallowed_substr}' leaked for '{msg}'"
+        );
+    }
+
+    // 10. Frontend renders Intelligent Visual Response System blocks
+    let html = std::fs::read_to_string(root.join("frontend/index.html")).unwrap();
+    for marker in [
+        "renderVisualPresentation",
+        "takeaway-card",
+        "dodont-grid",
+        "safety-banner",
+        "plant-card",
+        "formulation-grid",
+        "formulation-card",
+        "firstaid-card",
+        "firstaid-step",
+        "burn_first_aid",
+        "flowchart-card",
+        "selector-chip",
+        "expand-drawer",
+    ] {
+        assert!(html.contains(marker), "frontend missing {marker}");
+    }
 }

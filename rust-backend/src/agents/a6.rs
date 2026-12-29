@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::agents::a1::is_first_aid_burn_or_injury;
 use crate::agents::a4::A4Result;
 use crate::agents::a5::A5Result;
 use crate::knowledge::{
@@ -573,6 +574,53 @@ pub fn run_a6_with_query(
         }
     }
 
+    let is_first_aid_q = user_query.map(is_first_aid_burn_or_injury).unwrap_or(false) && a5.is_none();
+    if is_first_aid_q {
+        if let Some(t) = tracker_opt.as_deref_mut() {
+            t.record_agent_stage(
+                "A6",
+                "COMPLETED",
+                "REAL_AGENT",
+                "Suppressed herbal/formulation suggestions for acute first-aid/burn safety",
+                None,
+            );
+        }
+        return A6Output {
+            agent: "A6_SymptomPlantMapping".into(),
+            execution_mode: "REAL_AGENT".into(),
+            is_placeholder: false,
+            queried_plants: Vec::new(),
+            queried_symptoms: symptoms,
+            queried_skin_conditions: Vec::new(),
+            ayurvedic_concepts: Vec::new(),
+            matched_records: Vec::new(),
+            per_plant_mappings: Vec::new(),
+            matched_formulations: Vec::new(),
+            dosage_references: Vec::new(),
+            disease_condition_chains: Vec::new(),
+            safety_validation: SafetyValidationReport {
+                condition_specific_risks: vec![
+                    "Acute burn/injury requires immediate cool running water (20 minutes) and medical evaluation; do NOT apply ghee, herbal pastes, oils, or aloe vera on fresh burns.".into(),
+                ],
+                ..Default::default()
+            },
+            plant_evaluation_verdict: None,
+            safety_notices: vec![
+                "First-aid priority: cool a fresh burn under cool running water for 20 minutes, cover loosely with a clean dressing, and seek medical care. Do not apply ghee, oils, or herbal pastes.".into(),
+            ],
+            source_references: Vec::new(),
+        };
+    }
+
+    let explicit_formulation_only = a5.is_none()
+        && user_query
+            .map(|q| !kb.find_named_formulations(q).is_empty())
+            .unwrap_or(false);
+    if explicit_formulation_only {
+        // Focus cleanly on the named formulations rather than mixing standalone individual-herb alerts across formulas.
+        plants.clear();
+    }
+
     let mut per_plant_mappings = Vec::new();
     let mut multi_records = Vec::new();
     let mut multi_notices = Vec::new();
@@ -1000,7 +1048,13 @@ fn build_safety_validation_report(
                 format!("{}: Restricted in infants/children ({})", f.formulation_name, f.intended_population),
             );
         }
-        if fc_low.contains("mineral") || fc_low.contains("heavy-metal") || fc_low.contains("calotropis") {
+        if fc_low.contains("safety critical")
+            || fc_low.contains("calotropis")
+            || fc_low.contains("orpiment")
+            || fc_low.contains("realgar")
+            || fc_low.contains("heavy-metal toxicity")
+            || (fc_low.contains("heavy-metal safety testing") && (f.category.eq_ignore_ascii_case("Bhasma") || f.category.eq_ignore_ascii_case("Rasa")))
+        {
             push_unique(
                 &mut rep.plant_toxicity_alerts,
                 format!("FORMULATION SAFETY CHECK ({}): {}", f.formulation_name, f.contraindications_and_precautions),
