@@ -127,9 +127,16 @@ export const FloatingAI: React.FC = () => {
         .slice(-10)
         .map((m) => ({ role: m.role, content: m.content }));
 
+      const apiLang =
+        userProfile.preferences.language === 'Telugu'
+          ? 'te'
+          : userProfile.preferences.language === 'Hindi'
+            ? 'hi'
+            : 'en';
       const res = await ayurvedaApi.sendChatMessage({
         message: trimmed,
         history: apiHistory,
+        language: apiLang,
       });
 
       setMessages((prev) => [

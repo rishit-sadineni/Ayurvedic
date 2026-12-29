@@ -46,6 +46,30 @@ pub struct UploadedImageRef {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct StoredImageFinding {
+    #[serde(default)]
+    pub image_index: usize,
+    #[serde(default)]
+    pub filename: String,
+    #[serde(default)]
+    pub detected_domain: String,
+    #[serde(default)]
+    pub model_used: String,
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub common_name: Option<String>,
+    #[serde(default)]
+    pub confidence: Option<f32>,
+    #[serde(default)]
+    pub is_uncertain: bool,
+    #[serde(default)]
+    pub is_unsupported: bool,
+    #[serde(default)]
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SessionAnalysisContext {
     #[serde(default)]
     pub routing_mode: Option<String>,
@@ -53,6 +77,8 @@ pub struct SessionAnalysisContext {
     pub previous_intent: Option<String>,
     #[serde(default)]
     pub uploaded_images: Vec<UploadedImageRef>,
+    #[serde(default)]
+    pub last_image_analyses: Vec<StoredImageFinding>,
     #[serde(default)]
     pub predicted_plant: Option<String>,
     #[serde(default)]
@@ -249,6 +275,77 @@ impl Database {
         .await?;
         sqlx::query(
             "CREATE INDEX IF NOT EXISTS idx_symptom_ayur_sym_id ON symptom_ayurvedic_indications(symptom_id)",
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS botanical_rag_profiles (
+                scientific_name_key TEXT PRIMARY KEY,
+                common_name TEXT NOT NULL DEFAULT '',
+                profile_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS rag_knowledge_chunks (
+                chunk_id TEXT PRIMARY KEY,
+                entity_key TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source_url TEXT,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_rag_chunks_entity ON rag_knowledge_chunks (entity_key);",
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS saved_reports (
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                report_json TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                profile_id TEXT PRIMARY KEY,
+                profile_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS research_query_cache (
+                query_key TEXT PRIMARY KEY,
+                articles_json TEXT NOT NULL,
+                cached_at TEXT NOT NULL
+            );
+            "#,
         )
         .execute(&self.pool)
         .await?;
@@ -654,5 +751,281 @@ impl Database {
             source: r.get("source"),
             verification_status: r.get("verification_status"),
         }))
+    }
+
+    pub async fn upsert_botanical_rag_profile(
+        &self,
+        scientific_name_key: &str,
+        common_name: &str,
+        profile_json: &serde_json::Value,
+    ) -> Result<(), sqlx::Error> {
+        let key = scientific_name_key.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return Ok(());
+        }
+        let now = Utc::now().to_rfc3339();
+        let json_str = serde_json::to_string(profile_json).unwrap_or_default();
+        sqlx::query(
+            r#"
+            INSERT INTO botanical_rag_profiles (scientific_name_key, common_name, profile_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(scientific_name_key) DO UPDATE SET
+                common_name = excluded.common_name,
+                profile_json = excluded.profile_json,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(&key)
+        .bind(common_name.trim())
+        .bind(&json_str)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn get_botanical_rag_profile(
+        &self,
+        name_or_common: &str,
+    ) -> Result<Option<serde_json::Value>, sqlx::Error> {
+        let key = name_or_common.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return Ok(None);
+        }
+        let row = sqlx::query(
+            "SELECT profile_json FROM botanical_rag_profiles WHERE scientific_name_key = ? OR LOWER(common_name) = ? LIMIT 1",
+        )
+        .bind(&key)
+        .bind(&key)
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let raw: String = r.get("profile_json");
+        Ok(serde_json::from_str(&raw).ok())
+    }
+
+    pub async fn upsert_rag_chunks(
+        &self,
+        chunks: &[(String, String, String, String, String, Option<String>)],
+    ) -> Result<(), sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        for (chunk_id, entity_key, source_type, title, content, source_url) in chunks {
+            sqlx::query(
+                r#"
+                INSERT INTO rag_knowledge_chunks (chunk_id, entity_key, source_type, title, content, source_url, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(chunk_id) DO UPDATE SET
+                    content = excluded.content,
+                    source_url = excluded.source_url,
+                    updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(chunk_id)
+            .bind(entity_key.to_ascii_lowercase())
+            .bind(source_type)
+            .bind(title)
+            .bind(content)
+            .bind(source_url.as_deref())
+            .bind(&now)
+            .execute(&self.pool)
+            .await?;
+        }
+        Ok(())
+    }
+
+    pub async fn fetch_rag_chunks_for_entity(
+        &self,
+        entity_hint: &str,
+        limit: i64,
+    ) -> Result<Vec<(String, String, String, String, Option<String>)>, sqlx::Error> {
+        let pat = format!("%{}%", entity_hint.trim().to_ascii_lowercase());
+        let rows = sqlx::query(
+            r#"
+            SELECT chunk_id, source_type, title, content, source_url
+            FROM rag_knowledge_chunks
+            WHERE LOWER(entity_key) LIKE ? OR LOWER(title) LIKE ? OR LOWER(content) LIKE ?
+            ORDER BY updated_at DESC
+            LIMIT ?
+            "#,
+        )
+        .bind(&pat)
+        .bind(&pat)
+        .bind(&pat)
+        .bind(limit.max(1))
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| {
+                (
+                    r.get::<String, _>("chunk_id"),
+                    r.get::<String, _>("source_type"),
+                    r.get::<String, _>("title"),
+                    r.get::<String, _>("content"),
+                    r.get::<Option<String>, _>("source_url"),
+                )
+            })
+            .collect())
+    }
+
+    pub async fn list_saved_reports(&self) -> Result<Vec<serde_json::Value>, sqlx::Error> {
+        let rows = sqlx::query(
+            "SELECT id, created_at, report_json FROM saved_reports ORDER BY created_at DESC LIMIT 200",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in rows {
+            let id: String = r.get("id");
+            let created_at: String = r.get("created_at");
+            let raw: String = r.get("report_json");
+            if let Ok(mut val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(obj) = val.as_object_mut() {
+                    obj.insert("id".into(), serde_json::Value::String(id));
+                    obj.entry("createdAt".to_string())
+                        .or_insert_with(|| serde_json::Value::String(created_at));
+                }
+                out.push(val);
+            }
+        }
+        Ok(out)
+    }
+
+    pub async fn save_report(
+        &self,
+        mut report: serde_json::Value,
+    ) -> Result<serde_json::Value, sqlx::Error> {
+        let id = report
+            .get("id")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| format!("rep_{}", &Uuid::new_v4().simple().to_string()[..12]));
+        let created_at = report
+            .get("createdAt")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| Utc::now().to_rfc3339());
+        if let Some(obj) = report.as_object_mut() {
+            obj.insert("id".into(), serde_json::Value::String(id.clone()));
+            obj.insert(
+                "createdAt".into(),
+                serde_json::Value::String(created_at.clone()),
+            );
+        }
+        let raw = serde_json::to_string(&report).unwrap_or_else(|_| "{}".into());
+        sqlx::query(
+            r#"
+            INSERT INTO saved_reports (id, created_at, report_json)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET report_json = excluded.report_json
+            "#,
+        )
+        .bind(&id)
+        .bind(&created_at)
+        .bind(&raw)
+        .execute(&self.pool)
+        .await?;
+        Ok(report)
+    }
+
+    pub async fn delete_saved_report(&self, id: &str) -> Result<bool, sqlx::Error> {
+        let res = sqlx::query("DELETE FROM saved_reports WHERE id = ?")
+            .bind(id.trim())
+            .execute(&self.pool)
+            .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
+    pub async fn get_user_profile(
+        &self,
+        profile_id: &str,
+    ) -> Result<Option<serde_json::Value>, sqlx::Error> {
+        let row = sqlx::query("SELECT profile_json FROM user_profiles WHERE profile_id = ?")
+            .bind(profile_id.trim())
+            .fetch_optional(&self.pool)
+            .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let raw: String = r.get("profile_json");
+        Ok(serde_json::from_str(&raw).ok())
+    }
+
+    pub async fn upsert_user_profile(
+        &self,
+        profile_id: &str,
+        profile: &serde_json::Value,
+    ) -> Result<serde_json::Value, sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        let raw = serde_json::to_string(profile).unwrap_or_else(|_| "{}".into());
+        sqlx::query(
+            r#"
+            INSERT INTO user_profiles (profile_id, profile_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(profile_id) DO UPDATE SET
+                profile_json = excluded.profile_json,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(profile_id.trim())
+        .bind(&raw)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(profile.clone())
+    }
+
+    pub async fn get_cached_research(
+        &self,
+        query_key: &str,
+        max_age_hours: i64,
+    ) -> Result<Option<String>, sqlx::Error> {
+        let row = sqlx::query(
+            "SELECT articles_json, cached_at FROM research_query_cache WHERE query_key = ?",
+        )
+        .bind(query_key.trim())
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(r) = row else {
+            return Ok(None);
+        };
+        let cached_at: String = r.get("cached_at");
+        if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&cached_at) {
+            let age = Utc::now().signed_duration_since(dt.with_timezone(&Utc));
+            if age.num_hours() <= max_age_hours {
+                let raw: String = r.get("articles_json");
+                return Ok(Some(raw));
+            }
+        }
+        Ok(None)
+    }
+
+    pub async fn upsert_cached_research(
+        &self,
+        query_key: &str,
+        articles_json: &str,
+    ) -> Result<(), sqlx::Error> {
+        let now = Utc::now().to_rfc3339();
+        sqlx::query(
+            r#"
+            INSERT INTO research_query_cache (query_key, articles_json, cached_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(query_key) DO UPDATE SET
+                articles_json = excluded.articles_json,
+                cached_at = excluded.cached_at
+            "#,
+        )
+        .bind(query_key.trim())
+        .bind(articles_json)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 }

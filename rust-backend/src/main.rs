@@ -14,7 +14,10 @@ async fn main() {
 
     let cfg = AppConfig::from_env();
     let addr = format!("{}:{}", cfg.host, cfg.port);
-    tracing::info!("Loading datasets and ONNX models from {}", cfg.project_root.display());
+    tracing::info!(
+        "Loading datasets and ONNX models from {}",
+        cfg.project_root.display()
+    );
 
     let state = build_app_state(cfg, false, true).await;
     tracing::info!(

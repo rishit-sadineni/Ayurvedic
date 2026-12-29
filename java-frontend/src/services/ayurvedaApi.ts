@@ -12,13 +12,14 @@ export const ayurvedaApi = {
   checkHealth: () =>
     apiRequest<{ status: string; version?: string }>('/health', { timeoutMs: 2500 }),
 
-  identifyPlant: (file: File) => {
+  identifyPlant: (file: File, language?: string) => {
     const formData = new FormData();
     formData.append('image', file);
+    if (language) formData.append('language', language);
     return apiRequest<PlantIdentificationResult>('/plants/identify', {
       method: 'POST',
       body: formData,
-      timeoutMs: 15000,
+      timeoutMs: 30000,
     });
   },
 
@@ -27,29 +28,34 @@ export const ayurvedaApi = {
     duration: string;
     severity: string;
     observations: string;
+    language?: string;
   }) =>
     apiRequest<SymptomAnalysisResult>('/symptoms/analyze', {
       method: 'POST',
       body: JSON.stringify(payload),
-      timeoutMs: 12000,
+      timeoutMs: 25000,
     }),
 
-  runAiAnalysis: (payload: { query: string; context?: string }) =>
+  runAiAnalysis: (payload: { query: string; context?: string; language?: string }) =>
     apiRequest<AIAnalysisResult>('/ai/analyze', {
       method: 'POST',
       body: JSON.stringify(payload),
-      timeoutMs: 15000,
+      timeoutMs: 30000,
     }),
 
   sendChatMessage: (payload: {
     message: string;
     history: { role: 'user' | 'assistant'; content: string }[];
+    conversation_id?: string;
+    language?: string;
   }) =>
-    apiRequest<{ reply: string }>('/chat', {
+    apiRequest<{ reply: string; conversation_id?: string }>('/chat', {
       method: 'POST',
       body: JSON.stringify(payload),
-      timeoutMs: 15000,
+      timeoutMs: 30000,
     }),
+
+  getProfile: () => apiRequest<UserProfile>('/user/profile'),
 
   getKnowledgeBase: () => apiRequest<AyurvedicPlant[]>('/knowledge-base'),
 

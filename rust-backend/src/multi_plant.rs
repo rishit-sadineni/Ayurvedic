@@ -411,7 +411,9 @@ pub fn detect_multi_plant_regions(
             let key = sci.to_ascii_lowercase();
             let replace = best_by_species
                 .get(&key)
-                .map(|(_, _, prev)| det.confidence_score.unwrap_or(0.0) > prev.confidence_score.unwrap_or(0.0))
+                .map(|(_, _, prev)| {
+                    det.confidence_score.unwrap_or(0.0) > prev.confidence_score.unwrap_or(0.0)
+                })
                 .unwrap_or(true);
             if replace {
                 best_by_species.insert(key, (from_ccl, pscore, det));
@@ -421,7 +423,8 @@ pub fn detect_multi_plant_regions(
         }
     }
 
-    let mut confirmed: Vec<DetectedPlantRegion> = best_by_species.into_values().map(|(_, _, d)| d).collect();
+    let mut confirmed: Vec<DetectedPlantRegion> =
+        best_by_species.into_values().map(|(_, _, d)| d).collect();
     confirmed.sort_by(|a, b| {
         let row_a = (a.bbox_normalized[1] * 3.0).round() as i32;
         let row_b = (b.bbox_normalized[1] * 3.0).round() as i32;
@@ -437,7 +440,9 @@ pub fn detect_multi_plant_regions(
         let overlaps_confirmed = final_list
             .iter()
             .any(|c| bbox_iou(c.bbox_normalized, u.bbox_normalized) > 0.15);
-        if !overlaps_confirmed && (confirmed.len() >= 2 || (from_ccl && pscore >= 0.85 && whole_top_conf < 0.72)) {
+        if !overlaps_confirmed
+            && (confirmed.len() >= 2 || (from_ccl && pscore >= 0.85 && whole_top_conf < 0.72))
+        {
             final_list.push(u);
         }
     }

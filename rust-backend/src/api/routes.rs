@@ -10,7 +10,7 @@ use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State}
 use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use futures_core::Stream;
 use serde::Deserialize;
@@ -18,15 +18,22 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use crate::api::schemas::{
-    ChatAnalysisResponse, ChatJsonRequest, HealthResponse, ResearchRequest, ResearchResponse,
+use crate::api::adapters::{
+    desktop_ai_analyze, desktop_analyze_symptoms, desktop_chat, desktop_delete_report_path,
+    desktop_delete_report_query, desktop_get_profile, desktop_identify_plant,
+    desktop_knowledge_base, desktop_list_reports, desktop_logout, desktop_put_profile,
+    desktop_save_report, mobile_analyze_multimodal, mobile_analyze_plant, mobile_analyze_skin,
+    mobile_analyze_symptoms, mobile_get_plant, mobile_health, mobile_list_plants,
 };
+use crate::api::schemas::{ChatAnalysisResponse, ChatJsonRequest, HealthResponse};
 use crate::api::symptoms::{
     classify_symptoms_handler, get_symptom_ayurvedic_indications, get_symptom_by_id,
     get_symptom_conditions, get_symptom_translations, list_symptoms, search_symptoms,
 };
 use crate::logging::{read_logs_for_request, read_recent_logs};
-use crate::orchestrator::{Orchestrator, OrchestratorError, StreamProgressEvent};
+use crate::orchestrator::{
+    Orchestrator, OrchestratorError, StreamProgressEvent, UploadedRawImage, MAX_MULTI_IMAGES,
+};
 
 pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
     Router::new()
@@ -42,8 +49,12 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/chat/history", get(chat_history))
         .route("/api/v1/chat/reset", post(chat_reset))
         .route("/api/v1/analyze", post(analyze_multipart))
-        .route("/api/v1/research", post(external_research))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
+        .route("/api/v1/knowledge/search", get(knowledge_search))
+        .route(
+            "/api/v1/knowledge/formulations",
+            get(knowledge_formulations),
+        )
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
         .route("/api/v1/symptoms", get(list_symptoms))
         .route("/api/v1/symptoms/search", get(search_symptoms))
@@ -67,7 +78,34 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/logs/recent", get(logs_recent))
         .route("/api/v1/logs/errors", get(logs_errors))
         .route("/api/v1/logs/{request_id}", get(logs_by_request))
-        .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
+        // Mobile & shared `/api/*` compatibility routes
+        .route("/api/health", get(mobile_health))
+        .route("/api/plants", get(mobile_list_plants))
+        .route("/api/plants/{id}", get(mobile_get_plant))
+        .route("/api/analyze/plant", post(mobile_analyze_plant))
+        .route("/api/analyze/skin", post(mobile_analyze_skin))
+        .route("/api/analyze/multimodal", post(mobile_analyze_multimodal))
+        .route("/api/analyze/symptoms", post(mobile_analyze_symptoms))
+        .route("/api/recommendations", post(mobile_analyze_symptoms))
+        // Desktop (`java-frontend`) compatibility routes backed by SQLite + A1-A6 Orchestrator
+        .route("/api/plants/identify", post(desktop_identify_plant))
+        .route("/api/symptoms/analyze", post(desktop_analyze_symptoms))
+        .route("/api/ai/analyze", post(desktop_ai_analyze))
+        .route("/api/chat", post(desktop_chat))
+        .route("/api/knowledge-base", get(desktop_knowledge_base))
+        .route(
+            "/api/reports",
+            get(desktop_list_reports)
+                .post(desktop_save_report)
+                .delete(desktop_delete_report_query),
+        )
+        .route("/api/reports/{id}", delete(desktop_delete_report_path))
+        .route(
+            "/api/user/profile",
+            get(desktop_get_profile).put(desktop_put_profile),
+        )
+        .route("/api/auth/logout", post(desktop_logout))
+        .layer(DefaultBodyLimit::max(45 * 1024 * 1024))
         .with_state(state)
 }
 
@@ -97,7 +135,6 @@ async fn serve_docs_info() -> Json<Value> {
             "GET  /api/v1/chat/history?conversation_id=...",
             "POST /api/v1/chat/reset?conversation_id=...",
             "POST /api/v1/analyze (multipart/form-data)",
-            "POST /api/v1/research (application/json)",
             "GET  /api/v1/knowledge/leaf-catalog",
             "GET  /api/v1/knowledge/sample-leaf/{filename}",
             "GET  /api/v1/symptoms",
@@ -115,26 +152,13 @@ async fn serve_docs_info() -> Json<Value> {
     }))
 }
 
-fn honest_llm_status() -> Value {
-    json!({
-        "configured": false,
-        "enabled": false,
-        "operational": false,
-        "provider": "none",
-        "model": Value::Null,
-        "deterministic_local_qa": true,
-        "web_search_fallback": true,
-        "fallback_mode": "deterministic_local_qa + web_search",
-        "message": "No external LLM provider is configured, enabled, or operational. Deterministic local Q&A, botanical/symptom catalogs, and public web search fallback remain active."
-    })
-}
-
 async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".into(),
         backend: "rust-axum".into(),
         service: "Ayurvedic AI & Botanical Decision-Support Assistant (Rust)".into(),
         models_ready: json!({
+            "plant_domain_net": orch.domain_engine.is_some(),
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
             "skin_densenet201_onnx": orch.skin_engine.is_some(),
             "local_ood_vision": orch.bioclip_engine.is_some(),
@@ -145,45 +169,28 @@ async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthRespo
             "symptom_records": orch.kb.symptoms.len(),
             "multilingual_symptoms": orch.kb.symptom_catalog.len(),
         }),
-        llm_status: honest_llm_status(),
+        llm_status: serde_json::to_value(orch.gemini_client.status()).unwrap_or(Value::Null),
     })
 }
 
-async fn llm_status() -> Json<Value> {
-    Json(honest_llm_status())
+async fn llm_status(State(orch): State<Arc<Orchestrator>>) -> Json<Value> {
+    Json(serde_json::to_value(orch.gemini_client.status()).unwrap_or(Value::Null))
 }
 
 async fn tools_status() -> Json<Value> {
     Json(json!({
-        "tools": [
-            {
-                "name": "web_search",
-                "category": "web_search",
-                "python_accessible": false,
-                "rust_native": true,
-                "execution_mode": "real_local",
-                "is_mock": false,
-                "purpose": "Public DuckDuckGo HTML & Wikipedia API search via Reqwest."
-            },
-            {
-                "name": "website_reader",
-                "category": "website_extraction",
-                "python_accessible": false,
-                "rust_native": true,
-                "execution_mode": "real_local",
-                "is_mock": false,
-                "purpose": "SSRF-protected public webpage retrieval and HTML text extraction via Reqwest & Scraper."
-            }
-        ],
+        "tools": [],
+        "web_search_enabled": false,
+        "local_rag_enabled": true,
         "summary": {
-            "total": 2,
-            "real_local": 2,
+            "total": 0,
+            "real_local": 0,
             "unavailable_or_mock": 0
         }
     }))
 }
 
-fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
+pub(crate) fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
     match err {
         OrchestratorError::Validation(msg) => (
             StatusCode::BAD_REQUEST,
@@ -208,24 +215,33 @@ fn map_orch_error(err: OrchestratorError) -> (StatusCode, Json<Value>) {
     }
 }
 
-struct ParsedMultipart {
-    plant_bytes: Option<Vec<u8>>,
-    plant_filename: Option<String>,
-    plant_ct: Option<String>,
-    skin_bytes: Option<Vec<u8>>,
-    skin_filename: Option<String>,
-    skin_ct: Option<String>,
-    text: Option<String>,
-    context_json: Option<Value>,
-    conversation_id: Option<String>,
-    client_request_id: Option<String>,
-    use_web_search: bool,
+pub(crate) struct ParsedMultipart {
+    pub(crate) generic_images: Vec<UploadedRawImage>,
+    pub(crate) plant_bytes: Option<Vec<u8>>,
+    pub(crate) plant_filename: Option<String>,
+    pub(crate) plant_ct: Option<String>,
+    pub(crate) skin_bytes: Option<Vec<u8>>,
+    pub(crate) skin_filename: Option<String>,
+    pub(crate) skin_ct: Option<String>,
+    pub(crate) text: Option<String>,
+    pub(crate) context_json: Option<Value>,
+    pub(crate) conversation_id: Option<String>,
+    pub(crate) client_request_id: Option<String>,
 }
 
 async fn extract_multipart_fields(
-    mut multipart: Multipart,
+    multipart: Multipart,
 ) -> Result<ParsedMultipart, (StatusCode, Json<Value>)> {
+    extract_multipart_fields_with_role(multipart, "auto").await
+}
+
+pub(crate) async fn extract_multipart_fields_with_role(
+    mut multipart: Multipart,
+    default_file_role: &str,
+) -> Result<ParsedMultipart, (StatusCode, Json<Value>)> {
+    let mut language: Option<String> = None;
     let mut out = ParsedMultipart {
+        generic_images: Vec::new(),
         plant_bytes: None,
         plant_filename: None,
         plant_ct: None,
@@ -236,7 +252,6 @@ async fn extract_multipart_fields(
         context_json: None,
         conversation_id: None,
         client_request_id: None,
-        use_web_search: false,
     };
 
     loop {
@@ -255,9 +270,48 @@ async fn extract_multipart_fields(
                 ));
             }
         };
-        let name = field.name().unwrap_or("").to_string();
-        match name.as_str() {
-            "plant_image" => {
+        let raw_name = field.name().unwrap_or("").to_string();
+        let resolved_name = if matches!(raw_name.as_str(), "image" | "file" | "photo") {
+            match default_file_role {
+                "plant" => "plant_image",
+                "skin" => "skin_image",
+                _ => raw_name.as_str(),
+            }
+        } else {
+            raw_name.as_str()
+        };
+        match resolved_name {
+            "image" | "images" | "file" | "files" | "photo" => {
+                let fname = field.file_name().map(|s| s.to_string());
+                let ctype = field.content_type().map(|s| s.to_string());
+                let bytes = field.bytes().await.map_err(|e| {
+                    let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                        StatusCode::PAYLOAD_TOO_LARGE
+                    } else {
+                        StatusCode::BAD_REQUEST
+                    };
+                    (
+                        code,
+                        Json(json!({"detail": {"message": format!("Invalid image upload: {e}")}})),
+                    )
+                })?;
+                if !bytes.is_empty() {
+                    if out.generic_images.len() >= MAX_MULTI_IMAGES {
+                        return Err((
+                            StatusCode::BAD_REQUEST,
+                            Json(
+                                json!({"detail": {"error": "validation_error", "message": format!("A maximum of {MAX_MULTI_IMAGES} images may be uploaded in a single message.")}}),
+                            ),
+                        ));
+                    }
+                    out.generic_images.push(UploadedRawImage {
+                        bytes: bytes.to_vec(),
+                        filename: fname,
+                        content_type: ctype,
+                    });
+                }
+            }
+            "plant_image" | "leafImage" | "leaf_image" => {
                 out.plant_filename = field.file_name().map(|s| s.to_string());
                 out.plant_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
@@ -272,7 +326,7 @@ async fn extract_multipart_fields(
                     out.plant_bytes = Some(bytes.to_vec());
                 }
             }
-            "skin_image" => {
+            "skin_image" | "skinImage" => {
                 out.skin_filename = field.file_name().map(|s| s.to_string());
                 out.skin_ct = field.content_type().map(|s| s.to_string());
                 let bytes = field.bytes().await.map_err(|e| {
@@ -287,10 +341,18 @@ async fn extract_multipart_fields(
                     out.skin_bytes = Some(bytes.to_vec());
                 }
             }
-            "message" | "symptoms_text" | "symptom_text" => {
+            "message" | "symptoms_text" | "symptom_text" | "symptomText" | "text" => {
                 if let Ok(val) = field.text().await {
                     if !val.trim().is_empty() {
                         out.text = Some(val);
+                    }
+                }
+            }
+            "language" => {
+                if let Ok(val) = field.text().await {
+                    let t = val.trim();
+                    if !t.is_empty() && !t.eq_ignore_ascii_case("auto") {
+                        language = Some(t.to_string());
                     }
                 }
             }
@@ -322,14 +384,17 @@ async fn extract_multipart_fields(
                     }
                 }
             }
-            "use_web_search" => {
-                if let Ok(val) = field.text().await {
-                    out.use_web_search =
-                        val.trim().eq_ignore_ascii_case("true") || val.trim() == "1";
-                }
-            }
             _ => {}
         }
+    }
+
+    if let Some(lang) = language {
+        let mut obj = match out.context_json.take() {
+            Some(Value::Object(m)) => m,
+            _ => serde_json::Map::new(),
+        };
+        obj.insert("preferred_language".into(), Value::String(lang));
+        out.context_json = Some(Value::Object(obj));
     }
 
     Ok(out)
@@ -347,7 +412,8 @@ async fn parse_multipart_and_run(
     let cancel_flag = orch.register_execution(&req_key);
 
     let res = orch
-        .run_analysis_streamable(
+        .run_analysis_multi_universal(
+            mp.generic_images,
             mp.plant_bytes,
             mp.plant_filename,
             mp.plant_ct,
@@ -356,7 +422,6 @@ async fn parse_multipart_and_run(
             mp.skin_ct,
             mp.text,
             mp.context_json,
-            mp.use_web_search,
             mp.conversation_id,
             Some(req_key.clone()),
             Some(cancel_flag),
@@ -417,7 +482,8 @@ async fn chat_stream(
 
     tokio::spawn(async move {
         let res = orch_bg
-            .run_analysis_streamable(
+            .run_analysis_multi_universal(
+                mp.generic_images,
                 mp.plant_bytes,
                 mp.plant_filename,
                 mp.plant_ct,
@@ -426,7 +492,6 @@ async fn chat_stream(
                 mp.skin_ct,
                 mp.text,
                 mp.context_json,
-                mp.use_web_search,
                 mp.conversation_id,
                 Some(req_bg.clone()),
                 Some(flag_bg),
@@ -522,7 +587,6 @@ async fn chat_json(
         None,
         None,
         Some(payload.message),
-        payload.use_web_search,
         payload.conversation_id,
     )
     .await
@@ -588,16 +652,6 @@ async fn chat_reset(
     Json(json!({"cleared": true, "conversation_id": q.conversation_id}))
 }
 
-async fn external_research(
-    State(orch): State<Arc<Orchestrator>>,
-    Json(payload): Json<ResearchRequest>,
-) -> Result<Json<ResearchResponse>, (StatusCode, Json<Value>)> {
-    orch.run_external_research(payload.url.as_deref(), payload.query.as_deref())
-        .await
-        .map(Json)
-        .map_err(map_orch_error)
-}
-
 #[derive(Deserialize)]
 struct LeafQuery {
     q: Option<String>,
@@ -622,10 +676,74 @@ async fn leaf_catalog(
             "dataset_pulled": !orch.kb.species.is_empty(),
             "species_count": orch.kb.species.len(),
             "leaf_image_metadata_count": orch.kb.unique_leaf_count,
+            "formulations_count": orch.kb.formulations.len(),
             "bioclip_live_inference_ready": orch.bioclip_engine.is_some(),
         },
         "image_match": image_match,
         "species_matches": species_matches,
+    }))
+}
+
+#[derive(Deserialize)]
+struct KnowledgeSearchQuery {
+    q: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_search(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<KnowledgeSearchQuery>,
+) -> Json<Value> {
+    let q = params.q.as_deref().unwrap_or("");
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let res = orch.kb.search_knowledge(q, limit);
+    Json(serde_json::to_value(res).unwrap_or_else(|_| json!({"query": q})))
+}
+
+#[derive(Deserialize)]
+struct FormulationQuery {
+    q: Option<String>,
+    plant: Option<String>,
+    condition: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_formulations(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<FormulationQuery>,
+) -> Json<Value> {
+    let plants: Vec<String> = params
+        .plant
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let conds: Vec<String> = params
+        .condition
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let matched = orch
+        .kb
+        .lookup_formulations(&plants, &conds, params.q.as_deref(), limit);
+    let list = if matched.is_empty()
+        && plants.is_empty()
+        && conds.is_empty()
+        && params.q.as_deref().map(str::trim).unwrap_or("").is_empty()
+    {
+        orch.kb.formulations.iter().take(limit).cloned().collect()
+    } else {
+        matched
+    };
+    let dosages = orch.kb.extract_dosage_references(&plants, &list);
+    Json(json!({
+        "total_catalog_formulations": orch.kb.formulations.len(),
+        "formulations": list,
+        "dosage_references": dosages,
     }))
 }
 

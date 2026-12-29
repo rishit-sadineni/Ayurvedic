@@ -530,13 +530,6 @@
     }
     .addBtn:hover { background: var(--dsw-alias-interactive-bg-hover-solid); }
 
-    .webPill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-      border-radius: 999px; background: var(--dsw-specific-selector); border: 0.5px solid var(--dsw-alias-border-l2);
-      font-size: 12.5px; color: var(--dsw-alias-label-secondary); cursor: pointer; user-select: none;
-    }
-    .webPill input { accent-color: var(--dsw-alias-state-business-primary); margin: 0; }
-
     .sendBtn {
       display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: none; border-radius: 999px;
       background: var(--dsw-alias-button-info-fill); color: var(--dsw-alias-label-on-color); cursor: pointer;
@@ -608,11 +601,8 @@
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path vector-effect="non-scaling-stroke" d="M8 2V14" stroke="currentColor"></path><path vector-effect="non-scaling-stroke" d="M2 8H14" stroke="currentColor"></path></svg>
                   </button>
                   <div id="attachMenu" class="menuSurface" hidden>
-                    <button type="button" class="menuRow" data-attach-target="plant">
-                      <span>Attach leaf / plant photo</span>
-                    </button>
-                    <button type="button" class="menuRow" data-attach-target="skin">
-                      <span>Attach skin condition photo</span>
+                    <button type="button" class="menuRow" data-attach-target="image">
+                      <span>Attach Image</span>
                     </button>
                     <div id="sampleMenuContainer" hidden>
                       <div class="menuDivider"></div>
@@ -620,9 +610,7 @@
                       <div id="sampleMenuList"></div>
                     </div>
                   </div>
-                  <input type="file" id="plantFileInput" accept="image/*" hidden />
-                  <input type="file" id="skinFileInput" accept="image/*" hidden />
-                  <label class="webPill"><input type="checkbox" id="webSearchCheck" /> Web Search</label>
+                  <input type="file" id="universalImageInput" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden />
                 </div>
                 <div class="trailing">
                   <button type="button" id="sendBtn" class="sendBtn" aria-label="Send" disabled></button>
@@ -851,23 +839,61 @@
         const topCands = (plant.candidate_plants || []).slice(0, 3)
           .map(c => '<li><strong>' + escapeHtml(c.botanical_name) + '</strong>' + (c.common_name ? ' (' + escapeHtml(c.common_name) + ')' : '') + ' — ' + (Number(c.confidence || 0) * 100).toFixed(1) + '%</li>')
           .join('');
+        const owProfile = (knowledge && Array.isArray(knowledge.open_world_profiles) && knowledge.open_world_profiles[0]) || null;
         const heading = plant.predicted_botanical_name
           ? (plant.predicted_botanical_name + (plant.predicted_common_name ? ' (' + plant.predicted_common_name + ')' : ''))
           : ((ood && ood.identification_result) || plant.predicted_common_name || 'Plant Outside 391-Species Catalog');
+        const isOpenWorld = ood && typeof ood.dataset_status === 'string' && ood.dataset_status.indexOf('outside') !== -1;
+        const pillLabel = isOpenWorld
+          ? ('Open-World Plant' + (plant.confidence_score != null ? ' · ' + confPct : ''))
+          : (confPct + ' confidence');
+        const famOut = ld.botanical_family || (owProfile && owProfile.family) || '';
+        const genusOut = ld.genus || (owProfile && owProfile.genus) || '';
+        const growthOut = ld.growth_form || ld.taxonomic_group || (owProfile && owProfile.growth_form) || '';
+        const distOut = (owProfile && Array.isArray(owProfile.geographic_distribution) && owProfile.geographic_distribution.length)
+          ? owProfile.geographic_distribution.slice(0, 6).join(', ')
+          : '';
+        const commonOut = (owProfile && Array.isArray(owProfile.common_names) && owProfile.common_names.length)
+          ? owProfile.common_names.slice(0, 4).join(', ')
+          : '';
         return '<div class="result-card plant"><div class="result-card-title"><span>Plant Identification: ' +
           escapeHtml(heading) +
           '</span><span class="conf-pill ' + (plant.is_uncertain ? 'warn' : '') + '">' +
-          escapeHtml(ood && ood.dataset_status === 'outside_or_uncertain_391_species_catalog' ? 'Open-set Plant' : (confPct + ' confidence')) +
+          escapeHtml(pillLabel) +
           '</span></div>' +
           '<div class="kv-grid">' +
-          (ld.botanical_family ? '<div><strong>Family:</strong> ' + escapeHtml(ld.botanical_family) + '</div>' : '') +
-          (ld.taxonomic_group ? '<div><strong>Broad Group:</strong> ' + escapeHtml(ld.taxonomic_group) + '</div>' : '') +
+          (famOut ? '<div><strong>Family:</strong> ' + escapeHtml(famOut) + '</div>' : '') +
+          (genusOut ? '<div><strong>Genus:</strong> ' + escapeHtml(genusOut) + '</div>' : '') +
+          (growthOut ? '<div><strong>Category / Group:</strong> ' + escapeHtml(growthOut) + '</div>' : '') +
+          (commonOut ? '<div><strong>Common Names:</strong> ' + escapeHtml(commonOut) + '</div>' : '') +
+          (distOut ? '<div><strong>Distribution:</strong> ' + escapeHtml(distOut) + '</div>' : '') +
           (ld.leaf_shape ? '<div><strong>Leaf Shape:</strong> ' + escapeHtml(ld.leaf_shape) + '</div>' : '') +
           (ld.leaf_margin ? '<div><strong>Leaf Margin:</strong> ' + escapeHtml(ld.leaf_margin) + '</div>' : '') +
           (ld.leaf_texture ? '<div><strong>Leaf Texture:</strong> ' + escapeHtml(ld.leaf_texture) + '</div>' : '') +
           (ld.medicinal_uses ? '<div><strong>Traditional Uses:</strong> ' + escapeHtml(ld.medicinal_uses) + '</div>' : '') +
           '</div>' + renderOodSummary(ood) +
-          (topCands ? '<div style="margin-top:6px;"><strong>Top 391-Species Candidates:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
+          (topCands ? '<div style="margin-top:6px;"><strong>Top 391-Species References:</strong><ul class="clean-list">' + topCands + '</ul></div>' : '') + '</div>';
+      }
+
+      function renderOpenWorldBotanicalCard(knowledge) {
+        if (!knowledge || !Array.isArray(knowledge.open_world_profiles) || !knowledge.open_world_profiles.length) return '';
+        const p = knowledge.open_world_profiles[0];
+        const title = p.scientific_name + (Array.isArray(p.common_names) && p.common_names[0] ? ' (' + p.common_names[0] + ')' : '');
+        const badge = p.in_391_catalog ? '391-Catalog + Hybrid RAG' : 'Open-World Botanical RAG';
+        return '<div class="result-card plant"><div class="result-card-title"><span>Botanical Profile: ' +
+          escapeHtml(title) + '</span><span class="conf-pill">' + escapeHtml(badge) + '</span></div>' +
+          '<div class="kv-grid">' +
+          (p.family ? '<div><strong>Family:</strong> ' + escapeHtml(p.family) + '</div>' : '') +
+          (p.genus ? '<div><strong>Genus:</strong> ' + escapeHtml(p.genus) + '</div>' : '') +
+          (p.order ? '<div><strong>Order:</strong> ' + escapeHtml(p.order) + '</div>' : '') +
+          (p.growth_form ? '<div><strong>Category:</strong> ' + escapeHtml(p.growth_form) + '</div>' : '') +
+          (Array.isArray(p.geographic_distribution) && p.geographic_distribution.length ? '<div><strong>Distribution:</strong> ' + escapeHtml(p.geographic_distribution.slice(0, 6).join(', ')) + '</div>' : '') +
+          (p.traditional_uses ? '<div><strong>Traditional Uses:</strong> ' + escapeHtml(p.traditional_uses) + '</div>' : '') +
+          (p.preparation_methods ? '<div><strong>Preparations:</strong> ' + escapeHtml(p.preparation_methods) + '</div>' : '') +
+          (p.traditional_routes_of_use ? '<div><strong>Routes of Use:</strong> ' + escapeHtml(p.traditional_routes_of_use) + '</div>' : '') +
+          '</div>' +
+          (p.contraindications_and_interactions ? '<div class="muted" style="margin-top:4px;"><strong>Contraindications &amp; Interactions:</strong> ' + escapeHtml(p.contraindications_and_interactions) + '</div>' : '') +
+          '</div>';
       }
 
       function renderSymptomCard(sym, knowledge) {
@@ -907,11 +933,35 @@
               (urgs ? '<div><strong>Urgency:</strong> ' + escapeHtml(urgs) + '</div>' : '') + '</div>';
           }
         }
-        const mapped = knowledge ? (knowledge.matched_records || []) : [];
-        if (mapped.length) {
+        const ayurConcepts = (knowledge && Array.isArray(knowledge.ayurvedic_concepts)) ? knowledge.ayurvedic_concepts : [];
+        if (ayurConcepts.length) {
+          html += '<div style="margin-top:8px;"><strong>Ayurvedic Perspective (Traditional Knowledge):</strong><ul class="clean-list">' +
+            ayurConcepts.map(c => '<li><strong>' + escapeHtml(c.clinical_name) + ':</strong> ' + escapeHtml(c.ayurvedic_concept) + ' <span class="muted">(' + escapeHtml(c.traditional_dosha_lens || '') + ')</span></li>').join('') +
+            '</ul></div>';
+        }
+        const perMap = (knowledge && Array.isArray(knowledge.per_plant_mappings)) ? knowledge.per_plant_mappings : [];
+        const mapped = (knowledge && Array.isArray(knowledge.matched_records)) ? knowledge.matched_records : [];
+        if (perMap.length) {
+          html += '<div style="margin-top:8px;"><strong>Relevant Medicinal Plants:</strong><ul class="clean-list">' +
+            perMap.slice(0, 4).map(p => {
+              const idTag = p.plant_id ? ' <code>' + escapeHtml(p.plant_id) + '</code>' : '';
+              const ayur = p.ayurvedic_name ? ' · Ayurvedic: ' + escapeHtml(p.ayurvedic_name) : '';
+              const tel = p.telugu_name ? ' · Telugu: ' + escapeHtml(p.telugu_name) : '';
+              const parts = (Array.isArray(p.plant_parts_used) && p.plant_parts_used.length) ? ' | Parts: ' + escapeHtml(p.plant_parts_used.join(', ')) : '';
+              const prep = p.preparation_methods ? ' | Prep: ' + escapeHtml(p.preparation_methods) : '';
+              const contra = p.contraindications ? ' | Contraindications: ' + escapeHtml(p.contraindications) : '';
+              const src = p.source_details ? ' <span class="muted">[' + escapeHtml(p.source_details) + ']</span>' : '';
+              return '<li><strong>' + escapeHtml(p.scientific_name || '') + '</strong> (' + escapeHtml(p.common_name || '') + ayur + tel + ')' + idTag + ' — ' + escapeHtml(p.traditional_uses || '') + parts + prep + contra + src + '</li>';
+            }).join('') +
+            '</ul></div>';
+        } else if (mapped.length) {
           html += '<div style="margin-top:6px;"><strong>Related Botanical References:</strong><ul class="clean-list">' +
             mapped.slice(0, 3).map(r => '<li><strong>' + escapeHtml(r.scientific_name) + '</strong> (' + escapeHtml(r.common_name || '') + ') — ' + escapeHtml(r.medicinal_uses || '') + '</li>').join('') +
             '</ul></div>';
+        }
+        const kSafety = (knowledge && Array.isArray(knowledge.safety_notices)) ? knowledge.safety_notices : [];
+        if (kSafety.length) {
+          html += '<div class="muted" style="margin-top:6px;"><strong>Safety Guidance:</strong> ' + escapeHtml(kSafety[0]) + '</div>';
         }
         return html + '</div>';
       }
@@ -926,9 +976,37 @@
         return '<div class="result-card sources"><div class="result-card-title"><span>Sources</span></div><ul class="clean-list">' + lis + '</ul></div>';
       }
 
+      function renderMultiImageCard(imageAnalyses) {
+        if (!Array.isArray(imageAnalyses) || imageAnalyses.length < 2) return '';
+        const itemsHtml = imageAnalyses.map(item => {
+          const confStr = item.confidence != null ? (Number(item.confidence) * 100).toFixed(1) + '%' : '';
+          const badge = item.is_unsupported
+            ? 'Unsupported / Rejected'
+            : (item.label ? (item.label + (confStr ? ' · ' + confStr : '')) : (item.is_uncertain ? 'Uncertain' : item.detected_domain));
+          const warnCls = (item.is_uncertain || item.is_unsupported) ? 'warn' : '';
+          return '<div class="multi-plant-item">' +
+            '<div class="result-card-title"><span>Image ' + escapeHtml(item.image_index) + ': ' + escapeHtml(item.filename || 'photo') + '</span>' +
+            '<span class="conf-pill ' + warnCls + '">' + escapeHtml(badge) + '</span></div>' +
+            '<div class="kv-grid">' +
+            '<div><strong>Domain:</strong> ' + escapeHtml(item.detected_domain || 'Unknown') + '</div>' +
+            '<div><strong>Model:</strong> ' + escapeHtml(item.model_used || 'Router') + '</div>' +
+            (item.common_name ? '<div><strong>Common Name:</strong> ' + escapeHtml(item.common_name) + '</div>' : '') +
+            (item.clinical_group ? '<div><strong>Clinical Group:</strong> ' + escapeHtml(item.clinical_group) + '</div>' : '') +
+            '</div>' +
+            (item.summary ? '<div class="muted" style="margin-top:4px;">' + escapeHtml(item.summary) + '</div>' : '') +
+            '</div>';
+        }).join('');
+        return '<div class="result-card plant"><div class="result-card-title"><span>Multi-Image Analysis (' +
+          imageAnalyses.length + ' images)</span><span class="conf-pill">BioCLIP 2.5 + DenseNet201</span></div>' +
+          '<div class="multi-plant-grid">' + itemsHtml + '</div></div>';
+      }
+
       /* App State & DOM */
       const STORAGE_CONV_KEY = 'ayurvedic_conversation_id';
       const STORAGE_THEME_KEY = 'dsh_theme';
+      const MAX_UPLOAD_IMAGES = 6;
+      const MAX_SINGLE_IMAGE_BYTES = 10 * 1024 * 1024;
+      const MAX_TOTAL_UPLOAD_BYTES = 24 * 1024 * 1024;
       const state = {
         conversationId: localStorage.getItem(STORAGE_CONV_KEY) || null,
         turns: [],
@@ -936,6 +1014,7 @@
         statusText: 'Analyzing...',
         activeRequestId: null,
         abortController: null,
+        imageFiles: [],
         plantFile: null,
         skinFile: null,
       };
@@ -948,11 +1027,9 @@
       const draftInput = document.getElementById('draftInput');
       const addBtn = document.getElementById('addBtn');
       const attachMenu = document.getElementById('attachMenu');
-      const plantFileInput = document.getElementById('plantFileInput');
-      const skinFileInput = document.getElementById('skinFileInput');
+      const universalImageInput = document.getElementById('universalImageInput');
       const sampleMenuContainer = document.getElementById('sampleMenuContainer');
       const sampleMenuList = document.getElementById('sampleMenuList');
-      const webSearchCheck = document.getElementById('webSearchCheck');
       const sendBtn = document.getElementById('sendBtn');
       const newChatBtn = document.getElementById('newChatBtn');
       const themeBtn = document.getElementById('themeBtn');
@@ -1042,8 +1119,15 @@
           aRoot.appendChild(mdDiv);
 
           const cardsHtml =
-            renderPlantCard(turn.plant_identification, turn.knowledge_mapping) +
-            renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping) +
+            (Array.isArray(turn.image_analyses) && turn.image_analyses.length >= 2
+              ? renderMultiImageCard(turn.image_analyses) +
+                ((turn.symptom_analysis || (turn.knowledge_mapping && turn.knowledge_mapping.matched_records && turn.knowledge_mapping.matched_records.length))
+                  ? renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping)
+                  : '')
+              : ((turn.plant_identification
+                  ? renderPlantCard(turn.plant_identification, turn.knowledge_mapping)
+                  : renderOpenWorldBotanicalCard(turn.knowledge_mapping)) +
+                renderSymptomCard(turn.symptom_analysis, turn.knowledge_mapping))) +
             renderSourcesCard(turn.sources) +
             ((turn.safety_notices && turn.safety_notices[0]) ? '<div class="safety-note">' + escapeHtml(turn.safety_notices[0]) + '</div>' : '');
           if (cardsHtml) {
@@ -1097,32 +1181,47 @@
         });
       });
 
+      function formatBytes(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+        return (n / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
       function renderAttachments() {
         attachmentRail.innerHTML = '';
-        const items = [];
-        if (state.plantFile) items.push({ kind: 'Leaf', key: 'plantFile', otherKey: 'skinFile', file: state.plantFile });
-        if (state.skinFile) items.push({ kind: 'Skin', key: 'skinFile', otherKey: 'plantFile', file: state.skinFile });
-        items.forEach(item => {
+        state.imageFiles.forEach((file, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'attachmentChip';
+          const img = document.createElement('img');
+          const url = URL.createObjectURL(file);
+          img.src = url;
+          img.onload = () => URL.revokeObjectURL(url);
+          const span = document.createElement('span');
+          const prefix = state.imageFiles.length > 1 ? ('Image ' + (idx + 1) + ': ') : '';
+          span.textContent = prefix + file.name + ' (' + formatBytes(file.size) + ')';
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'attachmentRemove';
+          rm.title = 'Remove image';
+          rm.textContent = '×';
+          rm.addEventListener('click', () => { state.imageFiles.splice(idx, 1); renderAttachments(); updateSendState(); });
+          chip.appendChild(img);
+          chip.appendChild(span);
+          chip.appendChild(rm);
+          attachmentRail.appendChild(chip);
+        });
+        const legacy = [];
+        if (state.plantFile) legacy.push({ kind: 'Leaf', key: 'plantFile', file: state.plantFile });
+        if (state.skinFile) legacy.push({ kind: 'Skin', key: 'skinFile', file: state.skinFile });
+        legacy.forEach(item => {
           const chip = document.createElement('div');
           chip.className = 'attachmentChip';
           const img = document.createElement('img');
           const url = URL.createObjectURL(item.file);
           img.src = url;
           img.onload = () => URL.revokeObjectURL(url);
-          const kindBtn = document.createElement('button');
-          kindBtn.type = 'button';
-          kindBtn.className = 'attachmentKindBtn';
-          kindBtn.textContent = item.kind;
-          kindBtn.title = 'Click to switch between Leaf and Skin upload';
-          kindBtn.addEventListener('click', () => {
-            const moved = state[item.key];
-            state[item.key] = state[item.otherKey] || null;
-            state[item.otherKey] = moved;
-            renderAttachments();
-            updateSendState();
-          });
           const span = document.createElement('span');
-          span.textContent = item.file.name;
+          span.textContent = item.kind + ': ' + item.file.name;
           const rm = document.createElement('button');
           rm.type = 'button';
           rm.className = 'attachmentRemove';
@@ -1130,7 +1229,6 @@
           rm.textContent = '×';
           rm.addEventListener('click', () => { state[item.key] = null; renderAttachments(); updateSendState(); });
           chip.appendChild(img);
-          chip.appendChild(kindBtn);
           chip.appendChild(span);
           chip.appendChild(rm);
           attachmentRail.appendChild(chip);
@@ -1173,15 +1271,36 @@
         });
       }
 
-      async function attachIncomingImage(blob, role, nameHint) {
-        if (!blob) return;
-        const file = await normalizeImageFileForBackend(blob, nameHint);
-        const targetRole = role || 'plant';
-        if (targetRole === 'skin') {
-          state.skinFile = file;
-        } else {
-          state.plantFile = file;
+      function showAttachmentWarning(msg) {
+        dockInfo.textContent = msg;
+        setTimeout(() => {
+          dockInfo.textContent = 'BioCLIP 2.5 + DenseNet201 · Multi-image upload (up to ' + MAX_UPLOAD_IMAGES + ' images) · Not for medical diagnosis';
+        }, 4500);
+      }
+
+      async function attachIncomingImages(blobsOrFiles) {
+        const list = Array.from(blobsOrFiles || []).filter(Boolean);
+        if (!list.length) return;
+        let currentTotal = state.imageFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+        for (const blob of list) {
+          if (state.imageFiles.length >= MAX_UPLOAD_IMAGES) {
+            showAttachmentWarning('Limit reached: maximum ' + MAX_UPLOAD_IMAGES + ' images per message.');
+            break;
+          }
+          if (blob.size > MAX_SINGLE_IMAGE_BYTES) {
+            showAttachmentWarning('Skipped "' + (blob.name || 'image') + '": exceeds 10 MB per-image limit.');
+            continue;
+          }
+          const file = await normalizeImageFileForBackend(blob, blob.name);
+          if (currentTotal + file.size > MAX_TOTAL_UPLOAD_BYTES) {
+            showAttachmentWarning('Skipped "' + file.name + '": total upload limit (24 MB) exceeded.');
+            continue;
+          }
+          currentTotal += file.size;
+          state.imageFiles.push(file);
         }
+        state.plantFile = null;
+        state.skinFile = null;
         renderAttachments();
         updateSendState();
       }
@@ -1229,6 +1348,7 @@
         if (sampleBtn) {
           attachMenu.hidden = true;
           addBtn.setAttribute('aria-expanded', 'false');
+          state.imageFiles = [];
           loadCoordinatedSample(sampleBtn.getAttribute('data-sample-id'));
           return;
         }
@@ -1236,8 +1356,7 @@
         if (!btn) return;
         attachMenu.hidden = true;
         addBtn.setAttribute('aria-expanded', 'false');
-        if (btn.getAttribute('data-attach-target') === 'plant') plantFileInput.click();
-        else skinFileInput.click();
+        universalImageInput.click();
       });
 
       fetch('/api/v1/samples').then(r => r.json()).then(d => {
@@ -1256,20 +1375,10 @@
         }
       }).catch(() => {});
 
-      plantFileInput.addEventListener('change', () => {
-        if (plantFileInput.files && plantFileInput.files[0]) {
-          state.plantFile = plantFileInput.files[0];
-          plantFileInput.value = '';
-          renderAttachments();
-          updateSendState();
-        }
-      });
-      skinFileInput.addEventListener('change', () => {
-        if (skinFileInput.files && skinFileInput.files[0]) {
-          state.skinFile = skinFileInput.files[0];
-          skinFileInput.value = '';
-          renderAttachments();
-          updateSendState();
+      universalImageInput.addEventListener('change', () => {
+        if (universalImageInput.files && universalImageInput.files.length) {
+          attachIncomingImages(universalImageInput.files);
+          universalImageInput.value = '';
         }
       });
 
@@ -1278,7 +1387,7 @@
         draftInput.style.height = Math.min(draftInput.scrollHeight, 336) + 'px';
       }
       function updateSendState() {
-        const hasContent = draftInput.value.trim().length > 0 || state.plantFile || state.skinFile;
+        const hasContent = draftInput.value.trim().length > 0 || state.imageFiles.length > 0 || state.plantFile || state.skinFile;
         sendBtn.disabled = !state.sending && !hasContent;
         sendBtn.setAttribute('data-sending', state.sending ? 'true' : 'false');
         sendBtn.setAttribute('aria-label', state.sending ? 'Stop analysis' : 'Send');
@@ -1305,35 +1414,34 @@
       draftInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          const hasContent = draftInput.value.trim().length > 0 || state.plantFile || state.skinFile;
+          const hasContent = draftInput.value.trim().length > 0 || state.imageFiles.length > 0 || state.plantFile || state.skinFile;
           if (!state.sending && hasContent) submitChat();
         }
       });
 
-      // Clipboard image copy-paste (Ctrl+V) from screenshots, browsers, or editors
+      // Clipboard image copy-paste (Ctrl+V) from screenshots, browsers, or editors (supports multi-file)
       document.addEventListener('paste', (e) => {
         const cd = e.clipboardData;
         if (!cd) return;
-        let imgBlob = null;
+        const pasted = [];
         if (cd.items) {
           for (const item of cd.items) {
             if (item.kind === 'file' && String(item.type || '').startsWith('image/')) {
-              imgBlob = item.getAsFile();
-              if (imgBlob) break;
+              const f = item.getAsFile();
+              if (f) pasted.push(new File([f], f.name || ('pasted-' + Date.now() + '.png'), { type: f.type || 'image/png' }));
             }
           }
         }
-        if (!imgBlob && cd.files && cd.files.length) {
+        if (!pasted.length && cd.files && cd.files.length) {
           for (const f of cd.files) {
             if (String(f.type || '').startsWith('image/')) {
-              imgBlob = f;
-              break;
+              pasted.push(f);
             }
           }
         }
-        if (imgBlob) {
+        if (pasted.length) {
           e.preventDefault();
-          attachIncomingImage(imgBlob, 'plant', imgBlob.name || ('pasted-' + Date.now() + '.png'));
+          attachIncomingImages(pasted);
         }
       });
 
@@ -1362,12 +1470,8 @@
           inputCardEl.classList.remove('dragOver');
           const files = e.dataTransfer && e.dataTransfer.files;
           if (!files || !files.length) return;
-          for (const f of files) {
-            if (String(f.type || '').startsWith('image/')) {
-              attachIncomingImage(f, 'plant', f.name);
-              break;
-            }
-          }
+          const dropped = Array.from(files).filter(f => String(f.type || '').startsWith('image/'));
+          if (dropped.length) attachIncomingImages(dropped);
         });
       }
 
@@ -1383,16 +1487,26 @@
 
       async function submitChat() {
         const text = draftInput.value.trim();
+        const imgFiles = state.imageFiles.slice();
         const pFile = state.plantFile;
         const sFile = state.skinFile;
-        if ((!text && !pFile && !sFile) || state.sending) return;
+        if ((!text && !imgFiles.length && !pFile && !sFile) || state.sending) return;
 
         const atts = [];
+        for (let i = 0; i < imgFiles.length; i++) {
+          const f = imgFiles[i];
+          atts.push({
+            kind: imgFiles.length > 1 ? ('Image ' + (i + 1)) : 'Image',
+            name: f.name,
+            preview: await fileToDataUrl(f),
+          });
+        }
         if (pFile) atts.push({ kind: 'Leaf', name: pFile.name, preview: await fileToDataUrl(pFile) });
         if (sFile) atts.push({ kind: 'Skin', name: sFile.name, preview: await fileToDataUrl(sFile) });
         state.turns.push({ role: 'user', text, attachments: atts });
 
         draftInput.value = '';
+        state.imageFiles = [];
         state.plantFile = null;
         state.skinFile = null;
         autoResizeDraft();
@@ -1403,17 +1517,17 @@
         state.sending = true;
         state.activeRequestId = reqId;
         state.abortController = controller;
-        state.statusText = 'Analyzing...';
+        state.statusText = imgFiles.length > 1 ? ('Analyzing ' + imgFiles.length + ' images...') : 'Analyzing...';
         updateSendState();
         renderChat();
 
         const fd = new FormData();
         if (text) fd.append('message', text);
+        imgFiles.forEach(f => fd.append('image', f));
         if (pFile) fd.append('plant_image', pFile);
         if (sFile) fd.append('skin_image', sFile);
         if (state.conversationId) fd.append('conversation_id', state.conversationId);
         fd.append('client_request_id', reqId);
-        fd.append('use_web_search', webSearchCheck.checked ? 'true' : 'false');
 
         try {
           const res = await fetch('/api/v1/chat/stream', {
@@ -1430,6 +1544,28 @@
 
           let finalData = null;
           let cancelledNotice = null;
+          let streamText = '';
+          let streamMdEl = null;
+          function appendStreamChunk(delta) {
+            if (!delta) return;
+            streamText += delta;
+            if (!streamMdEl) {
+              const runningEl = chatColumn.querySelector('.runningRow');
+              const respFlow = document.createElement('div');
+              respFlow.className = 'flowItem';
+              respFlow.setAttribute('data-chat-flow-kind', 'response');
+              const aRoot = document.createElement('div');
+              aRoot.className = 'assistantRoot';
+              streamMdEl = document.createElement('div');
+              streamMdEl.className = 'markdown';
+              aRoot.appendChild(streamMdEl);
+              respFlow.appendChild(aRoot);
+              if (runningEl) chatColumn.insertBefore(respFlow, runningEl);
+              else chatColumn.appendChild(respFlow);
+            }
+            streamMdEl.innerHTML = renderMarkdown(streamText);
+            requestAnimationFrame(() => { scrollBody.scrollTop = scrollBody.scrollHeight; });
+          }
           if (ct.includes('text/event-stream') && res.body) {
             const reader = res.body.getReader();
             const decoder = new TextDecoder();
@@ -1453,6 +1589,8 @@
                 const kind = (parsed && parsed.event) || evName;
                 if (kind === 'started' || kind === 'stage') {
                   if (parsed.message) updateRunningStatus(parsed.message);
+                } else if (kind === 'chunk' && parsed.data && typeof parsed.data.delta === 'string') {
+                  appendStreamChunk(parsed.data.delta);
                 } else if (kind === 'done' && parsed.data) {
                   finalData = parsed.data;
                 } else if (kind === 'cancelled') {
@@ -1476,6 +1614,7 @@
             state.turns.push({
               role: 'assistant',
               answer: finalData.answer || '',
+              image_analyses: finalData.image_analyses || [],
               plant_identification: finalData.plant_identification || null,
               symptom_analysis: finalData.symptom_analysis || null,
               knowledge_mapping: finalData.knowledge_mapping || null,
@@ -1522,6 +1661,7 @@
         state.conversationId = null;
         localStorage.removeItem(STORAGE_CONV_KEY);
         state.turns = [];
+        state.imageFiles = [];
         state.plantFile = null;
         state.skinFile = null;
         renderAttachments();
@@ -1546,6 +1686,7 @@
             : {
                 role: 'assistant',
                 answer: m.content || '',
+                image_analyses: Array.isArray(m.image_analyses) ? m.image_analyses : [],
                 plant_identification: m.plant_identification || null,
                 symptom_analysis: m.symptom_analysis || null,
                 knowledge_mapping: m.knowledge_mapping || null,
@@ -1562,7 +1703,7 @@
         const parts = [
           m.plant_bioclip_2_5 ? 'BioCLIP 2.5 Ready' : 'BioCLIP Unavailable',
           m.skin_densenet201_onnx ? 'DenseNet201 Ready' : 'DenseNet201 Unavailable',
-          (ds.plant_species || 391) + ' Species · Local Q&A & Web Search · Not for medical diagnosis',
+          (ds.plant_species || 391) + ' Species · Local Datasets & Hybrid RAG · Not for medical diagnosis',
         ];
         dockInfo.textContent = parts.join(' · ');
       }).catch(() => { dockInfo.textContent = 'Backend unreachable'; });

@@ -90,7 +90,10 @@ pub fn run_a3(
                     )];
                     if let Some(m) = mapping {
                         entry_lines.push(format!("- Traditional uses: {}", m.traditional_uses));
-                        entry_lines.push(format!("- Evidence status: {} ({})", m.evidence_status, m.source_details));
+                        entry_lines.push(format!(
+                            "- Evidence status: {} ({})",
+                            m.evidence_status, m.source_details
+                        ));
                         entry_lines.push(format!("- Contraindications: {}", m.contraindications));
                         if let Some(prec) = m.precautions.first() {
                             entry_lines.push(format!("- Precautions: {}", prec));
@@ -120,10 +123,7 @@ pub fn run_a3(
             }
             lines.push(plant_blocks.join("\n\n"));
         } else if a5_res.is_unsupported_image {
-            lines.push(format!(
-                "Plant image check: {}",
-                a5_res.uncertainty_note
-            ));
+            lines.push(format!("Plant image check: {}", a5_res.uncertainty_note));
         } else if let Some(ref ood) = a5_res.ood_assessment {
             if ood.dataset_status == "in_391_species_catalog" {
                 let uses_brief = a6
@@ -135,7 +135,10 @@ pub fn run_a3(
                     .unwrap_or_default();
                 lines.push(format!(
                     "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
-                    a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
+                    a5_res
+                        .predicted_botanical_name
+                        .as_deref()
+                        .unwrap_or("Unknown"),
                     a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                     a5_res.confidence_score.unwrap_or(0.0) * 100.0,
                 ));
@@ -157,7 +160,10 @@ pub fn run_a3(
                 .unwrap_or_default();
             lines.push(format!(
                 "Identified (BioCLIP 2.5): {} ({}) at {:.1}% confidence.{uses_brief}",
-                a5_res.predicted_botanical_name.as_deref().unwrap_or("Unknown"),
+                a5_res
+                    .predicted_botanical_name
+                    .as_deref()
+                    .unwrap_or("Unknown"),
                 a5_res.predicted_common_name.as_deref().unwrap_or("N/A"),
                 a5_res.confidence_score.unwrap_or(0.0) * 100.0,
             ));
@@ -174,7 +180,10 @@ pub fn run_a3(
                     let features = if ood.visible_characteristics.is_empty() {
                         String::new()
                     } else {
-                        format!("\nVisible characteristics: {}", ood.visible_characteristics.join("; "))
+                        format!(
+                            "\nVisible characteristics: {}",
+                            ood.visible_characteristics.join("; ")
+                        )
                     };
                     lines.push(format!(
                         "Skin assessment [{}]: {}.{}\n{}",
@@ -204,7 +213,12 @@ pub fn run_a3(
             if !sa.clarifying_symptom_questions.is_empty() && sa.top_prediction.is_some() {
                 lines.push(format!(
                     "Check next:\n- {}",
-                    sa.clarifying_symptom_questions.iter().take(2).cloned().collect::<Vec<_>>().join("\n- ")
+                    sa.clarifying_symptom_questions
+                        .iter()
+                        .take(2)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join("\n- ")
                 ));
                 for q in sa.clarifying_symptom_questions.iter().take(2) {
                     missing.push(q.clone());
@@ -233,6 +247,18 @@ pub fn run_a3(
         }
     }
 
+    if !a6.ayurvedic_concepts.is_empty() {
+        for c in &a6.ayurvedic_concepts {
+            lines.push(format!(
+                "Ayurvedic perspective ({}): {} Traditional Dosha lens (conceptual only, never diagnosed from image): {}. {}",
+                c.clinical_name,
+                c.ayurvedic_concept,
+                c.traditional_dosha_lens,
+                c.botanical_guidance_note
+            ));
+        }
+    }
+
     if !a6.matched_records.is_empty() && a5.is_none() {
         let mut refs = Vec::new();
         for rec in a6.matched_records.iter().take(2) {
@@ -241,9 +267,70 @@ pub fn run_a3(
                 rec.scientific_name, rec.common_name, rec.medicinal_uses
             ));
         }
-        lines.push(format!("Related botanical entries:\n- {}", refs.join("\n- ")));
-    } else if a6.matched_records.is_empty() && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query") {
-        lines.push("No matching traditional entries found in the 391-species catalog.".into());
+        lines.push(format!(
+            "Related botanical entries:\n- {}",
+            refs.join("\n- ")
+        ));
+    } else if a6.matched_records.is_empty()
+        && a6.ayurvedic_concepts.is_empty()
+        && a6.matched_formulations.is_empty()
+        && (a4.is_some() || a5.is_some() || a1.routing_mode == "botanical_query")
+    {
+        lines.push("No direct entry found in the local 391-species catalog or Dataset 4 for this query; provide established general knowledge clearly distinguished from local datasets, or state what is insufficiently supported.".into());
+    }
+
+    if let Some(ref verdict) = a6.plant_evaluation_verdict {
+        lines.push(format!(
+            "Plant suitability evaluation ({}): {} — {}",
+            verdict.primary_plant, verdict.suitability_status, verdict.rationale
+        ));
+    }
+
+    if !a6.matched_formulations.is_empty() {
+        let f_lines: Vec<String> = a6
+            .matched_formulations
+            .iter()
+            .take(3)
+            .map(|f| {
+                format!(
+                    "- {} ({}, {}): {} Route: {}. Reference dosage: {}. Caution: {}",
+                    f.formulation_name,
+                    f.category,
+                    f.classification,
+                    f.traditional_indication,
+                    f.administration_route,
+                    f.reference_dosage,
+                    f.contraindications_and_precautions
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "Documented classical Ayurvedic formulations:\n{}",
+            f_lines.join("\n")
+        ));
+    }
+
+    if !a6.dosage_references.is_empty() {
+        let d_lines: Vec<String> = a6
+            .dosage_references
+            .iter()
+            .take(4)
+            .map(|d| {
+                format!(
+                    "- {} [{}]: {} (Route: {}; Population: {}; Source: {})",
+                    d.entity_name,
+                    if d.is_established { "Reference range" } else { "Not established" },
+                    d.dosage_value_and_unit,
+                    d.administration_route,
+                    d.intended_population,
+                    d.source
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "Traceable dosage references (non-prescriptive):\n{}",
+            d_lines.join("\n")
+        ));
     }
 
     let mut ext_sources = Vec::new();

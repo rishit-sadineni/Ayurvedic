@@ -62,7 +62,13 @@ export const AiAnalysisPage: React.FC = () => {
     setFeedback(null);
 
     try {
-      const apiRes = await ayurvedaApi.runAiAnalysis({ query: activeQuery });
+      const apiLang =
+        userProfile.preferences.language === 'Telugu'
+          ? 'te'
+          : userProfile.preferences.language === 'Hindi'
+            ? 'hi'
+            : 'en';
+      const apiRes = await ayurvedaApi.runAiAnalysis({ query: activeQuery, language: apiLang });
       setResult(apiRes);
     } catch (err) {
       const endpoint =

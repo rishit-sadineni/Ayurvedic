@@ -14,8 +14,9 @@ use crate::agents::a4_fusion::{
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::logging::ExecutionTracker;
 use crate::models::bioclip::ImageDomainObservation;
+use crate::models::plant_domain::PlantDomainPrediction;
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
-use crate::ood_local::{evaluate_skin_ood, UnifiedOodAssessment};
+use crate::ood_local::{evaluate_skin_ood_with_detector, UnifiedOodAssessment};
 use crate::symptoms::SymptomClassificationResult;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,13 +51,34 @@ pub fn run_a4(
     kb: &KnowledgeBase,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
+    run_a4_with_domain(
+        payload,
+        skin_bytes,
+        skin_engine,
+        skin_domain_obs,
+        None,
+        kb,
+        tracker,
+    )
+}
+
+pub fn run_a4_with_domain(
+    payload: &A4PayloadMeta,
+    skin_bytes: Option<&[u8]>,
+    skin_engine: Option<&SkinEngine>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
+    domain_pred: Option<&PlantDomainPrediction>,
+    kb: &KnowledgeBase,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A4Result, String> {
     let skin_provider = skin_engine.map(|e| e as &dyn SkinClassifierProvider);
     let sym_fallback = DatasetSymptomFallbackProvider { kb };
-    run_a4_with_providers(
+    run_a4_with_providers_and_domain(
         payload,
         skin_bytes,
         skin_provider,
         skin_domain_obs,
+        domain_pred,
         Some(&sym_fallback),
         tracker,
     )
@@ -67,6 +89,26 @@ pub fn run_a4_with_providers(
     skin_bytes: Option<&[u8]>,
     skin_provider: Option<&dyn SkinClassifierProvider>,
     skin_domain_obs: Option<&ImageDomainObservation>,
+    symptom_provider: Option<&dyn SymptomEvidenceProvider>,
+    tracker: Option<&mut ExecutionTracker>,
+) -> Result<A4Result, String> {
+    run_a4_with_providers_and_domain(
+        payload,
+        skin_bytes,
+        skin_provider,
+        skin_domain_obs,
+        None,
+        symptom_provider,
+        tracker,
+    )
+}
+
+pub fn run_a4_with_providers_and_domain(
+    payload: &A4PayloadMeta,
+    skin_bytes: Option<&[u8]>,
+    skin_provider: Option<&dyn SkinClassifierProvider>,
+    skin_domain_obs: Option<&ImageDomainObservation>,
+    domain_pred: Option<&PlantDomainPrediction>,
     symptom_provider: Option<&dyn SymptomEvidenceProvider>,
     tracker: Option<&mut ExecutionTracker>,
 ) -> Result<A4Result, String> {
@@ -132,10 +174,11 @@ pub fn run_a4_with_providers(
     };
 
     let ood_decision = skin_analysis.as_ref().map(|sa| {
-        evaluate_skin_ood(
+        evaluate_skin_ood_with_detector(
             sa.top_prediction.as_deref(),
             sa.top_confidence,
             skin_domain_obs,
+            domain_pred,
         )
     });
 
@@ -149,7 +192,13 @@ pub fn run_a4_with_providers(
                     .clone()
                     .unwrap_or_else(|| dec.domain.as_str().to_string()),
             );
-            sa.differential_predictions.clear();
+            // Keep top-3 DenseNet201 candidates & clarifying questions ONLY when human skin with a visible lesion
+            // is below confidence threshold (`outside_or_ambiguous_12_classes`) so Gemini can reason over
+            // differential possibilities and ask follow-ups; wipe classes completely for non-skin/blur/normal skin.
+            if dec.assessment.dataset_status != "outside_or_ambiguous_12_classes" {
+                sa.differential_predictions.clear();
+                sa.clarifying_symptom_questions.clear();
+            }
         }
         sa.uncertainty_note = dec.note.clone();
     }
@@ -227,6 +276,23 @@ pub fn run_a4_with_providers(
                 sa.top_confidence * 100.0
             ));
         } else if let Some(ref dec) = ood_decision {
+            if !sa.differential_predictions.is_empty()
+                && dec.assessment.dataset_status == "outside_or_ambiguous_12_classes"
+            {
+                let diff_summary: Vec<String> = sa
+                    .differential_predictions
+                    .iter()
+                    .take(3)
+                    .map(|p| format!("{} ({:.1}%)", p.condition_name, p.confidence * 100.0))
+                    .collect();
+                notes_parts.push(format!(
+                    "DenseNet201 low-confidence differential signals (non-diagnostic): {}.",
+                    diff_summary.join(", ")
+                ));
+                for p in &sa.differential_predictions {
+                    confidence_scores.insert(p.condition_name.clone(), p.confidence);
+                }
+            }
             if dec.urgent_warning {
                 red_flags.push(
                     "Visual skin feature check flagged possible blistering, crusting, or swelling; seek medical assessment promptly if severe or worsening."

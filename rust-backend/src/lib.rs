@@ -6,12 +6,14 @@ pub mod config;
 pub mod context;
 pub mod db;
 pub mod knowledge;
+pub mod llm;
 pub mod logging;
 pub mod models;
 pub mod multi_plant;
 pub mod ood_local;
 pub mod orchestrator;
 pub mod qa;
+pub mod rag;
 pub mod symptoms;
 pub mod tools;
 
@@ -26,6 +28,7 @@ use crate::config::AppConfig;
 use crate::db::Database;
 use crate::knowledge::KnowledgeBase;
 use crate::models::bioclip::BioClipEngine;
+use crate::models::plant_domain::PlantDomainEngine;
 use crate::models::skin::SkinEngine;
 use crate::orchestrator::Orchestrator;
 
@@ -64,6 +67,19 @@ pub async fn build_app_state(
         None
     };
 
+    let domain_engine = if load_models {
+        let _ = crate::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);
+        match PlantDomainEngine::load(&cfg.bioclip_onnx_dir) {
+            Ok(eng) => Some(Arc::new(eng)),
+            Err(e) => {
+                tracing::warn!("PlantDomainEngine not loaded: {e}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
     let bioclip_engine = if load_models {
         match BioClipEngine::load(&cfg.bioclip_onnx_dir) {
             Ok(eng) => Some(Arc::new(eng)),
@@ -76,7 +92,14 @@ pub async fn build_app_state(
         None
     };
 
-    Arc::new(Orchestrator::new(cfg, db, kb, skin_engine, bioclip_engine))
+    Arc::new(Orchestrator::new_with_domain(
+        cfg,
+        db,
+        kb,
+        skin_engine,
+        bioclip_engine,
+        domain_engine,
+    ))
 }
 
 pub fn build_router(state: Arc<Orchestrator>) -> Router {

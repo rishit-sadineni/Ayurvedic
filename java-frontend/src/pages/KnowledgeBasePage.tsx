@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { AYURVEDIC_PLANTS } from '../data/knowledgeBase';
 import type { AyurvedicPlant } from '../types/ayurveda';
 import { getLocalizedStrings, localizeKbFilter, localizePlantTitle } from '../utils/i18n';
 
@@ -33,7 +32,7 @@ type KbFilter = (typeof KB_FILTERS)[number];
 export const KnowledgeBasePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { savedPlantIds, toggleSavePlant, userProfile } = useApp();
+  const { savedPlantIds, toggleSavePlant, userProfile, knowledgePlants } = useApp();
   const lang = userProfile.preferences.language;
   const strings = getLocalizedStrings(lang);
 
@@ -51,15 +50,15 @@ export const KnowledgeBasePage: React.FC = () => {
   }, [searchParams]);
 
   const selectedPlant: AyurvedicPlant | null = useMemo(
-    () => AYURVEDIC_PLANTS.find((p) => p.id === selectedPlantId) || null,
-    [selectedPlantId]
+    () => knowledgePlants.find((p) => p.id === selectedPlantId || p.plantId === selectedPlantId) || null,
+    [knowledgePlants, selectedPlantId]
   );
 
   const filteredPlants = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return AYURVEDIC_PLANTS;
+    if (!q) return knowledgePlants;
 
-    return AYURVEDIC_PLANTS.filter((plant) => {
+    return knowledgePlants.filter((plant) => {
       switch (activeFilter) {
         case 'Medicinal Properties':
           return (

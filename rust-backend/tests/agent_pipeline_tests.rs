@@ -490,7 +490,6 @@ async fn test_sse_streaming_cancellation_rich_history_and_octet_stream_mime() {
             None,
             Some("1 + 1".into()),
             None,
-            false,
             Some(cid.clone()),
             Some("cancel_req_42".into()),
             Some(cancel_flag),
@@ -513,6 +512,7 @@ async fn test_sse_streaming_cancellation_rich_history_and_octet_stream_mime() {
 #[tokio::test]
 async fn test_honest_llm_status_and_deterministic_qa_preserved() {
     let mut cfg = AppConfig::from_root(project_root());
+    cfg.gemini_api_key = None;
     let tmp = tempfile::tempdir().unwrap();
     cfg.logs_dir = tmp.path().join("logs");
     cfg.artifacts_dir = tmp.path().join("artifacts");
@@ -520,7 +520,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
     let state = build_app_state(cfg, true, false).await;
     let app = build_router(state);
 
-    // 1. GET /api/v1/health reports external LLM as disabled/unconfigured while deterministic QA is active
+    // 1. GET /api/v1/health reports Gemini status honestly when unconfigured
     let health_res = app
         .clone()
         .oneshot(
@@ -536,11 +536,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         serde_json::from_slice(&health_res.into_body().collect().await.unwrap().to_bytes())
             .unwrap();
     assert_eq!(health_json["llm_status"]["configured"], false);
-    assert_eq!(health_json["llm_status"]["enabled"], false);
-    assert_eq!(health_json["llm_status"]["operational"], false);
-    assert_eq!(health_json["llm_status"]["provider"], "none");
-    assert_eq!(health_json["llm_status"]["deterministic_local_qa"], true);
-    assert_eq!(health_json["llm_status"]["web_search_fallback"], true);
+    assert_eq!(health_json["llm_status"]["provider"], "google_gemini");
 
     // 2. GET /api/v1/llm/status matches health llm_status identically
     let llm_res = app
@@ -558,8 +554,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         serde_json::from_slice(&llm_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(llm_json, health_json["llm_status"]);
 
-    // 3. Deterministic local QA still answers arithmetic & programming KB via /api/v1/chat/json
-    // while accurately setting llm_configured=false and llm_provider="none"
+    // 3. Unconfigured general_chat returns 503 mentioning GEMINI_API_KEY (never fake ChatGPT answers)
     let math_res = app
         .clone()
         .oneshot(
@@ -572,27 +567,15 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         )
         .await
         .unwrap();
-    assert_eq!(math_res.status(), StatusCode::OK);
+    assert_eq!(math_res.status(), StatusCode::SERVICE_UNAVAILABLE);
     let math_json: Value =
         serde_json::from_slice(&math_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    assert_eq!(math_json["routing_mode"], "general_chat");
-    assert_eq!(math_json["answer"], "2 + 3 = 5");
-    assert_eq!(math_json["llm_configured"], false);
-    assert_eq!(math_json["llm_provider"], "none");
-    assert_eq!(
-        math_json["agents"]["deterministic_local_qa"]["active"],
-        true
-    );
-    assert_eq!(
-        math_json["agents"]["deterministic_local_qa"]["answered_locally"],
-        true
-    );
-    assert_eq!(
-        math_json["execution_flow"],
-        serde_json::json!(["A1", "DeterministicQA"])
-    );
+    assert!(math_json["detail"]["message"]
+        .as_str()
+        .unwrap_or("")
+        .contains("GEMINI_API_KEY"));
 
-    // 4. Botanical query also preserves llm_configured=false
+    // 4. Botanical query falls back cleanly to grounded A6/A3 output with llm_configured=false
     let bot_res = app
         .clone()
         .oneshot(
@@ -612,13 +595,16 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         serde_json::from_slice(&bot_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(bot_json["routing_mode"], "botanical_query");
     assert_eq!(bot_json["llm_configured"], false);
-    assert_eq!(bot_json["llm_provider"], "none");
+    assert_eq!(
+        bot_json["llm_provider"],
+        "google_gemini (unconfigured_fallback_a3)"
+    );
     assert!(bot_json["answer"]
         .as_str()
         .unwrap()
         .contains("Azadirachta indica"));
 
-    // 5. Multipart /api/v1/chat and SSE /api/v1/chat/stream also report llm_configured=false and llm_provider="none"
+    // 5. Multipart /api/v1/chat and SSE /api/v1/chat/stream also preserve unconfigured fallback metadata
     let b_chat = "----LLMHONESTCHAT1";
     let chat_res = app
         .clone()
@@ -632,7 +618,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
                 )
                 .body(Body::from(build_multipart_body(
                     b_chat,
-                    &[("message", "What is 4 + 6?")],
+                    &[("message", "What are the medicinal uses of Neem?")],
                     &[],
                 )))
                 .unwrap(),
@@ -642,13 +628,11 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
     assert_eq!(chat_res.status(), StatusCode::OK);
     let chat_json: Value =
         serde_json::from_slice(&chat_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    assert_eq!(chat_json["answer"], "4 + 6 = 10");
     assert_eq!(chat_json["llm_configured"], false);
-    assert_eq!(chat_json["llm_provider"], "none");
-    assert_eq!(
-        chat_json["agents"]["deterministic_local_qa"]["active"],
-        true
-    );
+    assert!(chat_json["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
 
     let b_stream = "----LLMHONESTSTREAM1";
     let stream_res = app
@@ -662,7 +646,7 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
                 )
                 .body(Body::from(build_multipart_body(
                     b_stream,
-                    &[("message", "What is 5 + 7?")],
+                    &[("message", "What are the medicinal uses of Neem?")],
                     &[],
                 )))
                 .unwrap(),
@@ -686,13 +670,11 @@ async fn test_honest_llm_status_and_deterministic_qa_preserved() {
         .expect("done SSE frame");
     let done_val: Value =
         serde_json::from_str(done_line.trim_start_matches("data:").trim()).unwrap();
-    assert_eq!(done_val["data"]["answer"], "5 + 7 = 12");
+    assert!(done_val["data"]["answer"]
+        .as_str()
+        .unwrap()
+        .contains("Azadirachta indica"));
     assert_eq!(done_val["data"]["llm_configured"], false);
-    assert_eq!(done_val["data"]["llm_provider"], "none");
-    assert_eq!(
-        done_val["data"]["agents"]["deterministic_local_qa"]["active"],
-        true
-    );
 }
 
 #[tokio::test]
@@ -996,4 +978,291 @@ async fn test_missing_onnx_runtime_graceful_degradation_and_text_independence() 
         .await
         .unwrap();
     assert_eq!(tools_res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
+    use ayurvedic_rust_backend::agents::a6::run_a6_with_query;
+    use ayurvedic_rust_backend::db::Database;
+    use ayurvedic_rust_backend::tools::{
+        classify_evidence_tier, parse_europepmc_json, PubMedArticle,
+    };
+    use std::sync::{Arc, Mutex};
+
+    let root = project_root();
+    let cfg = AppConfig::from_root(root.clone());
+    let kb = KnowledgeBase::load(&cfg);
+
+    // Task 1: Structured KB search across Ayurvedic name, scientific name, condition, and preparation
+    assert_eq!(kb.species.len(), 391);
+    assert!(
+        kb.formulations.len() >= 14,
+        "Expected classical Ayurvedic formulations loaded"
+    );
+    let nimba_hits = kb.search_knowledge("Nimba", 5);
+    assert!(nimba_hits
+        .matched_plants
+        .iter()
+        .any(|p| p.scientific_name == "Azadirachta indica"));
+    let karanja_hits = kb.search_knowledge("Karanja", 5);
+    assert!(karanja_hits
+        .matched_plants
+        .iter()
+        .any(|p| p.scientific_name == "Pongamia pinnata"
+            && p.verification_status == "verified_reference_monograph"));
+    assert!(karanja_hits
+        .matched_formulations
+        .iter()
+        .any(|f| f.formulation_name.contains("Karanja Taila")));
+
+    // Task 2: Formulations across Churna, Kwatha, Taila, Ghrita, Lepa, Swarasa & Drug Rash suppression
+    let cats: std::collections::HashSet<&str> = kb
+        .formulations
+        .iter()
+        .map(|f| f.category.as_str())
+        .collect();
+    for expected in ["Churna", "Kwatha", "Taila", "Ghrita", "Lepa", "Swarasa"] {
+        assert!(
+            cats.contains(expected),
+            "Missing classical formulation category: {expected}"
+        );
+    }
+    let urt_forms = kb.lookup_formulations(&[], &["COND_URTICARIA".into()], None, 5);
+    assert!(
+        urt_forms
+            .iter()
+            .any(|f| f.formulation_name.contains("Haridra Khanda")
+                && f.classification == "classical_ayurvedic_reference"),
+        "Expected Haridra Khanda for Urticaria"
+    );
+    let rash_forms = kb.lookup_formulations(&[], &["COND_DRUG_RASH".into()], None, 5);
+    assert!(
+        rash_forms.is_empty(),
+        "Drug Rash must NOT auto-recommend herbal formulations"
+    );
+
+    // Task 3: Dosage references (traceable vs unverified) + 9-axis Safety Validation
+    let a6_preg = run_a6_with_query(
+        None,
+        None,
+        &["Azadirachta indica".into(), "Pelargonium graveolens".into()],
+        Some("I am pregnant and taking warfarin. What is the dosage?"),
+        &kb,
+        None,
+    );
+    assert!(a6_preg
+        .dosage_references
+        .iter()
+        .any(|d| d.entity_name.contains("Azadirachta indica") && d.is_established));
+    assert!(a6_preg.dosage_references.iter().any(|d| d
+        .entity_name
+        .contains("Pelargonium graveolens")
+        && !d.is_established
+        && d.dosage_value_and_unit.contains("Not established")));
+    assert!(!a6_preg.safety_validation.pregnancy_and_lactation.is_empty());
+    assert!(!a6_preg.safety_validation.patient_context_flags.is_empty());
+    assert!(a6_preg
+        .safety_validation
+        .patient_context_flags
+        .iter()
+        .any(|f| f.contains("Pregnancy") || f.contains("Medication Interactions")));
+
+    // Task 4 & 6: Disease -> Formulation mapping & Suitability Verdict for unsuitable plant vs condition
+    let a6_fungal = run_a6_with_query(
+        None,
+        None,
+        &["Hibiscus rosa-sinensis".into()],
+        Some("Can Hibiscus help fungal infection tinea?"),
+        &kb,
+        None,
+    );
+    let _ = a6_fungal;
+    let fake_a4_tinea = ayurvedic_rust_backend::agents::a4::A4Result {
+        agent: "A4".into(),
+        execution_mode: "REAL_MODEL".into(),
+        is_mock: false,
+        real_model_available: true,
+        adapter_source: "test".into(),
+        identified_symptoms: vec!["itching".into(), "scaling".into()],
+        confidence_scores: Default::default(),
+        skin_analysis: None,
+        ood_assessment: None,
+        symptom_text_analysis: None,
+        structured_symptom_classification: None,
+        skin_condition_ids: vec!["COND_FUNGAL_TINEA".into()],
+        urgency_levels: vec![],
+        red_flags: vec![],
+        candidate_categories: vec![],
+        fusion_report: None,
+        notes: String::new(),
+    };
+    let a6_hib_tinea = run_a6_with_query(
+        Some(&fake_a4_tinea),
+        None,
+        &["Hibiscus rosa-sinensis".into()],
+        Some("Can Hibiscus help tinea?"),
+        &kb,
+        None,
+    );
+    let verdict = a6_hib_tinea
+        .plant_evaluation_verdict
+        .as_ref()
+        .expect("suitability verdict");
+    assert_eq!(verdict.suitability_status, "Unsupported for This Condition");
+    assert!(
+        !verdict.alternative_candidates.is_empty(),
+        "Expected condition-relevant antifungal alternative candidates (e.g. Neem/Karanja)"
+    );
+    assert!(!a6_hib_tinea.disease_condition_chains.is_empty());
+
+    // Task 5: Evidence tier classification + Authors/DOI parsing + SQLite Research Cache
+    assert_eq!(
+        classify_evidence_tier(
+            "Clinical Trial / Study",
+            "randomized controlled trial in patients"
+        ),
+        "Human Clinical Trial"
+    );
+    assert_eq!(
+        classify_evidence_tier("Peer-Reviewed Research", "antimicrobial mic assay in vitro"),
+        "Laboratory / In-Vitro Research"
+    );
+    let epmc_raw = serde_json::json!({
+        "resultList": {
+            "result": [{
+                "pmid": "99887766",
+                "doi": "10.1016/j.jaim.2024.01",
+                "authorString": "Sharma A, Patel R.",
+                "title": "Randomized controlled clinical trial of Pongamia pinnata extract in tinea corporis",
+                "journalInfo": {"journal": {"title": "Journal of Ayurveda and Integrative Medicine"}},
+                "pubYear": "2024",
+                "pubTypeList": {"pubType": ["Clinical Trial"]},
+                "abstractText": "Patients with fungal tinea were evaluated in a clinical trial."
+            }]
+        }
+    })
+    .to_string();
+    let parsed_epmc = parse_europepmc_json(
+        &epmc_raw,
+        &["Pongamia pinnata".into()],
+        &["tinea".into()],
+        true,
+        3,
+    );
+    assert_eq!(parsed_epmc.len(), 1);
+    assert_eq!(parsed_epmc[0].authors, "Sharma A, Patel R");
+    assert_eq!(parsed_epmc[0].doi, "10.1016/j.jaim.2024.01");
+    assert_eq!(parsed_epmc[0].evidence_tier, "Human Clinical Trial");
+
+    let db = Database::connect_in_memory().await.unwrap();
+    let cached_payload = serde_json::to_string(&parsed_epmc).unwrap();
+    db.upsert_cached_research(
+        "p=[pongamia pinnata]|c=[tinea]|t=[]|self=true",
+        &cached_payload,
+    )
+    .await
+    .unwrap();
+    let hit = db
+        .get_cached_research("p=[pongamia pinnata]|c=[tinea]|t=[]|self=true", 24)
+        .await
+        .unwrap()
+        .expect("SQLite research cache hit");
+    let decoded: Vec<PubMedArticle> = serde_json::from_str(&hit).unwrap();
+    assert_eq!(decoded[0].doi, "10.1016/j.jaim.2024.01");
+
+    // Task 8 & 1: HTTP /api/v1/knowledge/search + formulations + Level 1 zero-Gemini-call optimization
+    let gemini_calls = Arc::new(Mutex::new(0usize));
+    let gc_srv = gemini_calls.clone();
+    let stub_app = axum::Router::new().route(
+        "/v1beta/models/{model_and_action}",
+        axum::routing::post(move || {
+            let gc_srv = gc_srv.clone();
+            async move {
+                *gc_srv.lock().unwrap() += 1;
+                axum::Json(serde_json::json!({
+                    "candidates": [{"content": {"parts": [{"text": "Stub Gemini synthesis"}]}}]
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, stub_app).await;
+    });
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut cfg_api = AppConfig::from_root(root);
+    cfg_api.sqlite_path = tmp.path().join("level1.sqlite");
+    cfg_api.artifacts_dir = tmp.path().join("artifacts");
+    cfg_api.logs_dir = tmp.path().join("logs");
+    cfg_api.gemini_api_key = Some("TEST_LEVEL1_OPT".into());
+    cfg_api.gemini_api_base_url = format!("http://{addr}");
+
+    let state = build_app_state(cfg_api, false, false).await;
+    let app = build_router(state);
+
+    let ks_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/knowledge/search?q=Kwatha")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ks_res.status(), StatusCode::OK);
+    let ks_json: Value =
+        serde_json::from_slice(&ks_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(!ks_json["matched_formulations"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    let kf_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/knowledge/formulations?condition=COND_URTICARIA")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(kf_res.status(), StatusCode::OK);
+    let kf_json: Value =
+        serde_json::from_slice(&kf_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(!kf_json["formulations"].as_array().unwrap().is_empty());
+    assert!(!kf_json["dosage_references"].as_array().unwrap().is_empty());
+
+    // Simple greeting, identity, arithmetic & Java constructor lookup MUST run locally with 0 Gemini API calls!
+    for q in [
+        "Hello!",
+        "What is your name?",
+        "What is 1+1?",
+        "Explain Java constructors.",
+    ] {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/chat/json")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::json!({"message": q}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let rv: Value =
+            serde_json::from_slice(&r.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(rv["llm_provider"], "local_level1_deterministic");
+    }
+    assert_eq!(
+        *gemini_calls.lock().unwrap(),
+        0,
+        "Expected 0 Gemini API calls for Level-1 deterministic queries"
+    );
 }

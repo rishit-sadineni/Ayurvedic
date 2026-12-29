@@ -37,7 +37,15 @@
       "leaf_shape": "Falcate-lanceolate (curved) pinnate leaflets",
       "leaf_margin": "Coarsely serrate",
       "leaf_texture": "Smooth, thin-leathery"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta (bitter), Kashaya (astringent)",
+      "guna": "Laghu (light), Ruksha (dry)",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu (pungent)",
+      "dosha_karma": "Pacifies Pitta and Kapha (traditional framing)"
+    },
+    "skin_applications": "Traditional Kandughna (anti-itch), Krimighna (antimicrobial/antifungal), Vrana-shodhana (skin wash) for acne, tinea, and pruritic dermatoses on intact skin."
   },
   {
     "plant_id": "SP_CINNAMOMUM_CAMPHORA",
@@ -71,7 +79,15 @@
       "leaf_shape": "Ovate-elliptic triplinerved (3 main veins)",
       "leaf_margin": "Entire, slightly undulate",
       "leaf_texture": "Coriaceous, smooth, camphor-scented"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Katu, Madhura",
+      "guna": "Laghu, Tikshna",
+      "virya": "Shita (topical cooling)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Pitta topically"
+    },
+    "skin_applications": "Topical diluted counter-irritant (<1–3%) for intact localized insect-bite itching only; avoid broken skin, eczema fissures, children <2 years, and never ingest."
   },
   {
     "plant_id": "SP_TERMINALIA_CHEBULA",
@@ -106,7 +122,15 @@
       "leaf_shape": "Broadly elliptic-ovate with prominent lateral veins",
       "leaf_margin": "Entire",
       "leaf_texture": "Coriaceous, smooth above"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Pancharasa (five tastes, predominantly Kashaya; lacks Lavana)",
+      "guna": "Laghu, Ruksha",
+      "virya": "Ushna",
+      "vipaka": "Madhura",
+      "dosha_karma": "Tridoshahara (balances all three Doshas, especially Vata)"
+    },
+    "skin_applications": "Core Triphala astringent herb; external decoction wash for sluggish superficial wounds/ulcers and systemic Anulomana support."
   },
   {
     "plant_id": "SP_MORINGA_OLEIFERA",
@@ -142,7 +166,15 @@
       "leaf_shape": "Small elliptic-obovate tripinnate leaflets",
       "leaf_margin": "Entire",
       "leaf_texture": "Thin, smooth, delicate"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Katu, Tikta",
+      "guna": "Laghu, Ruksha, Tikshna",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata"
+    },
+    "skin_applications": "Traditional external leaf poultice (Shothahara) for localized swelling on intact skin; avoid root/bark in pregnancy."
   },
   {
     "plant_id": "SP_PELARGONIUM_GRAVEOLENS",
@@ -209,7 +241,15 @@
       "leaf_shape": "Narrow oblong-lanceolate",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, glabrous"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Madhura, Kashaya, Amla",
+      "guna": "Laghu, Snigdha",
+      "virya": "Anushna / Shita (rind is cooling astringent)",
+      "vipaka": "Madhura / Katu",
+      "dosha_karma": "Tridoshahara (especially Pitta)"
+    },
+    "skin_applications": "Astringent dried fruit rind decoction wash traditionally cited for mild exudative mucosal or intact-skin soothing (never use toxic root bark)."
   },
   {
     "plant_id": "SP_MORINDA_CITRIFOLIA",
@@ -279,7 +319,15 @@
       "leaf_shape": "Lanceolate succulent rosette",
       "leaf_margin": "Spiny-dentate (toothed)",
       "leaf_texture": "Thick, fleshy, smooth/glabrous"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta (bitter), Madhura (sweet)",
+      "guna": "Guru (heavy), Snigdha (unctuous), Pichchila (slimy)",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu / Madhura",
+      "dosha_karma": "Pacifies Pitta and Vata; soothing cooling demulcent"
+    },
+    "skin_applications": "Daha-prashamana (cooling soothing gel) for dry, erythematous eczema, psoriasis scaling comfort, minor sunburn, and post-inflammatory irritation on intact skin."
   },
   {
     "plant_id": "SP_PHYLLANTHUS_EMBLICA",
@@ -315,7 +363,15 @@
       "leaf_shape": "Linear-oblong pinnate leaflets",
       "leaf_margin": "Entire",
       "leaf_texture": "Thin, smooth, feathery"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Pancharasa (predominantly Amla/sour & Kashaya; lacks Lavana)",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita (cooling)",
+      "vipaka": "Madhura",
+      "dosha_karma": "Tridoshahara (especially Pitta-shamaka)"
+    },
+    "skin_applications": "Cooling antioxidant Rasayana in Triphala / Mahatiktaka Ghrita supporting Pitta-predominant inflammatory skin wellness and hair care."
   },
   {
     "plant_id": "SP_TINOSPORA_CORDIFOLIA",
@@ -350,71 +406,99 @@
       "leaf_shape": "Cordate (heart-shaped)",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, membranous"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Guru, Snigdha",
+      "virya": "Ushna",
+      "vipaka": "Madhura",
+      "dosha_karma": "Tridoshahara (balances Vata, Pitta, Kapha)"
+    },
+    "skin_applications": "Classical Raktashodhaka & immunomodulatory Rasayana referenced in Kushtha, Vicharchika, and Sheetapitta formulations."
   },
   {
     "plant_id": "SP_FICUS_RELIGIOSA",
     "common_name": "Arali / Peepal (Sacred Fig)",
     "scientific_name": "Ficus religiosa",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Ashwattha",
+    "telugu_name": "Ravi (రావి)",
+    "sanskrit_name": "Ashwattha / Pippala",
     "botanical_family": "Moraceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Stem bark",
+      "Leaves"
     ],
     "associated_symptoms": [
-      "respiratory disorders",
-      "wound healing",
-      "digestive",
-      "skin ailments"
+      "wound",
+      "skin irritation",
+      "itching",
+      "redness",
+      "boils"
     ],
-    "traditional_uses": "Respiratory disorders, wound healing, digestive & skin ailments",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical astringent (Kashaya) stem bark decoction (Kwatha) traditionally used in Panchavalkala blends for superficial skin cleansing and soothing.",
+    "preparation_methods": "Coarse bark decoction (Kwatha) reduced to 1/4 volume for external wash; cooled before use.",
+    "administration_route": "External decoction wash or clinician-guided oral bark Kwatha.",
+    "contraindications": "Pregnancy, chronic constipation (high tannins internally), hypersensitivity to Ficus latex.",
+    "side_effects": "Mild constipation orally; rare contact sensitivity in latex-sensitive persons.",
+    "drug_interactions": "May mildly lower blood glucose alongside antidiabetic drugs if taken orally.",
+    "safety_warnings": "Ensure clean filtered bark decoction externally; do not self-treat severe bacterial or viral skin infections.",
+    "dosage_information": "Reference text (API Part I Vol. I): Bark Kwatha ~50–100 ml externally or traditionally 20–30 g raw bark decoction under supervision.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Ashwattha).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Cordate with long caudate drip-tip",
       "leaf_margin": "Entire to slightly undulate",
       "leaf_texture": "Coriaceous (leathery), glabrous"
+    },
+    "skin_applications": "Cooled stem-bark Kwatha wash (Prakshalana) in traditional astringent skin cleansing on intact/healing skin.",
+    "ayurvedic_properties": {
+      "rasa": "Kashaya, Madhura",
+      "guna": "Guru, Ruksha",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Pitta and Kapha"
     }
   },
   {
     "plant_id": "SP_SARACA_ASOCA",
     "common_name": "Ashoka Tree",
     "scientific_name": "Saraca asoca",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Ashoka",
+    "telugu_name": "Ashokamu (అశోకము)",
+    "sanskrit_name": "Ashoka",
     "botanical_family": "Fabaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Stem bark",
+      "Flowers"
     ],
     "associated_symptoms": [
-      "traditional uterine tonic",
-      "analgesic",
-      "anti-inflammatory"
+      "inflammation",
+      "bleeding",
+      "pain",
+      "skin irritation"
     ],
-    "traditional_uses": "Traditional uterine tonic, analgesic, anti-inflammatory",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical astringent Stambhana (hemostatic) and gynecological bark herb; bark decoction also noted as mild astringent skin wash.",
+    "preparation_methods": "Stem bark decoction (Kwatha / Ksheerapaka).",
+    "administration_route": "Oral (clinician-guided) or mild external bark wash.",
+    "contraindications": "Pregnancy (uterotonic activity in bark extracts), hormone-sensitive tumors, chronic constipation.",
+    "side_effects": "Gastric discomfort or constipation due to high tannins.",
+    "drug_interactions": "Caution with hormonal therapies and oral medications (tannins reduce mineral/iron absorption).",
+    "safety_warnings": "Contraindicated in pregnancy; do not self-treat abnormal uterine bleeding or skin lesions without medical evaluation.",
+    "dosage_information": "Reference text (API Part I Vol. I): Stem bark decoction/Churna 3–6 g traditionally cited under clinician guidance.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Ashoka).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Oblong-lanceolate pinnate leaflets",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, leathery"
+    },
+    "skin_applications": "Mild astringent external wash in classical texts; primarily used in supervised women's health rather than acute skin infections.",
+    "ayurvedic_properties": {
+      "rasa": "Kashaya, Tikta",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Pitta"
     }
   },
   {
@@ -450,7 +534,15 @@
       "leaf_shape": "Ovate to elliptic",
       "leaf_margin": "Entire",
       "leaf_texture": "Finely pubescent (velvety/hairy)"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya, Madhura",
+      "guna": "Laghu, Snigdha",
+      "virya": "Ushna",
+      "vipaka": "Madhura",
+      "dosha_karma": "Pacifies Vata and Kapha"
+    },
+    "skin_applications": "Not a primary dermatological herb; supports stress-resilience and sleep when psychosocial stress worsens chronic flare-ups."
   },
   {
     "plant_id": "SP_PERSEA_AMERICANA",
@@ -553,33 +645,43 @@
     "plant_id": "SP_PIPER_BETLE",
     "common_name": "Betel Leaf (Paan)",
     "scientific_name": "Piper betle",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Tambula",
+    "telugu_name": "Tamalapaku (తమలపాకు)",
+    "sanskrit_name": "Tambula / Nagavallari",
     "botanical_family": "Piperaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Leaves"
     ],
     "associated_symptoms": [
-      "digestive aid",
-      "oral antiseptic",
       "cough",
-      "respiratory relief"
+      "cold",
+      "sore throat",
+      "indigestion",
+      "oral hygiene",
+      "mild inflammation"
     ],
-    "traditional_uses": "Digestive aid, oral antiseptic, cough & respiratory relief",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical Mukhashodhana (oral antiseptic), Deepana digestive leaf, and external warmed-leaf mild counter-irritant/antiseptic.",
+    "preparation_methods": "Fresh clean leaf (WITHOUT tobacco, lime/chuna, or areca nut chewing!) as warm infusion or mild wash.",
+    "administration_route": "Oral/buccal pure leaf or external wash.",
+    "contraindications": "NEVER combine with Areca nut (supari) or tobacco (strong oral carcinogen risk); avoid in pregnancy, lactation, ulcers.",
+    "side_effects": "Mucosal irritation if chewed with slaked lime or areca nut; cholinergic/stinging sensation.",
+    "drug_interactions": "May interact with cholinergic drugs or CYP-metabolized medicines at high extract intake.",
+    "safety_warnings": "Chewing betel quid with areca nut/tobacco causes oral submucous fibrosis and cancer; separate pure medicinal leaf from pan/quid.",
+    "dosage_information": "Reference text (API Part I Vol. III): Fresh leaf juice 5–10 ml reported traditionally (without areca/tobacco).",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. III (Tambula).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Cordate (heart-shaped) with arcuate veins",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, slightly fleshy, aromatic"
+    },
+    "skin_applications": "Traditional external antimicrobial leaf wash/poultice on minor intact boils; avoid on open facial acne or acutely sensitized dermatitis.",
+    "ayurvedic_properties": {
+      "rasa": "Katu, Tikta, Kashaya",
+      "guna": "Laghu, Ruksha, Tikshna",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata; increases Pitta"
     }
   },
   {
@@ -649,7 +751,15 @@
       "leaf_shape": "Reniform (kidney-shaped) to orbicular",
       "leaf_margin": "Crenate (scalloped)",
       "leaf_texture": "Smooth, thin, herbaceous"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta (bitter), Kashaya (astringent), Madhura",
+      "guna": "Laghu (light)",
+      "virya": "Shita (cooling)",
+      "vipaka": "Madhura",
+      "dosha_karma": "Pacifies Pitta and Kapha"
+    },
+    "skin_applications": "Traditional Vrana-ropana (wound-barrier repair), dry scaling dermatoses (eczema/psoriasis adjunct), and chronic skin soothing."
   },
   {
     "plant_id": "SP_RICINUS_COMMUNIS",
@@ -683,7 +793,15 @@
       "leaf_shape": "Palmately lobed (7-9 lobes)",
       "leaf_margin": "Serrate",
       "leaf_texture": "Glossy, glabrous"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Madhura, Katu, Kashaya",
+      "guna": "Snigdha, Tikshna, Sukshma",
+      "virya": "Ushna",
+      "vipaka": "Madhura",
+      "dosha_karma": "Pacifies Vata and Kapha"
+    },
+    "skin_applications": "Warm refined castor oil externally for severe skin dryness and hyperkeratotic scaling; NEVER crush or use raw seeds (lethal ricin toxin)."
   },
   {
     "plant_id": "SP_MURRAYA_KOENIGII",
@@ -716,40 +834,57 @@
       "leaf_shape": "Ovate-lanceolate asymmetric pinnate leaflets",
       "leaf_margin": "Crenulate to entire",
       "leaf_texture": "Smooth, oil-gland dotted"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya, Katu",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Pitta"
+    },
+    "skin_applications": "Traditional culinary antioxidant and leaf-infused scalp oil; not a direct disease-specific dermatosis therapy."
   },
   {
     "plant_id": "SP_PLECTRANTHUS_AMBOINICUS",
     "common_name": "Doddapatre (Indian Borage)",
     "scientific_name": "Plectranthus amboinicus",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Parnayavani",
+    "telugu_name": "Vamu Aku (వాము ఆకు)",
+    "sanskrit_name": "Parnayavani / Karpooravalli",
     "botanical_family": "Lamiaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Fresh aromatic leaves"
     ],
     "associated_symptoms": [
       "cough",
       "cold",
-      "sore throat",
-      "asthma",
-      "digestive relief"
+      "indigestion",
+      "bloating",
+      "insect bite",
+      "itching"
     ],
-    "traditional_uses": "Cough, cold, sore throat, asthma & digestive relief",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Traditional carminative (Deepana), respiratory soothing (Kasa-Shwasa), and folk soothing leaf rub for mild insect-bite itching.",
+    "preparation_methods": "Fresh washed leaf juice (Swarasa) with honey in adult cough/digestive texts, or warm leaf infusion.",
+    "administration_route": "Oral (mild culinary/infusion) or intact-skin localized bite soothe.",
+    "contraindications": "Avoid concentrated essential oil in infants, pregnancy, gastritis/ulcers, or broken/eczematous skin.",
+    "side_effects": "Aromatic thymol/carvacrol oil can sting mucosal membranes or sensitized skin.",
+    "drug_interactions": "None clearly established in culinary amounts.",
+    "safety_warnings": "Avoid getting aromatic leaf sap near eyes or infants' faces; do not apply to broken or inflamed eczema skin.",
+    "dosage_information": "Traditional culinary/fresh Swarasa (3–5 ml diluted) reported in ethnobotanical texts; verify clinically.",
+    "source_details": "IMPPAT 3.0 Monograph (Plectranthus amboinicus); Indian Medicinal Plants Compendium.",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Broadly ovate",
       "leaf_margin": "Crenate (scalloped)",
       "leaf_texture": "Thick, succulent, densely pubescent"
+    },
+    "skin_applications": "Mild localized aromatic poultice on unbroken insect-bite bump (contains carvacrol/thymol — avoid sensitive face/eczema/broken skin).",
+    "ayurvedic_properties": {
+      "rasa": "Katu, Tikta",
+      "guna": "Laghu, Ruksha, Tikshna",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata"
     }
   },
   {
@@ -781,38 +916,57 @@
       "leaf_shape": "Obovate-oblong, sessile",
       "leaf_margin": "Entire",
       "leaf_texture": "Thick, waxy with white powdery bloom"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Katu, Tikta",
+      "guna": "Laghu, Ruksha, Tikshna (sharp/penetrating)",
+      "virya": "Ushna (strongly heating)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata (caustic Schedule E-1 warning)"
+    },
+    "skin_applications": "ONLY in purified (Shodhana) external specialist preparations; raw milky latex causes severe contact blistering, chemical burns, and corneal eye injury."
   },
   {
     "plant_id": "SP_SOLANUM_NIGRUM",
     "common_name": "Ganike (Black Nightshade)",
     "scientific_name": "Solanum nigrum",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Kakamachi",
+    "telugu_name": "Kamanchi (కామంచి)",
+    "sanskrit_name": "Kakamachi",
     "botanical_family": "Solanaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Cooked mature leaves/shoots",
+      "Whole plant (strictly processed)"
     ],
     "associated_symptoms": [
-      "mouth ulcers",
-      "hepatoprotective",
-      "anti-inflammatory"
+      "skin irritation",
+      "inflammation",
+      "itching",
+      "oral ulcer",
+      "swelling"
     ],
-    "traditional_uses": "Mouth ulcers, hepatoprotective, anti-inflammatory",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical Kushthaghna and Shothahara herb mentioned for inflammatory dermatoses and mouth ulcers ONLY using properly boiled/mature non-unripe preparations.",
+    "preparation_methods": "Requires thorough boiling/cooking or standardized pharmacist extraction; NEVER eat raw unripe berries or raw juice at home.",
+    "administration_route": "Controlled supervised preparation only.",
+    "contraindications": "Pregnancy, children, raw/unripe berries (glycoalkaloid solanine poisoning), acute GI irritation.",
+    "side_effects": "Solanine toxicity from unripe berries/raw plant: nausea, vomiting, diarrhea, drowsiness, confusion, cardiac arrhythmias.",
+    "drug_interactions": "Caution with anticholinergics, sedatives, and hepatically cleared medications.",
+    "safety_warnings": "ALKALOID CAUTION: Unripe green berries and raw aerial parts contain toxic solanine/solamargine; do NOT self-dose raw extracts.",
+    "dosage_information": "Reference text (API Part I Vol. II): Processed whole-plant decoction only under qualified Ayurvedic physician oversight.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Kakamachi).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Ovate to ovate-lanceolate",
       "leaf_margin": "Sinuate-dentate to entire",
       "leaf_texture": "Thin, slightly pubescent"
+    },
+    "skin_applications": "Cooked/processed herbal decoction or external leaf Lepa in traditional texts (RAW UNRIPE BERRIES CONTAIN SOLANINE).",
+    "ayurvedic_properties": {
+      "rasa": "Tikta",
+      "guna": "Laghu, Snigdha",
+      "virya": "Anushna / Mild Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Tridoshahara (mild Pitta-Kapha pacifying)"
     }
   },
   {
@@ -852,33 +1006,43 @@
     "plant_id": "SP_LAWSONIA_INERMIS",
     "common_name": "Henna (Mehndi)",
     "scientific_name": "Lawsonia inermis",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Madayantika",
+    "telugu_name": "Gorintaku (గోరింటాకు)",
+    "sanskrit_name": "Madayantika / Nakharangini",
     "botanical_family": "Lythraceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Leaves"
     ],
     "associated_symptoms": [
-      "cooling topical paste",
+      "fungal infection",
       "antifungal",
-      "skin",
-      "scalp health"
+      "burning",
+      "itching",
+      "scalp dryness",
+      "insect bite"
     ],
-    "traditional_uses": "Cooling topical paste, antifungal, skin & scalp health",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical cooling antimicrobial leaf paste (Lepa) and decoction wash used traditionally for fungal nail/foot/skin itching, burning soles, and hair conditioning.",
+    "preparation_methods": "Fresh crushed clean leaves (without PPD/chemical dyes) applied externally as cool Lepa or boiled as Kwatha wash.",
+    "administration_route": "External / Topical ONLY (avoid oral self-administration).",
+    "contraindications": "G6PD deficiency (lawsone can trigger hemolysis even topically in neonates/infants), infants/young children, open wounds, and 'black henna' PPD adulterants.",
+    "side_effects": "Orange-red skin/nail staining; severe allergic contact dermatitis if mixed with synthetic para-phenylenediamine (PPD).",
+    "drug_interactions": "No major systemic interactions from pure intact adult skin use; avoid oral intake with anticoagulants or lithium.",
+    "safety_warnings": "Use ONLY 100% pure natural leaf without chemical dyes; strictly avoid in G6PD-deficient individuals and young infants.",
+    "dosage_information": "External topical application on localized intact skin (no safe oral self-dose established).",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. IV (Madayantika); IMPPAT 3.0 Monograph.",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Small elliptic to obovate",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, glabrous"
+    },
+    "skin_applications": "Pure unadulterated leaf Lepa or Kwatha external wash for superficial dermatophytosis (tinea) and localized burning on intact skin.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Pitta and Kapha"
     }
   },
   {
@@ -913,38 +1077,63 @@
       "leaf_shape": "Ovate to ovate-lanceolate",
       "leaf_margin": "Coarsely serrate",
       "leaf_texture": "Smooth, glossy"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Kashaya (astringent), Tikta (bitter)",
+      "guna": "Laghu, Snigdha",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Pitta and Kapha"
+    },
+    "skin_applications": "Traditional Keshya (scalp & hair conditioning paste/oil) and mild cooling demulcent wash."
   },
   {
     "plant_id": "SP_PONGAMIA_PINNATA",
     "common_name": "Honge (Indian Beech / Karanja)",
     "scientific_name": "Pongamia pinnata",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Karanja",
+    "telugu_name": "Kanuga (కానుగ)",
+    "sanskrit_name": "Karanja / Naktamala",
     "botanical_family": "Fabaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Seeds",
+      "Seed oil",
+      "Stem bark",
+      "Leaves"
     ],
     "associated_symptoms": [
-      "antiseptic for skin diseases",
-      "wound healing",
-      "joint relief"
+      "fungal infection",
+      "antifungal",
+      "ringworm",
+      "itching",
+      "eczema",
+      "psoriasis",
+      "scaling",
+      "boils",
+      "wound"
     ],
-    "traditional_uses": "Antiseptic for skin diseases, wound healing, joint relief",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical Kushthaghna, Kandughna, and Krimighna herb widely used externally in Karanja Taila for fungal scaling (Dadru), pruritic eczema (Vicharchika), and non-healing wounds.",
+    "preparation_methods": "Cold-pressed processed seed oil (Karanja Taila); leaf or bark decoction (Kwatha) for external cleansing wash (Prakshalana).",
+    "administration_route": "External / Topical ONLY (crude seed oil is NOT safe for self-ingestion).",
+    "contraindications": "Oral self-ingestion (contains karanjin/pongamol toxins), broken vesicular herpes, impetigo, suspected Drug Rash, pregnancy/lactation externally over large surfaces, and known seed-oil allergy.",
+    "side_effects": "Occasional contact irritation; ingestion of crude Karanja oil causes nausea, vomiting, and gastric/hepatic toxicity.",
+    "drug_interactions": "Limited systemic interactions via small intact-skin topical use; avoid concurrent unverified oral extracts with hepatotoxic drugs.",
+    "safety_warnings": "STRICTLY EXTERNAL USE ONLY: Do not ingest crude Karanja oil; patch test diluted oil on healthy skin before broad application.",
+    "dosage_information": "External topical wash or oil application on localized intact skin (no safe oral self-dosage established in API).",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Karanja); IMPPAT 3.0 Monograph (Pongamia pinnata).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Ovate-elliptic imparipinnate leaflets",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, sub-coriaceous"
+    },
+    "skin_applications": "Classical topical Karanja Taila and leaf/bark Kwatha wash for tinea/ringworm, chronic scaly plaques, and localized pruritus on intact skin.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Katu, Kashaya",
+      "guna": "Laghu, Tikshna",
+      "virya": "Ushna (heating)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata"
     }
   },
   {
@@ -1080,32 +1269,44 @@
     "plant_id": "SP_MANGIFERA_INDICA",
     "common_name": "Mango",
     "scientific_name": "Mangifera indica",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Amra",
+    "telugu_name": "Mamidi (మామిడి)",
+    "sanskrit_name": "Amra",
     "botanical_family": "Anacardiaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Stem bark",
+      "Young leaves",
+      "Seed kernel",
+      "Ripe fruit"
     ],
     "associated_symptoms": [
-      "antioxidant (mangiferin)",
-      "glycemic",
-      "respiratory support"
+      "diarrhea",
+      "inflammation",
+      "oral hygiene",
+      "digestive discomfort"
     ],
-    "traditional_uses": "Antioxidant (mangiferin), glycemic & respiratory support",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Astringent bark/leaf Kashaya (containing mangiferin & tannins) traditionally cited for oral hygiene gargle, loose stools, and antioxidant glycemic research.",
+    "preparation_methods": "Dried leaf/bark Kwatha gargle (avoid raw sticky petiole/stem sap on skin).",
+    "administration_route": "Dietary ripe fruit; bark/leaf Kwatha under practitioner awareness.",
+    "contraindications": "Known mango/cashew/poison-ivy (Anacardiaceae) urushiol contact allergy; oral leaf extracts alongside antidiabetic drugs without monitoring.",
+    "side_effects": "Allergic contact dermatitis ('mango rash') around lips/skin from urushiol-related resins in stem sap/peel.",
+    "drug_interactions": "Mangiferin/leaf extracts may potentiate antidiabetic drugs and alter CYP enzymes.",
+    "safety_warnings": "ALLERGY WARNING: Family Anacardiaceae (same family as poison ivy/cashew) — NEVER apply crushed fresh mango leaves/sap onto eczema, contact dermatitis, or inflamed rashes.",
+    "dosage_information": "Reference text (API Part I Vol. III): Bark powder 3–6 g/day traditionally cited; leaf-sap topical use contraindicated.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. III (Amra).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Long oblong-lanceolate",
       "leaf_margin": "Entire, slightly wavy",
       "leaf_texture": "Leathery, smooth"
+    },
+    "skin_applications": "NOTE: Mango sap (urushiol-like alkylresorcinols in peel/stem sap) is a WELL-KNOWN cause of allergic Contact Dermatitis! Avoid applying fresh leaf/stem sap on skin.",
+    "ayurvedic_properties": {
+      "rasa": "Kashaya (bark/leaf/unripe), Madhura (ripe fruit)",
+      "guna": "Laghu, Ruksha",
+      "virya": "Shita",
+      "vipaka": "Katu / Madhura",
+      "dosha_karma": "Pacifies Kapha and Pitta"
     }
   },
   {
@@ -1145,64 +1346,76 @@
     "plant_id": "SP_RUTA_GRAVEOLENS",
     "common_name": "Nagadali (Garden Rue)",
     "scientific_name": "Ruta graveolens",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Sitab / Sadab",
+    "telugu_name": "Aruda (అరుద / సదాప)",
+    "sanskrit_name": "Sitab / Guchhapushpa (regional)",
     "botanical_family": "Rutaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Aerial herb (HIGH PHOTOTOXICITY CAUTION)"
     ],
     "associated_symptoms": [
-      "traditional antispasmodic",
-      "earache",
-      "pediatric folk remedy"
+      "joint ache"
     ],
-    "traditional_uses": "Traditional antispasmodic, earache & pediatric folk remedy",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Folk aromatic herb occasionally referenced for external joint rubs, but contains furocoumarins causing severe phytophotodermatitis.",
+    "preparation_methods": "Not recommended for home topical skin recipes or internal self-use.",
+    "administration_route": "High caution — avoid home internal or sun-exposed skin use.",
+    "contraindications": "STRICTLY CONTRAINDICATED in pregnancy (strong abortifacient/uterotonic!), lactation, children, liver/kidney disease, and sun-exposed skin.",
+    "side_effects": "Severe blistering phytophotodermatitis on skin, vomiting, uterine bleeding, renal/hepatic toxicity orally.",
+    "drug_interactions": "Potentiates photosensitizing medications and hepatotoxic drugs.",
+    "safety_warnings": "PHOTOTOXICITY & PREGNANCY WARNING: Never ingest during pregnancy and never apply rue sap/oil to skin exposed to sunlight.",
+    "dosage_information": "NO SAFE HOME DOSAGE — toxicity and abortifacient risks outweigh unsupervised self-use.",
+    "source_details": "IMPPAT / WHO Poisonous & Phototoxic Plants Safety Reference (Ruta graveolens).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Bipinnate / deeply divided spatulate segments",
       "leaf_margin": "Entire segment margins",
       "leaf_texture": "Smooth, waxy, strongly aromatic"
+    },
+    "skin_applications": "UNSAFE ON EXPOSED SKIN: Causes blistering phytophotodermatitis upon UV/sunlight exposure.",
+    "ayurvedic_properties": {
+      "rasa": "Katu, Tikta",
+      "guna": "Laghu, Ruksha, Tikshna",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Potent Kapha-Vata herb with high clinical safety restrictions"
     }
   },
   {
     "plant_id": "SP_CATHARANTHUS_ROSEUS",
     "common_name": "Nithyapushpa (Madagascar Periwinkle)",
     "scientific_name": "Catharanthus roseus",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Sadaphuli / Nityakalyani",
+    "telugu_name": "Billa Ganneru (బిళ్ళ గన్నేరు)",
+    "sanskrit_name": "Sadaphuli",
     "botanical_family": "Apocynaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Leaves / Whole plant (CONTAINS VINCA ALKALOIDS — TOXIC)"
     ],
     "associated_symptoms": [
-      "source of vinca alkaloids",
-      "traditional glycemic",
-      "wound uses"
+      "diabetes (research alkaloid source only — UNSAFE FOR HOME SELF-USE)"
     ],
-    "traditional_uses": "Source of vinca alkaloids; traditional glycemic & wound uses",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Industrial pharmaceutical source of cytotoxic vincristine/vinblastine chemotherapy alkaloids; folk antidiabetic teas carry bone-marrow & neurotoxicity risk.",
+    "preparation_methods": "NOT SAFE FOR HOME TEA OR JUICE PREPARATION.",
+    "administration_route": "Unsafe for home medicinal self-administration.",
+    "contraindications": "Pregnancy, breastfeeding, children, leukopenia, hepatic disease, diabetic patients self-dosing leaves.",
+    "side_effects": "Vinca alkaloid toxicity: myelosuppression (low blood counts), peripheral neuropathy, severe alopecia, GI cramping, hypoglycemia.",
+    "drug_interactions": "Dangerous additive myelosuppression with chemotherapy/immunosuppressants and hypoglycemia with diabetes drugs.",
+    "safety_warnings": "CYTOTOXIC ALKALOID WARNING: Contains potent vinca alkaloids (vincristine/vinblastine) — do NOT prepare homemade teas or juices.",
+    "dosage_information": "NO SAFE HOME DOSAGE — toxic vinca alkaloid plant.",
+    "source_details": "IMPPAT 3.0 & Clinical Toxicology Reference (Catharanthus roseus).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Oblong-obovate with pale midrib",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth, slightly fleshy"
+    },
+    "skin_applications": "NOT a topical or oral skin-condition herb.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Laghu, Ruksha",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "High-caution cytotoxic alkaloid flora; unsuitable for home care"
     }
   },
   {
@@ -1269,39 +1482,58 @@
       "leaf_shape": "Broadly ovate-cordate",
       "leaf_margin": "Entire",
       "leaf_texture": "Coriaceous, smooth with arcuate veins"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Katu",
+      "guna": "Laghu, Tikshna",
+      "virya": "Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata; aggravates Pitta"
+    },
+    "skin_applications": "Ingredient in classical Marichyadi Taila (external scraping/antifungal compound); NEVER apply raw crushed black pepper directly onto irritated or inflamed skin."
   },
   {
     "plant_id": "SP_PTEROCARPUS_SANTALINUS",
     "common_name": "Raktachandini (Red Sandalwood)",
     "scientific_name": "Pterocarpus santalinus",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Raktachandana",
+    "telugu_name": "Erra Chandanam (ఎర్ర చందనం)",
+    "sanskrit_name": "Raktachandana",
     "botanical_family": "Fabaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Heartwood"
     ],
     "associated_symptoms": [
-      "skin brightening",
-      "cooling",
-      "anti-inflammatory",
-      "astringent"
+      "acne",
+      "redness",
+      "burning",
+      "skin irritation",
+      "inflammation",
+      "itching",
+      "urticaria"
     ],
-    "traditional_uses": "Skin brightening & cooling, anti-inflammatory, astringent",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Indian_Medicinal_Leaves_DIMPSAR_40)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Classical Dahaprashamana, Varnya (complexion-soothing), and Pitta-Rakta pacifying heartwood paste used externally for acne (Mukhadushika), burning sensation, and superficial redness.",
+    "preparation_methods": "Fine heartwood powder rubbed into paste (Lepa) with clean water or rosewater; heartwood decoction (Kwatha).",
+    "administration_route": "External / Topical Lepa on intact skin (classical internal formulations require clinician guidance).",
+    "contraindications": "Avoid applying paste over open broken blisters (Herpes), weeping bacterial crusting (Impetigo), or suspected Drug Rash.",
+    "side_effects": "Rare localized dryness or contact dermatitis.",
+    "drug_interactions": "None significant documented externally.",
+    "safety_warnings": "Verify authentic unadulterated heartwood powder free of synthetic dyes; patch test before facial application.",
+    "dosage_information": "Reference text (API Part I Vol. III): External Lepa paste as needed; traditional internal powder 3–6 g/day cited under supervision.",
+    "source_details": "Ayurvedic Pharmacopoeia of India (API) Part I Vol. III (Raktachandana).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Broadly ovate-orbicular trifoliate leaflets",
       "leaf_margin": "Entire",
       "leaf_texture": "Coriaceous, smooth above"
+    },
+    "skin_applications": "Cooling intact-skin Lepa paste (alone or with rosewater/turmeric) in acne, urticarial warmth, and mild erythematous irritation.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Madhura",
+      "guna": "Guru, Ruksha",
+      "virya": "Shita (cooling)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Pitta and Kapha (Raktaprasadana)"
     }
   },
   {
@@ -1406,7 +1638,15 @@
       "leaf_shape": "Elliptic-oblong",
       "leaf_margin": "Sub-serrate / shallowly toothed",
       "leaf_texture": "Pubescent (softly hairy), strongly aromatic"
-    }
+    },
+    "ayurvedic_properties": {
+      "rasa": "Katu (pungent), Tikta (bitter)",
+      "guna": "Laghu (light), Ruksha (dry)",
+      "virya": "Ushna (heating)",
+      "vipaka": "Katu",
+      "dosha_karma": "Pacifies Kapha and Vata; may increase Pitta in excess"
+    },
+    "skin_applications": "Traditional Kandughna/Krimighna support mainly cited for respiratory/general immunity and mild localized insect-bite irritation; pungent eugenol can irritate acute eczema or inflamed rashes."
   },
   {
     "plant_id": "SP_OXALIS_CORNICULATA",
@@ -1662,31 +1902,40 @@
     "plant_id": "SP_HYPERICUM_PERFORATUM",
     "common_name": "St. John's Wort",
     "scientific_name": "Hypericum perforatum",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Basant (integrated herbal reference)",
+    "telugu_name": "Not traditional regional name in API",
+    "sanskrit_name": "Not classical API herb",
     "botanical_family": "Hypericaceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Flowering aerial tops"
     ],
     "associated_symptoms": [
-      "traditional mood",
-      "wound healing support"
+      "mild depression",
+      "nerve discomfort",
+      "minor wound"
     ],
-    "traditional_uses": "Traditional mood & wound healing support",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Pl@ntNet-300K)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "European phytotherapy (St. John's Wort) studied for mild-to-moderate depressive mood and infused oil externally for minor nerve pain/bruises.",
+    "preparation_methods": "Standardized oral extract or infused oil externally (not a classical API herb).",
+    "administration_route": "Oral (HIGH DRUG INTERACTION RISK) or intact-skin oil.",
+    "contraindications": "SSRIs/SNRIs (serotonin syndrome), oral contraceptives (reduces efficacy), warfarin, cyclosporine, HIV/transplant drugs, fair-skin intense sun exposure.",
+    "side_effects": "Photodermatitis (photosensitivity rash), serotonin toxicity with antidepressants, GI upset.",
+    "drug_interactions": "MAJOR CYP3A4 / P-gp INDUCER: dangerously lowers blood levels of immunosuppressants, anticoagulants, birth control pills, statins, digoxin, and cancer/HIV drugs.",
+    "safety_warnings": "MAJOR MEDICATION INTERACTION & PHOTOSENSITIVITY ALERT: Must be reviewed by physician/pharmacist against ALL prescription drugs before use.",
+    "dosage_information": "Reference text (WHO Monographs Vol. 2): Standardized extract studied clinically for mood; NEVER self-combine with prescription drugs.",
+    "source_details": "WHO Monographs on Selected Medicinal Plants Vol. 2 (Herba Hyperici).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Ovate-oblong with translucent oil dots",
       "leaf_margin": "Entire",
       "leaf_texture": "Smooth"
+    },
+    "skin_applications": "Infused topical oil researched externally for minor intact abrasions; oral intake causes severe UV PHOTOSENSITIVITY skin rashes.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Kashaya",
+      "guna": "Laghu, Ruksha",
+      "virya": "Ushna (photosensitizing in modern clinical safety)",
+      "vipaka": "Katu",
+      "dosha_karma": "Non-classical Western herb integrated for differential safety checks"
     }
   },
   {
@@ -2003,31 +2252,43 @@
     "plant_id": "SP_CALENDULA_OFFICINALIS",
     "common_name": "Pot Marigold",
     "scientific_name": "Calendula officinalis",
-    "ayurvedic_name": "Unknown / Not verified in local Knowledge Base",
-    "telugu_name": "Unknown / Not verified in local Knowledge Base",
-    "sanskrit_name": "Unknown / Not verified in local Knowledge Base",
+    "ayurvedic_name": "Zergul / Calendula",
+    "telugu_name": "Banthi (medicinal pot marigold reference)",
+    "sanskrit_name": "Zergul (Unani/Ayurvedic integrated herb)",
     "botanical_family": "Asteraceae",
     "plant_parts_used": [
-      "Leaves (botanical specimen; medicinal parts not verified in local monograph)"
+      "Flower heads (florets)"
     ],
     "associated_symptoms": [
-      "topical skin healing",
-      "anti-inflammatory"
+      "eczema",
+      "dryness",
+      "skin irritation",
+      "redness",
+      "wound",
+      "minor burn"
     ],
-    "traditional_uses": "Topical skin healing & anti-inflammatory",
-    "preparation_methods": "Unknown / Not verified in local Knowledge Base",
-    "administration_route": "Unknown / Not verified in local Knowledge Base",
-    "contraindications": "Unknown / Not verified in local Knowledge Base",
-    "side_effects": "Unknown / Not verified in local Knowledge Base",
-    "drug_interactions": "Unknown / Not verified in local Knowledge Base",
-    "safety_warnings": "Unverified species monograph: do not ingest or prepare medicinally without verified pharmacopoeia consultation and positive botanical ID.",
-    "dosage_information": "Unknown / Not verified in local Knowledge Base — do not invent or guess dosage.",
-    "source_details": "medicinal_plant_dataset/species_catalog.csv (Pl@ntNet-300K)",
-    "verification_status": "botanical_catalog_only_unverified_monograph",
+    "traditional_uses": "Topical soothing emollient extract traditionally used for dry inflamed skin, minor abrasions, and mild non-infected eczema barrier comfort.",
+    "preparation_methods": "Clean warm floral infusion (Phanta) cooled for compress, or infused carrier oil.",
+    "administration_route": "External / Topical on intact skin.",
+    "contraindications": "Known allergy to Asteraceae/Compositae plants (ragweed, chrysanthemum, daisy), pregnancy orally, open infected wounds.",
+    "side_effects": "Rare contact dermatitis in Asteraceae-allergic individuals.",
+    "drug_interactions": "No significant drug interactions reported topically.",
+    "safety_warnings": "Avoid if allergic to daisy/ragweed family; patch test before applying to eczematous skin.",
+    "dosage_information": "Reference text (WHO Monographs Vol. 2): Topical 2–5% ointment or 1–2 g florets in 150 ml infusion wash externally.",
+    "source_details": "WHO Monographs on Selected Medicinal Plants Vol. 2 (Flos Calendulae).",
+    "verification_status": "verified_reference_monograph",
     "leaf_morphology": {
       "leaf_shape": "Oblong-spatulate",
       "leaf_margin": "Entire to remotely denticulate",
       "leaf_texture": "Slightly sticky-hairy"
+    },
+    "skin_applications": "Diluted topical infusion wash or infused oil/ointment on dry, mild erythematous eczema patches and minor intact-skin irritation.",
+    "ayurvedic_properties": {
+      "rasa": "Tikta, Katu",
+      "guna": "Laghu, Snigdha",
+      "virya": "Shita / Mild Ushna",
+      "vipaka": "Katu",
+      "dosha_karma": "Tradition supports Pitta-soothing & superficial tissue healing"
     }
   },
   {

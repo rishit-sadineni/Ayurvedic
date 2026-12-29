@@ -1,0 +1,526 @@
+[
+  {
+    "formulation_id": "FORM_TRIPHALA_CHURNA",
+    "formulation_name": "Triphala Churna",
+    "category": "Churna",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Haritaki (Terminalia chebula)",
+      "Bibhitaki (Terminalia bellirica)",
+      "Amalaki (Phyllanthus emblica)"
+    ],
+    "ingredient_scientific_names": [
+      "Terminalia chebula",
+      "Terminalia bellirica",
+      "Phyllanthus emblica"
+    ],
+    "plant_parts_used": [
+      "Dried pericarp (seedless fruit rind)"
+    ],
+    "traditional_preparation_method": "Classical Churna (AFI): Clean seedless dried fruit pericarps of Haritaki, Bibhitaki, and Amalaki are powdered finely and mixed in equal parts (1:1:1 by weight), passed through sieve no. 80/85, and stored in an airtight container.",
+    "traditional_indication": "Classical Anulomana (gentle bowel/digestive regulator), Rasayana, metabolic support, and adjunct external decoction wash for wounds/oral rinse.",
+    "administration_route": "Oral (with lukewarm water, honey, or ghee per classical direction) or external decoction wash (Triphala Kwatha).",
+    "relevant_skin_conditions": [
+      "COND_ACNE",
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_PSORIASIS"
+    ],
+    "contraindications_and_precautions": "Avoid oral use in pregnancy, acute diarrhea, severe dehydration, and severe underweight/emaciation. Can potentiate antidiabetic drugs or alter oral medication absorption if loose stools develop.",
+    "reference_dosage": "Reference text (AFI Part I / API): Classical adult Churna reference dose 3–6 g/day traditionally reported; NOT an individualized prescription dose.",
+    "intended_population": "Adults (under qualified Ayurvedic/medical supervision; contraindicated in pregnancy and infants).",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 7:15 (Churna Prakarana — Bhavaprakasha / Sharngadhara Samhita)",
+      "Ayurvedic Pharmacopoeia of India (API) Part II Vol. I (Triphala Churna)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_HARIDRA_CHURNA",
+    "formulation_name": "Haridra Churna (Turmeric Rhizome Powder)",
+    "category": "Churna",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Haridra (Curcuma longa)"
+    ],
+    "ingredient_scientific_names": [
+      "Curcuma longa"
+    ],
+    "plant_parts_used": [
+      "Dried rhizome"
+    ],
+    "traditional_preparation_method": "Classical Churna (API Vol. I): Sun- or shade-dried mature rhizomes cleaned of fibrous roots, pulverized finely, and sieved through fine mesh.",
+    "traditional_indication": "Shothahara (anti-inflammatory), Kandughna (anti-pruritic), Varnya (skin complexion/healing support), and Prameha/digestive support.",
+    "administration_route": "Oral (with warm milk/water) or mixed externally into an intact-skin Lepa paste.",
+    "relevant_skin_conditions": [
+      "COND_ACNE",
+      "COND_URTICARIA",
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_FUNGAL_TINEA"
+    ],
+    "contraindications_and_precautions": "Contraindicated orally in bile duct obstruction, symptomatic gallstones, active bleeding disorders, or within 2 weeks prior to surgery. High supplemental doses interact with anticoagulants/antiplatelets and hypoglycemics. Do NOT apply onto suspected Drug Rash or open weeping sores.",
+    "reference_dosage": "Reference text (API Part I Vol. I): Traditional oral Churna range 1–3 g/day reported in pharmacopoeial texts; not a personalized treatment dose.",
+    "intended_population": "Adults (avoid concentrated oral supplementation in pregnancy or on anticoagulants).",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Haridra)",
+      "WHO Monographs on Selected Medicinal Plants Vol. 1 (Rhizoma Curcumae Longae)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_NIMBADI_KWATHA",
+    "formulation_name": "Nimbadi Kwatha (Neem Leaf / Bark Decoction)",
+    "category": "Kwatha",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Nimba (Azadirachta indica)"
+    ],
+    "ingredient_scientific_names": [
+      "Azadirachta indica"
+    ],
+    "plant_parts_used": [
+      "Leaves",
+      "Stem bark"
+    ],
+    "traditional_preparation_method": "Classical Kwatha (Sharngadhara Samhita / API): Coarse powder (Yavakuta Churna) of Nimba bark or leaves is boiled in water (1:16 or 1:8 ratio in mild wash prep) on low flame until reduced to 1/4 volume, then strained cleanly and cooled before external application.",
+    "traditional_indication": "Kandughna, Krimighna, Kushthaghna — traditional external cleansing wash (Prakshalana) for pruritic, inflammatory, or superficial fungal skin conditions and mouth gargle (Kavala).",
+    "administration_route": "External cleansing wash (Prakshalana) on intact skin; oral Kwatha strictly under qualified clinician supervision.",
+    "relevant_skin_conditions": [
+      "COND_ACNE",
+      "COND_FUNGAL_TINEA",
+      "COND_FOLLICULITIS",
+      "COND_ECZEMA_ATOPIC_DERMATITIS"
+    ],
+    "contraindications_and_precautions": "Avoid internal use during pregnancy, trying to conceive, infancy/childhood, or hepatic/renal disease. Do not apply to open vesicles (Herpes), impetigo crusts, or acute Drug Rash. Patch-test cooled wash first for contact sensitivity.",
+    "reference_dosage": "Reference text (API Part I Vol. II / Sharngadhara Kwatha Vidhi): External lukewarm wash as needed; oral Kwatha (typically 48 ml/day in classical practitioner practice) is NOT for unsupervised self-dosing.",
+    "intended_population": "Adults for supervised external wash; avoid internally in children and pregnancy.",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Nimba)",
+      "Sharngadhara Samhita Madhyama Khanda Ch. 2 (Kwatha Kalpana)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_MANJISTHADI_KWATHA",
+    "formulation_name": "Manjisthadi Kwatha (Brihat / Laghu Manjisthadi Kashayam)",
+    "category": "Kwatha",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Manjistha (Rubia cordifolia)",
+      "Haritaki (Terminalia chebula)",
+      "Bibhitaki (Terminalia bellirica)",
+      "Amalaki (Phyllanthus emblica)",
+      "Guduchi (Tinospora cordifolia)",
+      "Nimba (Azadirachta indica)",
+      "Haridra (Curcuma longa)",
+      "Daruharidra (Berberis aristata)"
+    ],
+    "ingredient_scientific_names": [
+      "Rubia cordifolia",
+      "Terminalia chebula",
+      "Terminalia bellirica",
+      "Phyllanthus emblica",
+      "Tinospora cordifolia",
+      "Azadirachta indica",
+      "Curcuma longa",
+      "Berberis aristata"
+    ],
+    "plant_parts_used": [
+      "Root/Stem (Manjistha, Daruharidra)",
+      "Fruit pericarp (Triphala)",
+      "Stem (Guduchi)",
+      "Bark (Nimba)",
+      "Rhizome (Haridra)"
+    ],
+    "traditional_preparation_method": "Classical Kwatha (Sharangadhara / AFI): Coarse Yavakuta powder of equal parts of dried botanicals boiled with 8 or 16 parts water down to 1/4th volume and filtered.",
+    "traditional_indication": "Classical Raktaprasadana / Kushthaghna reference formulation described for chronic inflammatory skin conditions (Vicharchika, Ekakushtha, Mukhadushika) under clinical supervision.",
+    "administration_route": "Oral (decoction under physician supervision).",
+    "relevant_skin_conditions": [
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_PSORIASIS",
+      "COND_ACNE",
+      "COND_URTICARIA"
+    ],
+    "contraindications_and_precautions": "Contains multiple potent herbs (Nimba, Guduchi, Berberis, Haridra): contraindicated in pregnancy, lactation, severe liver/kidney disease, autoimmune flares, and patients on anticoagulants, immunosuppressants, or diabetes medicines without physician monitoring.",
+    "reference_dosage": "Reference text (AFI Part I, Kwatha Kalpana): Classical decoction practitioner range ~24–48 ml diluted with equal warm water before meals; NOT for self-prescription.",
+    "intended_population": "Adults under qualified Ayurvedic physician oversight.",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 4:24 (Kwatha Prakarana — Sharngadhara Samhita)",
+      "API Part I Vol. III (Manjistha)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_KHADIRADI_KWATHA",
+    "formulation_name": "Khadiradi Kwatha (Khadira Decoction)",
+    "category": "Kwatha",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Khadira (Acacia catechu)",
+      "Haritaki (Terminalia chebula)",
+      "Bibhitaki (Terminalia bellirica)",
+      "Amalaki (Phyllanthus emblica)",
+      "Nimba (Azadirachta indica)"
+    ],
+    "ingredient_scientific_names": [
+      "Acacia catechu",
+      "Terminalia chebula",
+      "Terminalia bellirica",
+      "Phyllanthus emblica",
+      "Azadirachta indica"
+    ],
+    "plant_parts_used": [
+      "Heartwood (Khadira)",
+      "Fruit pericarp (Triphala)",
+      "Bark (Nimba)"
+    ],
+    "traditional_preparation_method": "Classical Kwatha: Coarse powder of Khadira heartwood and companion herbs boiled with water per Kwatha Kalpana until reduced to 1/4th volume and filtered.",
+    "traditional_indication": "Classical Kushthaghna and Kandughna astringent/antimicrobial reference used for Dadru (fungal dermatoses), Kandu (pruritus), and oral mucosal rinses.",
+    "administration_route": "External wash / gargle or physician-guided oral decoction.",
+    "relevant_skin_conditions": [
+      "COND_FUNGAL_TINEA",
+      "COND_URTICARIA",
+      "COND_ECZEMA_ATOPIC_DERMATITIS"
+    ],
+    "contraindications_and_precautions": "Strong astringents (tannins) may worsen constipation or cause GI irritation; avoid internally during pregnancy and severe dehydration. Do not use internally alongside unmonitored diabetes/anticoagulant regimens.",
+    "reference_dosage": "Reference text (AFI / Bhavaprakasha Kushtha Adhikara): External wash as needed; oral Kwatha requires clinician supervision (no self-prescribed internal dose).",
+    "intended_population": "Adults (external wash or physician-supervised internal use).",
+    "dosage_established": false,
+    "source_references": [
+      "Bhavaprakasha Chikitsa (Kushtha Adhikara)",
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Khadira)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_KARANJA_TAILA",
+    "formulation_name": "Karanja Taila (Processed Pongamia Seed Oil)",
+    "category": "Taila",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Karanja seed oil / seeds (Pongamia pinnata)",
+      "Tila Taila (Sesamum indicum base oil when classically processed per Sneha Kalpana)"
+    ],
+    "ingredient_scientific_names": [
+      "Pongamia pinnata"
+    ],
+    "plant_parts_used": [
+      "Seeds / fixed seed oil"
+    ],
+    "traditional_preparation_method": "Classical Taila / expressed oil: Mature seeds pressed or processed via Sneha Kalpana with Karanja Kalka and Kwatha for strictly external application.",
+    "traditional_indication": "Classical Kushthaghna, Kandughna, Vrana-shodhana — traditional external oil for superficial fungal scaling (Dadru), dry pruritic plaques, and chronic scaling dermatoses.",
+    "administration_route": "External / Topical ONLY on intact skin (NOT for oral ingestion).",
+    "relevant_skin_conditions": [
+      "COND_FUNGAL_TINEA",
+      "COND_PSORIASIS",
+      "COND_ECZEMA_ATOPIC_DERMATITIS"
+    ],
+    "contraindications_and_precautions": "Strictly external use — ingestion of crude Karanja oil causes severe gastric irritation, nausea, and potential toxicity. Avoid on oozing/infected impetigo, open herpes vesicles, or acne/folliculitis where heavy oils occlude pores. Patch test on intact forearm skin first.",
+    "reference_dosage": "External topical thin application to intact localized skin only (exact frequency/duration not standardized in API — patch test first).",
+    "intended_population": "Adults (external intact skin only; avoid on infants/children and broken skin).",
+    "dosage_established": false,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Karanja)",
+      "Bhaishajya Ratnavali Kushtha Adhikara"
+    ]
+  },
+  {
+    "formulation_id": "FORM_MARICHYADI_TAILA",
+    "formulation_name": "Marichyadi Taila",
+    "category": "Taila",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Maricha (Piper nigrum)",
+      "Haridra (Curcuma longa)",
+      "Daruharidra (Berberis aristata)",
+      "Arka latex/leaf (Calotropis gigantea — purified/external)",
+      "Haritala/Manahshila (note: classical mineral variants exist)",
+      "Sarsapa Taila (Mustard oil base)"
+    ],
+    "ingredient_scientific_names": [
+      "Piper nigrum",
+      "Curcuma longa",
+      "Berberis aristata",
+      "Calotropis gigantea"
+    ],
+    "plant_parts_used": [
+      "Fruit (Maricha)",
+      "Rhizome (Haridra)",
+      "Stem/Root (Daruharidra)"
+    ],
+    "traditional_preparation_method": "Classical Sneha Kalpana (AFI Part I / Bhaishajya Ratnavali): Fine paste (Kalka) of herbal ingredients cooked with base oil and water until water evaporates cleanly and Sneha Siddhi Lakshanas appear.",
+    "traditional_indication": "Classical external Taila cited in texts for Dadru (ringworm), Kandu (chronic itch), and Pama (scabies/scaling lesions) under supervision.",
+    "administration_route": "External / Topical ONLY (NEVER ingest).",
+    "relevant_skin_conditions": [
+      "COND_FUNGAL_TINEA",
+      "COND_PSORIASIS"
+    ],
+    "contraindications_and_precautions": "SAFETY CRITICAL: Traditional formulations containing Calotropis (Arka) or classical mineral ingredients (orpiment/realgar) can cause severe chemical irritation or heavy-metal toxicity! Commercial or practitioner verification of heavy-metal-free preparation is mandatory. NEVER use on broken skin, children, pregnancy, Drug Rash, Eczema flare, or Contact Dermatitis.",
+    "reference_dosage": "Strictly external supervised application only (no home DIY preparation dosage established).",
+    "intended_population": "Adults under specialist physician verification only; contraindicated in children, pregnancy, and inflamed/weeping skin.",
+    "dosage_established": false,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 8:46 (Taila Prakarana — Bhaishajya Ratnavali)",
+      "Drugs and Cosmetics Rules Schedule E-1 Caution (Calotropis / mineral safety)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_MAHATIKTAKA_GHRITA",
+    "formulation_name": "Mahatiktaka Ghrita",
+    "category": "Ghrita",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Nimba (Azadirachta indica)",
+      "Guduchi (Tinospora cordifolia)",
+      "Haritaki (Terminalia chebula)",
+      "Bibhitaki (Terminalia bellirica)",
+      "Amalaki (Phyllanthus emblica)",
+      "Haridra (Curcuma longa)",
+      "Go-Ghrita (Clarified butter)"
+    ],
+    "ingredient_scientific_names": [
+      "Azadirachta indica",
+      "Tinospora cordifolia",
+      "Terminalia chebula",
+      "Terminalia bellirica",
+      "Phyllanthus emblica",
+      "Curcuma longa"
+    ],
+    "plant_parts_used": [
+      "Stem bark, stem, fruit pericarp, rhizome processed in Go-Ghrita"
+    ],
+    "traditional_preparation_method": "Classical Ghrita Kalpana (AFI Part I / Ashtanga Hridaya): Herbal decoction (Kwatha), paste (Kalka), and Amalaki juice simmered slowly with cow's ghee (Go-Ghrita) until Sneha Siddhi moisture evaporates.",
+    "traditional_indication": "Classical Pitta-Rakta Kushthaghna formulation documented for chronic inflammatory skin conditions (Vicharchika, Visarpa, Pitta-predominant Kushtha) under qualified physician care.",
+    "administration_route": "Oral (medicated ghee under Ayurvedic physician guidance) or supportive emollient externally where indicated.",
+    "relevant_skin_conditions": [
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_PSORIASIS",
+      "COND_URTICARIA"
+    ],
+    "contraindications_and_precautions": "Contains multiple bitter/immunoactive herbs plus saturated fat (ghee): contraindicated in pregnancy, lactation, severe liver/biliary dysfunction, uncontrolled hyperlipidemia/diabetes, and unmonitored autoimmune disease.",
+    "reference_dosage": "Reference text (AFI Part I, Ashtanga Hridaya Chikitsa 19): Classical text mentions 12 g (1 Karsha) style Shamana range strictly under physician monitoring; do not self-dose.",
+    "intended_population": "Adults strictly under Ayurvedic physician evaluation.",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 6:33 (Ghrita Prakarana — Ashtanga Hridaya Chikitsa Sthana 19/8-10)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_JATYADI_GHRITA_TAILA",
+    "formulation_name": "Jatyadi Ghrita / Jatyadi Taila",
+    "category": "Ghrita",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Jati / Jasmine leaves (Jasminum officinale / Jasminum sambac)",
+      "Nimba (Azadirachta indica)",
+      "Haridra (Curcuma longa)",
+      "Daruharidra (Berberis aristata)",
+      "Karanja (Pongamia pinnata)",
+      "Go-Ghrita / Tila Taila"
+    ],
+    "ingredient_scientific_names": [
+      "Jasminum sambac",
+      "Azadirachta indica",
+      "Curcuma longa",
+      "Berberis aristata",
+      "Pongamia pinnata"
+    ],
+    "plant_parts_used": [
+      "Leaves",
+      "Rhizome",
+      "Seeds"
+    ],
+    "traditional_preparation_method": "Classical Sneha Kalpana (AFI Part I / Sharngadhara Samhita): Herbal Kalka simmered cleanly with Go-Ghrita or sesame oil and water until dehydration point, strained under hygienic conditions.",
+    "traditional_indication": "Classical Vranashodhana and Vranaropana (external wound cleansing and healing support for chronic non-healing ulcers, fissured plaques, and minor burns).",
+    "administration_route": "External / Topical ONLY (sterile/clean preparations).",
+    "relevant_skin_conditions": [
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_PSORIASIS"
+    ],
+    "contraindications_and_precautions": "NOTE: Classical Jatyadi recipes frequently include Tuttha (copper sulfate) — ensure GMP-tested non-irritating preparation and NEVER apply unsterile home oils onto infected impetigo, weeping bacterial wounds, deep burns, herpes vesicles, or Drug Rash.",
+    "reference_dosage": "External topical dressing only per clinician guidance (no internal dosage).",
+    "intended_population": "Adults (external topical care under clinical oversight).",
+    "dosage_established": false,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 6:11 & 8:17 (Sharngadhara Samhita Madhyama Khanda Ch. 9)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_NIMBA_HARIDRA_LEPA",
+    "formulation_name": "Nimba-Haridra / Mukhadushika-soothing Lepa (Traditional Intact-Skin Herbal Paste)",
+    "category": "Lepa",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Nimba leaves (Azadirachta indica)",
+      "Haridra rhizome (Curcuma longa) or Raktachandana (Pterocarpus santalinus)"
+    ],
+    "ingredient_scientific_names": [
+      "Azadirachta indica",
+      "Curcuma longa",
+      "Pterocarpus santalinus"
+    ],
+    "plant_parts_used": [
+      "Leaves (Nimba)",
+      "Rhizome (Haridra)",
+      "Heartwood (Raktachandana)"
+    ],
+    "traditional_preparation_method": "Classical Lepa Kalpana: Clean fine dried herbal powder (Churna) or freshly ground clean leaves mixed with clean water or rosewater into a smooth semi-solid paste, applied thinly (Ardra Lepa) against the direction of hair growth on INTACT skin and washed off with cool/lukewarm water before excessive drying/cracking.",
+    "traditional_indication": "Traditional external cooling, antimicrobial, and anti-pruritic paste for localized intact acne blemishes (Mukhadushika) or superficial non-weeping itching.",
+    "administration_route": "External / Topical ONLY on unbroken, intact skin.",
+    "relevant_skin_conditions": [
+      "COND_ACNE",
+      "COND_FUNGAL_TINEA",
+      "COND_INSECT_BITE"
+    ],
+    "contraindications_and_precautions": "NEVER apply herbal pastes (Lepa) onto open blisters (Herpes), oozing bacterial crusting (Impetigo), suspected Drug Rash / Eruption, or acutely sensitized Contact Dermatitis. Always patch test 24 hours ahead on healthy skin.",
+    "reference_dosage": "External short-contact application (washed off before drying tight); avoid prolonged overnight occlusion.",
+    "intended_population": "Adolescents/Adults on intact skin (patch-test first; avoid in infants).",
+    "dosage_established": false,
+    "source_references": [
+      "Sharngadhara Samhita Uttara Khanda Ch. 11 (Lepa Vidhi)",
+      "Ayurvedic Pharmacopoeia of India (API) Vol. I & II (Haridra, Nimba)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_DASHANGA_LEPA",
+    "formulation_name": "Dashanga Lepa",
+    "category": "Lepa",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Shirisha (Albizia lebbeck)",
+      "Yashtimadhu (Glycyrrhiza glabra)",
+      "Tagara (Valeriana wallichii)",
+      "Raktachandana (Pterocarpus santalinus)",
+      "Ela (Elettaria cardamomum)",
+      "Jatamansi (Nardostachys jatamansi)",
+      "Haridra (Curcuma longa)",
+      "Daruharidra (Berberis aristata)",
+      "Kushtha (Saussurea lappa)",
+      "Hrivera (Pavonia odorata)"
+    ],
+    "ingredient_scientific_names": [
+      "Pterocarpus santalinus",
+      "Curcuma longa",
+      "Berberis aristata"
+    ],
+    "plant_parts_used": [
+      "Bark, rhizome, heartwood, root, fruit"
+    ],
+    "traditional_preparation_method": "Classical Lepa Churna (AFI Part I / Bhaishajya Ratnavali): Fine Churna of all 10 botanicals blended together and mixed freshly at the time of application with Go-Ghrita (clarified butter) or clean water.",
+    "traditional_indication": "Classical Shothahara & Visarpaghna external paste documented in traditional texts for localized erythema, non-ulcerated insect bites, and mild non-weeping urticarial/inflammatory patches.",
+    "administration_route": "External / Topical ONLY on intact skin.",
+    "relevant_skin_conditions": [
+      "COND_INSECT_BITE",
+      "COND_URTICARIA",
+      "COND_ECZEMA_ATOPIC_DERMATITIS"
+    ],
+    "contraindications_and_precautions": "Contains multiple aromatic roots (Saussurea/Kushtha, Jatamansi) that can occasionally trigger allergic contact dermatitis — contraindicated on Contact Dermatitis flares, open Herpes vesicles, Drug Rash, or broken skin. Strictly external only.",
+    "reference_dosage": "External topical paste mixed with 1/5th part ghee per Bhaishajya Ratnavali Visarpa Adhikara; patch-test first.",
+    "intended_population": "Adults on intact localized skin (avoid on broken skin and infants).",
+    "dosage_established": false,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 11:5 (Lepa Prakarana — Bhaishajya Ratnavali Visarpa 16)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_KUMARI_SWARASA",
+    "formulation_name": "Kumari Patra Swarasa / Pure Inner Gel (Aloe Leaf Mucilage)",
+    "category": "Swarasa",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Kumari inner leaf mucilage / Swarasa (Aloe vera)"
+    ],
+    "ingredient_scientific_names": [
+      "Aloe vera"
+    ],
+    "plant_parts_used": [
+      "Washed inner leaf parenchymatous gel"
+    ],
+    "traditional_preparation_method": "Classical Swarasa / Gel preparation (API Vol. I): Fresh leaf washed thoroughly, outer green rind and yellow bitter latex (aloin/Musabbar sap) drained and rinsed completely, leaving clear mucilaginous inner gel pressed gently.",
+    "traditional_indication": "Daha-prashamana (cooling soothing demulcent), Twak-prasadana, mild sunburn, dry irritated skin, and dry erythematous barrier comfort.",
+    "administration_route": "Topical on intact dry/mildly irritated skin; do NOT ingest raw unrefined latex/sap.",
+    "relevant_skin_conditions": [
+      "COND_ECZEMA_ATOPIC_DERMATITIS",
+      "COND_PSORIASIS",
+      "COND_ACNE"
+    ],
+    "contraindications_and_precautions": "Oral latex (aloin) is contraindicated in pregnancy, lactation, children, IBD, and with digoxin/diuretics. Topically, avoid deep wounds/infected burns or fungal tinea (moist mucilage is not antifungal and may retain moisture in tinea folds). Patch-test for rare Aloe allergy.",
+    "reference_dosage": "Reference text (API / WHO Vol. 1): Thin topical layer on intact skin 1–2 times daily; do not self-dose whole leaf/latex orally.",
+    "intended_population": "Adults/Adolescents for intact-skin cooling support.",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. I (Kumari)",
+      "WHO Monographs on Selected Medicinal Plants Vol. 1 (Aloe Vera Gel)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_TULASI_SWARASA",
+    "formulation_name": "Tulasi Patra Swarasa (Fresh Holy Basil Leaf Juice / Infusion)",
+    "category": "Swarasa",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Tulasi fresh leaves (Ocimum tenuiflorum)"
+    ],
+    "ingredient_scientific_names": [
+      "Ocimum tenuiflorum"
+    ],
+    "plant_parts_used": [
+      "Fresh leaves"
+    ],
+    "traditional_preparation_method": "Classical Swarasa Kalpana (Sharngadhara): Fresh washed Tulasi leaves crushed gently in a clean mortar and squeezed through clean muslin cloth to express fresh leaf juice (or prepared as hot Phanta infusion in respiratory cough/cold).",
+    "traditional_indication": "Kasa-Shwasa (cough/cold respiratory support), Kandu (mild itch soothing traditionally cited), and adaptogenic stress support.",
+    "administration_route": "Oral (respiratory infusion under practitioner awareness) or diluted external application on non-sensitized intact skin.",
+    "relevant_skin_conditions": [
+      "COND_INSECT_BITE"
+    ],
+    "contraindications_and_precautions": "Pregnancy (high doses), trying to conceive, bleeding disorders, upcoming surgery; may interact with anticoagulants/antiplatelets and antidiabetics. Eugenol in Tulsi can irritate sensitive/broken skin, Drug Rash, Eczema cracks, or Contact Dermatitis.",
+    "reference_dosage": "Reference text (API Part I Vol. II): Classical Swarasa reference 5–10 ml (or leaf powder 2–3 g/day) reported in texts for respiratory/general use — verify clinically.",
+    "intended_population": "Adults (avoid high medicinal doses in pregnancy and prior to surgery).",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Pharmacopoeia of India (API) Part I Vol. II (Tulasi)"
+    ]
+  },
+  {
+    "formulation_id": "FORM_HARIDRA_KHANDA",
+    "formulation_name": "Haridra Khanda",
+    "category": "Khanda / Granules",
+    "classification": "classical_ayurvedic_reference",
+    "ingredients": [
+      "Haridra (Curcuma longa)",
+      "Haritaki (Terminalia chebula)",
+      "Bibhitaki (Terminalia bellirica)",
+      "Amalaki (Phyllanthus emblica)",
+      "Shunthi (Zingiber officinale)",
+      "Maricha (Piper nigrum)",
+      "Pippali (Piper longum)",
+      "Nishoth / Trivrit (Operculina turpethum)",
+      "Go-Ghrita (Clarified butter) & Sharkara (Sugar base)"
+    ],
+    "ingredient_scientific_names": [
+      "Curcuma longa",
+      "Terminalia chebula",
+      "Terminalia bellirica",
+      "Phyllanthus emblica",
+      "Zingiber officinale",
+      "Piper nigrum"
+    ],
+    "plant_parts_used": [
+      "Rhizome",
+      "Fruit pericarp",
+      "Fruit",
+      "Root"
+    ],
+    "traditional_preparation_method": "Classical Khanda / Avaleha (AFI Part I / Bhaishajya Ratnavali): Haridra fried gently in Go-Ghrita and milk, then blended into concentrated sugar syrup with fine Triphala/Trikatu/Trivrit powders until granular Khanda consistency.",
+    "traditional_indication": "Classical Sheetapitta, Udarda, and Kotha (urticaria / hives and allergic itching) reference formulation in Ayurvedic texts.",
+    "administration_route": "Oral (under qualified clinical supervision).",
+    "relevant_skin_conditions": [
+      "COND_URTICARIA"
+    ],
+    "contraindications_and_precautions": "High sugar content (unsuitable for diabetics), Trivrit (mild purgative; avoid in pregnancy, diarrhea, or IBD), and Piperine/Haridra drug interactions (CYP3A4, anticoagulants). EMERGENCY NOTE: Acute urticaria with lip/tongue swelling, throat tightness, or breathing trouble is anaphylaxis — NEVER rely on herbal formulations; seek emergency medical care.",
+    "reference_dosage": "Reference text (Bhaishajya Ratnavali Sheetapitta Adhikara / AFI): Practitioner texts cite ~6 g with warm milk/water; NOT for unsupervised acute allergic hives.",
+    "intended_population": "Adults under Ayurvedic physician guidance (contraindicated in pregnancy, diabetes, and acute anaphylaxis).",
+    "dosage_established": true,
+    "source_references": [
+      "Ayurvedic Formulary of India (AFI) Part I, 3:30 (Avaleha/Khanda — Bhaishajya Ratnavali Sheetapitta 12-16)"
+    ]
+  }
+]

@@ -1,7 +1,9 @@
 export interface AyurvedicPlant {
   id: string;
+  plantId?: string;
   commonName: string;
   sanskritName: string;
+  teluguName?: string;
   scientificName: string;
   family: string;
   category: string;
@@ -19,9 +21,15 @@ export interface AyurvedicPlant {
   precautions: string[];
   references: string[];
   summary: string;
+  morphology?: {
+    shape?: string;
+    margin?: string;
+    texture?: string;
+  };
 }
 
 export interface PlantIdentificationResult {
+  plantId?: string;
   commonName: string;
   scientificName: string;
   family: string;
@@ -29,11 +37,33 @@ export interface PlantIdentificationResult {
   confidence: number;
   nativeRegion: string;
   ayurvedicClassification: string;
+  regionalNames?: {
+    ayurvedic?: string;
+    sanskrit?: string;
+    telugu?: string;
+  };
+  morphology?: {
+    shape?: string;
+    margin?: string;
+    texture?: string;
+  };
+  topCandidates?: {
+    plantId?: string;
+    commonName: string;
+    scientificName: string;
+    family?: string;
+    confidence: number;
+  }[];
   medicinalProperties: string[];
   traditionalUses: string[];
   partsUsed: string[];
   preparationMethods: string[];
   precautions: string[];
+  sources?: { title: string; url?: string | null; source?: string | null; snippet?: string | null }[];
+  oodWarning?: string | null;
+  isUnsupportedImage?: boolean;
+  isUncertain?: boolean;
+  answer?: string;
   isSamplePreview?: boolean;
 }
 
