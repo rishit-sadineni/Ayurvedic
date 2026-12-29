@@ -18,6 +18,7 @@ Standardized, deduplicated, provenance-tracked Ayurvedic medicinal plant knowled
   - `dataset_validation_report.xlsx` (8-sheet QA workbook: dashboard, inventory, completeness, duplicates, conflicts, manual-review queue, missing values, schema/FK checks)
   - `medicinal_plant_database.sqlite` (16 tables + 2 views, `PRAGMA integrity_check = ok`, **0 foreign-key violations**)
   - `aurvedha_queries.py` — 5 stdlib Python backend query helpers
+  - `integrate_into_aushiq.py` — idempotent, non-destructive integrator (`--rollback` supported) that populates `Ayurvedic-unified/data/rust_backend.sqlite` RAG tables (`botanical_rag_profiles` = 4,163; `rag_knowledge_chunks` = +2,169 `aurvedha_db_*` rows with slug & ASCII transliteration aliases) without touching `species_catalog.csv` or existing chats
   - `build_aurvedha_db.py`, `ccras_extracted_data.py`, `supplements_loader.py` — reproducible ETL pipeline
 - `original_datasets/` — Copy of the 20 original source files (unmodified, SHA-256 audited)
 - `dataset_supplements/` — 8 verified **CC BY 4.0** open supplementary datasets + `SOURCES_MANIFEST.json`
