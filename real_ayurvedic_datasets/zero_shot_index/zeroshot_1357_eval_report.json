@@ -1,0 +1,284 @@
+{
+  "n_test_species": 24,
+  "num_zs_classes": 1357,
+  "zs_1357_top1_accuracy": 0.75,
+  "zs_1357_top5_accuracy": 1.0,
+  "ft_391_top1_accuracy": 0.875,
+  "ft_391_top5_accuracy": 1.0,
+  "avg_inference_ms_cpu": 2279.2,
+  "total_eval_sec": 55.4,
+  "sample_results_summary": [
+    {
+      "image": "neem_leaf_LEAF_03829.jpg",
+      "ft_top1": "Azadirachta indica",
+      "zs_top3": [
+        [
+          "Azadirachta indica",
+          0.623
+        ],
+        [
+          "Commiphora caudata",
+          0.5427
+        ],
+        [
+          "Stereospermum chelonoides",
+          0.5345
+        ]
+      ]
+    },
+    {
+      "image": "aloe_leaf_LEAF_02501.jpg",
+      "ft_top1": "Aloe vera",
+      "zs_top3": [
+        [
+          "Aloe vera",
+          0.5507
+        ],
+        [
+          "Eleusine coracana",
+          0.5216
+        ],
+        [
+          "Aloe perryi",
+          0.4979
+        ]
+      ]
+    },
+    {
+      "image": "ricinus_leaf_LEAF_03051.jpg",
+      "ft_top1": "Ricinus communis",
+      "zs_top3": [
+        [
+          "Ricinus communis",
+          0.6242
+        ],
+        [
+          "Abelmoschus esculentus",
+          0.4719
+        ],
+        [
+          "Jatropha glandulifera",
+          0.4517
+        ]
+      ]
+    }
+  ],
+  "details": [
+    {
+      "true_species": "Achyranthes aspera",
+      "zs_top1": "achyranthes aspera",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "achyranthes aspera",
+      "ft_top1_hit": true,
+      "inference_ms": 2140.4
+    },
+    {
+      "true_species": "Dryopteris filix-mas",
+      "zs_top1": "dryopteris filix-mas",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "dryopteris filix-mas",
+      "ft_top1_hit": true,
+      "inference_ms": 2113.7
+    },
+    {
+      "true_species": "Hyoscyamus niger",
+      "zs_top1": "hyoscyamus niger",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "hyoscyamus niger",
+      "ft_top1_hit": true,
+      "inference_ms": 2301.7
+    },
+    {
+      "true_species": "Punica granatum",
+      "zs_top1": "punica granatum",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "punica granatum",
+      "ft_top1_hit": true,
+      "inference_ms": 2250.3
+    },
+    {
+      "true_species": "Nymphaea alba",
+      "zs_top1": "nymphaea alba",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "nymphaea alba",
+      "ft_top1_hit": true,
+      "inference_ms": 2257.3
+    },
+    {
+      "true_species": "Oldenlandia corymbosa",
+      "zs_top1": "oldenlandia umbellata",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "oldenlandia corymbosa",
+      "ft_top1_hit": true,
+      "inference_ms": 2727.9
+    },
+    {
+      "true_species": "Althaea officinalis",
+      "zs_top1": "malva sylvestris",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "althaea officinalis",
+      "ft_top1_hit": true,
+      "inference_ms": 2255.0
+    },
+    {
+      "true_species": "Phyllanthus amarus",
+      "zs_top1": "phyllanthus amarus",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "phyllanthus amarus",
+      "ft_top1_hit": true,
+      "inference_ms": 2255.4
+    },
+    {
+      "true_species": "Phyllanthus acidus",
+      "zs_top1": "phyllanthus acidus",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "phyllanthus acidus",
+      "ft_top1_hit": true,
+      "inference_ms": 2442.9
+    },
+    {
+      "true_species": "Triadica sebifera",
+      "zs_top1": "triadica sebifera",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "triadica sebifera",
+      "ft_top1_hit": true,
+      "inference_ms": 2261.2
+    },
+    {
+      "true_species": "Luffa acutangula",
+      "zs_top1": "momordica charantia",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "luffa acutangula",
+      "ft_top1_hit": true,
+      "inference_ms": 2386.4
+    },
+    {
+      "true_species": "Guaiacum officinale",
+      "zs_top1": "guaiacum officinale",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "guaiacum officinale",
+      "ft_top1_hit": true,
+      "inference_ms": 2225.2
+    },
+    {
+      "true_species": "Lagenaria siceraria",
+      "zs_top1": "lagenaria siceraria",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "cucurbita moschata",
+      "ft_top1_hit": false,
+      "inference_ms": 2241.1
+    },
+    {
+      "true_species": "Morinda citrifolia",
+      "zs_top1": "morinda citrifolia",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "morinda citrifolia",
+      "ft_top1_hit": true,
+      "inference_ms": 2207.9
+    },
+    {
+      "true_species": "Casuarina equisetifolia",
+      "zs_top1": "casuarina equisetifolia",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "casuarina equisetifolia",
+      "ft_top1_hit": true,
+      "inference_ms": 2283.1
+    },
+    {
+      "true_species": "Cucurbita pepo",
+      "zs_top1": "cucurbita pepo",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "cucurbita pepo",
+      "ft_top1_hit": true,
+      "inference_ms": 2226.3
+    },
+    {
+      "true_species": "Lactuca serriola",
+      "zs_top1": "sonchus arvensis",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "lactuca serriola",
+      "ft_top1_hit": true,
+      "inference_ms": 2253.5
+    },
+    {
+      "true_species": "Tagetes erecta",
+      "zs_top1": "tagetes erecta",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "tagetes erecta",
+      "ft_top1_hit": true,
+      "inference_ms": 2215.5
+    },
+    {
+      "true_species": "Carthamus tinctorius",
+      "zs_top1": "carthamus tinctorius",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "carthamus tinctorius",
+      "ft_top1_hit": true,
+      "inference_ms": 2295.0
+    },
+    {
+      "true_species": "Phyllanthus niruri",
+      "zs_top1": "phyllanthus debilis",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "phyllanthus tenellus",
+      "ft_top1_hit": false,
+      "inference_ms": 2221.5
+    },
+    {
+      "true_species": "Cucurbita moschata",
+      "zs_top1": "cucurbita moschata",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "cucurbita moschata",
+      "ft_top1_hit": true,
+      "inference_ms": 2311.1
+    },
+    {
+      "true_species": "Angelica archangelica",
+      "zs_top1": "angelica glauca",
+      "zs_top1_hit": false,
+      "zs_top5_hit": true,
+      "ft_top1": "angelica sylvestris",
+      "ft_top1_hit": false,
+      "inference_ms": 2253.9
+    },
+    {
+      "true_species": "Cymbalaria muralis",
+      "zs_top1": "cymbalaria muralis",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "cymbalaria muralis",
+      "ft_top1_hit": true,
+      "inference_ms": 2267.4
+    },
+    {
+      "true_species": "Aloe vera",
+      "zs_top1": "aloe vera",
+      "zs_top1_hit": true,
+      "zs_top5_hit": true,
+      "ft_top1": "aloe vera",
+      "ft_top1_hit": true,
+      "inference_ms": 2307.8
+    }
+  ]
+}
