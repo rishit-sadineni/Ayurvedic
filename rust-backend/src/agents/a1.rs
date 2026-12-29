@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::knowledge::{tokenize_text, KnowledgeBase};
 use crate::logging::ExecutionTracker;
+use crate::symptoms::{detect_language, is_multilingual_symptom_text, tokenize_multilingual};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AyurvedicDomainStatus {
@@ -202,6 +203,8 @@ pub struct A1Output {
     pub original_text: Option<String>,
     pub normalized_text: Option<String>,
     pub symptoms_text: Option<String>,
+    #[serde(default)]
+    pub detected_language: Option<String>,
     pub extracted_symptom_tokens: Vec<String>,
     pub detected_urls: Vec<String>,
     pub validation_errors: Vec<String>,
@@ -489,7 +492,10 @@ pub fn classify_text_intent(
     ).expect("valid");
 
     if has_plant_image && (has_skin_image || !text.is_empty()) {
-        if has_skin_image || (sym_re.is_match(text) && !plant_re.is_match(text)) {
+        if has_skin_image
+            || ((sym_re.is_match(text) || is_multilingual_symptom_text(text))
+                && !plant_re.is_match(text))
+        {
             return ("combined".into(), urls);
         }
         return ("plant_only".into(), urls);
@@ -501,7 +507,7 @@ pub fn classify_text_intent(
         return ("symptoms_only".into(), urls);
     }
 
-    let has_sym = sym_re.is_match(text);
+    let has_sym = sym_re.is_match(text) || is_multilingual_symptom_text(text);
     let has_plant = plant_re.is_match(text)
         || (!code_math_re.is_match(text) && latin_binomial_re.is_match(text));
     let has_code_math = code_math_re.is_match(text);
@@ -963,10 +969,23 @@ pub fn run_a1(
             .push("No symptom text provided; analysis relies on the skin photograph only.".into());
     }
 
-    let tokens = normalized_text
+    let detected_language = normalized_text.as_deref().map(detect_language);
+    let mut tokens = normalized_text
         .as_deref()
         .map(tokenize_text)
         .unwrap_or_default();
+    if let Some(ref norm_txt) = normalized_text {
+        if matches!(
+            detected_language.as_deref(),
+            Some("te") | Some("hi") | Some("mixed")
+        ) {
+            for t in tokenize_multilingual(norm_txt) {
+                if !tokens.contains(&t) {
+                    tokens.push(t);
+                }
+            }
+        }
+    }
     let valid = errors.is_empty();
     let validation_status = if valid {
         "VALID".to_string()
@@ -1010,6 +1029,7 @@ pub fn run_a1(
         original_text,
         normalized_text: normalized_text.clone(),
         symptoms_text: normalized_text,
+        detected_language,
         extracted_symptom_tokens: tokens,
         detected_urls,
         validation_errors: errors,

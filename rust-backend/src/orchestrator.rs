@@ -1077,10 +1077,16 @@ impl Orchestrator {
             let mut text_skin_cids: Vec<String> = Vec::new();
             for (cid, kws) in [
                 ("COND_ACNE", &["acne", "pimples"][..]),
-                ("COND_ECZEMA_ATOPIC_DERMATITIS", &["eczema", "atopic dermatitis"]),
+                (
+                    "COND_ECZEMA_ATOPIC_DERMATITIS",
+                    &["eczema", "atopic dermatitis"],
+                ),
                 ("COND_PSORIASIS", &["psoriasis"]),
                 ("COND_URTICARIA", &["urticaria", "hives", "sheetapitta"]),
-                ("COND_FUNGAL_TINEA", &["fungal", "tinea", "ringworm", "dadru"]),
+                (
+                    "COND_FUNGAL_TINEA",
+                    &["fungal", "tinea", "ringworm", "dadru"],
+                ),
                 ("COND_CONTACT_DERMATITIS", &["contact dermatitis"]),
                 ("COND_DRUG_RASH", &["drug rash", "drug eruption"]),
             ] {
@@ -1107,6 +1113,7 @@ impl Orchestrator {
                     skin_analysis: None,
                     ood_assessment: None,
                     symptom_text_analysis: Some(d4_ret.clone()),
+                    structured_symptom_classification: None,
                     skin_condition_ids: text_skin_cids,
                     urgency_levels: d4_ret.urgency_levels,
                     red_flags: d4_ret.red_flags,
@@ -1224,11 +1231,25 @@ impl Orchestrator {
             let mut flow = vec!["A1".into(), "A6".into(), "HybridRAG".into()];
             let q_low_bot = user_q.to_ascii_lowercase();
             let can_answer_level1_botanical = resolved.is_followup
-                && matches!(resolved.focus, FollowUpFocus::PlantLeaves | FollowUpFocus::PlantPart)
+                && matches!(
+                    resolved.focus,
+                    FollowUpFocus::PlantLeaves | FollowUpFocus::PlantPart
+                )
                 && !a6_out.matched_records.is_empty()
-                && !["research", "study", "clinical", "evidence", "compare", "skin", "eczema", "psoriasis", "acne", "tinea"]
-                    .iter()
-                    .any(|kw| q_low_bot.contains(kw));
+                && ![
+                    "research",
+                    "study",
+                    "clinical",
+                    "evidence",
+                    "compare",
+                    "skin",
+                    "eczema",
+                    "psoriasis",
+                    "acne",
+                    "tinea",
+                ]
+                .iter()
+                .any(|kw| q_low_bot.contains(kw));
 
             let (mut answer, llm_provider, llm_configured) = if can_answer_level1_botanical {
                 emit_stream_event(
@@ -1525,6 +1546,7 @@ impl Orchestrator {
                     skin_analysis: stored_sa,
                     ood_assessment: None,
                     symptom_text_analysis: None,
+                    structured_symptom_classification: None,
                     skin_condition_ids: c.skin_top_condition_id.clone().into_iter().collect(),
                     urgency_levels: urgs,
                     red_flags: rfs,
@@ -3367,8 +3389,11 @@ impl Orchestrator {
                     };
                     let sym_tokens = sym_for_skin
                         .as_deref()
-                        .map(tokenize_text)
+                        .map(crate::symptoms::tokenize_multilingual)
                         .unwrap_or_default();
+                    let sym_lang = sym_for_skin
+                        .as_deref()
+                        .map(crate::symptoms::detect_language);
                     let ext_c = shared_ext_ctx.clone();
                     let payload = A4PayloadMeta {
                         skin_image_meta: None,
@@ -3377,6 +3402,7 @@ impl Orchestrator {
                         symptom_tokens: sym_tokens,
                         extracted_context: ext_c,
                         has_skin_bytes: true,
+                        detected_language: sym_lang,
                         preprocessing: json!({"image_index": idx}),
                     };
                     inf_set.spawn(async move {
@@ -3753,10 +3779,13 @@ impl Orchestrator {
                 symptoms_text: clean_user_text.clone(),
                 symptom_tokens: clean_user_text
                     .as_deref()
-                    .map(tokenize_text)
+                    .map(crate::symptoms::tokenize_multilingual)
                     .unwrap_or_default(),
                 extracted_context: shared_ext_ctx,
                 has_skin_bytes: false,
+                detected_language: clean_user_text
+                    .as_deref()
+                    .map(crate::symptoms::detect_language),
                 preprocessing: json!({}),
             };
             let kb4 = self.kb.clone();
@@ -4650,7 +4679,8 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
 
     if let Some(r6) = a6_out {
         if let Some(ref verdict) = r6.plant_evaluation_verdict {
-            let mut v_lines = vec![format!(
+            let mut v_lines =
+                vec![format!(
                 "Primary Plant Evaluation: {} | Target Condition: {} | Verdict: {} | Rationale: {}",
                 verdict.primary_plant,
                 verdict.target_condition.as_deref().unwrap_or("General / None specified"),
@@ -4753,34 +4783,64 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
             let sv = &r6.safety_validation;
             let mut sv_lines = Vec::new();
             if !sv.patient_context_flags.is_empty() {
-                sv_lines.push(format!("Patient Context Flags: {}", sv.patient_context_flags.join(" | ")));
+                sv_lines.push(format!(
+                    "Patient Context Flags: {}",
+                    sv.patient_context_flags.join(" | ")
+                ));
             }
             if !sv.plant_toxicity_alerts.is_empty() {
-                sv_lines.push(format!("Plant Toxicity Alerts: {}", sv.plant_toxicity_alerts.join(" | ")));
+                sv_lines.push(format!(
+                    "Plant Toxicity Alerts: {}",
+                    sv.plant_toxicity_alerts.join(" | ")
+                ));
             }
             if !sv.condition_specific_risks.is_empty() {
-                sv_lines.push(format!("Condition-Specific Risks: {}", sv.condition_specific_risks.join(" | ")));
+                sv_lines.push(format!(
+                    "Condition-Specific Risks: {}",
+                    sv.condition_specific_risks.join(" | ")
+                ));
             }
             if !sv.pregnancy_and_lactation.is_empty() {
-                sv_lines.push(format!("Pregnancy/Lactation: {}", sv.pregnancy_and_lactation.join(" | ")));
+                sv_lines.push(format!(
+                    "Pregnancy/Lactation: {}",
+                    sv.pregnancy_and_lactation.join(" | ")
+                ));
             }
             if !sv.age_restrictions.is_empty() {
-                sv_lines.push(format!("Age Restrictions: {}", sv.age_restrictions.join(" | ")));
+                sv_lines.push(format!(
+                    "Age Restrictions: {}",
+                    sv.age_restrictions.join(" | ")
+                ));
             }
             if !sv.known_allergies.is_empty() {
-                sv_lines.push(format!("Known Allergies/Sensitization: {}", sv.known_allergies.join(" | ")));
+                sv_lines.push(format!(
+                    "Known Allergies/Sensitization: {}",
+                    sv.known_allergies.join(" | ")
+                ));
             }
             if !sv.medication_interactions.is_empty() {
-                sv_lines.push(format!("Medication Interactions: {}", sv.medication_interactions.join(" | ")));
+                sv_lines.push(format!(
+                    "Medication Interactions: {}",
+                    sv.medication_interactions.join(" | ")
+                ));
             }
             if !sv.administration_route_guidance.is_empty() {
-                sv_lines.push(format!("Topical vs Oral Route Guidance: {}", sv.administration_route_guidance.join(" | ")));
+                sv_lines.push(format!(
+                    "Topical vs Oral Route Guidance: {}",
+                    sv.administration_route_guidance.join(" | ")
+                ));
             }
             if !sv.skin_irritation_risk.is_empty() {
-                sv_lines.push(format!("Skin Irritation/Patch-Test Risk: {}", sv.skin_irritation_risk.join(" | ")));
+                sv_lines.push(format!(
+                    "Skin Irritation/Patch-Test Risk: {}",
+                    sv.skin_irritation_risk.join(" | ")
+                ));
             }
             if !sv_lines.is_empty() {
-                parts.push(format!("Structured Safety Validation Checks:\n{}", sv_lines.join("\n")));
+                parts.push(format!(
+                    "Structured Safety Validation Checks:\n{}",
+                    sv_lines.join("\n")
+                ));
             }
         }
         if !r6.ayurvedic_concepts.is_empty() {

@@ -71,6 +71,8 @@ pub struct DerivedInformationLayer {
     pub available_modalities: AvailableModalities,
     pub normalized_text: Option<String>,
     pub prepared_model_text: Option<String>,
+    #[serde(default)]
+    pub detected_language: Option<String>,
     pub symptom_tokens: Vec<String>,
     pub extracted_context: ExtractedContext,
     pub image_quality_flags: Value,
@@ -95,6 +97,8 @@ pub struct EvidenceLayers {
 pub struct A4PayloadMeta {
     pub symptoms_text: Option<String>,
     pub symptom_tokens: Vec<String>,
+    #[serde(default)]
+    pub detected_language: Option<String>,
     #[serde(default)]
     pub extracted_context: ExtractedContext,
     pub skin_image_meta: Option<ImagePayloadMeta>,
@@ -165,15 +169,17 @@ fn prepare_cropped_png(
 }
 
 /// Prepare text for downstream keyword/model processing without altering or inventing symptoms.
+/// Preserves Unicode Telugu and Devanagari scripts alongside lowercase ASCII tokens.
 pub fn prepare_model_text(normalized_text: &str) -> String {
     normalized_text
-        .to_ascii_lowercase()
         .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c.is_ascii_whitespace() || c == '-' {
-                c
+        .flat_map(|c| {
+            let is_indic =
+                ('\u{0C00}'..='\u{0C7F}').contains(&c) || ('\u{0900}'..='\u{097F}').contains(&c);
+            if is_indic || c.is_ascii_alphanumeric() || c.is_ascii_whitespace() || c == '-' {
+                c.to_lowercase().collect::<Vec<_>>()
             } else {
-                ' '
+                vec![' ']
             }
         })
         .collect::<String>()
@@ -478,6 +484,7 @@ pub fn run_a2_with_context(
             available_modalities: a1.available_modalities.clone(),
             normalized_text: a1.normalized_text.clone(),
             prepared_model_text,
+            detected_language: a1.detected_language.clone(),
             symptom_tokens: a1.extracted_symptom_tokens.clone(),
             extracted_context: extracted_context.clone(),
             image_quality_flags: json!({
@@ -497,6 +504,7 @@ pub fn run_a2_with_context(
         Some(A4PayloadMeta {
             symptoms_text: a1.symptoms_text.clone(),
             symptom_tokens: a1.extracted_symptom_tokens.clone(),
+            detected_language: a1.detected_language.clone(),
             extracted_context,
             skin_image_meta: a1.skin_image.clone(),
             skin_image_path: skin_temp_path,

@@ -15,6 +15,7 @@ pub mod orchestrator;
 pub mod presentation;
 pub mod qa;
 pub mod rag;
+pub mod symptoms;
 pub mod tools;
 
 use std::sync::Arc;
@@ -48,6 +49,11 @@ pub async fn build_app_state(
     };
 
     let kb = Arc::new(KnowledgeBase::load(&cfg));
+    if !kb.symptom_catalog.is_empty() {
+        if let Err(e) = db.sync_symptom_catalog(&kb.symptom_catalog).await {
+            tracing::warn!("Failed to sync symptom catalog to SQLite: {e}");
+        }
+    }
 
     let skin_engine = if load_models {
         let _ = crate::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);
