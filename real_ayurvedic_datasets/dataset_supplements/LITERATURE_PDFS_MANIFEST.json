@@ -1,0 +1,71 @@
+{
+  "note": "6 unique Ayurvedic literature PDFs sourced from user attachments and WhatsApp transfers (deduplicated from 13 copies; unrelated college roster PDF excluded). Non-CC-BY raw PDFs are kept local only and NOT pushed to GitHub.",
+  "files": [
+    {
+      "filename": "literature_pdfs/kumar_2017_significance_ayurvedic_plants.pdf",
+      "original_filename": "kumar-et-al-2016-the-significance-of-ayurvedic-medicinal-plants.pdf",
+      "pages": 8,
+      "size_bytes": 290866,
+      "sha256": "595acbba12170c73f06f0b32f94dfc192442fcb18e46d951ca012e46230bc970",
+      "license": "CC BY-NC 3.0",
+      "redistribution_allowed_github": false,
+      "citation": "Kumar, S., Dobos, G. J., & Rampp, T. (2017). The Significance of Ayurvedic Medicinal Plants. J Evid Based Complementary Altern Med, 22(3), 494-501. DOI: 10.1177/2156587216671392",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    },
+    {
+      "filename": "literature_pdfs/joy_1998_medicinal_plants_kau.pdf",
+      "original_filename": "MedicinalPlants.pdf",
+      "pages": 214,
+      "size_bytes": 5325948,
+      "sha256": "cbd66c4904bdbbb9bfa0ccbfdadc47376c8c73120968c568f0142c0baf032a1c",
+      "license": "Academic/Educational (KAU AMPRS, check redistribution before reposting)",
+      "redistribution_allowed_github": false,
+      "citation": "Joy, P. P., Thomas, J., Mathew, S., & Skaria, B. P. (1998). Medicinal Plants. Aromatic and Medicinal Plants Research Station (AMPRS), Kerala Agricultural University, Odakkali, India.",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    },
+    {
+      "filename": "literature_pdfs/kareem_2022_evaluation_ayurvedic_plants.pdf",
+      "original_filename": "4.-1308-14-18.pdf",
+      "pages": 5,
+      "size_bytes": 407576,
+      "sha256": "d224f1278493d9889bd71125eb493699446beea5a8ebc9e62cfe78f9d329557f",
+      "license": "CC BY 4.0",
+      "redistribution_allowed_github": true,
+      "citation": "Kareem, A. A., & Yoganandham, G. (2022). An Evaluation of Indian Ayurvedic Medicinal Plants. IJERESM, 1(3), 14-18. DOI: 10.58482/ijeresm.v1i3.4",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    },
+    {
+      "filename": "literature_pdfs/meena_2009_plants_herbal_wealth.pdf",
+      "original_filename": "Plants_herbal_wealth_as_a_potential_sour.pdf",
+      "pages": 19,
+      "size_bytes": 4647545,
+      "sha256": "4cc4fc8dd46a9b5bc8355e2583bb7b2c9389f78fc0389a1798ed747b42d07a26",
+      "license": "Open Access Journal (Asian J Tradit Med, redistribution unstated)",
+      "redistribution_allowed_github": false,
+      "citation": "Meena, A. K., Bansal, P., & Kumar, S. (2009). Plants-herbal wealth as a potential source of ayurvedic drugs. Asian Journal of Traditional Medicines, 4(4), 152-170.",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    },
+    {
+      "filename": "literature_pdfs/kapoor_1990_handbook_crc_preview.pdf",
+      "original_filename": "9780203719473_previewpdf.pdf",
+      "pages": 33,
+      "size_bytes": 16539287,
+      "sha256": "93a07de89327edc28243cc7973b4876a9b49b7847c7497942e4aea53efda4046",
+      "license": "Copyrighted CRC Press preview (DO NOT redistribute PDF)",
+      "redistribution_allowed_github": false,
+      "citation": "Kapoor, L. D. (1990; eBook 2017). Handbook of Ayurvedic Medicinal Plants (CRC Press preview, pp. i-x, 1-24). ISBN: 9780203719473.",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    },
+    {
+      "filename": "literature_pdfs/pandey_2013_ayurvedic_nutrition.pdf",
+      "original_filename": "Evidence-Based Complementary and Alternative Medicine - 2013 - Pandey - Indian Traditional Ayurvedic System of Medicine and.pdf",
+      "pages": 12,
+      "size_bytes": 183152,
+      "sha256": "6d98d941a1a2d05ba78310b246b53ea3a9066b5b6948a067fd5d8c8ef21e1e3b",
+      "license": "CC BY 3.0",
+      "redistribution_allowed_github": true,
+      "citation": "Pandey, M. M., Rastogi, S., & Rawat, A. K. S. (2013). Indian Traditional Ayurvedic System of Medicine and Nutritional Supplementation. Evidence-Based Complementary and Alternative Medicine, 2013, 376327. DOI: 10.1155/2013/376327",
+      "copied_utc": "2026-12-29T07:34:00Z"
+    }
+  ]
+}

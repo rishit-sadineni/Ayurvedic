@@ -1,0 +1,289 @@
+﻿marker_id,plant_id,entity_name,marker_or_drug,percentage_or_class,therapeutic_claim,qa_flag,source_dataset,source_page
+MRK_0001,PLT_00004,Abelmoschus moschatus,-sitosterol,active_principle_reported,"Diuretic, demulcent,antiseptic, carminative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0002,PLT_00008,Abrus precatorius,Saponins containing oleanolic acid,active_principle_reported,"Cytotoxic, antifertility, abortifacient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0003,PLT_00010,Abutilon indicum,Asparagin,active_principle_reported,"Hypothermic, CNS active, analgesic, aphrodisiac",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0004,PLT_00040,Acalypha indica,"Acalypus, acalyphine",active_principle_reported,"Anthelmintic, expectorant, emetic, anodyne",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0005,PLT_00049,Achyranthes aspera,"Saponins (A& B) Betaine, achyranthine",active_principle_reported,"Cardiac, stimulant, diuretic, astringent,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0006,PLT_00067,Acorus calamus,-asarone,active_principle_reported,"Stomachic, tonic, anti-flatulent, tranquilizer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0007,PLT_01784,Adhatoda beddomei,Vasicine,active_principle_reported,"Astringent, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0008,PLT_01783,Justicia adhatoda,Vascine Adhatodic acid,active_principle_reported,"Expectorant, diuretic, alterative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0009,PLT_00097,Aegle marmelos,Marmolisin,active_principle_reported,"Hypoglycaemic, antifungal, CVS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0010,PLT_00123,Ailanthus excelsa,"Excelsin, glaucarubin",active_principle_reported,"Antispasmodic, anti-asthamatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0011,PLT_00131,Alangium salviifolium,Emetin,active_principle_reported,"Antiprotozoal, hypoglycaemic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0012,PLT_00135,Albizia lebbeck,Saponins,active_principle_reported,"Immunomodulator, hypoglycaemic, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0013,PLT_00153,Allium cepa,Quercetin,active_principle_reported,"Stimulant, diuretic, expectorant, emmenagogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0014,PLT_00153,Allium cepa,Quercetin,active_principle_reported,"Stimulant, diuretic, expectorant, emmenagogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0015,PLT_00155,Allium sativum,Alliin,active_principle_reported,"Anti-inflammatory, hypotensive",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0016,PLT_00167,Aloe vera,Anthroquinone glycosides,active_principle_reported,"Anthelmintic, purgative, oxytocic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0017,PLT_00173,Alpinia allughas,"Kaempferide, galangin, alpinin",active_principle_reported,"CVS & CNS active, diuretic, hypothermic, antiulcerative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0018,PLT_00170,Alpinia calcarata,"Kaempferide, galangin, alpinin",active_principle_reported,"CVS & CNS active, diuretic, hypothermic, antiulcerative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0019,PLT_00171,Alpinia galanga,Cineol,active_principle_reported,"CVS & CNS active, diuretic, hypothermic, antiulcerative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0020,PLT_00179,Alstonia scholaris,Echitamine,active_principle_reported,"Antimalarial, hypotensive, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0021,PLT_00192,Amaranthus spinosus,"-spinasterol, hentria contane",active_principle_reported,"Galactogenic, emollient astringent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 190
+MRK_0022,,Amorphophalus companulatus,"Amylase, betulinic acid",active_principle_reported,"Antiasthmatic, antiemetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0023,PLT_00207,Anacardium occidentale,"Ethylgallate, quercetin",active_principle_reported,"Anthelmintic, anti-asthmatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0024,PLT_00208,Anacyclus pyrethrum,"Pellitorin, pyrethrin",active_principle_reported,"Cardiac stimulant, sialogogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0025,PLT_00224,Andrographis paniculata,"Kalmeghin, andrographin",active_principle_reported,"Antipyretic, alterative, febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0026,PLT_00241,Anisochilus carnosus,"Glucoside of leuteolone, apigenan",active_principle_reported,"Stimulant, diaphoretic, expectorant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0027,PLT_00257,Antiaris toxicaria,"Antiarol, antiaresin",active_principle_reported,febrifuge,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0028,PLT_00264,Aphanamixis polystachya,Diaterpene-aphanamixol,active_principle_reported,"Anthelmintic, astringent, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0029,PLT_00290,Areca catechu,"gallic acid,",active_principle_reported,,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0030,PLT_00292,Argemone mexicana,"Berberine, protopine,",active_principle_reported,"Astringent, anthelmintic, aperient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0031,PLT_00298,Aristolochia bracteolata,Aristolochic acid,active_principle_reported,"Digestive, diuretic, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0032,PLT_00301,Aristolochia indica,"Aristolochic acid, aristolamide",active_principle_reported,"Antidote, leprosy, dropsy",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0033,PLT_00333,Artemisia pallens,Tetrahydrofurano sesquiterpenes,active_principle_reported,"Antipyretic, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0034,PLT_00345,Artocarpus heterophyllus,cyanoerclurin,active_principle_reported,"Antidiarrhoeal. Astringent, carminative, tonic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0035,PLT_00359,Asparagus racemosus,Shatavarin,active_principle_reported,"Spasmolytic, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0036,PLT_00388,Azadirachta indica,"Nimbosterol, azadirachtin, Nimbin, nimbidin",active_principle_reported,"Antiviral, anthelmintic, insectcide, antiseptic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0037,PLT_00393,Bacopa monnieri,"Bacoside A & B, Bacogenins A1 - A4",active_principle_reported,"Barbiturate, hyponosis potentiation effect",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0038,PLT_00398,Baliospermum solanifolium,"Montanin, baliospermin",active_principle_reported,"CVS active, hypotensive, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0039,PLT_00399,Bambusa bambos,Tabashir,active_principle_reported,"Emmenagogue, anthelmintic, astringent, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0040,PLT_00418,Bauhinia racemosa,"-amyrin, octacosane",active_principle_reported,"Astringent, anthelmintic, cephalalgic active, anti-bacterial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 191
+MRK_0041,PLT_00474,Boerhaavia diffusa,Hypoxanthin-9-L-arabinofuranoside,active_principle_reported,"Laxative, diuretic, expectorant, emetic, purgative, anthelmintic, febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0042,PLT_00477,Bombax ceiba,"-D-glucoside of -sitosterol, hentria contane",active_principle_reported,"Astringent, demulcent, diuretic, aphrodisiac, emetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0043,PLT_00530,Caesalpinia bonduc,Brazilin,active_principle_reported,"Antiperiodic, antispasmodic, anthelmintic, febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0044,PLT_00535,Caesalpinia sappan,Hypoglycaemic,active_principle_reported,"Anti-cancer, anti-inflammatory, semen coagulating",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0045,PLT_00558,Calotropis gigantea,"Calotropin, Asclepin",active_principle_reported,"Depurative, anthelmintic, expectorant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0046,PLT_01455,Calycopteris floribunda,"Calycopterin, quercetin",active_principle_reported,"Stimulant, anthelmintic, laxative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0047,PLT_00565,Cananga odorata,"Geroniol, linalool",active_principle_reported,"Anti-rheumatism, anti-malarial, anti-diarrhoeal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0048,PLT_00583,Capsicum annum,capsicin,active_principle_reported,"Thermogenic, digestive, carminative, cardio tonic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0049,PLT_00592,Carica papaya,papain,active_principle_reported,"Anti-fertility, anti-coagulant, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 192
+MRK_0050,PLT_00609,Cassia fistula,Fistulin,active_principle_reported,"Anti-viral, anti-cacer, hypoglycaemic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0051,PLT_02811,Cassia sophera,Flavonal glycoside,active_principle_reported,"Spasmolytic, anthelmintic, antiseptic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0052,PLT_00622,Casuarina equisetifolia,"Kaempferol, glycoside",active_principle_reported,Astringent,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0053,PLT_00625,Catharanthus roseus,"Vinblastine, vincristine",active_principle_reported,"Hypotensive, sciative, stomachic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0054,,Ceiba pentata,diglycerides,active_principle_reported,"Alterative, laxative, antidiabetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0055,PLT_00641,Centella asiatica,"Brahmoside, brahminoside",active_principle_reported,"Nerve tonic, brain tonic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0056,PLT_01157,Chenopodium ambrosioides,"Glycine, alanine",active_principle_reported,"Amoebicidal, analgesic, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0057,PLT_00691,Chukrasia tabularis,"5,7-dihydroxy- 6,2’,4’,5’tetrameth oxy flavone",active_principle_reported,"Astringent, spasmolytic, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0058,PLT_00712,Cissampelos pareira,Cissampeline,active_principle_reported,"Stomachic, diuretic, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0059,PLT_00721,Citrus aurantifolia,"Octanol, neryl, geranyl acetates",active_principle_reported,"Stomachic, antiscorbutic, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0060,PLT_00726,Citrus limon,limonene,active_principle_reported,"Stomachic, carminative, antiscorbutic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0061,PLT_00743,Cleistanthus collinus,"Saponin, cleistanthin-A, B",active_principle_reported,"Poison, anticancer,astringent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0062,PLT_00753,Cleome viscosa,cleomeolide,active_principle_reported,"antifungal, anthelmintic, carminative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0063,PLT_00759,Clerodendrum phlomidis,"Sintellarin, pectolinaringin",active_principle_reported,"Anthelmintic, Hypoglycaemic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0064,PLT_02645,Clerodendrum serratum,Flavonoid-hispiduline,active_principle_reported,"Antispasmolytic, expectorant, carminative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0065,PLT_00757,Clerodendrum viscosum,clerodin,active_principle_reported,"Antiinflammatory, demulcent, vermifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0066,PLT_00768,Clitoria ternatea,"Sitosterol, kaempferol",active_principle_reported,"Purgative, diuretic, laxative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0067,PLT_00770,Coccinia grandis,-sitosterol,active_principle_reported,"Hypoglycaemic, antiprotozoal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0068,PLT_00771,Cocculus hirsutus,"Inositol, ginnol",active_principle_reported,"Cardio tonic, anticonvalasant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0069,PLT_00774,Cochlospermum religiosum,Oleosaccharides,active_principle_reported,stimulant,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 193
+MRK_0070,PLT_04129,Coldenia procumbens,Oxalocetic acid,active_principle_reported,Antirheumatic,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0071,PLT_00799,Commiphora wightii,"Guggul sterones, myrene, dimyxceme",active_principle_reported,"Nypolipaemic, hypocholesteraemic, aphrodisiac",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0072,PLT_00667,Costus speciosus,diosgenin,active_principle_reported,"Hypotensive, antifertility",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0073,PLT_00904,Croton tiglium,Phorbiol myristate acetate,active_principle_reported,"Digestive, carminative, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0074,PLT_00928,Curculigo orchioides,curculigiside,active_principle_reported,"Hypoglycaemic, spasmolytic, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0075,PLT_00930,Curcuma angustifolia, and - pinene,active_principle_reported,"Demulcent, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0076,PLT_00931,Curcuma aromatica,curcumene,active_principle_reported,"Spasmolytic, carminative, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0077,PLT_00933,Curcuma longa,"ar-curcumene, ar-tur-merone",active_principle_reported,"Anti-inflammatory, emollient, depurative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0078,PLT_00972,Cymbopogon nardus,"Limonene, - phellandrene and  pinene",active_principle_reported,"Antiseptic, carminative, rubefacient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 194
+MRK_0079,PLT_01005,Dalbergia latifolia,"Tricontane, acelyloleanolic acid",active_principle_reported,"Anthelmintic, antipyretic, analgesic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0080,PLT_01024,Datura metel,"Hyoscine, atropine",active_principle_reported,"Emetic, narcotic, anodyne, antispasmodic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0081,PLT_02324,Desmodium pulchellum,"-amyrin, betulin",active_principle_reported,"Antidiarrhoeal, antihaemorrhage",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0082,PLT_01095,Dioscorea bulbifera,D-sorbitol,active_principle_reported,"Antidysenteric, antisyphilic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0083,PLT_01097,Dioscorea floribunda,Diosgenin,active_principle_reported,"Carbohydrale, protein metabolism",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0084,PLT_01110,Diospyros melanoxylon,Diosindigos A and B,active_principle_reported,"Carminative, astringent, laxative, aphrodisiac, anaemia",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0085,PLT_01167,Eclipta prostrata,"Stigmasterol, - amyrin",active_principle_reported,"Antihepatic, hematicidal, CVS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0086,PLT_01181,Elettaria cardamomum,cymene,active_principle_reported,"Anticephalalgia, antiemetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0087,PLT_01193,Embelia ribes,quinone,active_principle_reported,"Contraceptive, acaricidal, antibacterial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 195
+MRK_0088,PLT_01356,Ficus bengalensis,-sitosterol,active_principle_reported,"Hypoglycaemic, astringent,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0089,PLT_01366,Ficus religiosa,-sitosterol,active_principle_reported,"Antibacterial, hypoglycaemic, anthelmintic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0090,PLT_01375,Flacourtia jangomas,Coumarin-ostruthin,active_principle_reported,"Astringent, refrigerant, diaphoretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0091,PLT_01416,Garcinia gummi-gutta,"Camboginol, cobogin",active_principle_reported,"Astringent, thermogenic, constipation",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0092,PLT_01473,Gloriosa superba,colchicine,active_principle_reported,"Oxytoxic, uterine, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0093,PLT_01478,Glycosmis pentaphylla,"Glycosine, glycozoidal",active_principle_reported,"Antiinflammatory, antianaemic, antirheumatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0094,PLT_01479,Glycyrrhiza glabra,glycyrrhizin,active_principle_reported,"Antidiuretic, expectorant, emetic, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0095,PLT_01481,Gmelina arborea,Gmelinol,active_principle_reported,"Hypoglycaemic, antiviral, stomachic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0096,PLT_01511,Gymnema sylvestre,salicylic aldehyde,active_principle_reported,Antidiabetiic,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0097,PLT_01566,Hemidesmus indicus,"-sitosterol, iso quercetin",active_principle_reported,"Antibacterial, antiviral",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0098,PLT_01595,Hibiscus rosa-sinensis,"8-nonynoic, 9- decynoic acids",active_principle_reported,"Demulcent, febrifuge, emollient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0099,PLT_01596,Hibiscus sabdariffa,Gossypelin,active_principle_reported,"Aphrodisiac, antiscorbutic, antibilious",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0100,PLT_01599,Hibiscus tiliaceus,"Kaempferol 3-0- -D-galatoside, quercetin",active_principle_reported,"Aperient, antirheumatic, resolvent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0101,PLT_01616,Holostemma ada-kodien,-amyrin - sitosterol,active_principle_reported,"Antidiabetic, antiviral",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0102,PLT_01619,Homonoia riparia,-spinastoryl acetate,active_principle_reported,"Diuretic, antigonorrhoea, antisyphilitic antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 196
+MRK_0103,PLT_01644,Hygrophila schulli,"Hygrosterol, (cholesterol or phytosterol",active_principle_reported,"Diuretic, antiinflammatory, aphrodisiac",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0104,PLT_01672,Ichnocarpus frutescens,Amyrin gylcoside,active_principle_reported,"Febrifuge, antisyphilitic,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0105,PLT_01692,Indigofera tinctoria,Hypoglycaemic acid,active_principle_reported,"Antipiretic, anticephalgic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0106,PLT_01716,Ipomoea mauritiana,Taxaxerol acetate,active_principle_reported,"Aphrodisiac, galactogenic, chologogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0107,PLT_01749,Ixora coccinea,Lencocyanimin glycoside,active_principle_reported,"Antileucoderma, antidiarrhoeal, sedative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0108,PLT_01759,Jasminum grandiflorum,"Benzyl alcohol, benzyl benzoate",active_principle_reported,"Anthelmintic, diuretic emmenagogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0109,PLT_01766,Jasminum sambac,"Jasmonin, quercetin",active_principle_reported,Emmenagogue,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0110,PLT_01768,Jatropha curcas,"Curcosones, lathyrane diterpenes",active_principle_reported,Purgative,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0111,PLT_01769,Jatropha glandulifera,"Jatropholone, fraxetin",active_principle_reported,"Antirheumatic, antiparalytic, purgative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0112,PLT_01770,Jatropha gossypifolia,Jatropholones A & B,active_principle_reported,"Emmenagogue, purgative, emetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0113,PLT_01785,Justicia betonica,-sitosterol,active_principle_reported,"Emetic, antiperiodic, insecticide",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0114,,Justicia wynadensis,Essential oil,active_principle_reported,"Emetic, antiperiodic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0115,PLT_01794,Kaempferia galanga,n-pentadecane ethyl – p-methoxy cinnamate,active_principle_reported,"Stimulant, expectorant, diuretic, carminative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0116,PLT_01823,Lagenaria siceraria,chondrillasterol,active_principle_reported,"Emetic, purgative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0117,PLT_01836,Lantana camara,"Carvone, phellandrene",active_principle_reported,"Antirheumatic, antimalarial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0118,PLT_01848,Lawsonia inermis,lnterlin,active_principle_reported,"Antibacterial, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0119,PLT_01869,Leucas aspera,"Oleanolic acid, ursolic acid",active_principle_reported,"Insecticidal, antipyretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0120,PLT_01889,Limonia acidissima,"Geranyl umbeliferone, bergapten",active_principle_reported,"Antiscorbutic, antibilious, demulcent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0121,PLT_01903,Litchi chinensis,"Levulinic acid, malic acid",active_principle_reported,,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0122,PLT_01917,Lobelia nicotianifolia,"Lobeline, lobelanidine",active_principle_reported,antiseptic,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0123,PLT_01966,Maesa indica,"Maesa quinone, -sitosterol",active_principle_reported,"Berry, leaves",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 197
+MRK_0124,PLT_02021,Melia azedarach,6-hydroxy -4 stigmasten –3- one,active_principle_reported,"Antidiarrhoeal, deobstruent, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0125,PLT_02034,Mentha arvensis,"Menthol, menthone",active_principle_reported,"Carminative, expectorant, antifungal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0126,PLT_02048,Mesua nagassarium,"Mesua xanthone A & B, euxanthone",active_principle_reported,"Antiinflammatory, CNS depressant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0127,PLT_01969,Michelia champaca,"Liriodenine, parthecocide",active_principle_reported,"Expectorant, abortifacient, contraceptive",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0128,PLT_02064,Mimosa pudica,Nor-epi-nephrine,active_principle_reported,"Purgative, antidropsical, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0129,PLT_02066,Mimusops elengi,-sitosterol,active_principle_reported,"Spermicidal, spasmolytic, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0130,PLT_02067,Mirabilis jalapa,"Beta xanthins, indicaxanthin",active_principle_reported,"Purgative, antidropsical, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0131,PLT_02090,Morinda umbellata,-hydroxyxanthra quinone,active_principle_reported,Antidiarrhoeal,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0132,PLT_02092,Moringa oleifera,Moringyne - sitosterol,active_principle_reported,"Abortifacient, spasmolytic, antibacterial,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0133,PLT_02100,Mucuna pruriens,"L-DOPA, gentathione",active_principle_reported,"Emmenagogue, antichorein, vermifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0134,PLT_02101,Mukia maderaspatana,columbin,active_principle_reported,"Carminative, sudorific, aperient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0135,PLT_02116,Myristica fragrans,"Myristicin, eugenol",active_principle_reported,"Antibacterial, antidiarrhoeal, abortifacient,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0136,PLT_02127,Naregamia alata,"Heneicosane, - sitosterol",active_principle_reported,"Cholagogue, antibilious",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0137,PLT_02145,Nerium oleander,"Oleandrine, plumericine",active_principle_reported,"Cardio tonic, CNS active, spasmolytic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0138,PLT_02152,Nyctanthes arbor-tristis,"-amyrin, - sitosterol",active_principle_reported,"Antiinflammatory, febrifuge, cholagogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0139,PLT_02165,Ocimum americanum,"Citral, methyl-heptenone",active_principle_reported,"Carminative, diaphoretic, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0140,PLT_02166,Ocimum basilicum,"1,8-cineole, eugenol",active_principle_reported,"Carminative, antidysenteric, stimulant, demulcent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0141,PLT_02169,Ocimum gratissimum, and - pinene camphene,active_principle_reported,"Antiparalytic, antigonorrhoea",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0142,PLT_02171,Ocimum tenuiflorum,"Eugenol, caracol, nerol",active_principle_reported,"Expectorant, diaphoretic, genito urinary deseases",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0143,PLT_02193,Operculina turpethum,"Coumarin, scopoletin",active_principle_reported,"Purgative, antidote, antiinflammatory purgative,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 198
+MRK_0144,PLT_02206,Oroxylum indicum,Flavones and glycosides-baicalien,active_principle_reported,"Astringent, carminative, purgative, spasmolytic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0145,PLT_02309,Phoenix dactylifera,"C-glycosy flavones, caffeylshikimic acid",active_principle_reported,"Antiasthmatic, expectorant, astringent, antidiarrhoeal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0146,PLT_02317,Phyllanthus amarus,"Phyllantin, quercetin",active_principle_reported,"Antihepatotoxic, antibacterial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0147,PLT_02318,Phyllanthus emblica,"Quercetin, phyllemblin",active_principle_reported,"Antiviral, CVS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0148,PLT_02328,Physalis minima,"Physalins A, B and X",active_principle_reported,"Diuretic, purgative, antigonorrhoeic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0149,PLT_02342,Pimenta racemosa,"Eugenol, - pinene",active_principle_reported,"Carminative, stomachic, antiseptic, fever",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0150,PLT_02360,Piper betle,"--sitosterol, hentria contane",active_principle_reported,"Antispasmodic, carminative, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0151,PLT_02364,Piper longum,piperine,active_principle_reported,"Antitubercular, anthelmintic, antibacterial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0152,PLT_02366,Piper nigrum,piperine,active_principle_reported,"Antibacterial, anthelmintic, hypertensive",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0153,PLT_02381,Pistia stratiotes,-diaphoretic- Chronic-glycosyl flavones of vicenon,active_principle_reported,"Antitubercular, emollient, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0154,PLT_02406,Plumbago indica,piperine,active_principle_reported,"Sialogogue, vesicant, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0155,PLT_02407,Plumbago zeylanica,Plumbagin,active_principle_reported,"Uterine, stimulant, abortifacient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0156,PLT_02409,Plumeria rubra,"Plumercin, plumicride",active_principle_reported,"Cathartic bechic, antidontalgic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0157,PLT_02424,Polyalthia longifolia,leucocyanidin,active_principle_reported,"Febrifuge, fungitoxic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0158,PLT_02447,Pongamia pinnata,Karanjin,active_principle_reported,"Antibacterial, antifungal, insecticidal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0159,PLT_02454,Portulaca oleracea,l-nor- drenaline,active_principle_reported,"Liver, spleen, kidney complaints",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0160,PLT_02468,Premna integrifolia,"-sitosterol, polyisoprenoid",active_principle_reported,"Antirheumatic, stimulant, bechic, astringent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0161,PLT_02487,Prunus amygdalus,olein,active_principle_reported,"Laxative, diuretic,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 199
+MRK_0162,PLT_00918,Psoralea corylifolia,"Chalcones, flavones, isoflavones",active_principle_reported,"Antidiarrhoeal, diaphoretic febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0163,PLT_02509,Pterocarpus marsupium,epicatechin,active_principle_reported,"Hypoglycaemic, CVS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0164,PLT_02510,Pterocarpus santalinus,"Eudesmol, iso pterocarpolone",active_principle_reported,"Antibilious, diaphoretic, febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0165,PLT_02527,Punica granatum,Granatin B punicalin,active_principle_reported,"antifertility, antibacterial, hypothermic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0166,PLT_02557,Rauvolfia serpentina,"Serpentine, reserpine",active_principle_reported,"Antiarrhythmic, antihypertensive",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0167,PLT_02620,Ricinus communis,coumarin,active_principle_reported,"Antiprotozoal, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0168,PLT_02650,Rubia cordifolia,"Purpurin, manjistin",active_principle_reported,"Antineoplastic, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0169,PLT_02678,Ruta graveolens,rutin,active_principle_reported,Decreases capillary fragility,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0170,,Salacia reticulata,"Dulcitol, proanthocyanidin",active_principle_reported,"Antidiabetic, astringent",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0171,PLT_02722,Santalum album,-and - santalol,active_principle_reported,"CVS active, antibacterial, antifungal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0172,PLT_02729,Saraca asoca,-sitosterol,active_principle_reported,"Oxytocic, CNS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0173,PLT_02732,Sarcostemma acidum,Lupeol acetate,active_principle_reported,"Emetic, hypothermic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0174,PLT_02741,Saussurea lappa,"Costunolide, sanssurin",active_principle_reported,"CNS depressent, antifungal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0175,PLT_02762,Schleichera oleosa,"Oleic, gadoleic acid",active_principle_reported,"Astringent, antiinflammatory",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0176,PLT_02821,Sesbania grandiflora,Methyl ester of oleanolic acid,active_principle_reported,"Astringent, anticephalalgic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0177,PLT_02834,Sida acuta,"-phenyl ethylamine, ephedrine",active_principle_reported,"Astringent, febrifuge, stomachic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0178,PLT_02837,Sida rhombifolia,"Ephedrine, -phenyl ethylamine",active_principle_reported,"Anabolic, emolient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0179,PLT_02859,Solanum khasianum,"solasodine F,H",active_principle_reported,"Spasmolytic, Synthesis of corticosteroidal anticholesterolemic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 200
+MRK_0180,PLT_02882,Solanum surattense,"Solasonine, solamargine",active_principle_reported,"Antiasthmatic, antirheumatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0181,PLT_02883,Solanum torvum,solasodine,active_principle_reported,Spasmolytic,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0182,,Sphaeranthus africanus,"Methyl chavicol, -ionone",active_principle_reported,"Diuretic, alterative, aphrodisiac",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0183,PLT_00052,Spilanthes calva,--amyrin ester,active_principle_reported,"Antidontalgia, spasmolytic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0184,PLT_02927,Spondias pinnata,24-methyl enecy-elortanone,active_principle_reported,"Antidigestive, antiscorbutic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0185,PLT_02949,Stereospermum suaveolens,stercoleusin,active_principle_reported,"Diuretic, antiinflammatory, aphrodisiac, antibilious",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0186,PLT_02963,Strychnos nux-vomica,"Strychnine, brucine",active_principle_reported,"Spasmolytic, muscle relaxant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0187,PLT_02998,Syzygium aromaticum,"Eugenin, triterpene acids",active_principle_reported,"Carminative, antispasmolytic, antiemetic, stimulant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0188,PLT_02999,Syzygium cumini," and  pinene, limonene",active_principle_reported,"Astringent, carminative, diuretic, antidiabetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0189,PLT_03000,Syzygium jambos,"-pinene, ocimene",active_principle_reported,"Astringent, diuretic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0190,PLT_03011,Tabernaemontana divaricata,"Coronaridine, vocangine",active_principle_reported,"Antiinflammatory, antidiarhhoeal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0191,PLT_03020,Tamarindus indica,Flavone Chronic-glycoside-oricutin,active_principle_reported,"Antigonorrhoea, purgative, antiasthmatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0192,PLT_03041,Tectona grandis,lectoquinone,active_principle_reported,"Diuretic, anthelmintic, expectorant, anticephalalgia",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0193,PLT_03049,Tephrosia purpurea,"Appolline,",active_principle_reported,"Anthelmintic, alexipharma",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0194,PLT_03054,Terminalia arjuna,"Arjunone, Arjungenin",active_principle_reported,"CVS & CNS active, diuretic, abortifacient",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0195,PLT_03055,Terminalia bellirica,bellaricanin,active_principle_reported,"astringent, cardio tonic, stimulant, anticancer",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0196,PLT_03057,Terminalia catappa,"Pentosans, tanins",active_principle_reported,"Diuretic, astringent, cardio tonic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0197,PLT_03058,Terminalia chebula,chebulin,active_principle_reported,"Antispasmodic, hypoglycaemic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0198,PLT_03062,Terminalia paniculata,"3’,3’’O-diaphoretic-methylellaric acid",active_principle_reported,"Anticholerin, diuretic, cardio tonic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0199,PLT_03091,Thespesia populnea,"Herbacetin, populneol",active_principle_reported,"Astringent, antibilious, antiviral",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0200,PLT_03102,Tiliacora acuminata,"Tilia corine, tiliarine",active_principle_reported,"Antidote, CVS active hypothermic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 201
+MRK_0201,PLT_03122,Tragia involucrata,Linoleic acid,active_principle_reported,"Diaphoretic, alterative",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0202,PLT_03133,Tribulus terrestris,Steroidal sapogenins,active_principle_reported,"Antileprotic, haemostatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0203,PLT_03138,Trichosanthes cucumerina,-sitosterol,active_principle_reported,Cytotoxic against human carcinomal cells,,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0204,PLT_03147,Trigonella foenum-graecum,"Femigrains A -, femigrekine",active_principle_reported,"Diuretic, CNS depressive, hypotensive",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0205,PLT_03160,Tylophora indica,tylophorinidine,active_principle_reported,"Bacteriostatic, emetic, cathartic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0206,PLT_01138,Urginea indica,Stigmasterol,active_principle_reported,"Expectorant, cyanogenetic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0207,PLT_03183,Vanda tessellata, and  sitosterol,active_principle_reported,"Antipyretic,",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0208,PLT_00942,Vernonia cinerea,Luteolin –7- mono--D-glycopyranoside,active_principle_reported,"Astringent, diaphoretic, antirheumatic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0209,PLT_00689,Vetiveria zizanioides,"Vetiselinenol, khurimol",active_principle_reported,"CNS active, antimicrobial",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0210,PLT_03237,Vitex negundo,"-sitosterol, p-hydroxy benzoic acid",active_principle_reported,"Antiinflammatory, analgesic, CNS depressant",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0211,PLT_03240,Vitex trifolia,"Friedelin, - sitosterol",active_principle_reported,"Antiinflammatory, expectorant, emmenagogue",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0212,PLT_03254,Withania somnifera,nicoline,active_principle_reported,"Anabolic, galactogogue, CNS active",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0213,PLT_03260,Wrightia tinctoria,-amyrin,active_principle_reported,"Tonic, aphrodisiac, febrifuge",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0214,PLT_03293,Zingiber officinale,"d-camphene, - phellanelrene",active_principle_reported,"Antidropscidal, stimulant, stomachic",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0215,PLT_03301,Zizyphus rugosa,Glycoside zizyphoride,active_principle_reported,"Astringent, antidiarrhoeal",,joy_1998_medicinal_plants_kau.pdf,Sec VIII p. 202
+MRK_0216,,Use,Drug Plant,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0217,,roseus Anticancer,Vinblastine Catharanthus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0218,,roseus Anticancer,Vinblastine Catharanthus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0219,,"roseus Anticancer,",Ajmalacine Catharanthus,non_synthetic_plant_drug,hypotensive,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0220,,serpentina Tranquilizer,Rescinnamine Rauvolfia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0221,,serpentina Tranquilizer,Reserpine Rauvolfia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0222,,"sp. Antimalarial, amoebic",Quinine Cinchona,non_synthetic_plant_drug,dysentery,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0223,,jaborandi Antiglucoma,Pilocarpine Pilocarpus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0224,,coca Topical,Cocaine Erythroxylum,non_synthetic_plant_drug,anaesthetic,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0225,,somniferum Painkiller,Morphine Papaver,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0226,,somniferum Anticough,Codeine Papaver,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0227,,"belladonna Spasmolytic,",Atropine Atropa,non_synthetic_plant_drug,cold,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0228,,"niger Spasmolytic,",Atropine Hyoscyamus,non_synthetic_plant_drug,cold,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0229,,sp. For congestive,Cardiac glycosides Digitalis,non_synthetic_plant_drug,heart failure,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0230,,"annua Antimalarial,",Artemisinin Artemesia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0231,,baccata Breast and,Taxol Taxus,non_synthetic_plant_drug,"ovary cancer,",,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0232,,brevifolia antitumour,T.,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0233,,For leishmaniasis,Berberine Berberis,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0234,,paniculata Antimalarial,Pristimerin Celastrus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0235,,Antiprotozoal,Quassinoids Ailanthus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0236,,"indica Antibacterial,",Plumbagin Plumbago,non_synthetic_plant_drug,antifungal,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0237,,montana,Diospyrin Diospyros,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0238,,sp. Antispermatogenic,Gossypol Gossypium,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0239,,"sativum Antifungal,",Allicin Allium,non_synthetic_plant_drug,amoebiasis,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0240,,communis,Ricin Ricinus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0241,,ipecacuanha Amoebiasis,Emetine Cephaelis,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0242,,glabra Antiulcer,Glycyrrhizin Glycyrrhizia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0243,,indica Antiulcer 5,Nimbidin Azadirachta,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 5
+MRK_0244,,subprostrata Antiulcer,Sophoradin Sophora,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0245,,bark Peptic ulcer,Magnolol Magnolia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0246,,"forskohlii Hypotensive,",Forskolin Coleus,non_synthetic_plant_drug,cardiotonic,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0247,,Thevetia Cardio,"Digitoxin, Digoxin Digitalis,",non_synthetic_plant_drug,tonic,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0248,,Cardio,"Thevenerin, Thevetia",non_synthetic_plant_drug,tonic,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0249,,Cardio,Nerrifolin Thevetia,non_synthetic_plant_drug,tonic,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0250,,emodi Anticancer,Podophyllin Podophyllum,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0251,,indicum Anticancer,Indicine N-oxide Heliotropium,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0252,,Anticancer,Elipticine Ochrosia,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0253,,Anticancer,Homoharringtonine Cephalotaxus,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0254,,acuminata Anticancer,Camptothecine Camptotheca,non_synthetic_plant_drug,,,joy_1998_medicinal_plants_kau.pdf,Table 1 p. 6
+MRK_0255,PLT_01783,Justicia adhatoda,1.0 % Vasicine 2.0 % Total alkaloids,standardized_ayurvedic_crude_drug,"Anti-asthmatic, Bronchodilator Cold remedy",,meena_2009_plants_herbal_wealth.pdf,Table 2 #1 p. 12
+MRK_0256,PLT_00224,Andrographis paniculata,10 % Andrographolides,standardized_ayurvedic_crude_drug,Hepatoprotectant,,meena_2009_plants_herbal_wealth.pdf,Table 2 #2 p. 12
+MRK_0257,PLT_00481,Boswellia serrata,75 % Organic acids 40 % Boswellic acid 20 % Sennosides,standardized_ayurvedic_crude_drug,"Antiarthritic, Antiinflammatory and laxative action","ANOMALY_VERIFY: Boswellia serrata typically contains boswellic acids, NOT sennosides (probable upstream table typo in Meena et al. 2009).",meena_2009_plants_herbal_wealth.pdf,Table 2 #3 p. 12
+MRK_0258,,Bacopa monniera,20 % Bacosides A&B,standardized_ayurvedic_crude_drug,Memory enhancer,,meena_2009_plants_herbal_wealth.pdf,Table 2 #4 p. 12
+MRK_0259,PLT_00583,Capsicum annum,40 % Capsaicin 75 % Capsaicin 90 % Capsaicin,standardized_ayurvedic_crude_drug,Pain reliever,,meena_2009_plants_herbal_wealth.pdf,Table 2 #5 p. 12
+MRK_0260,PLT_00641,Centella asiatica,8 % Total triterpenes,standardized_ayurvedic_crude_drug,"Skin, health weight management",,meena_2009_plants_herbal_wealth.pdf,Table 2 #6 p. 12
+MRK_0261,PLT_00791,Coleus forskohlii,1 % Forskohlin,standardized_ayurvedic_crude_drug,"Antihypertensive, weight management",,meena_2009_plants_herbal_wealth.pdf,Table 2 #7 p. 12
+MRK_0262,PLT_00933,Curcuma longa,"Curcumin C3, 95 % Curcuminoids",standardized_ayurvedic_crude_drug,"Antioxidant, anti-viral, anti-infal mmatory, anticarcinogenic",,meena_2009_plants_herbal_wealth.pdf,Table 2 #8 p. 12
+MRK_0263,PLT_02318,Phyllanthus emblica,30 %Tannins,standardized_ayurvedic_crude_drug,Detoxification Rejuvenating agent,,meena_2009_plants_herbal_wealth.pdf,Table 2 #9 p. 12
+MRK_0264,PLT_01416,Garcinia gummi-gutta,50 % (-) HCA (Ca),standardized_ayurvedic_crude_drug,Weight management,,meena_2009_plants_herbal_wealth.pdf,Table 2 #10 p. 12
+MRK_0265,PLT_01418,Garcinia indica,CitrinÒ crystalline powder 10 % (-) HCA,standardized_ayurvedic_crude_drug,"Beverages, naturally Red in color",,meena_2009_plants_herbal_wealth.pdf,Table 2 #11 p. 12
+MRK_0266,PLT_01511,Gymnema sylvestre,Gymnema Sylvestre GS 425 % 75 % Gymnemic acids,standardized_ayurvedic_crude_drug,Antidiabetic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #12 p. 12
+MRK_0267,PLT_01479,Glycyrrhiza glabra,20 % Glycyrrhizinic acid 5 % Lutein,standardized_ayurvedic_crude_drug,Eyesight-age related Macular degeneration,,meena_2009_plants_herbal_wealth.pdf,Table 2 #13 p. 12
+MRK_0268,PLT_00563,Camellia sinensis,40 % Catechins 75 % Catechins 2 % Caffeine,standardized_ayurvedic_crude_drug,Antioxidant,,meena_2009_plants_herbal_wealth.pdf,Table 2 #14 p. 12
+MRK_0269,PLT_00799,Commiphora wightii,Gugulipid 2.5 % Guggulsterones Z&E,standardized_ayurvedic_crude_drug,Cholesterol Management,,meena_2009_plants_herbal_wealth.pdf,Table 2 #15 p. 12
+MRK_0270,PLT_02078,Momordica charantia,7 % Bitter principles 0.5 % Charantin,standardized_ayurvedic_crude_drug,Antidiabetic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #16 p. 12
+MRK_0271,PLT_02087,Morinda citrifolia,Fruit Powder,standardized_ayurvedic_crude_drug,General tonic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #17 p. 12
+MRK_0272,PLT_02100,Mucuna pruriens,10 % & 15 % L-Dopa Min. 20 % Catecholamines,standardized_ayurvedic_crude_drug,Nerve tonic Energy,,meena_2009_plants_herbal_wealth.pdf,Table 2 #18 p. 12
+MRK_0273,PLT_00388,Azadirachta indica,3 % Bitter Principles,standardized_ayurvedic_crude_drug,Anti-bacterial,,meena_2009_plants_herbal_wealth.pdf,Table 2 #19 p. 12
+MRK_0274,PLT_02317,Phyllanthus amarus,0.02 % Phyllanthine & hypophyllanthine,standardized_ayurvedic_crude_drug,Anti-hepatitis,,meena_2009_plants_herbal_wealth.pdf,Table 2 #20 p. 12
+MRK_0275,PLT_02337,Picrorhiza kurroa,4 % Kutkin,standardized_ayurvedic_crude_drug,Hepatoprotectant,,meena_2009_plants_herbal_wealth.pdf,Table 2 #21 p. 12
+MRK_0276,PLT_02366,Piper nigrum,95 % Piperine,standardized_ayurvedic_crude_drug,Nutrient bio-availability Enhancer,,meena_2009_plants_herbal_wealth.pdf,Table 2 #22 p. 13
+MRK_0277,PLT_02364,Piper longum,1.5 % Piperine,standardized_ayurvedic_crude_drug,"Biopotentiator, ant-asthmatic thermogenic",,meena_2009_plants_herbal_wealth.pdf,Table 2 #23 p. 13
+MRK_0278,PLT_02650,Rubia cordifolia,4:1 Concentration,standardized_ayurvedic_crude_drug,Skin disorders,,meena_2009_plants_herbal_wealth.pdf,Table 2 #24 p. 13
+MRK_0279,PLT_02836,Sida cordifolia,0.8 % Ephedrine 10 % Isoflavones,standardized_ayurvedic_crude_drug,Bronchodilator anti-carcinogenic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #25 p. 13
+MRK_0280,PLT_03054,Terminalia arjuna,1 % Arjunolic acid,standardized_ayurvedic_crude_drug,"Revitalizing, circulation",,meena_2009_plants_herbal_wealth.pdf,Table 2 #26 p. 13
+MRK_0281,PLT_03055,Terminalia bellirica,35 % Tannins,standardized_ayurvedic_crude_drug,Rejuvenating agent,,meena_2009_plants_herbal_wealth.pdf,Table 2 #27 p. 13
+MRK_0282,PLT_03058,Terminalia chebula,30 % Tannins,standardized_ayurvedic_crude_drug,Rejuvenating agent,,meena_2009_plants_herbal_wealth.pdf,Table 2 #28 p. 13
+MRK_0283,PLT_03105,Tinospora cordifolia,2.5 % Bitter principles,standardized_ayurvedic_crude_drug,Diuretic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #29 p. 13
+MRK_0284,PLT_03133,Tribulus terrestris,20 % Steroidal saponins 45 % Steroidal saponins,standardized_ayurvedic_crude_drug,"Muscle building, Anabolic alternative",,meena_2009_plants_herbal_wealth.pdf,Table 2 #30 p. 13
+MRK_0285,PLT_02171,Ocimum tenuiflorum,2 % Ursolic acid,standardized_ayurvedic_crude_drug,Antidiabetic Stress management,,meena_2009_plants_herbal_wealth.pdf,Table 2 #31 p. 13
+MRK_0286,,Tylophora asthmatica,0.1 % Total alkaloids,standardized_ayurvedic_crude_drug,Anti-asthmatic,,meena_2009_plants_herbal_wealth.pdf,Table 2 #32 p. 13
+MRK_0287,PLT_03254,Withania somnifera,"5 % Withanolides, 1.0 % alkaloids, 0.25 % withaferin",standardized_ayurvedic_crude_drug,Herbal adaptogen,,meena_2009_plants_herbal_wealth.pdf,Table 2 #33 p. 13
+MRK_0288,PLT_03293,Zingiber officinale,5 % Gingerols,standardized_ayurvedic_crude_drug,Digestive aid Ginger soft extract,,meena_2009_plants_herbal_wealth.pdf,Table 2 #34 p. 13
