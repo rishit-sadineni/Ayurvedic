@@ -537,6 +537,9 @@ fn detect_clause_healthcare_topics(clause_low: &str, kb: Option<&KnowledgeBase>)
     if ayur_re.is_match(clause_low) {
         topics.push("ayurveda_and_formulations".into());
     }
+    if is_multilingual_symptom_text(clause_low) {
+        topics.push("multilingual_symptom_match".into());
+    }
 
     let disease_sym_re = Regex::new(
         r"(?i)\b(?:disease\w*|illness\w*|ailment\w*|disorder\w*|syndrome\w*|condition\w*|symptom\w*|diagnosis|treatment\w*|remed\w*|therap\w*|clinical|medical|health\w*|medicine\w*|drug\w*|medication\w*|dosage\w*|dose\w*|contraindication\w*|side\s+effect\w*|interaction\w*|precaution\w*|red\s+flag\w*|warning\w*|diabetes|diabetic|blood\s+sugar|glycemic|hypertension|blood\s+pressure|cholesterol|thyroid|hypothyroid\w*|hyperthyroid\w*|arthritis|joint\s+pain|asthma|bronchitis|migraine|anemia|pcod|pcos|jaundice|liver|kidney|cardiac|heart|ulcer|gastritis|constipation|diarrhea|indigestion|bloating|acidity|reflux|nausea|vomiting|fever|cough|cold|flu|infection\w*|bacterial|fungal|viral|allerg\w*|rash|itch\w*|redness|swelling|pain|ache|headache\w*|fatigue|weakness|insomnia|sleep\w*|anxiety|stress|acne|eczema|psoriasis|vitiligo|tinea|ringworm|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|skin|scalp|hair|dandruff|wound\w*|burn\w*|scald\w*|first\s+aid|fracture\w*|choking|poisoning|bite|bleed\w*|inflammation|immunit\w*|immune|antioxidant|antimicrobial|antifungal|anti-inflammatory|pregnancy|pregnant|breastfeed\w*|lactation|pubmed|evidence)\b",

@@ -23,7 +23,8 @@ use crate::api::adapters::{
     desktop_delete_report_query, desktop_get_profile, desktop_identify_plant,
     desktop_knowledge_base, desktop_list_reports, desktop_logout, desktop_put_profile,
     desktop_save_report, mobile_analyze_multimodal, mobile_analyze_plant, mobile_analyze_skin,
-    mobile_analyze_symptoms, mobile_get_plant, mobile_health, mobile_list_plants,
+    mobile_analyze_symptoms, mobile_get_plant, mobile_health, mobile_list_formulations,
+    mobile_list_plants, mobile_search_plants,
 };
 use crate::api::schemas::{ChatAnalysisResponse, ChatJsonRequest, HealthResponse};
 use crate::api::symptoms::{
@@ -82,15 +83,18 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         // Mobile & shared `/api/*` compatibility routes
         .route("/api/health", get(mobile_health))
         .route("/api/plants", get(mobile_list_plants))
+        .route("/api/plants/search", get(mobile_search_plants))
         .route("/api/plants/{id}", get(mobile_get_plant))
+        .route("/api/formulations", get(mobile_list_formulations))
         .route("/api/analyze/plant", post(mobile_analyze_plant))
         .route("/api/analyze/skin", post(mobile_analyze_skin))
         .route("/api/analyze/multimodal", post(mobile_analyze_multimodal))
         .route("/api/analyze/symptoms", post(mobile_analyze_symptoms))
         .route("/api/recommendations", post(mobile_analyze_symptoms))
-        // Desktop (`java-frontend`) compatibility routes backed by SQLite + A1-A6 Orchestrator
+        // Desktop compatibility routes backed by SQLite + A1-A6 Orchestrator
         .route("/api/plants/identify", post(desktop_identify_plant))
         .route("/api/symptoms/analyze", post(desktop_analyze_symptoms))
+        .route("/api/analyze", post(desktop_ai_analyze))
         .route("/api/ai/analyze", post(desktop_ai_analyze))
         .route("/api/chat", post(desktop_chat))
         .route("/api/knowledge-base", get(desktop_knowledge_base))
@@ -124,9 +128,14 @@ async fn serve_ui(State(orch): State<Arc<Orchestrator>>) -> Response {
 
 async fn serve_docs_info() -> Json<Value> {
     Json(json!({
-        "service": "Ayurvedic AI & Botanical Assistant (Rust Axum)",
+        "service": "AUSHIQ — Ayurvedic Reference Service",
         "endpoints": [
             "GET  /api/v1/health",
+            "GET  /api/health",
+            "GET  /api/plants?q=...&limit=...",
+            "GET  /api/plants/search?q=...&lang=...&limit=...",
+            "GET  /api/plants/{id}",
+            "GET  /api/formulations?q=...&category=...&include_treatments=true",
             "GET  /api/v1/llm/status",
             "GET  /api/v1/tools/status",
             "POST /api/v1/chat (multipart/form-data)",
@@ -136,6 +145,7 @@ async fn serve_docs_info() -> Json<Value> {
             "GET  /api/v1/chat/history?conversation_id=...",
             "POST /api/v1/chat/reset?conversation_id=...",
             "POST /api/v1/analyze (multipart/form-data)",
+            "POST /api/analyze (multipart/form-data)",
             "GET  /api/v1/knowledge/leaf-catalog",
             "GET  /api/v1/knowledge/sample-leaf/{filename}",
             "GET  /api/v1/symptoms",
@@ -154,22 +164,37 @@ async fn serve_docs_info() -> Json<Value> {
 }
 
 async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthResponse> {
+    let zs_ready = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.has_zero_shot_1357())
+        .unwrap_or(false);
+    let zs_count = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.zero_shot_1357_count())
+        .unwrap_or(0);
     Json(HealthResponse {
         status: "ok".into(),
         backend: "rust-axum".into(),
-        service: "Ayurvedic AI & Botanical Decision-Support Assistant (Rust)".into(),
+        service: "AUSHIQ — Ayurvedic Reference Service".into(),
         models_ready: json!({
             "plant_domain_net": orch.domain_engine.is_some(),
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
+            "plant_bioclip_zero_shot_1357": zs_ready,
             "skin_densenet201_onnx": orch.skin_engine.is_some(),
             "local_ood_vision": orch.bioclip_engine.is_some(),
         }),
         datasets_ready: json!({
             "plant_species": orch.kb.species.len(),
+            "zero_shot_ayurveda_species": zs_count,
             "aurvedha_plants": orch.kb.aurvedha_plants.len(),
             "aurvedha_formulations": orch.kb.formulations.len(),
             "aurvedha_treatment_methods": orch.kb.treatment_methods.len(),
             "aurvedha_source_references": orch.kb.aurvedha_reference_count,
+            "aurvedha_safety_records": orch.kb.herb_safety_interactions.len(),
+            "aurvedha_vernacular_records": orch.kb.vernacular_names.len(),
+            "aurvedha_chemical_markers": orch.kb.chemical_markers.len(),
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
             "multilingual_symptoms": orch.kb.symptom_catalog.len(),

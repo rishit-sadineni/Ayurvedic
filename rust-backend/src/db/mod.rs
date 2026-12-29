@@ -140,7 +140,10 @@ impl Database {
 
     pub async fn connect_in_memory() -> Result<Self, sqlx::Error> {
         let pool = SqlitePoolOptions::new()
+            .min_connections(1)
             .max_connections(1)
+            .idle_timeout(None)
+            .max_lifetime(None)
             .connect("sqlite::memory:")
             .await?;
         let db = Self { pool };
@@ -181,6 +184,13 @@ impl Database {
         let _ = sqlx::query("ALTER TABLE conversation_messages ADD COLUMN metadata_json TEXT")
             .execute(&self.pool)
             .await;
+
+        // DB hygiene: remove any orphan message rows failing foreign_key_check.
+        let _ = sqlx::query(
+            "DELETE FROM conversation_messages WHERE conversation_id NOT IN (SELECT conversation_id FROM conversations)",
+        )
+        .execute(&self.pool)
+        .await;
 
         // Symptom knowledge tables (Rishita's workstream) — kept separate from plant/skin datasets.
         sqlx::query(
@@ -804,6 +814,55 @@ impl Database {
         };
         let raw: String = r.get("profile_json");
         Ok(serde_json::from_str(&raw).ok())
+    }
+
+    pub async fn search_botanical_rag_profiles(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<serde_json::Value>, sqlx::Error> {
+        let q = query.trim().to_ascii_lowercase();
+        let cap = limit.clamp(1, 5000) as i64;
+        let rows = if q.is_empty() {
+            sqlx::query(
+                "SELECT profile_json FROM botanical_rag_profiles ORDER BY scientific_name_key ASC LIMIT ?",
+            )
+            .bind(cap)
+            .fetch_all(&self.pool)
+            .await?
+        } else {
+            let pat = format!("%{q}%");
+            sqlx::query(
+                r#"
+                SELECT profile_json FROM botanical_rag_profiles
+                WHERE scientific_name_key LIKE ? OR LOWER(common_name) LIKE ? OR LOWER(profile_json) LIKE ?
+                ORDER BY
+                    CASE WHEN scientific_name_key = ? OR LOWER(common_name) = ? THEN 0
+                         WHEN scientific_name_key LIKE ? OR LOWER(common_name) LIKE ? THEN 1
+                         ELSE 2 END,
+                    scientific_name_key ASC
+                LIMIT ?
+                "#,
+            )
+            .bind(&pat)
+            .bind(&pat)
+            .bind(&pat)
+            .bind(&q)
+            .bind(&q)
+            .bind(&pat)
+            .bind(&pat)
+            .bind(cap)
+            .fetch_all(&self.pool)
+            .await?
+        };
+        let mut out = Vec::with_capacity(rows.len());
+        for r in rows {
+            let raw: String = r.get("profile_json");
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                out.push(v);
+            }
+        }
+        Ok(out)
     }
 
     pub async fn upsert_rag_chunks(

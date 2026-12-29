@@ -330,13 +330,29 @@ fn finalize_a5_result(
                 .broad_taxon_label
                 .clone()
                 .unwrap_or_else(|| "Unlisted plant specimen".to_string());
+            let zs_top = cls.zero_shot_1357_candidates.first();
+            if let Some(cand) = zs_top {
+                if cand.confidence >= 0.15 {
+                    decision.assessment.additional_information = format!(
+                        "Zero-shot 1,357 Ayurveda index fallback top candidate: {} ({}) — {:.1}% (lower accuracy than fine-tuned 391-species head).",
+                        cand.botanical_name,
+                        cand.common_name,
+                        cand.confidence * 100.0
+                    );
+                }
+            }
             let details = Some(json!({
-                "matched_from": "bioclip25_open_set_broad_taxonomy",
+                "matched_from": if cls.zero_shot_1357_candidates.is_empty() {
+                    "bioclip25_open_set_broad_taxonomy"
+                } else {
+                    "bioclip25_open_set_broad_taxonomy + zero_shot_1357_fallback"
+                },
                 "dataset_status": decision.assessment.dataset_status,
                 "image_domain": decision.assessment.image_domain,
                 "taxonomic_group": group_label,
                 "visible_characteristics": decision.assessment.visible_characteristics,
                 "additional_information": decision.assessment.additional_information,
+                "zero_shot_1357_candidates": cls.zero_shot_1357_candidates,
                 "limitations": decision.assessment.limitations,
             }));
             (

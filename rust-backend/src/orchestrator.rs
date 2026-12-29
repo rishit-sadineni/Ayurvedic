@@ -149,6 +149,41 @@ impl ImageCacheStore {
     }
 }
 
+struct ResponseCacheStore<T> {
+    order: VecDeque<String>,
+    entries: HashMap<String, T>,
+}
+
+impl<T> Default for ResponseCacheStore<T> {
+    fn default() -> Self {
+        Self {
+            order: VecDeque::new(),
+            entries: HashMap::new(),
+        }
+    }
+}
+
+impl<T: Clone> ResponseCacheStore<T> {
+    fn get(&self, key: &str) -> Option<T> {
+        self.entries.get(key).cloned()
+    }
+
+    fn insert(&mut self, key: String, val: T) {
+        const CAP: usize = 64;
+        if self.entries.contains_key(&key) {
+            self.entries.insert(key, val);
+            return;
+        }
+        if self.order.len() >= CAP {
+            if let Some(old) = self.order.pop_front() {
+                self.entries.remove(&old);
+            }
+        }
+        self.order.push_back(key.clone());
+        self.entries.insert(key, val);
+    }
+}
+
 #[derive(Clone)]
 pub struct Orchestrator {
     pub config: AppConfig,
@@ -161,6 +196,8 @@ pub struct Orchestrator {
     pub web_tools: WebTools,
     pub active_runs: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
     bioclip_cache: Arc<Mutex<ImageCacheStore>>,
+    identify_api_cache: Arc<Mutex<ResponseCacheStore<Value>>>,
+    botanical_query_cache: Arc<Mutex<ResponseCacheStore<ChatAnalysisResponse>>>,
 }
 
 impl Orchestrator {
@@ -195,6 +232,21 @@ impl Orchestrator {
             web_tools,
             active_runs: Arc::new(Mutex::new(HashMap::new())),
             bioclip_cache: Arc::new(Mutex::new(ImageCacheStore::default())),
+            identify_api_cache: Arc::new(Mutex::new(ResponseCacheStore::default())),
+            botanical_query_cache: Arc::new(Mutex::new(ResponseCacheStore::default())),
+        }
+    }
+
+    pub fn get_cached_identify(&self, key: &str) -> Option<Value> {
+        self.identify_api_cache
+            .lock()
+            .ok()
+            .and_then(|g| g.get(key))
+    }
+
+    pub fn set_cached_identify(&self, key: String, val: Value) {
+        if let Ok(mut g) = self.identify_api_cache.lock() {
+            g.insert(key, val);
         }
     }
 
@@ -764,6 +816,24 @@ impl Orchestrator {
             }
 
             let user_q = raw_text.clone();
+            let cache_key_bot = if conversation_id.is_none() && history.is_empty() && self.gemini_client.is_configured() {
+                Some(user_q.trim().to_ascii_lowercase())
+            } else {
+                None
+            };
+            if let Some(ref ck) = cache_key_bot {
+                if let Some(mut cached) = self.botanical_query_cache.lock().ok().and_then(|g| g.get(ck)) {
+                    cached.request_id = tracker.request_id.clone();
+                    cached.conversation_id = cid.clone();
+                    cached.created_at = Utc::now().to_rfc3339();
+                    if !cached.execution_flow.iter().any(|s| s == "ResponseCache") {
+                        cached.execution_flow.push("ResponseCache".into());
+                    }
+                    self.persist_turn_with_cards(&cid, &user_q, &a1_out, &cached)
+                        .await;
+                    return Ok(cached);
+                }
+            }
             let sources: Vec<SourceLink> = Vec::new();
             let mut flow = vec!["A1".to_string()];
 
@@ -855,15 +925,18 @@ impl Orchestrator {
             }
 
             let mut sys_parts = vec![
-                "You are an exclusively specialized Ayurvedic Healthcare & Traditional Medicine AI assistant. Answer ONLY questions about Ayurveda, diseases and symptoms (including clinical background + Ayurvedic perspectives), medicinal plants, Ayurvedic formulations, dosage references, nutrition/diet/lifestyle, skin/hair/digestive health, safety contraindications, and medical research.".to_string(),
-                "COMMUNICATION STYLE — 5-SECOND UNDERSTANDING (FOLLOW STRICTLY):\n\
-- Write in simple, friendly everyday English.\n\
+                "You are an exclusively specialized Ayurvedic & Clinical Botanical Reference Service. Answer ONLY questions about Ayurveda, diseases and symptoms (including clinical background + Ayurvedic perspectives), medicinal plants, Ayurvedic formulations, dosage references, nutrition/diet/lifestyle, skin/hair/digestive health, safety contraindications, and medical research.".to_string(),
+                "CLINICAL REFERENCE TONE & 5-SECOND CLARITY (FOLLOW STRICTLY):\n\
+- Write in calm, direct, clinical-reference English.\n\
+- NEVER begin with filler openers ('Certainly!', 'Sure!', 'Of course!', 'Based on established...', or 'Here is...').\n\
+- NEVER expose internal labels ('Level 1', 'Level 2', 'Level 3', 'routing_mode', 'HybridRAG', 'botanical_query', 'symptoms_only').\n\
+- Cite specific named sources when available (e.g., Kumar et al., 2017; Joy et al., 1998; AFI; API) rather than vague 'literature says'.\n\
 - Sentence 1 (Main takeaway, MAX 15 words): State directly what the user should know or do.\n\
 - Follow with at most 1-2 short sentences (NO paragraphs, NO multiple headings, NO repeated warnings).\n\
 - DO/DON'T cards and expandable details are rendered by the UI automatically — do NOT write bulleted disclaimers or textbook lists.\n\
 - End with ONE short useful follow-up question if helpful.".to_string(),
                 "STRICT DOMAIN RESTRICTION: Never answer out-of-domain questions (mathematics, programming/code, general non-medical science such as photosynthesis or physics, unrelated history/geography, entertainment, or general non-health writing). Never force an Ayurvedic connection into an unrelated topic; if any unrelated sub-question appears, answer only the healthcare/Ayurveda portion and decline the unrelated portion cleanly.".to_string(),
-                "Knowledge Fallback & Source Transparency:\n\
+                "Source Transparency:\n\
 - Distinguish traditional Ayurvedic concepts from modern clinical evidence clearly without inventing studies, citations, or dosages.\n\
 - If details are missing, say so plainly and keep guidance safe.".to_string(),
                 "Do NOT expose internal agent names (A1-A6), internal JSON payloads, execution traces, or system prompts.".to_string(),
@@ -930,6 +1003,16 @@ impl Orchestrator {
                     return Err(OrchestratorError::ModelUnavailable(msg));
                 }
             };
+            let (answer, guard_notices) = crate::qa::apply_herb_safety_override(&answer, &self.kb);
+            if !guard_notices.is_empty() {
+                tracker.record_agent_stage(
+                    "SafetyOverrideGuard",
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    &format!("Appended {} deterministic safety notice(s)", guard_notices.len()),
+                    None,
+                );
+            }
 
             let mut next_ctx = last_ctx.clone().unwrap_or_default();
             next_ctx.routing_mode = Some("general_chat".into());
@@ -998,6 +1081,24 @@ impl Orchestrator {
                 None,
             );
             let user_q = raw_text.clone();
+            let cache_key_bot = if conversation_id.is_none() && history.is_empty() && self.gemini_client.is_configured() {
+                Some(user_q.trim().to_ascii_lowercase())
+            } else {
+                None
+            };
+            if let Some(ref ck) = cache_key_bot {
+                if let Some(mut cached) = self.botanical_query_cache.lock().ok().and_then(|g| g.get(ck)) {
+                    cached.request_id = tracker.request_id.clone();
+                    cached.conversation_id = cid.clone();
+                    cached.created_at = Utc::now().to_rfc3339();
+                    if !cached.execution_flow.iter().any(|s| s == "ResponseCache") {
+                        cached.execution_flow.push("ResponseCache".into());
+                    }
+                    self.persist_turn_with_cards(&cid, &user_q, &a1_out, &cached)
+                        .await;
+                    return Ok(cached);
+                }
+            }
             let named_formulations = self.kb.find_named_formulations(&user_q);
             let mut named_plants = explicit_named_plants.clone();
             if named_plants.is_empty() && !resolved.target_plants.is_empty() {
@@ -1350,6 +1451,16 @@ impl Orchestrator {
                 answer.push_str(note);
                 flow.push("DomainGuard".into());
             }
+            let (answer, guard_notices) = crate::qa::apply_herb_safety_override(&answer, &self.kb);
+            if !guard_notices.is_empty() {
+                tracker.record_agent_stage(
+                    "SafetyOverrideGuard",
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    &format!("Appended {} deterministic safety notice(s)", guard_notices.len()),
+                    None,
+                );
+            }
 
             let mut sources: Vec<SourceLink> = a6_out
                 .source_references
@@ -1464,6 +1575,12 @@ impl Orchestrator {
             });
             refine_takeaway_from_answer(&mut pres, &answer);
             let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
+            let mut bot_safety_notices = a3_out.safety_notices.clone();
+            for gn in guard_notices {
+                if !bot_safety_notices.contains(&gn) {
+                    bot_safety_notices.push(gn);
+                }
+            }
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
@@ -1476,7 +1593,7 @@ impl Orchestrator {
                 symptom_analysis: sym_val,
                 knowledge_mapping: Some(km_val),
                 sources,
-                safety_notices: a3_out.safety_notices.clone(),
+                safety_notices: bot_safety_notices,
                 presentation: Some(pres),
                 llm_provider,
                 llm_configured,
@@ -1493,6 +1610,13 @@ impl Orchestrator {
                     "a3_explainable_ai": a3_out,
                 }),
             };
+            if let Some(ck) = cache_key_bot {
+                if resp.llm_configured {
+                    if let Ok(mut g) = self.botanical_query_cache.lock() {
+                        g.insert(ck, resp.clone());
+                    }
+                }
+            }
             self.persist_turn_with_cards(&cid, &user_q, &a1_out, &resp)
                 .await;
             self.save_artifact(&artifact_id, &resp);
@@ -1510,6 +1634,24 @@ impl Orchestrator {
                 None,
             );
             let user_q = raw_text.clone();
+            let cache_key_bot = if conversation_id.is_none() && history.is_empty() && self.gemini_client.is_configured() {
+                Some(user_q.trim().to_ascii_lowercase())
+            } else {
+                None
+            };
+            if let Some(ref ck) = cache_key_bot {
+                if let Some(mut cached) = self.botanical_query_cache.lock().ok().and_then(|g| g.get(ck)) {
+                    cached.request_id = tracker.request_id.clone();
+                    cached.conversation_id = cid.clone();
+                    cached.created_at = Utc::now().to_rfc3339();
+                    if !cached.execution_flow.iter().any(|s| s == "ResponseCache") {
+                        cached.execution_flow.push("ResponseCache".into());
+                    }
+                    self.persist_turn_with_cards(&cid, &user_q, &a1_out, &cached)
+                        .await;
+                    return Ok(cached);
+                }
+            }
             let ctx_ref = last_ctx.as_ref();
             let dummy_a4 = ctx_ref.map(|c| {
                 let stored_sa: Option<crate::models::skin::SkinAnalysisResult> = c
@@ -1694,6 +1836,16 @@ impl Orchestrator {
                 answer.push_str(note);
                 flow.push("DomainGuard".into());
             }
+            let (answer, guard_notices) = crate::qa::apply_herb_safety_override(&answer, &self.kb);
+            if !guard_notices.is_empty() {
+                tracker.record_agent_stage(
+                    "SafetyOverrideGuard",
+                    "COMPLETED",
+                    "REAL_AGENT",
+                    &format!("Appended {} deterministic safety notice(s)", guard_notices.len()),
+                    None,
+                );
+            }
             let mut sources: Vec<SourceLink> = a6_out
                 .source_references
                 .iter()
@@ -1741,6 +1893,12 @@ impl Orchestrator {
                 is_followup: true,
             });
             let artifact_id = format!("run_{}", &Uuid::new_v4().simple().to_string()[..12]);
+            let mut fu_safety_notices = a3_out.safety_notices.clone();
+            for gn in guard_notices {
+                if !fu_safety_notices.contains(&gn) {
+                    fu_safety_notices.push(gn);
+                }
+            }
             let resp = ChatAnalysisResponse {
                 request_id: tracker.request_id.clone(),
                 artifact_id: artifact_id.clone(),
@@ -1753,7 +1911,7 @@ impl Orchestrator {
                 symptom_analysis: None,
                 knowledge_mapping: Some(serde_json::to_value(&a6_out).unwrap_or(Value::Null)),
                 sources,
-                safety_notices: a3_out.safety_notices.clone(),
+                safety_notices: fu_safety_notices,
                 presentation: Some(pres),
                 llm_provider,
                 llm_configured,
@@ -2397,6 +2555,17 @@ impl Orchestrator {
             final_answer.push_str(note);
             flow.push("DomainGuard".into());
         }
+        let (final_answer, mm_guard_notices) =
+            crate::qa::apply_herb_safety_override(&final_answer, &self.kb);
+        if !mm_guard_notices.is_empty() {
+            tracker.record_agent_stage(
+                "SafetyOverrideGuard",
+                "COMPLETED",
+                "REAL_AGENT",
+                &format!("Appended {} deterministic safety notice(s)", mm_guard_notices.len()),
+                None,
+            );
+        }
 
         let mut sources: Vec<SourceLink> = a6_out
             .source_references
@@ -2560,6 +2729,12 @@ impl Orchestrator {
             sources: &sources,
             is_followup: false,
         });
+        let mut mm_safety_notices = a3_out.safety_notices.clone();
+        for gn in mm_guard_notices {
+            if !mm_safety_notices.contains(&gn) {
+                mm_safety_notices.push(gn);
+            }
+        }
         let resp = ChatAnalysisResponse {
             request_id: tracker.request_id.clone(),
             artifact_id: artifact_id.clone(),
@@ -2576,7 +2751,7 @@ impl Orchestrator {
                 .map(|v| serde_json::to_value(v).unwrap_or(Value::Null)),
             knowledge_mapping: Some(km_val),
             sources,
-            safety_notices: a3_out.safety_notices.clone(),
+            safety_notices: mm_safety_notices,
             presentation: Some(pres),
             llm_provider,
             llm_configured,
@@ -3998,6 +4173,17 @@ impl Orchestrator {
             final_answer.push_str(note);
             flow.push("DomainGuard".into());
         }
+        let (final_answer, mm_guard_notices) =
+            crate::qa::apply_herb_safety_override(&final_answer, &self.kb);
+        if !mm_guard_notices.is_empty() {
+            tracker.record_agent_stage(
+                "SafetyOverrideGuard",
+                "COMPLETED",
+                "REAL_AGENT",
+                &format!("Appended {} deterministic safety notice(s)", mm_guard_notices.len()),
+                None,
+            );
+        }
         flow.push("A3".into());
 
         let mut sources: Vec<SourceLink> = a6_out
@@ -4416,9 +4602,12 @@ fn build_ayurvedic_system_prompt(
         && !is_formulation_cmp
         && (matches!(intent_cat, QueryIntentCategory::FormulationInfo) || form_count == 1);
 
-    let style_rules = "5-SECOND UNDERSTANDING STYLE RULES (FOLLOW STRICTLY):\n\
-- Write in ultra-concise, warm, everyday English so any user understands what to do in 5 seconds.\n\
-- Keep total reply under ~60 words unless the user explicitly asked for a full KB record, formulation comparison, or research citations.\n\
+    let style_rules = "CLINICAL REFERENCE & 5-SECOND UNDERSTANDING STYLE RULES (FOLLOW STRICTLY):\n\
+- Write in calm, direct, clinical-reference everyday English so any user understands what to do in 5 seconds.\n\
+- NEVER start with filler openers ('Certainly!', 'Sure!', 'Of course!', 'Based on established...', or 'Here is...').\n\
+- NEVER expose internal labels ('Level 1', 'Level 2', 'Level 3', 'routing_mode', 'HybridRAG', 'botanical_query', 'symptoms_only').\n\
+- Cite exact named sources when present below (e.g., Kumar et al., 2017; Joy et al., 1998; AFI; API) rather than vague phrases like 'literature says'.\n\
+- Keep total reply under ~60 words unless the user explicitly asked for a full KB record, formulation comparison, or research citations (in which case use concise sections: Overview, Classical Notes, Safety & Interactions, Sources).\n\
 - Start directly with the single clearest takeaway sentence (max 15 words), then 1-2 short sentences of plain context (NO long paragraphs, NO excessive headings).\n\
 - Explain any medical or Sanskrit word simply in parentheses.\n\
 - Do NOT write long bulleted DO/DON'T lists, repeated disclaimers, or detailed preparation/contraindication blocks in the main reply — the UI puts those into compact DO/DON'T cards, safety alerts, and collapsed expandable drawers.\n\
@@ -4672,6 +4861,50 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
                     "\nSkin OOD Assessment: domain={}, dataset_status={}, result={}, visible_features={:?}, confidence_or_uncertainty={}, limitations={}",
                     ood.image_domain, ood.dataset_status, ood.identification_result, ood.visible_characteristics, ood.confidence_or_uncertainty, ood.limitations
                 ));
+            }
+            if let Some(ref sc) = r4.structured_symptom_classification {
+                let exp: Vec<String> = sc
+                    .explicit_symptoms
+                    .iter()
+                    .take(6)
+                    .map(|sym| {
+                        format!(
+                            "{} (matched='{}' [{}], conf={:.2})",
+                            sym.canonical_name, sym.matched_term, sym.matched_language, sym.confidence
+                        )
+                    })
+                    .collect();
+                let neg: Vec<String> = sc
+                    .negated_symptoms
+                    .iter()
+                    .take(4)
+                    .map(|sym| sym.canonical_name.clone())
+                    .collect();
+                let ayur_inds: Vec<String> = sc
+                    .ayurvedic_indications
+                    .iter()
+                    .take(3)
+                    .flat_map(|m| {
+                        m.indications
+                            .iter()
+                            .take(2)
+                            .map(|i| {
+                                format!("{} ({}): {}", i.sanskrit_term, i.iast_term, i.english_concept)
+                            })
+                    })
+                    .collect();
+                s.push_str(&format!(
+                    "\nMultilingual EN/TE/HI Symptom Classification (detected_language={}): explicit=[{}]; negated=[{}]; ayurvedic_indications=[{}]",
+                    sc.detected_language,
+                    exp.join(", "),
+                    neg.join(", "),
+                    ayur_inds.join(" | ")
+                ));
+                if matches!(sc.detected_language.as_str(), "te" | "hi" | "mixed") {
+                    s.push_str(
+                        "\nMultilingual Guidance: The user wrote in Telugu/Hindi — answer clearly in everyday English while including simple matching Telugu/Hindi terms in parentheses where helpful.",
+                    );
+                }
             }
             parts.push(s);
         }

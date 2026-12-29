@@ -3,6 +3,7 @@
 //! All analysis requests reuse the authoritative `Orchestrator` (`A1–A6`, `PlantDomainNet`,
 //! `BioCLIP 2.5`, `SkinEngine`, `KnowledgeBase`, Hybrid RAG, and SQLite) without duplicating ML logic.
 
+use std::collections::HashSet;
 use std::net::UdpSocket;
 use std::sync::Arc;
 
@@ -12,11 +13,12 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::api::routes::{extract_multipart_fields_with_role, map_orch_error};
 use crate::api::schemas::ChatAnalysisResponse;
-use crate::knowledge::{PlantMonographRecord, SpeciesRecord};
+use crate::knowledge::{KnowledgeBase, PlantMonographRecord, SpeciesRecord};
 use crate::orchestrator::Orchestrator;
 
 fn local_lan_ipv4_addrs() -> Vec<String> {
@@ -49,23 +51,66 @@ fn split_non_empty(raw: &str, max_items: usize) -> Vec<String> {
     }
 }
 
-fn enrich_plant_json(sp: &SpeciesRecord, mono: Option<&PlantMonographRecord>) -> Value {
+fn build_full_plant_json(
+    kb: &KnowledgeBase,
+    sci: &str,
+    sp_opt: Option<&SpeciesRecord>,
+    mono_opt: Option<&PlantMonographRecord>,
+    rag_opt: Option<&Value>,
+) -> Value {
+    let key = sci.trim().to_ascii_lowercase();
+    let base_sp = sp_opt;
+    let aur_opt = kb.aurvedha_plants.get(&key);
+    let mono = mono_opt.or(aur_opt);
+
+    let plant_id = mono
+        .map(|m| m.plant_id.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| base_sp.map(|s| s.plant_id.as_str()))
+        .or_else(|| rag_opt.and_then(|v| v.get("plant_id").and_then(|x| x.as_str())))
+        .unwrap_or("")
+        .to_string();
+    let common_name = base_sp
+        .map(|s| s.common_name.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| mono.map(|m| m.common_name.as_str()).filter(|s| !s.is_empty()))
+        .or_else(|| {
+            rag_opt.and_then(|v| {
+                v.get("common_names")
+                    .and_then(|x| x.as_array())
+                    .and_then(|a| a.first())
+                    .and_then(|x| x.as_str())
+            })
+        })
+        .unwrap_or(sci)
+        .to_string();
+    let botanical_family = base_sp
+        .map(|s| s.botanical_family.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| mono.map(|m| m.botanical_family.as_str()).filter(|s| !s.is_empty()))
+        .or_else(|| rag_opt.and_then(|v| v.get("botanical_family").and_then(|x| x.as_str())))
+        .unwrap_or("")
+        .to_string();
     let ayurvedic_name = mono
         .map(|m| m.ayurvedic_name.as_str())
         .filter(|s| !s.is_empty())
         .unwrap_or("");
+    let vernacular = kb.vernacular_names.get(&key);
     let telugu_name = mono
         .map(|m| m.telugu_name.as_str())
         .filter(|s| !s.is_empty())
+        .or_else(|| vernacular.map(|v| v.telugu.as_str()).filter(|s| !s.is_empty()))
         .unwrap_or("");
     let sanskrit_name = mono
         .map(|m| m.sanskrit_name.as_str())
         .filter(|s| !s.is_empty())
+        .or_else(|| vernacular.map(|v| v.sanskrit.as_str()).filter(|s| !s.is_empty()))
         .unwrap_or(ayurvedic_name);
     let traditional_uses = mono
         .map(|m| m.traditional_uses.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or(&sp.medicinal_uses);
+        .or_else(|| base_sp.map(|s| s.medicinal_uses.as_str()))
+        .unwrap_or("");
     let prep = mono.map(|m| m.preparation_methods.as_str()).unwrap_or("");
     let contra = mono.map(|m| m.contraindications.as_str()).unwrap_or("");
     let side_fx = mono.map(|m| m.side_effects.as_str()).unwrap_or("");
@@ -74,58 +119,102 @@ fn enrich_plant_json(sp: &SpeciesRecord, mono: Option<&PlantMonographRecord>) ->
     let src_details = mono
         .map(|m| m.source_details.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or(&sp.sources);
+        .or_else(|| base_sp.map(|s| s.sources.as_str()))
+        .unwrap_or("");
     let verification = mono
         .map(|m| m.verification_status.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or("dataset_catalog_verified");
+        .unwrap_or("aurvedha_verified");
     let parts_used: Vec<String> = mono
         .map(|m| m.plant_parts_used.clone())
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| vec!["Leaf (dataset specimen)".into()]);
+        .unwrap_or_default();
 
     let shape = mono
         .map(|m| m.leaf_morphology.leaf_shape.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or(&sp.leaf_shape);
+        .or_else(|| base_sp.map(|s| s.leaf_shape.as_str()))
+        .unwrap_or("");
     let margin = mono
         .map(|m| m.leaf_morphology.leaf_margin.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or(&sp.leaf_margin);
+        .or_else(|| base_sp.map(|s| s.leaf_margin.as_str()))
+        .unwrap_or("");
     let texture = mono
         .map(|m| m.leaf_morphology.leaf_texture.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or(&sp.leaf_texture);
+        .or_else(|| base_sp.map(|s| s.leaf_texture.as_str()))
+        .unwrap_or("");
 
-    json!({
-        "_id": sp.plant_id,
-        "id": sp.plant_id,
-        "plant_id": sp.plant_id,
-        "plantId": sp.plant_id,
-        "Plant_ID": sp.plant_id,
-        "common_name": sp.common_name,
-        "commonName": sp.common_name,
-        "scientific_name": sp.scientific_name,
-        "scientificName": sp.scientific_name,
-        "family": sp.botanical_family,
-        "botanical_family": sp.botanical_family,
-        "genus": sp.genus,
+    let safety_records: Vec<Value> = kb
+        .herb_safety_interactions
+        .iter()
+        .filter(|r| {
+            (!plant_id.is_empty() && r.plant_id.eq_ignore_ascii_case(&plant_id))
+                || r.entity_name.to_ascii_lowercase().contains(&key)
+        })
+        .map(|r| {
+            json!({
+                "safety_id": r.safety_id,
+                "severity": r.severity,
+                "safety_category": r.safety_category,
+                "improper_usage_and_risks": r.improper_usage_and_risks,
+                "contraindications": r.contraindications,
+                "drug_interactions": r.drug_interactions,
+                "source_dataset": r.source_dataset,
+                "source_page": r.source_page,
+            })
+        })
+        .collect();
+
+    let markers = kb.chemical_markers.get(&key).cloned().unwrap_or_default();
+    let conservation = kb
+        .conservation_statuses
+        .get(&key)
+        .cloned()
+        .unwrap_or_default();
+    let citations = kb.literature_refs.get(&key).cloned().unwrap_or_default();
+
+    let mut obj = match json!({
+        "_id": plant_id,
+        "id": plant_id,
+        "plant_id": plant_id,
+        "plantId": plant_id,
+        "Plant_ID": plant_id,
+        "common_name": common_name,
+        "commonName": common_name,
+        "scientific_name": sci,
+        "scientificName": sci,
+        "family": botanical_family,
+        "botanical_family": botanical_family,
+        "genus": base_sp.map(|s| s.genus.as_str()).unwrap_or(""),
         "ayurvedicName": ayurvedic_name,
         "ayurvedic_name": ayurvedic_name,
         "sanskritName": sanskrit_name,
         "sanskrit_name": sanskrit_name,
         "teluguName": telugu_name,
         "telugu_name": telugu_name,
+        "vernacularNames": vernacular,
         "partsUsed": parts_used,
+    }) {
+        Value::Object(m) => m,
+        _ => serde_json::Map::new(),
+    };
+    if let Value::Object(extra) = json!({
+        "ayurvedicProperties": mono.map(|m| &m.ayurvedic_properties),
         "traditionalUses": traditional_uses,
-        "medicinalUses": sp.medicinal_uses,
-        "medicinal_uses": sp.medicinal_uses,
-        "healthConditions": sp.health_conditions,
+        "medicinalUses": base_sp.map(|s| s.medicinal_uses.as_str()).unwrap_or(traditional_uses),
+        "medicinal_uses": base_sp.map(|s| s.medicinal_uses.as_str()).unwrap_or(traditional_uses),
+        "healthConditions": base_sp.map(|s| s.health_conditions.as_str()).unwrap_or(""),
         "preparationMethods": prep,
         "contraindications": contra,
         "sideEffects": side_fx,
         "drugInteractions": interactions,
         "safetyWarnings": warnings,
+        "herbSafetyInteractions": safety_records,
+        "chemicalMarkers": markers,
+        "conservationStatus": conservation,
+        "literatureCitations": citations,
         "precautions": warnings,
         "leafShape": shape,
         "leafMargin": margin,
@@ -137,7 +226,12 @@ fn enrich_plant_json(sp: &SpeciesRecord, mono: Option<&PlantMonographRecord>) ->
         },
         "sources": src_details,
         "verificationStatus": verification,
-    })
+    }) {
+        for (k, v) in extra {
+            obj.insert(k, v);
+        }
+    }
+    Value::Object(obj)
 }
 
 pub async fn mobile_health(State(orch): State<Arc<Orchestrator>>) -> Json<Value> {
@@ -147,23 +241,42 @@ pub async fn mobile_health(State(orch): State<Arc<Orchestrator>>) -> Json<Value>
         .map(|ip| format!("http://{ip}:{port}"))
         .collect();
     let llm_st = orch.gemini_client.status();
+    let zs_ready = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.has_zero_shot_1357())
+        .unwrap_or(false);
+    let zs_count = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.zero_shot_1357_count())
+        .unwrap_or(0);
     Json(json!({
         "status": "ok",
-        "version": "0.2.0",
+        "service": "AUSHIQ — Ayurvedic Reference Service",
+        "version": "0.3.0",
         "backend": "rust-axum",
         "database": "rust-sqlite",
         "models_ready": {
             "plant_domain_net": orch.domain_engine.is_some(),
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
+            "plant_bioclip_zero_shot_1357": zs_ready,
             "skin_densenet201_onnx": orch.skin_engine.is_some(),
             "hybrid_rag": true,
             "gemini_configured": llm_st.configured,
         },
         "datasets_ready": {
             "plant_species": orch.kb.species.len(),
+            "zero_shot_ayurveda_species": zs_count,
+            "aurvedha_plants": orch.kb.aurvedha_plants.len(),
+            "aurvedha_formulations": orch.kb.formulations.len(),
+            "aurvedha_treatment_methods": orch.kb.treatment_methods.len(),
+            "aurvedha_safety_records": orch.kb.herb_safety_interactions.len(),
+            "aurvedha_vernacular_records": orch.kb.vernacular_names.len(),
             "monographs": orch.kb.monographs.len(),
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
+            "multilingual_symptoms": orch.kb.symptom_catalog.len(),
         },
         "lan_urls": lan_urls,
         "timestamp": chrono::Utc::now().to_rfc3339(),
@@ -174,7 +287,77 @@ pub async fn mobile_health(State(orch): State<Arc<Orchestrator>>) -> Json<Value>
 pub struct MobilePlantsQuery {
     search: Option<String>,
     q: Option<String>,
+    lang: Option<String>,
     limit: Option<usize>,
+}
+
+fn plant_matches_term(
+    kb: &KnowledgeBase,
+    sci: &str,
+    sp_opt: Option<&SpeciesRecord>,
+    mono_opt: Option<&PlantMonographRecord>,
+    term: &str,
+    lang: &str,
+) -> bool {
+    if term.is_empty() {
+        return true;
+    }
+    let key = sci.trim().to_ascii_lowercase();
+    let mono = mono_opt.or_else(|| kb.aurvedha_plants.get(&key));
+    let vn = kb.vernacular_names.get(&key);
+
+    if let Some(v) = vn {
+        let lang_hit = match lang {
+            "te" | "telugu" => v.telugu.to_ascii_lowercase().contains(term),
+            "sa" | "sanskrit" => v.sanskrit.to_ascii_lowercase().contains(term),
+            "hi" | "hindi" => v.hindi.to_ascii_lowercase().contains(term),
+            "ml" | "malayalam" => v.malayalam.to_ascii_lowercase().contains(term),
+            "ta" | "tamil" => v.tamil.to_ascii_lowercase().contains(term),
+            "kn" | "kannada" => v.kannada.to_ascii_lowercase().contains(term),
+            _ => {
+                v.telugu.to_ascii_lowercase().contains(term)
+                    || v.sanskrit.to_ascii_lowercase().contains(term)
+                    || v.hindi.to_ascii_lowercase().contains(term)
+                    || v.malayalam.to_ascii_lowercase().contains(term)
+                    || v.tamil.to_ascii_lowercase().contains(term)
+                    || v.kannada.to_ascii_lowercase().contains(term)
+                    || v.english.to_ascii_lowercase().contains(term)
+            }
+        };
+        if lang_hit {
+            return true;
+        }
+        if !lang.is_empty() && lang != "all" {
+            return key.contains(term);
+        }
+    }
+
+    if key.contains(term) {
+        return true;
+    }
+    if let Some(s) = sp_opt {
+        if s.plant_id.to_ascii_lowercase().contains(term)
+            || s.common_name.to_ascii_lowercase().contains(term)
+            || s.botanical_family.to_ascii_lowercase().contains(term)
+            || s.medicinal_uses.to_ascii_lowercase().contains(term)
+            || s.health_conditions.to_ascii_lowercase().contains(term)
+        {
+            return true;
+        }
+    }
+    if let Some(m) = mono {
+        if m.plant_id.to_ascii_lowercase().contains(term)
+            || m.common_name.to_ascii_lowercase().contains(term)
+            || m.ayurvedic_name.to_ascii_lowercase().contains(term)
+            || m.telugu_name.to_ascii_lowercase().contains(term)
+            || m.sanskrit_name.to_ascii_lowercase().contains(term)
+            || m.botanical_family.to_ascii_lowercase().contains(term)
+            || m.traditional_uses.to_ascii_lowercase().contains(term)
+        {
+            return true;
+        }
+    }
+    false
 }
 
 pub async fn mobile_list_plants(
@@ -187,35 +370,160 @@ pub async fn mobile_list_plants(
         .unwrap_or_default()
         .trim()
         .to_ascii_lowercase();
-    let limit = query.limit.unwrap_or(100).clamp(1, 391);
-    let items: Vec<Value> = orch
+    let lang = query.lang.unwrap_or_default().trim().to_ascii_lowercase();
+    let limit = query.limit.unwrap_or(100).clamp(1, 5000);
+
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut items: Vec<Value> = Vec::new();
+
+    for s in &orch.kb.species {
+        let key = s.scientific_name.trim().to_ascii_lowercase();
+        let mono = orch.kb.lookup_monograph(&s.scientific_name);
+        if plant_matches_term(&orch.kb, &s.scientific_name, Some(s), mono, &term, &lang)
+            && seen.insert(key)
+        {
+            items.push(build_full_plant_json(
+                &orch.kb,
+                &s.scientific_name,
+                Some(s),
+                mono,
+                None,
+            ));
+            if items.len() >= limit {
+                return Json(json!({
+                    "total_available": orch.kb.aurvedha_plants.len().max(orch.kb.species.len()),
+                    "count": items.len(),
+                    "plants": items,
+                }));
+            }
+        }
+    }
+
+    let mut aur_keys: Vec<(&String, &PlantMonographRecord)> =
+        orch.kb.aurvedha_plants.iter().collect();
+    aur_keys.sort_by(|a, b| a.0.cmp(b.0));
+    for (key, m) in aur_keys {
+        if seen.contains(key) {
+            continue;
+        }
+        if plant_matches_term(&orch.kb, &m.scientific_name, None, Some(m), &term, &lang)
+            && seen.insert(key.clone())
+        {
+            items.push(build_full_plant_json(
+                &orch.kb,
+                &m.scientific_name,
+                None,
+                Some(m),
+                None,
+            ));
+            if items.len() >= limit {
+                return Json(json!({
+                    "total_available": orch.kb.aurvedha_plants.len().max(orch.kb.species.len()),
+                    "count": items.len(),
+                    "plants": items,
+                }));
+            }
+        }
+    }
+
+    if items.len() < limit && !term.is_empty() {
+        if let Ok(rag_rows) = orch
+            .db
+            .search_botanical_rag_profiles(&term, limit - items.len())
+            .await
+        {
+            for r in rag_rows {
+                let sci = r
+                    .get("scientific_name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                let key = sci.to_ascii_lowercase();
+                if !sci.is_empty() && seen.insert(key) {
+                    items.push(build_full_plant_json(&orch.kb, sci, None, None, Some(&r)));
+                }
+            }
+        }
+    }
+
+    Json(json!({
+        "total_available": orch.kb.aurvedha_plants.len().max(orch.kb.species.len()),
+        "count": items.len(),
+        "plants": items,
+    }))
+}
+
+pub async fn mobile_search_plants(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(query): Query<MobilePlantsQuery>,
+) -> Json<Value> {
+    mobile_list_plants(State(orch), Query(query)).await
+}
+
+#[derive(Deserialize)]
+pub struct FormulationsApiQuery {
+    q: Option<String>,
+    category: Option<String>,
+    include_treatments: Option<bool>,
+    limit: Option<usize>,
+}
+
+pub async fn mobile_list_formulations(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(query): Query<FormulationsApiQuery>,
+) -> Json<Value> {
+    let q_low = query.q.unwrap_or_default().trim().to_ascii_lowercase();
+    let cat_low = query.category.unwrap_or_default().trim().to_ascii_lowercase();
+    let limit = query.limit.unwrap_or(100).clamp(1, 1000);
+    let include_trt = query.include_treatments.unwrap_or(true);
+
+    let formulations: Vec<&crate::knowledge::FormulationRecord> = orch
         .kb
-        .species
+        .formulations
         .iter()
-        .filter(|s| {
-            let mono = orch.kb.lookup_monograph(&s.scientific_name);
-            term.is_empty()
-                || s.plant_id.to_ascii_lowercase().contains(&term)
-                || s.common_name.to_ascii_lowercase().contains(&term)
-                || s.scientific_name.to_ascii_lowercase().contains(&term)
-                || s.botanical_family.to_ascii_lowercase().contains(&term)
-                || s.medicinal_uses.to_ascii_lowercase().contains(&term)
-                || s.health_conditions.to_ascii_lowercase().contains(&term)
-                || mono
-                    .map(|m| {
-                        m.ayurvedic_name.to_ascii_lowercase().contains(&term)
-                            || m.telugu_name.to_ascii_lowercase().contains(&term)
-                            || m.sanskrit_name.to_ascii_lowercase().contains(&term)
-                    })
-                    .unwrap_or(false)
+        .filter(|f| {
+            let cat_ok = cat_low.is_empty() || f.category.to_ascii_lowercase().contains(&cat_low);
+            let q_ok = q_low.is_empty()
+                || f.formulation_id.to_ascii_lowercase().contains(&q_low)
+                || f.formulation_name.to_ascii_lowercase().contains(&q_low)
+                || f.traditional_indication.to_ascii_lowercase().contains(&q_low)
+                || f.ingredients.iter().any(|i| i.to_ascii_lowercase().contains(&q_low))
+                || f.ingredient_scientific_names
+                    .iter()
+                    .any(|s| s.to_ascii_lowercase().contains(&q_low))
+                || f.search_aliases.iter().any(|a| a.to_ascii_lowercase().contains(&q_low));
+            cat_ok && q_ok
         })
         .take(limit)
-        .map(|s| {
-            let mono = orch.kb.lookup_monograph(&s.scientific_name);
-            enrich_plant_json(s, mono)
-        })
         .collect();
-    Json(json!({"count": items.len(), "plants": items}))
+
+    let treatments: Vec<&crate::knowledge::TreatmentMethodRecord> = if include_trt {
+        orch.kb
+            .treatment_methods
+            .iter()
+            .filter(|t| {
+                q_low.is_empty()
+                    || t.treatment_id.to_ascii_lowercase().contains(&q_low)
+                    || t.treatment_name.to_ascii_lowercase().contains(&q_low)
+                    || t.sanskrit_iast.to_ascii_lowercase().contains(&q_low)
+                    || t.disease_condition.to_ascii_lowercase().contains(&q_low)
+                    || t.category.to_ascii_lowercase().contains(&q_low)
+            })
+            .take(limit)
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    Json(json!({
+        "query": q_low,
+        "total_formulations": orch.kb.formulations.len(),
+        "total_treatments": orch.kb.treatment_methods.len(),
+        "formulations_count": formulations.len(),
+        "treatments_count": treatments.len(),
+        "formulations": formulations,
+        "treatment_methods": treatments,
+    }))
 }
 
 pub async fn mobile_get_plant(
@@ -224,7 +532,7 @@ pub async fn mobile_get_plant(
 ) -> Response {
     let trimmed = id.trim();
     let id_low = trimmed.to_ascii_lowercase();
-    let found = orch.kb.species.iter().find(|s| {
+    if let Some(s) = orch.kb.species.iter().find(|s| {
         let mono = orch.kb.lookup_monograph(&s.scientific_name);
         s.plant_id.eq_ignore_ascii_case(trimmed)
             || s.class_label.eq_ignore_ascii_case(trimmed)
@@ -233,18 +541,43 @@ pub async fn mobile_get_plant(
             || mono
                 .map(|m| m.plant_id.eq_ignore_ascii_case(trimmed))
                 .unwrap_or(false)
-    });
-    match found {
-        Some(s) => {
-            let mono = orch.kb.lookup_monograph(&s.scientific_name);
-            Json(json!({ "plant": enrich_plant_json(s, mono) })).into_response()
-        }
-        None => (
-            StatusCode::NOT_FOUND,
-            Json(json!({"detail": format!("Plant '{trimmed}' not found")})),
-        )
-            .into_response(),
+    }) {
+        let mono = orch.kb.lookup_monograph(&s.scientific_name);
+        return Json(json!({
+            "plant": build_full_plant_json(&orch.kb, &s.scientific_name, Some(s), mono, None)
+        }))
+        .into_response();
     }
+
+    if let Some(m) = orch.kb.aurvedha_plants.values().find(|m| {
+        m.plant_id.eq_ignore_ascii_case(trimmed)
+            || m.scientific_name.to_ascii_lowercase() == id_low
+            || m.common_name.to_ascii_lowercase() == id_low
+            || m.telugu_name.to_ascii_lowercase() == id_low
+            || m.sanskrit_name.to_ascii_lowercase() == id_low
+    }) {
+        return Json(json!({
+            "plant": build_full_plant_json(&orch.kb, &m.scientific_name, None, Some(m), None)
+        }))
+        .into_response();
+    }
+
+    if let Ok(Some(rag)) = orch.db.get_botanical_rag_profile(trimmed).await {
+        let sci = rag
+            .get("scientific_name")
+            .and_then(|v| v.as_str())
+            .unwrap_or(trimmed);
+        return Json(json!({
+            "plant": build_full_plant_json(&orch.kb, sci, None, None, Some(&rag))
+        }))
+        .into_response();
+    }
+
+    (
+        StatusCode::NOT_FOUND,
+        Json(json!({"detail": format!("Plant '{trimmed}' not found")})),
+    )
+        .into_response()
 }
 
 fn resolve_plant_meta<'a>(
@@ -577,6 +910,31 @@ pub async fn desktop_identify_plant(
     multipart: Multipart,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let mp = extract_multipart_fields_with_role(multipart, "plant").await?;
+    let identify_cache_key: Option<String> = if mp.conversation_id.is_none()
+        && mp.generic_images.len() <= 1
+        && mp.skin_bytes.is_none()
+    {
+        let raw_b = mp
+            .plant_bytes
+            .as_deref()
+            .or_else(|| mp.generic_images.first().map(|g| g.bytes.as_slice()));
+        raw_b.map(|bytes| {
+            let mut h = Sha256::new();
+            h.update(bytes);
+            if let Some(ref txt) = mp.text {
+                h.update(txt.as_bytes());
+            }
+            format!("id:{:x}", h.finalize())
+        })
+    } else {
+        None
+    };
+    if let Some(ref ck) = identify_cache_key {
+        if let Some(cached) = orch.get_cached_identify(ck) {
+            return Ok(Json(cached));
+        }
+    }
+
     let req_key = mp
         .client_request_id
         .clone()
@@ -725,7 +1083,7 @@ pub async fn desktop_identify_plant(
         .or_else(|| first_img.map(|i| i.summary.clone()))
         .unwrap_or_default();
 
-    Ok(Json(json!({
+    let payload_out = json!({
         "plantId": plant_id,
         "commonName": if is_unsupported { ood_note.clone() } else { comm },
         "scientificName": if is_unsupported { "Outside Botanical Classification".to_string() } else { sci_kb_opt.unwrap_or(sci) },
@@ -759,7 +1117,11 @@ pub async fn desktop_identify_plant(
         "isUnsupportedImage": is_unsupported,
         "isUncertain": is_uncertain,
         "answer": resp.answer,
-    })))
+    });
+    if let Some(ck) = identify_cache_key {
+        orch.set_cached_identify(ck, payload_out.clone());
+    }
+    Ok(Json(payload_out))
 }
 
 #[derive(Deserialize)]

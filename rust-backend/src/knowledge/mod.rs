@@ -301,6 +301,39 @@ pub fn tokenize_text(text: &str) -> Vec<String> {
     out
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HerbSafetyInteraction {
+    pub safety_id: String,
+    pub plant_id: String,
+    pub entity_name: String,
+    pub botanical_raw: String,
+    pub severity: String,
+    pub safety_category: String,
+    pub improper_usage_and_risks: String,
+    pub contraindications: String,
+    pub drug_interactions: String,
+    pub evidence_note: String,
+    pub source_dataset: String,
+    pub source_page: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct VernacularNamesEntry {
+    pub plant_id: String,
+    pub scientific_name: String,
+    pub english: String,
+    pub sanskrit: String,
+    pub hindi: String,
+    pub bengali: String,
+    pub malayalam: String,
+    pub tamil: String,
+    pub kannada: String,
+    pub telugu: String,
+    pub gujarati: String,
+    pub assamese: String,
+    pub punjabi: String,
+}
+
 pub struct KnowledgeBase {
     pub species: Vec<SpeciesRecord>,
     pub monographs: HashMap<String, PlantMonographRecord>,
@@ -308,6 +341,11 @@ pub struct KnowledgeBase {
     pub aurvedha_plants: HashMap<String, PlantMonographRecord>,
     pub formulations: Vec<FormulationRecord>,
     pub treatment_methods: Vec<TreatmentMethodRecord>,
+    pub herb_safety_interactions: Vec<HerbSafetyInteraction>,
+    pub vernacular_names: HashMap<String, VernacularNamesEntry>,
+    pub chemical_markers: HashMap<String, Vec<String>>,
+    pub conservation_statuses: HashMap<String, String>,
+    pub literature_refs: HashMap<String, Vec<String>>,
     pub aurvedha_reference_count: usize,
     pub leaf_index: HashMap<String, LeafImageRecord>,
     pub unique_leaf_count: usize,
@@ -325,7 +363,7 @@ impl KnowledgeBase {
         let mut supplemental_monographs =
             load_plants_kb_json(&kb_dir.join("supplemental_monographs.json"));
         let mut formulations = load_formulations_kb_json(&kb_dir.join("formulations_kb.json"));
-        let (aurvedha_plants, aurvedha_formulations, treatment_methods, aurvedha_reference_count) =
+        let (aurvedha_plants, aurvedha_formulations, treatment_methods, aurvedha_reference_count, enriched) =
             load_aurvedha_datasets(
                 &cfg.real_ayurvedic_datasets_dir.join("processed_database"),
                 &mut monographs,
@@ -348,6 +386,11 @@ impl KnowledgeBase {
             aurvedha_plants,
             formulations,
             treatment_methods,
+            herb_safety_interactions: enriched.safety_interactions,
+            vernacular_names: enriched.vernacular_names,
+            chemical_markers: enriched.chemical_markers,
+            conservation_statuses: enriched.conservation_statuses,
+            literature_refs: enriched.literature_refs,
             aurvedha_reference_count,
             leaf_index,
             unique_leaf_count,
@@ -1838,6 +1881,69 @@ struct AurUsesRow {
 }
 
 #[derive(Debug, Deserialize)]
+struct AurVernacularRow {
+    plant_id: Option<String>,
+    scientific_name_normalized: Option<String>,
+    english: Option<String>,
+    sanskrit: Option<String>,
+    hindi: Option<String>,
+    bengali: Option<String>,
+    malayalam: Option<String>,
+    tamil: Option<String>,
+    kannada: Option<String>,
+    telugu: Option<String>,
+    gujarati: Option<String>,
+    assamese: Option<String>,
+    punjabi: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AurSafetyRow {
+    safety_id: Option<String>,
+    plant_id: Option<String>,
+    entity_name: Option<String>,
+    botanical_raw: Option<String>,
+    severity: Option<String>,
+    safety_category: Option<String>,
+    improper_usage_and_risks: Option<String>,
+    contraindications: Option<String>,
+    drug_interactions: Option<String>,
+    evidence_note: Option<String>,
+    source_dataset: Option<String>,
+    source_page: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AurMarkerRow {
+    plant_id: Option<String>,
+    marker_or_drug: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AurConservationRow {
+    plant_id: Option<String>,
+    botanical_raw: Option<String>,
+    status_category: Option<String>,
+    status_detail: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AurBibRow {
+    plant_id: Option<String>,
+    matched_scientific_name: Option<String>,
+    citation_text: Option<String>,
+}
+
+#[derive(Default)]
+struct AurEnrichedExtras {
+    safety_interactions: Vec<HerbSafetyInteraction>,
+    vernacular_names: HashMap<String, VernacularNamesEntry>,
+    chemical_markers: HashMap<String, Vec<String>>,
+    conservation_statuses: HashMap<String, String>,
+    literature_refs: HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
 struct AurFormulationRow {
     formulation_id: Option<String>,
     formulation_name: Option<String>,
@@ -1900,9 +2006,16 @@ fn load_aurvedha_datasets(
     Vec<FormulationRecord>,
     Vec<TreatmentMethodRecord>,
     usize,
+    AurEnrichedExtras,
 ) {
     if !dir.is_dir() {
-        return (HashMap::new(), Vec::new(), Vec::new(), 0);
+        return (
+            HashMap::new(),
+            Vec::new(),
+            Vec::new(),
+            0,
+            AurEnrichedExtras::default(),
+        );
     }
 
     let mut props_by_pid: HashMap<String, AyurvedicProperties> = HashMap::new();
@@ -1984,6 +2097,7 @@ fn load_aurvedha_datasets(
         }
     }
 
+    let mut pid_to_key: HashMap<String, String> = HashMap::new();
     let mut aur_plants = HashMap::new();
     if let Ok(mut rdr) = csv::Reader::from_path(dir.join("medicinal_plant_master.csv")) {
         for r in rdr.deserialize::<AurPlantMasterRow>().flatten() {
@@ -1993,6 +2107,7 @@ fn load_aurvedha_datasets(
                 continue;
             }
             let key = sci.to_ascii_lowercase();
+            pid_to_key.insert(pid.clone(), key.clone());
             let parts = parts_by_pid.get(&pid).cloned().unwrap_or_default();
             let uses_list = uses_by_pid.get(&pid).cloned().unwrap_or_default();
             let karma = karma_by_pid.get(&pid).cloned().unwrap_or_default();
@@ -2155,14 +2270,38 @@ fn load_aurvedha_datasets(
                 intended_population: "General classical formulary reference only".into(),
                 dosage_established: established,
                 source_references: refs,
-                search_aliases: r
-                    .formulation_slug
-                    .unwrap_or_default()
-                    .trim()
-                    .split(['-', '_', ' '])
-                    .filter(|s| !s.is_empty())
-                    .map(|s| s.to_string())
-                    .collect(),
+                search_aliases: {
+                    let raw_slug = r
+                        .formulation_slug
+                        .unwrap_or_default()
+                        .trim()
+                        .to_ascii_lowercase();
+                    let mut aliases = Vec::new();
+                    if !raw_slug.is_empty() {
+                        aliases.push(raw_slug.clone());
+                        for part in raw_slug.split(['-', '_', ' ']) {
+                            if part.len() >= 7
+                                && (part.ends_with("arishta")
+                                    || part.ends_with("arista")
+                                    || part.ends_with("asava")
+                                    || part.ends_with("churna")
+                                    || part.ends_with("curna")
+                                    || part.ends_with("kwatha")
+                                    || part.ends_with("kvatha")
+                                    || part.ends_with("ghrita")
+                                    || part.ends_with("ghrta")
+                                    || part.ends_with("taila")
+                                    || part.ends_with("guggulu")
+                                    || part.ends_with("avaleha")
+                                    || part.ends_with("bhasma")
+                                    || part.ends_with("rasayana"))
+                            {
+                                aliases.push(part.to_string());
+                            }
+                        }
+                    }
+                    aliases
+                },
             });
         }
     }
@@ -2192,7 +2331,202 @@ fn load_aurvedha_datasets(
         }
     }
 
-    (aur_plants, aur_formulations, treatment_methods, ref_count)
+    let mut enriched = AurEnrichedExtras::default();
+
+    // Enrich Telugu/Sanskrit/Common + multi-script Indian names from vernacular_names_multilingual.csv (394 rows)
+    if let Ok(mut rdr) = csv::Reader::from_path(dir.join("vernacular_names_multilingual.csv")) {
+        for r in rdr.deserialize::<AurVernacularRow>().flatten() {
+            let pid = r.plant_id.unwrap_or_default().trim().to_string();
+            let sci_norm = r.scientific_name_normalized.unwrap_or_default().trim().to_string();
+            let key = pid_to_key
+                .get(&pid)
+                .cloned()
+                .unwrap_or_else(|| sci_norm.to_ascii_lowercase());
+            if key.is_empty() {
+                continue;
+            }
+            let tel = r.telugu.unwrap_or_default().trim().to_string();
+            let san = r.sanskrit.unwrap_or_default().trim().to_string();
+            let eng = r.english.unwrap_or_default().trim().to_string();
+            enriched.vernacular_names.insert(
+                key.clone(),
+                VernacularNamesEntry {
+                    plant_id: pid.clone(),
+                    scientific_name: if sci_norm.is_empty() { key.clone() } else { sci_norm },
+                    english: eng.clone(),
+                    sanskrit: san.clone(),
+                    hindi: r.hindi.unwrap_or_default().trim().to_string(),
+                    bengali: r.bengali.unwrap_or_default().trim().to_string(),
+                    malayalam: r.malayalam.unwrap_or_default().trim().to_string(),
+                    tamil: r.tamil.unwrap_or_default().trim().to_string(),
+                    kannada: r.kannada.unwrap_or_default().trim().to_string(),
+                    telugu: tel.clone(),
+                    gujarati: r.gujarati.unwrap_or_default().trim().to_string(),
+                    assamese: r.assamese.unwrap_or_default().trim().to_string(),
+                    punjabi: r.punjabi.unwrap_or_default().trim().to_string(),
+                },
+            );
+            for map in [&mut *monographs, &mut *supplemental, &mut aur_plants] {
+                if let Some(rec) = map.get_mut(&key) {
+                    if rec.telugu_name.is_empty() && !tel.is_empty() {
+                        rec.telugu_name = tel.clone();
+                    }
+                    if rec.sanskrit_name.is_empty() && !san.is_empty() {
+                        rec.sanskrit_name = san.clone();
+                    }
+                    if rec.ayurvedic_name.is_empty() && !san.is_empty() {
+                        rec.ayurvedic_name = san.clone();
+                    }
+                    if (rec.common_name.is_empty() || rec.common_name.eq_ignore_ascii_case(&rec.scientific_name))
+                        && !eng.is_empty()
+                    {
+                        rec.common_name = eng.clone();
+                    }
+                }
+            }
+        }
+    }
+
+    // Enrich phytochemical standardization markers from chemical_standardization_markers.csv
+    let mut markers_by_pid: HashMap<String, Vec<String>> = HashMap::new();
+    if let Ok(mut rdr) = csv::Reader::from_path(dir.join("chemical_standardization_markers.csv")) {
+        for r in rdr.deserialize::<AurMarkerRow>().flatten() {
+            let pid = r.plant_id.unwrap_or_default().trim().to_string();
+            let mk = r.marker_or_drug.unwrap_or_default();
+            if !pid.is_empty() && !mk.trim().is_empty() {
+                push_unique_capped(markers_by_pid.entry(pid).or_default(), &mk, 6);
+            }
+        }
+    }
+    for (pid, mks) in markers_by_pid {
+        if let Some(key) = pid_to_key.get(&pid) {
+            enriched.chemical_markers.insert(key.clone(), mks.clone());
+            if let Some(rec) = aur_plants.get_mut(key) {
+                rec.source_details
+                    .push_str(&format!(" | Chemical markers: {}", mks.join(", ")));
+            }
+        }
+    }
+
+    // Conservation & trade status from conservation_and_trade_status.csv
+    if let Ok(mut rdr) = csv::Reader::from_path(dir.join("conservation_and_trade_status.csv")) {
+        for r in rdr.deserialize::<AurConservationRow>().flatten() {
+            let pid = r.plant_id.unwrap_or_default().trim().to_string();
+            let key = pid_to_key.get(&pid).cloned().unwrap_or_else(|| {
+                r.botanical_raw
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase()
+            });
+            if key.is_empty() {
+                continue;
+            }
+            let cat = r.status_category.unwrap_or_default().trim().to_string();
+            let det = r.status_detail.unwrap_or_default().trim().to_string();
+            let label = if !cat.is_empty() && !det.is_empty() {
+                format!("{cat}: {det}")
+            } else if !det.is_empty() {
+                det
+            } else {
+                cat
+            };
+            if !label.is_empty() {
+                enriched.conservation_statuses.entry(key).or_insert(label);
+            }
+        }
+    }
+
+    // Cited literature bibliography from literature_bibliography.csv
+    if let Ok(mut rdr) = csv::Reader::from_path(dir.join("literature_bibliography.csv")) {
+        for r in rdr.deserialize::<AurBibRow>().flatten() {
+            let pid = r.plant_id.unwrap_or_default().trim().to_string();
+            let key = pid_to_key.get(&pid).cloned().unwrap_or_else(|| {
+                r.matched_scientific_name
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase()
+            });
+            let cit = r.citation_text.unwrap_or_default();
+            if !key.is_empty() && !cit.trim().is_empty() {
+                push_unique_capped(
+                    enriched.literature_refs.entry(key).or_default(),
+                    &cit,
+                    8,
+                );
+            }
+        }
+    }
+
+    // Enrich peer-reviewed contraindications, drug interactions & safety overrides from herb_safety_interactions.csv
+    if let Ok(mut rdr) = csv::Reader::from_path(dir.join("herb_safety_interactions.csv")) {
+        for r in rdr.deserialize::<AurSafetyRow>().flatten() {
+            let sid = r.safety_id.unwrap_or_default().trim().to_string();
+            let pid = r.plant_id.unwrap_or_default().trim().to_string();
+            let ent = r.entity_name.unwrap_or_default().trim().to_string();
+            let raw_b = r.botanical_raw.unwrap_or_default().trim().to_string();
+            let sev = r.severity.unwrap_or_default().trim().to_string();
+            let scat = r.safety_category.unwrap_or_default().trim().to_string();
+            let risks = r.improper_usage_and_risks.unwrap_or_default().trim().to_string();
+            let contra = r.contraindications.unwrap_or_default().trim().to_string();
+            let inter = r.drug_interactions.unwrap_or_default().trim().to_string();
+            let ev_note = r.evidence_note.unwrap_or_default().trim().to_string();
+            let src = r.source_dataset.unwrap_or_default().trim().to_string();
+            let pg = r.source_page.unwrap_or_default().trim().to_string();
+
+            enriched.safety_interactions.push(HerbSafetyInteraction {
+                safety_id: sid,
+                plant_id: pid.clone(),
+                entity_name: ent,
+                botanical_raw: raw_b,
+                severity: sev.clone(),
+                safety_category: scat,
+                improper_usage_and_risks: risks.clone(),
+                contraindications: contra.clone(),
+                drug_interactions: inter.clone(),
+                evidence_note: ev_note,
+                source_dataset: src.clone(),
+                source_page: pg.clone(),
+            });
+
+            let Some(key) = pid_to_key.get(&pid) else {
+                continue;
+            };
+            let cite = if !src.is_empty() {
+                format!("{src} ({pg})")
+            } else {
+                String::new()
+            };
+            for map in [&mut *monographs, &mut *supplemental, &mut aur_plants] {
+                if let Some(rec) = map.get_mut(key) {
+                    if !contra.is_empty() && !rec.contraindications.contains(&contra) {
+                        if rec.contraindications.starts_with("Traditional database entry")
+                            || rec.contraindications.is_empty()
+                        {
+                            rec.contraindications = contra.clone();
+                        } else {
+                            rec.contraindications = format!("{} | {contra}", rec.contraindications);
+                        }
+                    }
+                    if !inter.is_empty() && !rec.drug_interactions.contains(&inter) {
+                        if rec.drug_interactions.is_empty() {
+                            rec.drug_interactions = inter.clone();
+                        } else {
+                            rec.drug_interactions = format!("{} | {inter}", rec.drug_interactions);
+                        }
+                    }
+                    if !risks.is_empty() && !rec.safety_warnings.contains(&risks) {
+                        rec.safety_warnings = format!(
+                            "[{sev}] {risks}{}{}",
+                            if cite.is_empty() { "" } else { " — " },
+                            cite
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    (aur_plants, aur_formulations, treatment_methods, ref_count, enriched)
 }
 
 #[cfg(test)]
@@ -2367,6 +2701,26 @@ mod tests {
         assert!(
             !kwa.matched_treatment_methods.is_empty(),
             "Expected CCRAS treatment methods matching Kwatha"
+        );
+
+        // 6-PDF enrichment checks: vernacular Telugu enrichment + herb safety interactions
+        let abel = kb
+            .aurvedha_plants
+            .get("abelmoschus moschatus")
+            .expect("Expected Abelmoschus moschatus in AURVEDHA");
+        assert!(
+            abel.telugu_name.to_ascii_lowercase().contains("kasturi"),
+            "Expected vernacular_names_multilingual Telugu enrichment, got '{}'",
+            abel.telugu_name
+        );
+        let stry = kb
+            .aurvedha_plants
+            .get("strychnos nux-vomica")
+            .expect("Expected Strychnos nux-vomica in AURVEDHA");
+        assert!(
+            stry.safety_warnings.to_ascii_lowercase().contains("strychnine"),
+            "Expected herb_safety_interactions safety alert, got '{}'",
+            stry.safety_warnings
         );
     }
 }

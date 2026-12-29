@@ -5,6 +5,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::db::{ChatMessage, SessionAnalysisContext};
+use crate::knowledge::KnowledgeBase;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeterministicQaOutcome {
@@ -149,5 +150,205 @@ pub fn answer_deterministic(
         answer: String::new(),
         needs_web_search: false,
         topic: Some(trimmed.to_string()),
+    }
+}
+
+/// Deterministic post-generation safety-override guard backed by `herb_safety_interactions.csv`.
+/// Appends a non-duplicative `[CRITICAL Safety Override]` or `[Safety & Interactions]` note
+/// whenever a toxic botanical or documented blood-thinner/pregnancy/renal interaction is mentioned.
+pub fn apply_herb_safety_override(answer: &str, kb: &KnowledgeBase) -> (String, Vec<String>) {
+    let trimmed = answer.trim();
+    if trimmed.is_empty() {
+        return (String::new(), Vec::new());
+    }
+    let low = trimmed.to_ascii_lowercase();
+    let mut appended_alerts: Vec<String> = Vec::new();
+    let mut notices: Vec<String> = Vec::new();
+
+    for rec in &kb.herb_safety_interactions {
+        let sev_up = rec.severity.trim().to_ascii_uppercase();
+        if !matches!(sev_up.as_str(), "CRITICAL" | "HIGH") {
+            continue;
+        }
+        let ent_low = rec.entity_name.to_ascii_lowercase();
+        let sci_head = rec
+            .entity_name
+            .split('(')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let raw_head = rec
+            .botanical_raw
+            .split(['(', ':'])
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+
+        let mut aliases: Vec<&str> = Vec::new();
+        if sci_head.len() >= 5 {
+            aliases.push(sci_head.as_str());
+        }
+        if raw_head.len() >= 5 {
+            aliases.push(raw_head.as_str());
+        }
+        let extra: &[&str] = if ent_low.contains("aconitum") {
+            &["aconitum", "vatsanabha", "aconitine"]
+        } else if ent_low.contains("abrus") {
+            &["abrus", "gunja", "abrin"]
+        } else if ent_low.contains("strychnos") {
+            &["strychnos", "nux-vomica", "kuchila", "strychnine"]
+        } else if ent_low.contains("croton") {
+            &["croton tiglium", "jamalgota"]
+        } else if ent_low.contains("gloriosa") {
+            &["gloriosa", "langali", "garbhaghatini"]
+        } else if ent_low.contains("aristolochia") {
+            &["aristolochia", "kitamari", "aristolochic"]
+        } else if ent_low.contains("plumbago") {
+            &["plumbago zeylanica", "chitraka"]
+        } else if ent_low.contains("curcuma") {
+            &["curcuma longa", "turmeric", "haridra"]
+        } else if ent_low.contains("zingiber") {
+            &["zingiber officinale", "ginger", "shunthi"]
+        } else if ent_low.contains("aloe") {
+            &["aloe vera", "aloe latex", "kumari"]
+        } else if ent_low.contains("withania") {
+            &["withania somnifera", "ashwagandha"]
+        } else if ent_low.contains("piper longum") {
+            &["piper longum", "pippali"]
+        } else if ent_low.contains("moringa") {
+            &["moringa oleifera", "moringa", "shigru"]
+        } else if ent_low.contains("triphala") {
+            &["triphala"]
+        } else {
+            &[]
+        };
+
+        let matched = aliases.iter().chain(extra.iter()).any(|kw| {
+            !kw.is_empty() && low.contains(kw)
+        });
+        if !matched {
+            continue;
+        }
+
+        let is_blood_thinner_or_preg = rec.drug_interactions.to_ascii_lowercase().contains("warfarin")
+            || rec.drug_interactions.to_ascii_lowercase().contains("aspirin")
+            || rec.drug_interactions.to_ascii_lowercase().contains("blood")
+            || rec.contraindications.to_ascii_lowercase().contains("pregnancy");
+        let is_toxic_herb = sev_up == "CRITICAL" || rec.safety_category.contains("TOXICITY") || rec.safety_category.contains("TOXIN");
+        if !is_toxic_herb && !is_blood_thinner_or_preg {
+            continue;
+        }
+
+        let cite = if rec.source_dataset.contains("kumar_2017") {
+            "Kumar et al., 2017"
+        } else if rec.source_dataset.contains("joy_1998") {
+            "Joy et al., 1998"
+        } else if rec.source_dataset.contains("kareem_2022") {
+            "Kareem & Yoganandham, 2022"
+        } else {
+            rec.source_dataset.as_str()
+        };
+
+        let already_flagged = low.contains(&format!("[{} safety", sev_up.to_ascii_lowercase()))
+            && low.contains(&sci_head);
+        if already_flagged {
+            continue;
+        }
+
+        // For HIGH-severity herbs, avoid duplicating if key interaction/contraindication is already stated clearly.
+        let inter_covered = !rec.drug_interactions.trim().is_empty()
+            && ((rec.drug_interactions.to_ascii_lowercase().contains("warfarin") && (low.contains("warfarin") || low.contains("blood thinner") || low.contains("anticoagulant")))
+                || (rec.drug_interactions.to_ascii_lowercase().contains("sedative") && low.contains("sedative"))
+                || (rec.drug_interactions.to_ascii_lowercase().contains("potassium") && low.contains("potassium")));
+        let contra_covered = rec.contraindications.to_ascii_lowercase().contains("pregnancy")
+            && low.contains("pregnan");
+        if !is_toxic_herb && inter_covered && contra_covered {
+            continue;
+        }
+
+        let mut detail_parts = Vec::new();
+        if !rec.contraindications.trim().is_empty() {
+            detail_parts.push(format!("Contraindicated: {}", rec.contraindications.trim()));
+        }
+        if !rec.drug_interactions.trim().is_empty() {
+            detail_parts.push(format!("Interactions: {}", rec.drug_interactions.trim()));
+        }
+        if is_toxic_herb && !rec.improper_usage_and_risks.trim().is_empty() {
+            detail_parts.push(rec.improper_usage_and_risks.trim().to_string());
+        }
+        let tag = if is_toxic_herb {
+            "CRITICAL Safety Override"
+        } else {
+            "Safety & Interaction Notice"
+        };
+        let msg = format!(
+            "**[{tag} — {} ({})]:** {}",
+            rec.entity_name,
+            cite,
+            detail_parts.join(" | ")
+        );
+        notices.push(format!("{tag} ({}): {}", rec.entity_name, detail_parts.join(" | ")));
+        if !appended_alerts.contains(&msg) {
+            appended_alerts.push(msg);
+        }
+        if appended_alerts.len() >= 2 {
+            break;
+        }
+    }
+
+    if appended_alerts.is_empty() {
+        (trimmed.to_string(), notices)
+    } else {
+        (
+            format!("{}\n\n{}", trimmed, appended_alerts.join("\n")),
+            notices,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+    use std::path::PathBuf;
+
+    #[test]
+    fn test_herb_safety_override_guard() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .to_path_buf();
+        let cfg = AppConfig::from_root(&root);
+        let kb = KnowledgeBase::load(&cfg);
+
+        let (out_acon, notices_acon) = apply_herb_safety_override(
+            "Aconitum ferox is sometimes discussed in classical detoxification texts.",
+            &kb,
+        );
+        assert!(
+            out_acon.contains("CRITICAL Safety Override"),
+            "Expected critical override for Aconitum ferox: {out_acon}"
+        );
+        assert!(!notices_acon.is_empty());
+
+        let (out_turm, notices_turm) = apply_herb_safety_override(
+            "Turmeric root contains curcuminoids used in culinary cooking.",
+            &kb,
+        );
+        assert!(
+            out_turm.contains("Kumar et al., 2017"),
+            "Expected Kumar et al., 2017 citation for Turmeric interaction: {out_turm}"
+        );
+        assert!(out_turm.to_ascii_lowercase().contains("warfarin"));
+        assert!(!notices_turm.is_empty());
+
+        let (out_clean, notices_clean) = apply_herb_safety_override(
+            "Stay hydrated and monitor mild symptoms closely.",
+            &kb,
+        );
+        assert_eq!(out_clean, "Stay hydrated and monitor mild symptoms closely.");
+        assert!(notices_clean.is_empty());
     }
 }

@@ -3691,4 +3691,78 @@ async fn test_ayurvedic_grounded_response_pipeline() {
     ] {
         assert!(html.contains(marker), "frontend missing {marker}");
     }
+
+    // 11. Calm reference branding & /api/health zero-shot parity
+    let res_mob_h = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(res_mob_h.status(), StatusCode::OK);
+    let h_mob: Value =
+        serde_json::from_slice(&res_mob_h.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
+    assert_eq!(h_mob["service"], "AUSHIQ — Ayurvedic Reference Service");
+    assert!(h_mob["models_ready"]["plant_bioclip_zero_shot_1357"].is_boolean());
+    assert!(h_mob["datasets_ready"]["zero_shot_ayurveda_species"].is_u64());
+    assert!(h_mob["datasets_ready"]["aurvedha_plants"].as_u64().unwrap() > 4000);
+
+    // 12. Multilingual /api/plants/search + /api/plants/{id} with 6-PDF safety & Telugu enrichment
+    let res_ps = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/plants/search?q=Kasturi-benda&lang=te&limit=10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_ps.status(), StatusCode::OK);
+    let v_ps: Value =
+        serde_json::from_slice(&res_ps.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(v_ps["total_available"].as_u64().unwrap() > 4000);
+    assert!(
+        v_ps["plants"].as_array().unwrap().iter().any(|p| p["scientificName"] == "Abelmoschus moschatus"),
+        "expected Telugu search hit for Abelmoschus moschatus: {v_ps}"
+    );
+
+    let res_cur = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/plants/Curcuma%20longa")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_cur.status(), StatusCode::OK);
+    let v_cur: Value =
+        serde_json::from_slice(&res_cur.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(
+        !v_cur["plant"]["herbSafetyInteractions"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "expected structured 6-PDF safety records on Curcuma longa: {v_cur}"
+    );
+
+    // 13. Deterministic /api/formulations endpoint (zero LLM call)
+    let res_fm = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/formulations?q=Abhayarishta&include_treatments=true")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_fm.status(), StatusCode::OK);
+    let v_fm: Value =
+        serde_json::from_slice(&res_fm.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(v_fm["total_formulations"].as_u64().unwrap() > 700);
+    assert!(v_fm["total_treatments"].as_u64().unwrap() >= 90);
+    assert!(!v_fm["formulations"].as_array().unwrap().is_empty());
 }

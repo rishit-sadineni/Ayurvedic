@@ -82,7 +82,8 @@ pub async fn build_app_state(
     };
 
     let bioclip_engine = if load_models {
-        match BioClipEngine::load(&cfg.bioclip_onnx_dir) {
+        let zs_dir = cfg.real_ayurvedic_datasets_dir.join("zero_shot_index");
+        match BioClipEngine::load_with_zero_shot(&cfg.bioclip_onnx_dir, Some(&zs_dir)) {
             Ok(eng) => Some(Arc::new(eng)),
             Err(e) => {
                 tracing::warn!("BioClipEngine not loaded: {e}");
