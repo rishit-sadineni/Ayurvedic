@@ -1,0 +1,394 @@
+﻿vn_id,plant_id,scientific_name_raw,scientific_name_normalized,english,sanskrit,hindi,bengali,malayalam,tamil,kannada,telugu,gujarati,assamese,punjabi,source_dataset,page
+VN_0001,PLT_00004,Abelmoschus moschatus (Linn.) Medicus,Abelmoschus moschatus,"Ladie’s Finger, Okra",Lata kasturika,Guj,Mushkdana,Kasthurivenda,Varttilai-kasturi,Kasturi-bende,Kasturi-benda,Binda,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0002,PLT_00008,Abrus precatorius Linn.,Abrus precatorius,Wild liquorice,Gunja,Guncai,Chimhati,Kunni,Kuntumani,Gunji,Guriginga,Gunja,Latawani,Labri,joy_1998_medicinal_plants_kau.pdf,203
+VN_0003,PLT_00010,Abutilon indicum (Linn.) Sweet,Abutilon indicum,,Atibala,Kanghi,Potari,Ooram,Tutti,Shrimud rigida,Nugu benda,Balbij,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0004,PLT_00016,Acacia catechu Willd.,Acacia catechu,"Cutch tree, Black catechu",Khadirah,"Khair, Khaira",Kuth,Karingali,Karumkali,Kaggali,Khandiramu,Kher,Kat,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0005,PLT_00015,Acacia intsia Willd.,Acacia intsia,Soap bark,,,,Incha,,,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0006,PLT_00038,Acalypha fruticosa Forsk.,Acalypha fruticosa,,,,,Balamunja,Sinni,Chinni,Chinni,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0007,PLT_00040,Acalypha indica Linn.,Acalypha indica,Indian acalypha,Haritamanjari,Kuppikhokhli,Muktajari,Kuppameni,Kuppaimeni,Kuppi,Kuppaichettu,Vanchikanto,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0008,PLT_00049,Achyranthes aspera Linn.,Achyranthes aspera,Prickly chaff flower plant,Apamangah,Circita,Apang,Vankadaladi,Nayuruvi,Utranigida,Uttareni,Agheda,Apang,Kutri,joy_1998_medicinal_plants_kau.pdf,203
+VN_0009,PLT_00067,Acorus calamus Linn.,Acorus calamus,Sweet flag,"Ugra gandha , Vaca",,Buch,Vayampu,Vasampu,Bajai,Vasa vadaja,Godavaj,Bach,Bari baj,joy_1998_medicinal_plants_kau.pdf,203
+VN_0010,PLT_01784,Adhatoda beddomei C. B. Clarke,Adhatoda beddomei,,Vasa,Adusa,Bakas,Chittadalotakam,Adutoda,,Addasaramu,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0011,PLT_01783,Adhatoda zeylanica Medicus,Justicia adhatoda,Malabar nut,Vasaka,Arusha,Bakas,Aadalotakam,Adatodai,Adumuttada,Addasaram,Adsoga,,Bhekar,joy_1998_medicinal_plants_kau.pdf,203
+VN_0012,PLT_00097,Aegle marmelos (Linn.) Corr.,Aegle marmelos,Bael tree Holy fruit tree,Bilva Sriphal,Bel,Baela,Koovalam,Vilvam,Bilvapatra,Bilvapendu,Bil,Bel,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0013,PLT_00099,Aerva lanata (Linn.) Juss.,Aerva lanata,,Bhadra,Chaya,Chaya,Cherula,Cerupulai,,Pondikumada,Kapurimadhur i,,Buikallan,joy_1998_medicinal_plants_kau.pdf,203
+VN_0014,PLT_00116,Ageratum conyzoides Linn.,Ageratum conyzoides,Goat weed,Visamustih,Visadodi,Uchunti,Appa,Pumpillu,Nayitulasi,,Ajgandha,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0015,PLT_00123,Ailanthus excelsa Roxb.,Ailanthus excelsa,,Mahanimba,Maharukh,,"Perumaram, Pongiliam",Perumaram,Dodda,Paddamaramu,,Mothoaradu sa,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0016,PLT_00131,Alangium salviifolium (Linn. f.) Wang.,Alangium salviifolium,Sage leaved alangium,Ankolah,Dhera,Akar kanta,Ankolam,Alangi,Guddadagoni,Ankolamu,Ankola,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0017,PLT_00133,Albizia chinensis (Osb.) Merr.,Albizia chinensis,,Sirisha,kanujera,Amluki,Vaaka,Katturinjil,Hottubange,Chinduga,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0018,PLT_00135,Albizia lebbeck (Linn.) Benth.,Albizia lebbeck,Siris tree,Shirisha,Siris,Siris,Nenmenivaka,Vaghe,Doddabage,Dirasan,Pilo,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0019,PLT_00153,Allium cepa Linn.,Allium cepa,Onion,Palanduh,Pyaj,Pyanj,"Ull, Savalla",Venkayam Irulli,Nirulli,Nirulli,Dungari,Piyas,Piyaz,joy_1998_medicinal_plants_kau.pdf,203
+VN_0020,PLT_00153,Allium cepa var. aggregatum,Allium cepa,Small onion,,,,Chuvannulli,,,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0021,PLT_00155,Allium sativum Linn.,Allium sativum,Garlic,Lasunah,Lahasun,Lashan,Veluthulli,Vellaipuntu,Belluli,Tella-gadda,Lasan,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0022,,Allophyllus serratus Radlk.,Allophyllus serratus,,Triputah,Tippani,,Mukkannanpezhu,Amalai,Sisidale,Eravalu,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0023,PLT_00167,Aloe barbadensis Mill.,Aloe vera,Indian aloe,Ghrta kumari,Ghikumari,Ghrtkumar,Kattarvazha,Sirukattalai,Lolesara,chinnakatabanda,Kunvar,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0024,PLT_00173,Alpinia allughas Rosc.,Alpinia allughas,,Taraka,Taro,,Malayinjikkuva,,,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0025,PLT_00170,Alpinia calcarata Rosc.,Alpinia calcarata,Lesser galangal,,,,"Chittaratha, Kolinchi",,,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0026,PLT_00171,Alpinia galanga Sw.,Alpinia galanga,Greater galangal,Sugandhamul Rasna,Kulainjam,Kulanjan,"Aratha, Chittaratha",Arattai,Dumbarasmi,Pedda-dumparashtram,Kolinjan,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0027,PLT_00179,Alstonia scholaris (Linn.) R. Br.,Alstonia scholaris,Devil tree,Saptaparnah,Shaitan ka jat,Chatwan,Ezhilampala,Elilappalai,Janthalla,Edakalapalai,,Chatian,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0028,PLT_00180,Alstonia venenata R. Br.,Alstonia venenata,Alstonia,Visaghni,,,Analivegam,Sinnappalai,Addasarpa,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0029,PLT_00192,Amaranthus spinosus Linn.,Amaranthus spinosus,Prickly amaranthus,Tanduliya,Katalichaulai,Kanta-notiya,Mullancheera,Kulluk-kirai,Malluharivesoppu,Mullatotakura,Kantanudant,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0030,PLT_00198,Ammannia baccifera Linn.,Ammannia baccifera,Blistering ammania,Agnigarva,Dadmari,Dadmari,Kalluruvi,Nirumel neruppu,,Aghnivedana pakku,Jalagiyo,,Dederbuti,joy_1998_medicinal_plants_kau.pdf,203
+VN_0031,PLT_00203,Amomum subulatum Roxb.,Amomum subulatum,Greater cardomom,Ela,Bari elachi,Bari elachi,Perelam,Periya yelam,Dodda-yelakkai,Pedda-yelakayalu,Elachi,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0032,,Amorphophalus companulatus (Roxb.) Bl.,Amorphophalus companulatus,Elephant foot yam,Arsaghana,Zaminkand,Ol,Chena,Karnai kilangu,Suvarna gadde,Kanda,Suran,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0033,PLT_00207,Anacardium occidentale Linn.,Anacardium occidentale,Cashew-nut tree,Vrkkaphalah,Kaju,Hiji-badam,Kasumavu,Mundiri,Gerubija,Jidi-mamidi,Kaju,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0034,PLT_00208,Anacyclus pyrethrum DC,Anacyclus pyrethrum,Pellitory,Akara-karava,Akara-kara,Akara-kara,Akkikaruka,Akkirakkaram,,,,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0035,PLT_00224,Andrographis paniculata Nees,Andrographis paniculata,Green chiretta,Bhunimbah,Kakamegh 203,Kalmegh,Kiryath,Nilavempu,Kreata,Nela-vempu,Kiryata,,,joy_1998_medicinal_plants_kau.pdf,203
+VN_0036,PLT_00245,Anisomeles malabarica R. Br.,Anisomeles malabarica,Malabar catmint,Vaikuntah Mahadronah,Codhara,,Karimthumba,Irattaipeyamaratti,Karitumbe,Chinnaranabberi,Gholochodhar a,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0037,PLT_00249,Annona squamosa Linn.,Annona squamosa,Custard apple,Sitaphalam,Sitaphal,Ata,"Aatha, Seethappazham",Sitaphalam Atta,Sitaphala,Sitaphalamu,Anan,Katal,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0038,PLT_00257,Antiaris toxicaria (Pers.) Lesch.,Antiaris toxicaria,Upas tree,Valakala,,,"Maravuri, Arayanalli",Ali,Ajanapatte,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0039,PLT_00264,Aphanamixis polystachya (Wall.) Parker,Aphanamixis polystachya,Rohituka tree,Rohitakah,Harinhara,Tikataraj,Chemmaram,Semmaram,Mullumanthala,Chewamanu,Ragtarohido,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0040,PLT_00290,Areca catechu Linn.,Areca catechu,Arecanut palm Betelnut palm,Pugah,Supari,Supari,"Kamuku, Adackamaram",Pakkurnamaram,Adike,Poka-vakka,Darudi,Tambul,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0041,PLT_00292,Argemone mexicana Linn.,Argemone mexicana,Prickly poppy Mexican poppy,Bramhadandi,Bharband,Siyalkanta,Brahmadanthi,Ponnumatai,Datturi,Brahmadandi,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0042,PLT_00295,Argyreia speciosa Sweet,Argyreia nervosa,Elephant creeper Woolly morning creeper,Samudrapala ka,Samandar-ka-pat,Goguli,Samudrappacha,Samuttirapalai,Samudravalli,Chandrapoda,Samudrasesh,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0043,PLT_00298,Aristolochia bracteolata Ham.,Aristolochia bracteolata,Worm killer Bracteated birthwort,Kitamari,Kitamar,,"Aaduthinnappala, Easwaramooli",Adutinnappalai,Adumuttagadi,Gadaparuku,Kidamari,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0044,PLT_00301,Aristolochia indica Linn.,Aristolochia indica,Indian birthwort,Isvari,Isvarmul,Isharmul,"Garudakkodi, Karalakam",Isvaramuli,Gopataputtipalai,Dulagovela,Arkmula,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0045,PLT_00333,Artemisia pallens,Artemisia pallens,Davana,,,,Davana,Davanam,Davana,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0046,PLT_00340,Artemisia vulgaris Linn.,Artemisia vulgaris,Indian worm weed Fleabane,Damanakah,Davanah,Nagadoni,Makkippoovu,Makkippu,Manjapatre,Davanamu,,,Banjiru,joy_1998_medicinal_plants_kau.pdf,204
+VN_0047,PLT_00345,Artocarpus heterophyllus Lam.,Artocarpus heterophyllus,Jack-fruit tree,Panasah,Kathal,Kanthal,Plavu,Palavu,Halasu,Panasa,Vanas,Kanthal,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0048,PLT_03329,Artocarpus hirsutus Lam.,Artocarpus hirsutus,Wild jack,Lakucah,,,Aanjili,Anjali,Hebbalasu,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0049,PLT_00359,Asparagus racemosus Willd.,Asparagus racemosus,Asparagus,Satavari,Satavari,Shatamuli,Satavari,Ammaikodi,Aheuballi,Pilligadalu,Ekalkantu,Hatmuli,Bozandan,joy_1998_medicinal_plants_kau.pdf,204
+VN_0050,PLT_00382,Averrhoa bilimbi Linn.,Averrhoa bilimbi,Cucumber tree,Brihaddala,Kamaranga,Kamarak,Vilimbi,Tamarattai,Kamarakshi,Kamaraak-karmal,Tamarak,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0051,PLT_00383,Averrhoa carambola Linn.,Averrhoa carambola,"Carambola, Star fruit, Chinese gooseberry",Karmarangha,Kamaranga,Kamarak,Aarampuli,Tamarattai,kamarakshi,Kamarak-karmal,Tamarak,Kardal,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0052,PLT_00388,Azadirachta indica A. Juss.,Azadirachta indica,Margosa tree Indian lilac,Nimbah,Nim,Nim,Aaryaveppu,Vembu,Bervu,Vepa,Limba,,Mahanim,joy_1998_medicinal_plants_kau.pdf,204
+VN_0053,PLT_00389,Azima tetracantha Lam.,Azima tetracantha,Mistletoe Berrythorn,Kundali,Kantagarkim ai,Trikantagati,Essanku,Ichanka Mulsanga,Bileevuppi,Tella-vuppi,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0054,PLT_00393,Bacopa monnieri (Linn.) Pennell,Bacopa monnieri,Thyme-leaved gratiola,Brahmi,Barami Jalnim,Boihimsak,Brahmi,Nirpirami,Nirbrahmi,Sambrani-chettu,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0055,PLT_00398,Baliospermum solanifolium (J. Burm.) Suresh,Baliospermum solanifolium,Castor oil plant,Danti,Danti,Danti,Nagadandi,Nakatanti,Danti,Nelajidi,Dantimul,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0056,PLT_00399,Bambusa bambos,Bambusa bambos,Thorny bamboo,Vamsah,Kantabams,Kutuasi,Mula,Mungil,Bidiau,Penteveduru,Bans,Bnah,Magae,joy_1998_medicinal_plants_kau.pdf,204
+VN_0057,,Barleria mysorensis,Barleria mysorensis,,,,,Chulli,,,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0058,PLT_00417,Bauhinia purpurea Linn.,Bauhinia purpurea,Camel’s foot tree,Vanaraja,Lalkachna,Rakta kanchan,Velutha mandaram,Mandari,Kempukanjivala,Kanchanam,,,Koiral,joy_1998_medicinal_plants_kau.pdf,204
+VN_0059,PLT_00418,Bauhinia racemosa Lam.,Bauhinia racemosa,,Sveta kanchan,Kachnal,Banraj,"Mandaram, Malayathi",Manthari Arikka,Vana samtige,Pachare,Apta,,Kosundra,joy_1998_medicinal_plants_kau.pdf,204
+VN_0060,PLT_00421,Bauhinia tomentosa,Bauhinia tomentosa,St.Thomas tree,Aswamantaka,Kachnar,Kanchan,"Kanjanam, Kattathi",Kanjani,Kadatti,Adavi mandaram,Asundro,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0061,PLT_00423,Bauhinia variegata Linn.,Bauhinia variegata,Mountain ebony,Kancanarah,Kancanar,Rakta kanchan,Chuvanna mandaram,Sigappu mandari,Ullippe,Daeva kanchanamu,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0062,PLT_04113,Biophytum sensitivum (Linn.) DC.,Biophytum sensitivum,,Jhullapuspah,Lajjalu,Jhalai,"Mukkutti, Nilamthengu",tintanali,,,Jharera,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0063,,Blepharis boerhaavifolia,Blepharis boerhaavifolia,,,,,Murikoottipacha,,,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0064,,Blepharistemma corymbosa,Blepharistemma corymbosa,,,,,"Neerkuruntha, Arumarachedi",,,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0065,PLT_00474,Boerhaavia diffusa Linn.,Boerhaavia diffusa,Hogweed Pigweed,Punarnava,Gadahpurna,Gandhapurn a,Thazhuthama,Saatarani,Sanadike komma,Atika mamidi,Motosatedo,,Itsit,joy_1998_medicinal_plants_kau.pdf,204
+VN_0066,PLT_00477,Bombax ceiba Linn.,Bombax ceiba,Red silk cotton tree,Salmali,Semal,Rokto simul,Mullilavu,Mullilavu,Boonagadamara,Salmali,Kantoka kathyan,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0067,PLT_00491,Brassica campestris Linn. Coss.,Brassica campestris,"Swedish turnip, White mustard",Katasarshapa,Kalisarson 204,Kalisarsan,Velutha kaduku,,,,,,,joy_1998_medicinal_plants_kau.pdf,204
+VN_0068,PLT_00490,Brassica oleracea Linn. var. botrytis Linn.,Brassica oleracea,Cauliflower,,,,Cauliflower,,,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0069,,Breynia patens Benth.,Breynia patens,,Bahupraja,Kalamahom ad,,Punarmuringa,,,Devadari,Kambo,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0070,,Bridelia crenulata Roxb.,Bridelia crenulata,,,,,Mulluvenga,,,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0071,PLT_03502,Bridelia scandens (Roxb.) Willd.,Bridelia scandens,,,,,Cherupanichi,,,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0072,PLT_00524,Butea monosperma (Lam.) Taub.,Butea monosperma,Flame of the forest,Palasah,Dhak Palas,Palas,Plasu,Parasa,Muttuga,Paladulu,Khakara,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0073,PLT_00530,Caesalpinia bonduc (Linn.) Roxb.,Caesalpinia bonduc,Fever nut Bonduc nut,Latakaranjah,Kantikaranja,Natakaranja,Kazhanchi,Kalicikkai,Galiga,Gach chakya,,,Kantikaranji,joy_1998_medicinal_plants_kau.pdf,205
+VN_0074,PLT_00535,Caesalpinia sappan Linn.,Caesalpinia sappan,Brazil wood,Patrangah,Patamg,Bakam,"Chappangam, Sappangam",Patungam,Patranga,Putanga,Bakam,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0075,PLT_00537,Cajanus cajan (Linn.) Millsp.,Cajanus cajan,Red gram Pigeon pea,Tuvari,Tuvari Dhal,Arhar,Thuvara,Tuvarai,Karigudu,Kandulu,Dangri,,Arhar,joy_1998_medicinal_plants_kau.pdf,205
+VN_0076,,Calamus travancoricus Bedd. ex Hook. f.,Calamus travancoricus,,,,,"Cheruchooral, Kattuchooral",,Nayibettu,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0077,,Callicarpa tomentosa (Linn.) Murray,Callicarpa tomentosa,,,Bestra,Massandari,Kattuthekku,Vettilaippattai,Ardri,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0078,PLT_00558,Calotropis gigantea (Linn.) R. Br.,Calotropis gigantea,Gigantic swallow wort,Arkah,Madar,Akanda,Erikku,Erukku,Ekka,Mandaramu,Akado,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0079,PLT_01455,Calycopteris floribunda Lam.,Calycopteris floribunda,,Susavi,Kokkarai,,Pullanni,Minnarkoti,Kuppasa,Advijama,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0080,PLT_00565,Cananga odorata Hook. f. & Thom.,Cananga odorata,Ylang-ylang,,,,Pachachempaka m,Manoranjitham,Apoorva sakpaka,Apoorva sampakamu,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0081,PLT_00579,Capparis sepiaria Linn.,Capparis sepiaria,,Kakadoni,Jal kanthari,Kaliakara,Kakkathondi,Karunjarai,Kadukattari,Nallavuppi,,,Hiungarna,joy_1998_medicinal_plants_kau.pdf,205
+VN_0082,PLT_00581,Capparis zeylanica Linn.,Capparis zeylanica,,,Gitoranj,,Karthotti,Tondai,Mullukattari,Adonda,,,Karvila,joy_1998_medicinal_plants_kau.pdf,205
+VN_0083,PLT_00583,Capsicum annum,Capsicum annum,Red chilly,Raktamarciah,Lalmirca,Lalmorich,Mulaku,Milagay,Mensinakai,Mirapakaya,Lal mirch,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0084,PLT_00590,Cardiospermum halicacabum Linn.,Cardiospermum halicacabum,Heart’s pea Balloon vine,Indravalli,Kapalphoti,Lataphatkari,"Uzhinja, Valliuzhinja",Mudukkottan,Agni-balli,Nallagulisenda,Karolio,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0085,PLT_00591,Careya arborea Roxb.,Careya arborea,Wild guava Slow match tree,Katabhi,Kumbi,Kamber,Pezhu,Kumbi Ayma,Kavalu mara,Gadava Didippi,Kumbi,,Vakhumbha,joy_1998_medicinal_plants_kau.pdf,205
+VN_0086,PLT_00592,Carica papaya Linn.,Carica papaya,Papaya,Erandakarkati,Pappita,,Kappa/Kappalam,Pappali,Parangimarai,Boppaya,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0087,PLT_04099,Carum bulbocastanum Koch,Carum bulbocastanum,Bulbous caraway,,Kala-azim,,Seema jeerakam,Shema-sheragam,,Sima-jilakara,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0088,PLT_00599,Carum carvi Linn.,Carum carvi,Caraway,,Jeera,Jira,Carum,Shimai-jeerakam,,Shimaisapu,Sharigu,,Zira-ziah,joy_1998_medicinal_plants_kau.pdf,205
+VN_0089,PLT_00602,Caryota urens Linn.,Caryota urens,Elephant’s palm Fish tail palm,Sritalah,Mari ka jat,,Choondappana,Kuntalpanai,Bagani,Jilugugattu,Shamkarjata,Baraflawax,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0090,PLT_00603,Cascabela thevetia (Linn.) Lippold,Cascabela thevetia,,,,,Manja arali,,,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0091,PLT_00609,Cassia fistula Linn.,Cassia fistula,Indian laburnum Golden shower,Kitamalah,Amaltas,Sonali,Kanikkonna,Konnai,Kakkaemara,Kala-ponna,Garmala,Sonaru,Alash,joy_1998_medicinal_plants_kau.pdf,205
+VN_0092,PLT_02808,Cassia occidentalis Linn.,Cassia occidentalis,Negro coffee Stinking weed,Kasamardah,Kasaumdi,Kalkashunda,Ponnaveeram,Ponnavirai,Doddatagassa,Kasindu,Kasodari,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0093,PLT_02811,Cassia sophera Linn.,Cassia sophera,Senna sophera,Kasamarda,Kasunda,Kalkashunda,Ponnanthakara,Pon-navarai,Kasamardah,Kondakashinda,Kasundari,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0094,PLT_00622,Casuarina equisetifolia Linn.,Casuarina equisetifolia,Beef wood,,Janglisaru,Jau,Kattadi,Savukku,Chabaku,Chavukku,Vilayatisaru,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0095,PLT_00625,Catharanthus roseus (Linn.) G. Don,Catharanthus roseus,Periwinkle,Nityakalyani,Sudabahar,,"Ushamalari, Savakkottappach a",Sudukattumallikai,Nityamallige,Billaganaru,,,Rattanjot,joy_1998_medicinal_plants_kau.pdf,205
+VN_0096,,Catunaregam nutans (DC.) Tiruv.,Catunaregam nutans,,,,,Kara,,,,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0097,,Cayratia pedata (Lam.) Juss. ex Gagnep.,Cayratia pedata,,Godhapadi,Goalilata,,Tripadi,Kattupirandai,,Gummaditige,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0098,,Ceiba pentata (Linn.) Gaertn.,Ceiba pentata,White silk cotton tree,Sweta salmali,Saphed simal,Shwet simul,"Panjimaram, Seemappoola",Pancu Ilavum,Apurani,Tella-buruga,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0099,PLT_00641,Centella asiatica (Linn.) Urban,Centella asiatica,Indian pennywort,Mandukaparni,Brahmaman duki 205,Tholkhuri,"Kudangal, Kudakan, Muthil",Vallarai,Kadu,Brahmi,,,,joy_1998_medicinal_plants_kau.pdf,205
+VN_0100,PLT_00691,Chukrasia tabularis A. Juss.,Chukrasia tabularis,Chikrassy,Chanana,,Chikrassi,Chuvanna akil,Chunda-kadalai,Dallmaris,Sangalu,,Boga-poma,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0101,PLT_02316,Cicca acida (Linn.) Merr.,Cicca acida,Country gooseberry,Lavaliphala,Harfarauri,Hariphal,Arinelli,Arinelli,Aranelli,Ratsavusiriki,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0102,PLT_00702,Cinnamomum camphora Nees & Eberm.,Cinnamomum camphora,Camphor tree,Karpurah,Kapur,,Karppooram,Indu Karpooram,Karpoora,Karpuramu,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0103,PLT_00709,Cinnamomum verum,Cinnamomum verum,Cinnamon,Darusita,Darucini,Dalchini,Karuva,Ilavarngam,,Sapna lavanga,Dalchini,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0104,PLT_00712,Cissampelos pareira Linn.,Cissampelos pareira,Velvet leaf,Ambastha,Akanadi,Akanadi,Malathangi,Appatta kodi,Padavali,Pata Adivibonkrtige,Karandhis,,Katori,joy_1998_medicinal_plants_kau.pdf,206
+VN_0105,PLT_00714,Cissus quadrangularis Linn.,Cissus quadrangularis,Adament creeper,Aszthisanhara,Hadjora,Harjora,Changalam-paranda,Perandai,Manjora-valli,Vajravalli,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0106,PLT_00721,Citrus aurantifolia (Christm.) Swingle,Citrus aurantifolia,Country lime,,Kagzi-nimbu,Kagzi-nimbu,Vadukappuli-narakam,Elummicchchai,Nimbae,Nimmapandu,Khata-nimbu,,Narangi,joy_1998_medicinal_plants_kau.pdf,206
+VN_0107,PLT_00726,Citrus limon (Linn.) Burm. f.,Citrus limon,Rough lemon,Maha-nimbu,Bara-nimbu,Bara-nebu,Cherunarakam,Periya elumichai,,Bijapuram,Metalimbu,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0108,PLT_00727,Citrus maxima (Burm.) Merr.,Citrus maxima,Forbidden fruit,Madhukarkati,Chakotra,Mahanimbu,Bablumas,Pambalimasu,Chakotre,Pampalamasam,Obakotru,,Chakotra,joy_1998_medicinal_plants_kau.pdf,206
+VN_0109,PLT_00743,Cleistanthus collinus (Roxb.) Benth. & Hook. f.,Cleistanthus collinus,,Indrayava,Garari,Karlajuri,Odaku,Nilappalai,Bodadaraga,Vodisha,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0110,PLT_00745,Clematis triloba,Clematis triloba,Bowstring hemp,Laghuparnika,Murhari,,Perumkurumba,,Morhari,,Morvel,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0111,,Heyne ex Roth,Heyne ex,,,,,,,,,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0112,PLT_00751,Cleome gynandra Linn.,Cleome gynandra,,Ajagandha,Hulhul,Ansarisha,Aadunarivelam,Nagvelai,,Vaminta,Tanmani,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0113,PLT_00753,Cleome viscosa Linn.,Cleome viscosa,Wild mustard,Varada,Hurhur,Hulhuria,"Kattukaduku, Ariyavila",Naykadugu,Naadusaive,Kusharominta,Tilvam,,Bugra,joy_1998_medicinal_plants_kau.pdf,206
+VN_0114,PLT_00759,Clerodendrum phlomidis Linn. f.,Clerodendrum phlomidis,Clerodendrum,Vatagni,Urani,,Peruvelum,Thazhuthazhi,Taggi,Takkolamu,Arni,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0115,PLT_02645,Clerodendrum serratum (Linn.) Moon,Clerodendrum serratum,Beetle killer,Angaravalli,Bharang,Bomanhati,Cheruthekku,Chirutekku,Gantubaranji,Cheruteku,Bharungi,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0116,PLT_00757,Clerodendrum viscosum Vent.,Clerodendrum viscosum,Clerodendrum,Bhantaka,Bhant,Bhant,"Periyilam, Peruvelam",Perugilai,,Gurrapukattiyaku,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0117,PLT_00768,Clitoria ternatea Linn.,Clitoria ternatea,Clitoria,Aparajita,Aparajit,Aparajit,Sankhupushpam,Kannikkotti,Girikarniballi,Dintena,Garani,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0118,PLT_00770,Coccinia grandis (Linn.) Voigt.,Coccinia grandis,Ivy gourd,Bimbika,Kanturi,Telkucha,Koval,Kovai-kodi,Tonde-kayee,Dondaliya,Gholi,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0119,PLT_00771,Cocculus hirsutus (Linn.) Diels.,Cocculus hirsutus,Broom creeper Ink berry,P[atalugaruda h,Patalagarudi,Huyer,Pathalagarudakk odi,Kattukkoti,Dagadiballi,Dasaraitige,Vevati,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0120,PLT_00774,Cochlospermum religiosum (Linn.) Alst.,Cochlospermum religiosum,Yellow flowered cotton tree,Girisalmalika,Galgal,,Seemappanji,Konjillam,Arasina,Kandugogu,Kadachogund,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0121,PLT_00775,Cocos nucifera Linn.`,Cocos nucifera,Coconut tree,Narikela,Nariyal,Narikel,Thengu,Tenkaimaram,Tengu,Tenkaichettu,Naliar,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0122,PLT_00783,Coffea arabica Linn.,Coffea arabica,Arabian coffee,,Kawa,Kafi,Kappi,Kaapi,Kafi,Kafi,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0123,PLT_00784,Coffea robusta,Coffea robusta,Robusta coffee,,Kawa,Kafi,Kappi,Kaapi,Kafi,Kafi,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0124,PLT_00785,Coix lacryma-jobi Linn.,Coix lacryma-jobi,Job’s tears,Gavendhukah,Gurusamkru,Gurgur,Kakkappalunku,Kunthumani,Kolti-baeja,,Kasai,,Sanku,joy_1998_medicinal_plants_kau.pdf,206
+VN_0125,PLT_04129,Coldenia procumbens Linn.,Coldenia procumbens,,Tripakshee,Tripungki,,Cherupulladi,Seruppadai,,Hamsapadu,Basriookhaar ad,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0126,PLT_02395,Coleus amboinicus Lour.,Coleus amboinicus,Indian borage Country borage,Karpuravalli,Pathurchur,Paterchur,Panikkoorkka,karpuravalli,Karpurahalli,Sugandhavarkam,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0127,,Coleus zeylanicus (Benth.) Cramer,Coleus zeylanicus,,,,,Iruveli,,,,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0128,PLT_00792,Colocasia esculenta (Linn.) Schott,Colocasia esculenta,Taro Coco yam,Alupam,Kaccalu,Kachu,Chembu,Chaembu,Kachchi,Kaladi,,,Alu,joy_1998_medicinal_plants_kau.pdf,206
+VN_0129,PLT_00798,Commiphora caudata (Wt. & Arn.) Engl.,Commiphora caudata,,,,,Kilippanjimaram,,,,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0130,PLT_00799,Commiphora mukul (Hook. ex Stocks) Stocks,Commiphora wightii,Indian bdellium,Gugulu,Gugul,Guggul,Gulgulu,Gukkalu,Guggul,Gukkalu,Gugal,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0131,PLT_00804,Connarus monocarpus Linn.,Connarus monocarpus,,,,,Kurial,,,,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0132,PLT_00825,Coriandrum sativum Linn.,Coriandrum sativum,Coriander,Dhanyakam,Dhanigam,Dhane,Malli,Kottamalli,Kothambari,Kottimiri,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0133,PLT_00844,Coscinium fenestratum (Gaertn.) Colebr.,Coscinium fenestratum,Tree turmeric,Daruharida,Jhar-I-haldi 206,Haldi gachch,Maramanjal,Maramancal,Maramanjali,Manupasupa,,,,joy_1998_medicinal_plants_kau.pdf,206
+VN_0134,PLT_00667,Costus speciosus (Koen.) Sm.,Costus speciosus,Costus,Pushkara,Kust,Kura,Channakuva,Kostam,Changakosta,Kashmeeramu,Pokaramula,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0135,PLT_00854,Crataeva religiosa Hook. f. & Thom.,Crataeva religiosa,Tree leaved caper,Varunah,Barna,Barun,Neermathalam,Narvala,Bilpatri,Urumatti,Varno,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0136,PLT_00860,Cressa cretica Linn.,Cressa cretica,,Rudanti,Rudravanti,Rudravanti,Azhukanni,Vuppu mari kazhantu,,Uppusanaga,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0137,PLT_03372,Crossandra infundibuliformis,Crossandra infundibuliformis,,,,,"Kanakambaram, Padathikongini",Pavillakurinja,Abbolige,Gobbi,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0138,PLT_00879,Crotalaria juncea Linn.,Crotalaria juncea,Sun hemp,Sanabu,Sanabu,Sanpat,Kilukki,Sanappu,Sanabu,Janumu,Sun,Ausa,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0139,PLT_00904,Croton tiglium Linn.,Croton tiglium,Purging croton,Jepulah,Jamalgota,Jaypul,Neervalam,Nervalam,Japala,Nelapa,Nepal,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0140,PLT_00908,Cryptolepis buchanani Roem. & Schult.,Cryptolepis buchanani,,,Karnata,,Kilippalvalli,Paalkodi,Adavi palchedi,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0141,PLT_00928,Curculigo orchioides Gaertn.,Curculigo orchioides,,Musali,Kalimusali,Talamuli,Nilappana,Nilapanai,Neladali,Nelatadi,Kalimusli,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0142,PLT_00929,Curcuma amada Roxb.,Curcuma amada,Mango ginger,Amradrakam,Amahaldi,Amada,Mangainchi,Mankayinci,Ambahaldi,Mamidi allam,Ambahaldara,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0143,PLT_00930,Curcuma angustifolia Roxb.,Curcuma angustifolia,Wild arrow root,Tavakshira,Tikhur,Tikhur,"Vellakkuva, Kattumanjal",Kua,,Ararit gaddalu,Tarakhara,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0144,PLT_00931,Curcuma aromatica Salisb.,Curcuma aromatica,Wild turmeric,Aranyaharidra,Jangli haldi,Ban haland,Kasthurimanjal,Kasturimanjal,Kadarasina,Adavi pasupu,Kapurkachali,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0145,PLT_00933,Curcuma longa Linn.,Curcuma longa,Turmeric,Haridra,Haldi,Haldi,Manjal,Mancal,Anasina,Pasapu,Halada,,Haldar,joy_1998_medicinal_plants_kau.pdf,207
+VN_0146,PLT_03460,Cyathula prostrata (Linn.) Bl.,Cyathula prostrata,Small prickly chaff flower plant,Raktapamarg ah,Lal circita,,Cherukadaladi,Cirukatalati,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0147,PLT_00956,Cyclea peltata (Lam.) Hook. f. & Thom.,Cyclea peltata,Pata root,Patha,Path,,"Padakkizhangu, Padathali",Patakilanka,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0148,PLT_00963,Cymbopogon citratus (DC.) Stapf,Cymbopogon citratus,West Indian lemon grass,Bhustarah,Gandhatran,Gandhabena,Injippullu,Vasanapullu,Majjigehallu,Nimmagaddi,Lilacha,,Khavi,joy_1998_medicinal_plants_kau.pdf,207
+VN_0149,PLT_00967,Cymbopogon flexuosus (Steud.) Wats.,Cymbopogon flexuosus,East Indian Lemongrass,,,,Injippullu,,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0150,PLT_00970,Cymbopogon martinii var. motia Roxb.,Cymbopogon martinii,"Palmarosa, Rosha grass",Dhyamakah,Gandhabei,,Palmarosa,Munkilppul,,,Rauns,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0151,PLT_00970,Cymbopogon martinii var. sofia,Cymbopogon martinii,"Palmarosa, Gingergrass",,,,Palmarosa,,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0152,PLT_00972,Cymbopogon nardus (Linn.) Rendle,Cymbopogon nardus,Ceylon citronella grass,Guchcha,Gaijini,Kamakher,Ceylon citronella,Kamachi pillu,,Kamakshi kasanu,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0153,PLT_00972,Cymbopogon nardus var. confertiflorus x C. jawarancusa,Cymbopogon nardus,Jamrosa,,,,Jamrosa,,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0154,PLT_00974,Cymbopogon pendulus Wats.,Cymbopogon pendulus,Jammu Lemongrass,,,,Jammu inchippullu,,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0155,PLT_00977,Cymbopogon winterianus,Cymbopogon winterianus,Java citronella,,,,Java citronella,,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0156,PLT_00981,Cynodon dactylon (Linn.) Pers.,Cynodon dactylon,Dhub grass Barmuda grass,Niladurva,Durba,Dub,Karuka,Arukampillu,Hariali,Harvali,Gharo,,Daurva,joy_1998_medicinal_plants_kau.pdf,207
+VN_0157,PLT_00992,Cyperus rotundus Linn,Cyperus rotundus,Nut grass,Musta,Nagarmotha,Motha,Muthanga,Koral,Tungegadde,Tungmuste,Motha,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0158,PLT_01005,Dalbergia latifolia Roxb.,Dalbergia latifolia,East Indian rose wood,Shishapa,Shisham,Sitsal,"Eetti, Veetti",Itti,Ibadi,Chittegi,Shisham,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0159,PLT_01024,Datura metel Linn.,Datura metel,Datura,Dhustura,Kaladhutara,Dhatura,Neela ummam,Vellum mattai,Dattura,Tellavum metta,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0160,PLT_01032,Delonix regia (Boj.) Rafin.,Delonix regia,Gulmohar,,,,"Gulmohar, Alasippumaram",,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0161,PLT_03416,Dendrocalamus strictus (Roxb.) Nees,Dendrocalamus strictus,Male bamboo,Vansha,Banskaban,karael,Kallanmula,Kalmoongil,Bidiru,Chittiveduru,Nakorvans,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0162,PLT_01062,Desmodium gangeticum DC.,Desmodium gangeticum,Desmodium,Salaparni,Salparni,Salapani,Orila,Pulladi,Murelehonne,Gutanaram,Salwan,,Shalpurni,joy_1998_medicinal_plants_kau.pdf,207
+VN_0163,PLT_00776,Desmodium gyrans DC.,Desmodium gyrans,,,,,"Thozhukanni, Ramanamachedi",,,,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0164,PLT_02324,Desmodium pulchellum Backer,Desmodium pulchellum,,,Jatsalpan,Garh tapi,Kattumuthira,,Jenukkadi,Sarivi,,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0165,PLT_01066,Desmodium triflorum (Linn.) DC.,Desmodium triflorum,,Tripadi,Kudaliga,Kodalia,Nilamparanda,Siruppullai,,Muntamandu,Jhinopanddhi o,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0166,PLT_04133,Desmostachya bipinnata Stapf,Desmostachya bipinnata,Sacrificial grass,Darbah,Davoli,Darbha,Balidarbha,Darbhaibhul,,Dabha,Darbha,,,joy_1998_medicinal_plants_kau.pdf,207
+VN_0167,PLT_01095,Dioscorea bulbifera Linn.,Dioscorea bulbifera,Potato yam,,Ratalu 207,Banalu,"Kachil, Pannikizhangu",Kodi kilangu,Heggenasaru,Chedu padu dampa,Suariya,Kathal,Zaminkhand,joy_1998_medicinal_plants_kau.pdf,207
+VN_0168,PLT_01110,Diospyros melanoxylon Roxb.,Diospyros melanoxylon,Persimmon,Dirghapatraka,Abnus,Kend,Ebony,Karum dumbi,Abanasi,Manjigata,Tamrug,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0169,PLT_03225,Dolichos biflorus Backer,Dolichos biflorus,Horse gram,Kulattha,Kulatti,Kirti kalai,Muthira,Kollu,Hurali,Ulavalu,Kal;athi,,Guar,joy_1998_medicinal_plants_kau.pdf,208
+VN_0170,PLT_01137,Dregea volubilis (Linn. f.) Hook. f.,Dregea volubilis,,Hemajivanti,Nakchikkni,Titakunga,Velipparuthi,Kodippalai,Dugdhike,Dudipalai,Kharkhodi,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0171,PLT_01161,Ecbolium viride (Forsk.) Merr.,Ecbolium viride,Blue fox tail Nail dye,,Udajati,Udajati,Odiyamadantha,Nilambari,Kappukarni,Chikatiguratappa,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0172,PLT_01167,Eclipta prostrata (Linn.) Linn.,Eclipta prostrata,Trailing eclipta,Tekarajuah,Bhamgra,Kesraj,"Kayyonni, Kayyunni",Kayyantukara,Kaddigagarugu,Guntagaligagera m,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0173,PLT_01180,Elephantopus scaber Linn.,Elephantopus scaber,Prickly leaved elephant’s foot,Hastipadi,Gobhi,Gajilata,Aanachuvadi,Anashovadi,Nayee nalige,Hustikasala,Bhopatahari,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0174,PLT_01181,Elettaria cardamomum Maton,Elettaria cardamomum,Cardamom,Ela,Elaci,Chotti elaci,Elam,Elam,Yelakkai,Yelakkaya,Elchi,,Illachi,joy_1998_medicinal_plants_kau.pdf,208
+VN_0175,PLT_01193,Embelia ribes Burm. f.,Embelia ribes,Embelia,Vidangah,Vagvidang,Biranga,Wizhal,Vayu-vilamga,Vayuvilanga,Vellal,Karkannie,Silgilla,Baobrang,joy_1998_medicinal_plants_kau.pdf,208
+VN_0176,PLT_01196,Emilia sonchifolia DC.,Emilia sonchifolia,,Sasarutih,Hirankhun,Sudhimudi,Muyalcheviyan,Muyalccevi,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0177,PLT_01200,Ensete superbum,Ensete superbum,,,,,Kalluvazha,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0178,PLT_01203,Entada pursaetha DC.,Entada pursaetha,Elephant creeper,,Barabi chian,Gila gach,"Malamanjadi, Kakkavalli",Chillu,Doddakampi,Gilla teeja,,Gila lewa,Kastori kaman,joy_1998_medicinal_plants_kau.pdf,208
+VN_0179,PLT_01232,Eryngium foetidum Linn.,Eryngium foetidum,African coriander,,,,Africanmalli,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0180,PLT_01243,Erythrina variegata Linn.,Erythrina variegata,Indian coral tree,Paribhadrah,Dadap pamkara,Palitamadar,Murikku,Kalyana murukku,Harivana,Badisu,Bangaro,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0181,PLT_00841,Eucalyptus citriodora Hook.,Eucalyptus citriodora,Eucalyptus,,,,Yukkali,,,Talanappi,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0182,PLT_01255,Eucalyptus globulus Labill.,Eucalyptus globulus,Blue gum tree,Nilanirgasa,Yukeliptas,,Yukkali,Karpoora maram,Taila,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0183,PLT_00387,Eupatorium triplinerve Vahl,Eupatorium triplinerve,Ayapana tea,Ayaparnah,Ayaparna,Ayapani,"Aiyappana, Mrithasanjeevani",Ayappani,,Ayapanai,Allipu,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0184,PLT_01296,Euphorbia hirta Linn.,Euphorbia hirta,Australian asthma weed,Nagarjun,Lal-dudhi,Barokherni,Nilappala,Amampatihaiarasi,Akkigida,Nanabalu,Dudheli,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0185,PLT_01305,Euphorbia nivulia Buch.-Ham.,Euphorbia nivulia,,Patra-snuhi,Sij,Sij,Ilakkalli,Naga kalli,Katathuhar,Aku gemudu,Thorkantalo,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0186,PLT_01314,Euphorbia thymifolia Linn.,Euphorbia thymifolia,,Dugdhika,Dudhiya,Dudiya,Nilappala,Sittrapaladi,,Reddivarai,Nahanidudhel i,,Baradodaka,joy_1998_medicinal_plants_kau.pdf,208
+VN_0187,PLT_01315,Euphorbia tirucalli Linn.,Euphorbia tirucalli,Petroleum plant Milk bush,Trikantaka,Sehund,Lankasy,Thirukkalli,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0188,PLT_01315,Euphorbia tirucalli Linn.,Euphorbia tirucalli,,,,,Thirukkalli,Thirukkali,Mundukalli,Chemudu,Thordantio,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0189,,Euphorbia trigona Haw.,Euphorbia trigona,,,,,Kallimullu,,,Kattimandu,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0190,PLT_01326,Evolvulus alsinoides (Linn.) Linn.,Evolvulus alsinoides,,Visnukrantha,Syamakrant ha,,Vishnukranthi,Vishnukrantamu,Vishnukranti,Vishnukranti,Kalisankali,,Sankapushpi,joy_1998_medicinal_plants_kau.pdf,208
+VN_0191,PLT_01329,Excoecaria agallocha Linn.,Excoecaria agallocha,Blinding tree,Agaru,Gangwa,Gangwa,Komatti,Kampetti,Tilla,Thilla,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0192,PLT_01356,Ficus benghalensis Linn.,Ficus benghalensis,Banyan tree,Nyagrodhah,Bargad,Bot,Peral,Alamaram,Ala,Peddamarrai,Vad,Bot,Bargad,joy_1998_medicinal_plants_kau.pdf,208
+VN_0193,PLT_01360,Ficus exasperata Vahl,Ficus exasperata,,,,,Therakam,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0194,PLT_04137,Ficus heterophylla Linn. f.,Ficus heterophylla,,Trayamana,,Bhuii-damar,Vallitherakam,Kodi athi,Adavibende,Baroni,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0195,PLT_01363,Ficus microcarpa Linn. f.,Ficus microcarpa,,Plaksah,Kamarup,Kamrup,Itthi,Kallicci,Itti,Plaksa,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0196,PLT_01365,Ficus racemosa Linn.,Ficus racemosa,Cluster fig,Udumbarah,Gular umar,Jagga dumur,Atthi,Atti,Atti,Udambaramu,Umar,,Batbar,joy_1998_medicinal_plants_kau.pdf,208
+VN_0197,PLT_01366,Ficus religiosa Linn.,Ficus religiosa,Peepal tree Sacred fig,Pippalah Asvatam,Pippal,Asvatha,Arayal,Arasu,Aswatha,Ravi,Jari,,Pipal,joy_1998_medicinal_plants_kau.pdf,208
+VN_0198,PLT_01374,Flacourtia indica Merr.,Flacourtia indica,Governor’s plum,Aghori,Kancu,Binja,Aghori,Sattaikala,Nakkeharagu,Putikatadu,Kankot,,Kakoa,joy_1998_medicinal_plants_kau.pdf,208
+VN_0199,PLT_01375,Flacourtia jangomas (Lour.) Raeusch.,Flacourtia jangomas,Puneala plum,Vikankatha,Paniyala,Paniyala,"Neernelli, Thaleesapathram",Vayyinkarai,Hulumanike,Kuragayi,Talispatra,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0200,PLT_01416,Garcinia gummi-gutta (Linn.) Robs.,Garcinia gummi-gutta,Gamboge,Vrksamlah,Bilatti-amli,,"Kudampuli, Kudappuli",Kodukappuli,Punarpuli,Vrksamla,Kokan,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0201,,Geophila reniformis,Geophila reniformis,,,,,Karinkudungal,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0202,PLT_01458,Girardinia diversifolia (Link) Friis,Girardinia diversifolia,,,208,,Aanachoriyanam,,,,,,,joy_1998_medicinal_plants_kau.pdf,208
+VN_0203,PLT_01478,Glycosmis pentaphylla (Retz.) DC.,Glycosmis pentaphylla,,Asvasakothah,Girgiti,Ashshoura,Kuttippanal,Kattukonci,Kasarkana,Gongi,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0204,PLT_01479,Glycyrrhiza glabra Linn.,Glycyrrhiza glabra,Liquorice,Yastimadhu,Jatimadh,Yastomadhu,Irattimadhuram,Athimadhuram,Athimadhura,Yastimadhukam,Jetimadha,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0205,PLT_01481,Gmelina arborea Roxb.,Gmelina arborea,Coomb teak,Gumbhari,Gamari,Gomari,"Kumizhu, Kumbil",Uri Gumadi,Kummuda,Gummadi,Shewan,Gomari,Gumhar,joy_1998_medicinal_plants_kau.pdf,209
+VN_0206,PLT_01511,Gymnema sylvestre R. Br.,Gymnema sylvestre,Periploca of the woods,Madhunasini,Merasimgi,Merasingi,Chakkarakkolli,Sakkarakolli,Kadhasige,Podipatra,Kavali,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0207,PLT_02180,Hedyotis corymbosa (Linn.) Lam.,Hedyotis corymbosa,,Parpatah,Daman pappar,,Parpadakappullu,Parpatagam,Parpatahullu,Verrrnelavemu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0208,PLT_01547,Helicteres isora Linn.,Helicteres isora,East Indian screw tree,Avarttani,Marodphali,Atmora,Idampiri-valampiri,Valampiri,Kempukaveri,Adavi camanti,Murdasing,,Marorphuli,joy_1998_medicinal_plants_kau.pdf,209
+VN_0209,PLT_01553,Heliotropium indicum Linn.,Heliotropium indicum,Indian turnsole,Vrscikali,Siriyari,Hatisura,Thekkada,Telkedukkai,Celubaladagidha,Kodikki,Hatisundhana,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0210,PLT_01566,Hemidesmus indicus (Linn.) R. Br.,Hemidesmus indicus,Indian sarasaparilla,Sariba Anantamul,Anantamul,Anantamul,"Naruneendi, Nannari",Nannari,Namadabathi,Sugundapala,Durivel,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0211,PLT_01595,Hibiscus rosa-sinensis Linn.,Hibiscus rosa-sinensis,Shoe-flower plant,Ondrapuspi,Jasum,Joba,Chemparathi,Cemparutti,Dasavala,Mandara,Jasuva,Joba,Jasum,joy_1998_medicinal_plants_kau.pdf,209
+VN_0212,PLT_01596,Hibiscus sabdariffa Linn.,Hibiscus sabdariffa,Roselle,,Patwa,Lal mista,Mathippuli,Sivappu kasmakkai,Pulicha keera,Yerra gogu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0213,PLT_01599,Hibiscus tiliaceus Linn.,Hibiscus tiliaceus,Yellow mallow,Bala,Bopla,Bopla,Pooparuthi,Attu paruthi,,Etta gogu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0214,PLT_01612,Holarrhena pubescens (Buch.- Ham.) Don,Holarrhena pubescens,Tellichery bark,Kalinga,Kurci kuda,kurchi,Kudakappala,Kutasapalai,Kodgasana Karche,Kodisapalavittulu,Dhowda,Dutkur,Kewar,joy_1998_medicinal_plants_kau.pdf,209
+VN_0215,PLT_01613,Holigarna arnottiana Hook. f.,Holigarna arnottiana,,,,,"Cheru, Charu",Karunjari,Holigar,,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0216,PLT_01615,Holoptelea integrifolia (Roxb.) Planch.,Holoptelea integrifolia,Indian elm,Cirabilvah,Cibil,,"Aavil, Njettavil",Avali Kanji,Tapasigida,Tapasi,Kanjko,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0217,PLT_01616,Holostemma ada-kodien Schult.,Holostemma ada-kodien,Holostemma,Jivanti,Chirvel,,Adapathian,Palaikkirai,,Palagurugu,Khiravel,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0218,PLT_01619,Homonoia riparia Lour.,Homonoia riparia,,Jalavetasah,Jalbent,,"Aattuvanchi, Kallurvanchi",Kattuarali,Sannapasanabela,Siridamanu,,Hilkadam,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0219,,Hugonia mystax Linn.,Hugonia mystax,Climbing flax,Kamsamarah,,,Mothirakkanni,Mothirakkanni,Mrema,Kakibira,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0220,PLT_01632,Hybanthus enneaspermus (Linn. f.) Muell.,Hybanthus enneaspermus,,Amburuha,Rattan-purus,Nun-boro,Orilathamara,Purusharatnam,,Nilakobari,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0221,PLT_01637,Hydnocarpus laurifolia (Dennst) Sleum.,Hydnocarpus laurifolia,Maroti tree,Tuvarakah,Calmogaru,,Marotti,Maravattai,,,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0222,PLT_01644,Hygrophila schulli (Ham.) M. R. & S. M. Almeida,Hygrophila schulli,,,,,Vayalchulli,,,,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0223,PLT_01672,Ichnocarpus frutescens (Linn.) R. Br.,Ichnocarpus frutescens,Black creeper,Ulpalasariba,Kalidudhi,Shyamalata,Palvalli,Udarkkoti,Kappunabadaber u,Nallatiga,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0224,PLT_01692,Indigofera tinctoria Linn.,Indigofera tinctoria,Indian indigo,Nilika,Nil,Nil,"Neelamari, Neelichedi",Averi,Nili,Aviri,Nili,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0225,PLT_01716,Ipomoea mauritiana Jacq.,Ipomoea mauritiana,Giant potato,Kairividari,Bhilaykand,Bhumikumar a,Palmuthukku,Palmudamagi,Nadakumbala,Nelagummudu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0226,PLT_01721,Ipomoea pes-tigridis Linn.,Ipomoea pes-tigridis,Tiger’s foot,,,,Pulichuvadi,Pulichovadi,,Puritikada,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0227,PLT_01749,Ixora coccinea Linn.,Ixora coccinea,Flame of the woods,Paranti,Rangam,Rajana,"Thechi, Chethi",Cetti,Kiskara,Manmadibanam,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0228,PLT_01759,Jasminum grandiflorum Linn.,Jasminum grandiflorum,Spanish jasmine,Jati,Jati,Jati,"Pichakam, Pichi",Pichi Kotimalligae,Malligae,Malati,Ghambeli,,Jati,joy_1998_medicinal_plants_kau.pdf,209
+VN_0229,PLT_01766,Jasminum sambac Ait.,Jasminum sambac,Arabian jasmine,Mallika,Moghra,Moghri,Kudamulla,Kundumallige,Dundumallige,Malli,Mogro,,Chamba,joy_1998_medicinal_plants_kau.pdf,209
+VN_0230,PLT_01768,Jatropha curcas Linn.,Jatropha curcas,Purging nut,Dravanti,Jungli erand,Pahari erand,"Kadalavanakku, Kattavanakku",Katalamanakku,Belioudalu,Aaviamudamu,Jamalgota,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0231,PLT_01769,Jatropha glandulifera Roxb.,Jatropha glandulifera,,Nikumbu,Undarbilyu,Lalbheranda,Kannatti,Adalai,Karithrukuharalu,Qundigamu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0232,PLT_01770,Jatropha gossypifolia Linn.,Jatropha gossypifolia,Tua-tua,,,,Chuvanna-kadalavanakku,Kattuamanaku,Hattielai karalu,Nepalameu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0233,PLT_01785,Justicia betonica,Justicia betonica,,,,,Paduthamara,,,,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0234,PLT_01787,Justicia gendarussa Linn. f.,Justicia gendarussa,,Vatagni,Nilanairgund i,Jagatmadari,Vathamkolli,Vataikkoti,Karinekki,Addasaramu,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0235,,Justicia wynadensis,Justicia wynadensis,,,,,Kurinji,,,,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0236,PLT_01794,Kaempferia galanga Linn.,Kaempferia galanga,,Karcurah h,Candramula 209 a,chandumula,"Kacholam, kizhangu",Kaccolam,Kacora,Candramula,,,,joy_1998_medicinal_plants_kau.pdf,209
+VN_0237,PLT_01823,Lagenaria siceraria,Lagenaria siceraria,Bottle gourd,Katutumbi,Titalauki,Kodalau,Churakka,Sorakkai,Kadusore,Sorakkaya,Dudhi,Bogalo,Lauki,joy_1998_medicinal_plants_kau.pdf,210
+VN_0238,PLT_01836,Lantana camara Linn. var. aculeata,Lantana camara,Wild sage,Caturangi,Caturang,,Arippu,Arisimalar,Kadugulabi,Pulikampa,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0239,PLT_01848,Lawsonia inermis Linn.,Lawsonia inermis,Henna,Medhini,Mehanti,Mehandi,Mylanchi,Marutani,Madurangi,Goranta,Mendi,,Hinah,joy_1998_medicinal_plants_kau.pdf,210
+VN_0240,PLT_03623,Leea indica Merr.,Leea indica,,Chatri,Kurkurjihava,Kurkurjihava,Manippiranda,Ottanali,Gadhapatri,Ankadora,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0241,PLT_01869,Leucas aspera (Willd.) Spr.,Leucas aspera,Thumbe,Dronapuspi,Chota lalkusa,Chota halkusa,Thumba,Tumbai,Tumbe,Tummacettu,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0242,PLT_03631,Limnophila indica (Linn.) Druce,Limnophila indica,,Ambuja,Kuttra,Karpur,Manganari,,,,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0243,PLT_01889,Limonia acidissima Linn.,Limonia acidissima,Elephant apple,Kapitthah,Katbel,Kathbel,Vilarmaram,Vilankaymaram,Bela,Velagapandu,Kavit,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0244,PLT_02315,Lippia nodiflora Mich.,Lippia nodiflora,,Vashira,Bhuikora,,Neerthippali,Podutalaei,,Bokkena,Ratoliyo,,Bukan,joy_1998_medicinal_plants_kau.pdf,210
+VN_0245,PLT_01903,Litchi chinensis Sonner.,Litchi chinensis,,,Leechi,Leechi,Litchi,Ilichi,,,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0246,PLT_01917,Lobelia nicotianifolia Roth ex Roem. & Schult.,Lobelia nicotianifolia,Wild tobacco,Devanala,Nala,Nala,Kattupukayila,Upperichedi,Kandele,Adavipogaku,Nali,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0247,PLT_01954,Macaranga peltata (Roxb.) Muell.-Arg.,Macaranga peltata,,,,,,Vattakkanni,Upalige,Kondatamara,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0248,PLT_01966,Maesa indica Wall.,Maesa indica,,,,Ramjanu,Kattuvizhal,Vamari,Tanipela,,,Anua-pat,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0249,PLT_01995,Mangifera indica Linn.,Mangifera indica,Cuckoo’s joy,Amrah,Amb,Am,Mavu,Mamaram,Mavu,Mamidi,Amri,Ghariam,Amb,joy_1998_medicinal_plants_kau.pdf,210
+VN_0250,PLT_02002,Maranta arundinacea Linn.,Maranta arundinacea,Arrow root,Tavaksri,Tikhor,Ararut,"Kochikuva, Kuva",Kuvai,Kavihettu,Palagunta,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0251,PLT_02021,Melia azedarach Linn.,Melia azedarach,Pride of India,Mahanimbah,Mahanimb,Ghoranim,Malaveppu,Malaivempu,Turakabevu,Kondavepa,Bakanlimbodo,Tamaga,Bakain,joy_1998_medicinal_plants_kau.pdf,210
+VN_0252,PLT_02034,Mentha arvensis Linn.,Mentha arvensis,Mint,Pudina,Pudina,Podina,Pudina,Putina,Chetamarugu,Pudina,Pudina,Theihadun,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0253,PLT_02048,Mesua nagassarium (Burm. f.) Kosterm.,Mesua nagassarium,Mesua,Nagapuspam,Nagakesar,Nagesar,"Nagakesaram, Churuli",Nagappu,Nagasampige,Nagakesaramu,Nagchampa,Nahor,Nagkesar,joy_1998_medicinal_plants_kau.pdf,210
+VN_0254,PLT_01969,Michelia champaca Linn.,Michelia champaca,Golden champa,Champakah,Champaka,Champaka,"Chempakam, Champaka",Sempakam,Sampige,Champangi,Champo,Titasopa,Chamoti,joy_1998_medicinal_plants_kau.pdf,210
+VN_0255,PLT_02064,Mimosa pudica Linn.,Mimosa pudica,Sensitive plant,Lajjalu,Lajjavanti,Lajak,Thottavadi,Thottalvadi,Nacikegidi,Manaugumaramu,Lajalu,Nilajban,Lajwanti,joy_1998_medicinal_plants_kau.pdf,210
+VN_0256,PLT_02066,Mimusops elengi Linn.,Mimusops elengi,West Indian Medlar,Bakulah,Bakul,Bakul,Elenji,Ilanci,Ragademara,Pogada,Barsoli,,Maulsari,joy_1998_medicinal_plants_kau.pdf,210
+VN_0257,PLT_02067,Mirabilis jalapa Linn.,Mirabilis jalapa,Four O’ clock plant,Krishnakeli,Gulabbas,Krishnakeli,Anthimalari,Pattarasu,Chandra mallige,Chandramalli,Gubbaji,,Gulabbas,joy_1998_medicinal_plants_kau.pdf,210
+VN_0258,PLT_01467,Mollugo oppositifolia Linn.,Mollugo oppositifolia,Bitter cumin,Phanija,Jima,Jima,Kaippujeerakam,Kachantari,Parpataka,Chayuntarashiaku,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0259,PLT_02090,Morinda umbellata Linn.,Morinda umbellata,,Pitadaru,,,Kudalchurukki,Nuna,Poppili,Shiranji,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0260,PLT_02092,Moringa oleifera Lam.,Moringa oleifera,Drum-stick tree,Sigruh,Mungana,Sajna,"Muriga, Moringa",Murunkai,Murunga,Munaga,Midhasaragav o,,Sahajano,joy_1998_medicinal_plants_kau.pdf,210
+VN_0261,PLT_02095,Morus acedosa Griff.,Morus acedosa,,Shalmali,Tut,Tut,"Kambilimaram, Yusham",Kambali,Brahmadaru,Putika,Shetur,Bola,Tut,joy_1998_medicinal_plants_kau.pdf,210
+VN_0262,PLT_02100,Mucuna pruriens (Linn.) DC.,Mucuna pruriens,Cowhage,Atmagupta,Gonca,Alkushi,Naikurana,Punaikkali,Nasuganni,Pilliadugu,Kivench,,Gugli,joy_1998_medicinal_plants_kau.pdf,210
+VN_0263,PLT_02101,Mukia maderaspatana (Linn.) M. Roemer,Mukia maderaspatana,,Tirkoskai,Agumaki,Bilari,Mukkapperam,Musumusukkai,,Pottibudamu,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0264,PLT_02105,Murraya koenigii (Linn.) Spreng.,Murraya koenigii,Curry leaf,Kalasakh,Mithipam,Barsunga,Kariveppu,Kariveppalai,Kari baeva,Karivepaku,Goranimb,,Bowala,joy_1998_medicinal_plants_kau.pdf,210
+VN_0265,PLT_02108,Musa paradisiaca Linn. var. sapientum Kuntze,Musa paradisiaca,Adam’s fig,Kadali,Kela,Kela,"Vazha, kadalivazha",Kadalivalai,Balehannu,Kadalamu,Kela,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0266,PLT_02109,Mussaenda frondosa Linn.,Mussaenda frondosa,White lady,Sriparnah,Bedina,Nag-balli,Vellila,Vellai-ilai,Bello-tigida,Nagavalli,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0267,PLT_02116,Myristica fragrans Houtt.,Myristica fragrans,Nutmeg tree,Jati,Jayphal,Jaiphal,Jathi,Jatimaram,Jajikal,Jajikaya,Jaiphal,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0268,PLT_02127,Naregamia alata Wt. & Arn.,Naregamia alata,Goanese ipecacuanh,Triparnika,Tinparni,,Nilanarakam,Nilanaragam,Nelaringa,Pagapapu,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0269,PLT_02145,Nerium oleander Linn.,Nerium oleander,Indian oleander,Karavirah,Karavira,Karabi,Arali,Sivappu arali,Kanagilu,Ganneru,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0270,,Nervilia aragoana Gaud.,Nervilia aragoana,,Padmacarini,Sthalapadm a,,Orilathamara,Orilattamarai,,,,,,joy_1998_medicinal_plants_kau.pdf,210
+VN_0271,,Nyctanthes arbor- Roxb.,Nyctanthes arbor,Night jasmine lily,Parijatah,Harsinghar 210 kamal,Harsinghar,Pavizhamulla,Pavillamallige,Parijata,Pagadamalli,Jayaparvati,,Harsinghar,joy_1998_medicinal_plants_kau.pdf,210
+VN_0272,PLT_02161,Ochrocarpus longifolius,Ochrocarpus longifolius,Indian laurel,Punnag,Nagkesar,Nagkesar,Punna,Surabunnai,Sarungi,Surapunnagu,Punnagu,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0273,PLT_02165,Ocimum americanum Linn.,Ocimum americanum,Hoary basil,Aranyatulasi,Vantulasi,Kalatulasi,Katturamathulasi,Nayttulaci,Nayitulasi,Kuppatulasi,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0274,PLT_02166,Ocimum basilicum Linn.,Ocimum basilicum,Sweet basil,Barbari,Babauitulasi,Babauitulasi,Ramathulasi,Tirunitturu,Kamakasturi,Bhutulasi,Damari,,Babri,joy_1998_medicinal_plants_kau.pdf,211
+VN_0275,PLT_02169,Ocimum gratissimum Linn.,Ocimum gratissimum,Shrubby basil,Vridha tulasi,Ram tulasi,Ram tulasi,"Karpoorathulasi, Kattuthrithavu",Elumicha tulasi,Elumicha tulasi,Ram tulasi,Ram tulasi,,Banarje,joy_1998_medicinal_plants_kau.pdf,211
+VN_0276,PLT_02169,Ocimum gratissimum Linn. var. clocimum,Ocimum gratissimum,Clocimum,,,,Clocimum,,,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0277,PLT_02171,Ocimum tenuiflorum Linn.,Ocimum tenuiflorum,Sacred basil,Surasah,Poojatulasi,Tulsi,Krishnathulasi,Karuttutulasi,Karitulasi,Tulasi,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0278,PLT_02193,Operculina turpethum (Linn.) S. Manso,Operculina turpethum,Indian jalap,Trivirt,Tarbut,Dudhkalami,Thrikolpakkonna,Kumbham,Sigade,Tegada,Nahotara,,Nisot,joy_1998_medicinal_plants_kau.pdf,211
+VN_0279,PLT_02199,Opuntia dillenii (Ker- Gawler) Haworth,Opuntia dillenii,Prickly pear,Vidara,Nagphana,Nagphana,"Palakakkalli, Nagathali",Nagadali,Dabbugalli,Nagadali,Chorhathalo,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0280,PLT_02206,Oroxylum indicum (Linn.) Vent.,Oroxylum indicum,Indian trumphrt tree,Syonakah,Sonapatha,Sona,Palakappayyani,Palayudaycci,Tattuna,Dundillium,Podval,,Tatmorang,joy_1998_medicinal_plants_kau.pdf,211
+VN_0281,PLT_02207,Orthosiphon stamineus Benth.,Orthosiphon stamineus,Java tea,,,,Poochameesa,,,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0282,PLT_01064,Ougeinia dalbergioides Benth.,Ougeinia dalbergioides,Chariot tree,Tinisah,Tinnas,Tinis,Thodukara,Narivengai,Karimutalae,Tellamotuku,Tanasse,,Sandan,joy_1998_medicinal_plants_kau.pdf,211
+VN_0283,PLT_02216,Oxalis corniculata Linn.,Oxalis corniculata,Inda,,,,Puliyaral,,,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0284,PLT_02264,Pavetta indica Linn.,Pavetta indica,Indian sorrel,Cangeri,Amrulsak,Amrul,Pavatta,Pavattai,Pavetae,Papatakommi,Papat,Goborhita,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0285,PLT_02309,Phoenix dactylifera Linn.,Phoenix dactylifera,Date palm,Kharjurah,Khajur,Khajur,Eenthappana,Periccamkay,Kajjuri,karjurakaya,Khajur,,Khajur,joy_1998_medicinal_plants_kau.pdf,211
+VN_0286,,Phoenix pusilla Gaertn.,Phoenix pusilla,Small wind date palm,Parusakah,Palavat,,Chitteenthal,Siruintu,Indu,Cinna eechala,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0287,PLT_02317,Phyllanthus amarus Schum. & Thonn.,Phyllanthus amarus,,Tamalaki,Jaramala,Bhui amla,Keezharnelli,Kilanelli,Kirunelli,Nela usiraka,Bhongya Anmali,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0288,PLT_02318,Phyllanthus emblica Linn.,Phyllanthus emblica,Indian gooseberry,Amlaka,Amla,Amlaki,Nelli,Neli,Amalaka,Amalakam,Ambala,Amlaki,Amla,joy_1998_medicinal_plants_kau.pdf,211
+VN_0289,PLT_02328,Physalis minima Linn.,Physalis minima,Sunberry,Mrdukuncika,Bandhapariy a,Bandhapariy a,Njottanjodiyan,Tottakali,Guddahannu,Kuppante,Parpoti,,Habbikaknaj,joy_1998_medicinal_plants_kau.pdf,211
+VN_0290,PLT_02342,Pimenta racemosa J. W. Moore,Pimenta racemosa,Bayberry,,,,Cheenamulaku,Kattukaruva,Gandamanasu,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0291,PLT_02355,Pinus roxburghii Sargent,Pinus roxburghii,Chirpine,Saralah,Sarala,saralagacah,Charalam,Caraladevadaru,Sarala,Sarala,Nagurvel,Tellia,Anander,joy_1998_medicinal_plants_kau.pdf,211
+VN_0292,PLT_02360,Piper betle Linn.,Piper betle,Betel pepper,Tambulavalli,Pan,Pan,Vettila,Ilaikkodi,Viliyadaballi,Alagavalli,Pan,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0293,PLT_02368,Piper chaba Hunter,Piper chaba,Bengal pepper,Chavika,Chab,Choi,Benglathippali,,Chavya,Sevasu,Chavaka,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0294,PLT_02364,Piper longum Linn.,Piper longum,Long pepper,Pippali,Piplamul,Piplamul,Thippali,Thippili,Thippali,Pippaloo,Pipli,,Darfilfil,joy_1998_medicinal_plants_kau.pdf,211
+VN_0295,PLT_02366,Piper nigrum Linn.,Piper nigrum,Black pepper,Maricam,Kalimirc,Kalimirch,Kurumulaku,Milagu,Olli manasu,Miriyalu,Kalamari,,Golmirich,joy_1998_medicinal_plants_kau.pdf,211
+VN_0296,PLT_02381,Pistia stratiotes Linn.,Pistia stratiotes,Water letuce,Kumbhika,Jalkumbhi,Takapana,Kodappayal,Ayastamarai,Antharangagae,Akastamagae,Jalasamkhala,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0297,PLT_02406,Plumbago indica Linn.,Plumbago indica,Red flowered leadwort,,,Lalchita,Chethikkoduveli,Cittramulam,Kempucitramala,Yerracitramulam,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0298,PLT_02407,Plumbago zeylanica Linn.,Plumbago zeylanica,White flowered leadwort,Chitraka,Chitarak,Chitarak,Vellakkoduveli,Sittaragam,Vahini,Chitramulam,Chitra,,Chitraka,joy_1998_medicinal_plants_kau.pdf,211
+VN_0299,PLT_02409,Plumeria rubra Linn.,Plumeria rubra,Pogodo tree,Ksiracampak a,Golenci,,Poomaram,Kallimandarai,Kadusampige,Adaviganneru,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0300,PLT_02416,Pogostemon patchouli Hook. f.,Pogostemon patchouli,Patchouli,,Pacholi,Pachapat,Pachila,Kadir pachai,Patchetene,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0301,PLT_02424,Polyalthia longifolia Benth. & Hook. f.,Polyalthia longifolia,Mast tree,Ulkatah,Debdari,Debdari,Aranamaram,Asogu,Assoti,Asokamu,Asopalov,Unbol,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0302,PLT_02290,Polygonum chinense Linn.,Polygonum chinense,,,Ameta,,Poovallikodi,Bilichinee Ganigalu,,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0303,PLT_02447,Pongamia pinnata (Linn.) Pierre,Pongamia pinnata,Indian beech,Karanj,Karanja,Karanja,Ungu/ Pongu,Puggam,Hongae,Kangu,Karanj,Karchaw,Karanj,joy_1998_medicinal_plants_kau.pdf,211
+VN_0304,PLT_02454,Portulaca oleracea Linn.,Portulaca oleracea,Indian parselane,Brihalloni,Baralunia,Baraloniya,Cheriyagolicheera,Karikkirai,Dudagorai,Boddupavilikura,Mhotiluni,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0305,,Pothos scandens Linn.,Pothos scandens,,,,,"Aanapparuva, Paruvakkodi",Anaparuga,Adkebiluballi,,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0306,PLT_02468,Premna integrifolia Linn.,Premna integrifolia,Headache tree,Agnimanthah,Arni,Ganiari,Munja,Mannui,Takkila,Padmaka,Mothi arni,Genderi,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0307,PLT_02467,Premna latifolia Roxb. Batsch,Premna latifolia,Dusky fire brand mark,,Bakar 211,Gohara,Nappa,Pacha mullai,,Pedda nellikura,,,,joy_1998_medicinal_plants_kau.pdf,211
+VN_0308,PLT_02482,Prunus cerasoides D. Don,Prunus cerasoides,Bird cherry,Padmakah,Patmakath,Padmak,Pathimukham,Patumugam,Padmaka,Padmakala,Padmakathie,Dieng-she-ieng-kren,Paja,joy_1998_medicinal_plants_kau.pdf,212
+VN_0309,PLT_02493,Pseudarthria viscida (Linn.) Wt. & Arn.,Pseudarthria viscida,,Salaparni,,,Moovila,Neermalli,,Muyyakuponna,Chapaknopila,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0310,PLT_02497,Psidium guajava Linn.,Psidium guajava,Guava tree,Perukah,Amrud,Peyara,Pera,Koyya,Keli,Jampandu,Jamrud,Madhuriam,Amrud,joy_1998_medicinal_plants_kau.pdf,212
+VN_0311,PLT_00918,Psoralea corylifolia Linn.,Psoralea corylifolia,Babchi,Vakucai,Bakuci,Bavachi,Karkolari,Karpogam,Somaraji,Bavancalu,Babchi,,Babchi,joy_1998_medicinal_plants_kau.pdf,212
+VN_0312,PLT_02509,Pterocarpus marsupium Roxb.,Pterocarpus marsupium,Indian kino tree,Asanah,Bijasal,Pitsal,Venga,Vengai,Hannemara,Beddagi,Bibla,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0313,PLT_02510,Pterocarpus santalinus Linn.,Pterocarpus santalinus,Red sandal wood,Raktachanda nah,Raktachand ana,Raktachand ana,Rakthachandana m,Sivappu chandanam,Raktachandanam,Raktagandamu,Ratanjali,,Chandanlal,joy_1998_medicinal_plants_kau.pdf,212
+VN_0314,PLT_02527,Punica granatum Linn.,Punica granatum,Pomegranate,Dadimah,Dhalim,Dalim,Mathalam,Madalam,Dalimbe,Dadima,Dadam,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0315,PLT_02554,Raphanus sativus Linn.,Raphanus sativus,Radish,Mulika,Muli,Mula,Mullanki,Mullanki,Mulangi,Mullanki,Mala,,Muli,joy_1998_medicinal_plants_kau.pdf,212
+VN_0316,PLT_02557,Rauvolfia serpentina (Linn.) Benth. ex Kurz.,Rauvolfia serpentina,Serpent wood,Sarpagandha,Chandrabha ga,Chandra,"Sarpagandhi, Amalpori",Chivan Amalpodi,Sutranbli,Patalagandhi,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0317,,Rhaphidophora pertusa Schott,Rhaphidophora pertusa,,Sphotyabhuja ngam,,,Elithandan,Anaittippali,,Eruganalleru,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0318,,Rhinacanthus nastus (Linn.) Kurz.,Rhinacanthus nastus,Snake jasmine,Yuthikaparni,Palakjuhi,Juipana,Nagamulla,Nagamalli,Nagamalli,Nagamalli,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0319,PLT_02620,Ricinus communis Linn.,Ricinus communis,Castor,Erundah,Erand,Bherenda,Aavanakku,Amanakku,Maralu,Erundamau,Diveli,Bherenda,Anern,joy_1998_medicinal_plants_kau.pdf,212
+VN_0320,,Rotula aqautica Lour.,Rotula aqautica,,Pasanabheda h,,,Kallurvanchi,Seppuniringi,,Pasanabhedah,Pasanabheda h,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0321,PLT_02650,Rubia cordifolia Linn.,Rubia cordifolia,Indian madder,Manjistha,Mamjith,Manjistha,Manchatti,Manjitti,Manjusta,Tamravalli,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0322,PLT_02678,Ruta graveolens Linn.,Ruta graveolens,Garden rue,Gucchapatra,Pismaram Sudab,Ermul,Arootha,Aruvadam,Sadabu,Sadapa,Satapa,Sudab,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0323,,Saccharum arundinaceum Retz.,Saccharum arundinaceum,Devil sugarcane,Munjah,Ramsar,Teng,Amadarbha,Munji,Munji,Adaviceruku,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0324,PLT_04145,Saccharum spontaneum Linn.,Saccharum spontaneum,Thatch grass,Kasah,Kas,Kagara,Kusadarbha,Pekkarimpu,Darbhe,Kakiceruku,Kans,,Sarkara,joy_1998_medicinal_plants_kau.pdf,212
+VN_0325,,Salacia reticulata Wt.,Salacia reticulata,,Vairi,,,Ekanayakam,Ponkoranti,Ekanayakam,Anukudicettu,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0326,,Sansevieria roxburghiana Schult.,Sansevieria roxburghiana,Indian bow string hemp,Murva,Murva,Murba,Muramachi,Marul,Maruga,Sagal,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0327,PLT_02722,Santalum album Linn.,Santalum album,Sandal tree,Chandanah,Santal,Chandan,Chandanam,Chandanam,Bavanna,Chandanamu,Sukhad,Chandan,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0328,PLT_02729,Saraca asoca (Roxb.) De Wilde,Saraca asoca,Ashoka,Asoka,Asoka,Ashoka,Asokam,Asogam,Asokada,Ashokamu,Ashopalava,,Ashoka,joy_1998_medicinal_plants_kau.pdf,212
+VN_0329,PLT_02732,Sarcostemma acidum (Roxb.) Voigt.,Sarcostemma acidum,Moon plant,Somavalli,Somlata,Som-lata,Somalatha,Somam,Somlata,Kondapala,Somvel,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0330,PLT_02741,Saussurea lappa C. B. Clarke,Saussurea lappa,Costus,Kustah,Kuth,,Kottam,Kostam,Kostha,Kustamu,Kuth,,Kuth,joy_1998_medicinal_plants_kau.pdf,212
+VN_0331,PLT_02751,Scaevola taccada,Scaevola taccada,Fan flower,,,,Bhadraksham,Vellamuttagam,,,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0332,PLT_02762,Schleichera oleosa (Lour.) Oken,Schleichera oleosa,"Lac tree, Ceylon oak",Mukulakah,Kasum,Kusum,Poovam,Pumarata,Sagade,Posuku,Kusum,,Sama,joy_1998_medicinal_plants_kau.pdf,212
+VN_0333,PLT_02821,Sesbania grandiflora (Linn.) Poiret,Sesbania grandiflora,Swamp pea,Agastayah,Hathya,Bak,Agathi,Attikkirai,Agasi,Avesi,Agathio,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0334,PLT_02834,Sida acuta Burm. f.,Sida acuta,Horn bean leaved sida,Bala,Bariara,Bonmethi,Kurunthotti,Malaitangi,Vishakkadi,Visaboddi,Bala Janglimethi,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0335,PLT_02836,Sida cordifolia Linn.,Sida cordifolia,Bala,Brela,Bariar,Brela,Kattooram,Nilatutti,Kadira-baeru,Chiru-benda,Baladona,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0336,PLT_02837,Sida rhombifolia Linn. ssp. retusa (Linn.) Borss.,Sida rhombifolia,,Bala,Jamglimethi,Pitabala,Aanakkurunthotti,Kuruntotti,Ceruparuva,Cirubendu,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0337,PLT_02861,Solanum americanum Mill.,Solanum americanum,,,,,Manithakkali,,,,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0338,PLT_02859,Solanum khasianum C. B. Clarke,Solanum khasianum,,,,,Chunda,,,,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0339,PLT_02875,Solanum melongena Linn. var. incanum (Linn.) Prain,Solanum melongena,,Brihati,Baigan,,Cheruvazhuthina,,,,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0340,PLT_02882,Solanum surattense Burm. F.,Solanum surattense,Yellow berried nightshade,Kantakari,Remgani,,Kantakarichunda,Kantakattiri,Nelagulli,Callamulaga,,,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0341,PLT_02883,Solanum torvum Swartz,Solanum torvum,West Indian Turkey berry,,Tit-baigan 212,Tit-baigan,Kattuchunda,Sundai-kai,Kadu sunde,Kundavuste,,Hathi Bhekuri,,joy_1998_medicinal_plants_kau.pdf,212
+VN_0342,,Sphaeranthus africanus Linn.,Sphaeranthus africanus,,,,,Velutha adakkamanian,,,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0343,PLT_02918,Sphaeranthus indicus Linn.,Sphaeranthus indicus,East Indian globe thistle,Mundi,Mundi,Murmuria,Adakkamanian,Visnukkarantai,Gorakmundi,Bodasaramak,Bodiokalara,,Ghundi,joy_1998_medicinal_plants_kau.pdf,213
+VN_0344,PLT_02922,Spilanthes acmella var. olracea C. B. Clarke,Spilanthes acmella,,,,Rashiera,Kuppamanjal,,,,,,Pakarmul,joy_1998_medicinal_plants_kau.pdf,213
+VN_0345,PLT_00052,Spilanthes calva DC.,Spilanthes calva,Paracress,,Pipulka,,Akkikaruka,,Sannavanamugli,Moratitige,,Piraz,Akarkasha,joy_1998_medicinal_plants_kau.pdf,213
+VN_0346,PLT_02927,Spondias pinnata (Linn. f.) Kurz.,Spondias pinnata,Hog plum,Amratakah,Amra,Ambra,Ambazham,Ampalam,Ambatemarra,Adavimammid,,Amara,Ambara,joy_1998_medicinal_plants_kau.pdf,213
+VN_0347,PLT_02949,Stereospermum suaveolens DC.,Stereospermum suaveolens,,Patala,Paral,Parul,Pathiri,Padiri,Hude,Kokkesa,Padeli,Parolli,Padal,joy_1998_medicinal_plants_kau.pdf,213
+VN_0348,PLT_02963,Strychnos nux-vomica Linn.,Strychnos nux-vomica,Strychinine tree,Karaskara,Kajra,Kuchila,Kanjiram,Itti,Ittangi,Mushti,Kuchla,,Habuljarab,joy_1998_medicinal_plants_kau.pdf,213
+VN_0349,PLT_02964,Strychnos potatorum Linn. f.,Strychnos potatorum,Clearing nut tree,Tiktaphala,Nirmali,Nirmali,"Kadakam, Thettamparal",Akkolam,Andugu,Andugu,,,Nirmali,joy_1998_medicinal_plants_kau.pdf,213
+VN_0350,PLT_02991,Symplocos cochinchinensis (Lour.) S. Moore,Symplocos cochinchinensis,,Lodhrah,Bholiya,,Pachhotti,Kamblivetti,Lodha,Lodduga,,,Lodar,joy_1998_medicinal_plants_kau.pdf,213
+VN_0351,PLT_02998,Syzygium aromaticum (Linn.) Merr.,Syzygium aromaticum,Clove,,,,Grambu,,,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0352,PLT_02999,Syzygium cumini (Linn.) Skeels,Syzygium cumini,Black plum,Jambuh,Jamun,Jam,Njaval,Njaval,Jambuva,Neredu,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0353,PLT_03000,Syzygium jambos (Linn.) Alst.,Syzygium jambos,Rose apple,Campeyah,Gulab jamun,Gulab jamb,"Chamba, Jamba",Champai,Pannerale,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0354,PLT_03005,Syzygium zeylanicum DC.,Syzygium zeylanicum,,,,,Njara,Marungi,Nerkal,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0355,PLT_03011,Tabernaemontana divaricata (Linn.) Roem. & Schult.,Tabernaemontana divaricata,East Indian rosebay,Nandivrksah,Chandni,,Nanthiarvattam,Nantiyavattam,Nantibattu,Nandivardhanam u,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0356,PLT_03020,Tamarindus indica Linn.,Tamarindus indica,Tamarind tree,Tintrini,Ampli,Tentaul,Valanpuli,Puli amilam,Amli,Amlaki,Ambli,Teteli,Imli,joy_1998_medicinal_plants_kau.pdf,213
+VN_0357,PLT_03041,Tectona grandis Linn. f.,Tectona grandis,Teak,Sakah,Sagaun,Segun,Thekku,Tekku,Tega,Peddateku,Sagach,Chingjagu,Sagwan,joy_1998_medicinal_plants_kau.pdf,213
+VN_0358,PLT_03049,Tephrosia purpurea Pers.,Tephrosia purpurea,Wild indigo,Sarapunkah,Sarphomka,Bannilgach,Kozhinjil,Kattukkolincai,Phanike,Vempali,Ghodakah,,Bansa,joy_1998_medicinal_plants_kau.pdf,213
+VN_0359,PLT_03054,Terminalia arjuna Wt. & Arn.,Terminalia arjuna,White murdah,Arjunah,Arjun,Arjun,Neermaruthu,Atumaruttu,Arjun,Tittumaddi,Arjunasadara,Arjun,Arjan,joy_1998_medicinal_plants_kau.pdf,213
+VN_0360,PLT_03055,Terminalia bellirica (Gaertn.) Roxb.,Terminalia bellirica,Belleric myrobalan,Aksha,Bulla,Bahera,Thanni,Tani,Vibhita,Bhutavasamu,Bahedo,Bauri,Bahera,joy_1998_medicinal_plants_kau.pdf,213
+VN_0361,PLT_03057,Terminalia catappa Linn.,Terminalia catappa,Indian almond,Grahadruma,Budam,Bengla,Nattubadham,Nattuvadom,Badami,Vedom,Badamalali,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0362,PLT_03058,Terminalia chebula Retz.,Terminalia chebula,Chebulic myrobalan,Haritaki,Harara,Haritaki,Kadukka,Amagola,Alale,Karkaka,Hirdo,Hilika,Helela,joy_1998_medicinal_plants_kau.pdf,213
+VN_0363,PLT_03062,Terminalia paniculata Roth,Terminalia paniculata,Flowering murdah,Marutu,,,Poomaruthu,Pei,Maruva Matti,Ninuni,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0364,PLT_03064,Terminalia tomentosa Wt. & Arn.,Terminalia tomentosa,Black murdah,Dharaphala,Ain,Asan,Karimaruthu,Karramarda,Aini,Nallamaddi,Hadri,Amari,Aisan,joy_1998_medicinal_plants_kau.pdf,213
+VN_0365,PLT_03091,Thespesia populnea (Linn.) Sol. ex Corr.,Thespesia populnea,Portia tree,Haripuccah,Paraspipal,Palaspipal,Poovarasu,Cilanti,Arasi,Gangarari,Paraspilo,,Paraspipal,joy_1998_medicinal_plants_kau.pdf,213
+VN_0366,PLT_03102,Tiliacora acuminata (Lam.) Miers,Tiliacora acuminata,,,Bagamusha da,Tilakora,Vallikkanjiram,,Kuri,Nagamushini,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0367,PLT_03105,Tinospora cordifolia (Willd.) Hook. f. & Thom.,Tinospora cordifolia,Tinospora,Amrita,Giloe,Giloe,Chittamrithu,Amridavalli,Amritaballi,Tivantika,Gado,,Batindu,joy_1998_medicinal_plants_kau.pdf,213
+VN_0368,PLT_03105,Tinospora malabarica (Lam.) Miers,Tinospora malabarica,,Sudarsana,Gurch,Padma gulancha,Kattamrithu,Patchiundih,,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0369,PLT_03120,Trachyspermum roxburghianum (DC.) Sprague,Trachyspermum roxburghianum,Ajowan,Ajamoda,Ajmud,Randhsni,Ayamodakam,Asamatavomam,Ajamodhavoma,Ajumoda,Ajmod,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0370,PLT_03122,Tragia involucrata Linn.,Tragia involucrata,Indian stinging nettle,Dusparsa,Barhantia,Bichati,Kodithoova,Kanchori,Turaci,Duradagantatiga,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0371,PLT_03133,Tribulus terrestris Linn.,Tribulus terrestris,Puncture vine,Goksurah,Gokharu,Gokhrru,Njerinjil,Nerinci,Negalu,Palleru,Gokhru,,Bhakra,joy_1998_medicinal_plants_kau.pdf,213
+VN_0372,,Trichopus zeylanicus,Trichopus zeylanicus,,Varahi,,,Aarogyappcha,,,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0373,PLT_03138,Trichosanthes cucumerina Linn.,Trichosanthes cucumerina,Snake gourd,Cicindah,Paraval,Banchichang a,Kattupadavalam,Putaval,Kripodla,Lingapotala,Patola,,Mohakari,joy_1998_medicinal_plants_kau.pdf,213
+VN_0374,PLT_03141,Tridax procumbens graecum Linn.,Tridax procumbens,,,213,,Thelkuthi,,,,,,,joy_1998_medicinal_plants_kau.pdf,213
+VN_0375,PLT_03160,Tylophora indica (Burm. f.) Merr.,Tylophora indica,Indian ipoecacuanh,Lataksiri,Antamul,Antamul,Vallippala,Naippalai,Nipaladaberu,Vettipala,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0376,PLT_03163,Typha elephantina Roxb.,Typha elephantina,Elephant grass,Eraka,Mohitrina,Hogla,Aattudarbha,Anai korai,Jambuhallu,Jammugaddi,Ghabajarin,,Boj,joy_1998_medicinal_plants_kau.pdf,214
+VN_0377,,Typhonium flagelliforme,Typhonium flagelliforme,,,,,Karinthakara,,,,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0378,,Uraria lagopoides (Linn.) Desv.,Uraria lagopoides,,Prishniparni,Pithavana,Chakulia,Cheria Orila,,,Kolaponna,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0379,PLT_01138,Urginea indica Kunth,Urginea indica,Indian squill,Kolakanda,Janglipyaz,Janglipyaz,Kattulli,Nari vengayam,Adavi irulli,Nakkavulligadda,Janglikanda,,Kachwassal,joy_1998_medicinal_plants_kau.pdf,214
+VN_0380,PLT_03183,Vanda tessellata (Roxb.) Hook. ex G. Don,Vanda tessellata,Vanda,Rasna,Rasna,Rasna,Maravazha,,Bandanike,Mardaru,Rasno,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0381,PLT_03184,Vanilla planifolia,Vanilla planifolia,Vanilla,,,,Vanilla,,,,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0382,PLT_00392,Vernonia anthelmintica Willd.,Vernonia anthelmintica,Purple fleabane,Somraji Aranyajiraka,Baksi,Somraj,Kattujeerakam,Kattu shiragam,Kadujirage,Adavi jilakara,Kadvojiri,,Kakshama,joy_1998_medicinal_plants_kau.pdf,214
+VN_0383,PLT_00942,Vernonia cinerea (Linn.) Less.,Vernonia cinerea,Ash-coloured fleabane,Sahadevi,Sahadeyi,Kuksim,Poovankurunthal,Poovamkurunthal,Sahadevi,Gharitikamani,Sadodi,,Sahadevi,joy_1998_medicinal_plants_kau.pdf,214
+VN_0384,PLT_00689,Vetiveria zizanioides (Linn.) Nash,Vetiveria zizanioides,Vetiver,Usirah,Khas,Khas-khas,Ramacham,Vettiver,Vattiveru,Vettiveru,Valo,,Panni,joy_1998_medicinal_plants_kau.pdf,214
+VN_0385,PLT_03237,Vitex negundo Linn.,Vitex negundo,Five leaved chaste tree,Nirgundi,Samhalu,Samalu,Karinochi,Nirkundi,Lakki-gidda,Nallavilli,Nirgari,,Marwan,joy_1998_medicinal_plants_kau.pdf,214
+VN_0386,PLT_03240,Vitex trifolia,Vitex trifolia,Three leaved chaste tree,Sinduvarah,Saphed samhalu,Pani,Vellanochi,Nirnochi,Nekkinocci,Noccili,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0387,PLT_03242,Vitis vinifera Linn.,Vitis vinifera,Common grapevine,Draksa,Drakh,Angur,Munthiri,Kotumuntiri,Draksah,Drakh,Darakh,,Angur,joy_1998_medicinal_plants_kau.pdf,214
+VN_0388,PLT_02920,Wedelia chinensis (Osbeck) Merr.,Wedelia chinensis,,Pitabhringaraj ah,Pitabhamgar a,Kesraj,Manjakkayyunni,Kalsarji,Guntagalagaru,Bhangaro,,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0389,PLT_03254,Withania somnifera (Linn.) Dunal,Withania somnifera,Indian ginseng,Ashwagandha,Asgandah,Ashvaganda h,Amukkiram,Amukkiram,Viremaddinagadi,Vajigandha,Asan,,Aksan,joy_1998_medicinal_plants_kau.pdf,214
+VN_0390,PLT_03256,Woodfordia floribunda Salisb.,Woodfordia floribunda,Fire-flame bush,Dhataki,Davi,Dawai,Thathiri,Dhattari,Bela,Dhataki,Dhawani,,Dahai,joy_1998_medicinal_plants_kau.pdf,214
+VN_0391,PLT_03260,Wrightia tinctoria (Roxb.) R. Br.,Wrightia tinctoria,Pala indigo,Svetakutajah,Dudhi,Indrajalu,Danthappala,Tantampalai,Kirikodasige,Jeddapala,Indrajau,,,joy_1998_medicinal_plants_kau.pdf,214
+VN_0392,PLT_03293,Zingiber officinale Rosc.,Zingiber officinale,Ginger,Ardrakam,Adarak,Ada,Inji,Inci,Ardraka,Allamu,,Ada,Adrak,joy_1998_medicinal_plants_kau.pdf,214
+VN_0393,PLT_03301,Zizyphus rugosa Lam.,Zizyphus rugosa,,,Churna 214,,Thodali,Todari,Belahadu Kanika,Pinduparighamu,,,,joy_1998_medicinal_plants_kau.pdf,214

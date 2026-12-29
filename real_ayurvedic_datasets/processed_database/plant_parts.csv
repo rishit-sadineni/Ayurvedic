@@ -12507,3 +12507,389 @@ PART_12505,PLT_04162,leaf,Patra,amidha_herb_part_used,0,0,0,0,amidha_herb.json,V
 PART_12506,PLT_04162,root,Moola,amidha_herb_part_used,0,0,0,0,amidha_herb.json,VERIFIED_STANDARDIZED
 PART_12507,PLT_04163,fruit,Phala,amidha_herb_part_used,0,0,0,0,amidha_herb.json,VERIFIED_STANDARDIZED
 PART_12508,PLT_04163,leaf,Patra,amidha_herb_part_used,0,0,0,0,amidha_herb.json,VERIFIED_STANDARDIZED
+PP_00001,PLT_00008,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00002,PLT_00008,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00003,PLT_00008,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00004,PLT_00010,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00005,PLT_00010,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00006,PLT_00040,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00007,PLT_00040,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00008,PLT_00040,stalks,stalks,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00009,PLT_00040,flower,flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00010,PLT_01784,whole plant mainly root,Whole plant mainly root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00011,PLT_01783,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00012,PLT_01783,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00013,PLT_01783,flowers,flowers,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00014,PLT_00097,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00015,PLT_00097,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00016,PLT_00116,antilithic,Antilithic,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00017,PLT_00131,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00018,PLT_00131,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00019,PLT_00135,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00020,PLT_00135,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00021,PLT_00135,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00022,PLT_00155,bulbs,bulbs,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00023,PLT_00167,leaf juice,Leaf juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00024,PLT_00167,elio (dried gum),Elio (dried gum),Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00025,PLT_00179,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00026,PLT_00179,milky exudate,milky exudate,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00027,PLT_00180,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00028,PLT_00180,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00029,PLT_00241,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00030,PLT_00241,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00031,PLT_00245,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00032,PLT_00245,essential oil,essential oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00033,PLT_00257,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00034,PLT_00290,seed or kernal,Seed or kernal,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00035,PLT_00290,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00036,PLT_00290,tender leaves,tender leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00037,PLT_00290,catechu,catechu,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00038,PLT_00292,milky juice,Milky juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00039,PLT_00292,fresh root,fresh root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00040,PLT_00295,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00041,PLT_00298,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00042,PLT_00298,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00043,PLT_00298,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00044,PLT_00301,stimulant,Stimulant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00045,PLT_00301,emmenagogue,emmenagogue,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00046,PLT_00301,alexiteric,alexiteric,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00047,PLT_00333,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00048,PLT_00340,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00049,PLT_00340,flowering tops,flowering tops,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00050,PLT_00345,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00051,PLT_00345,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00052,PLT_00345,fruits. seeds,fruits. Seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00053,PLT_00345,latex,latex,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00054,PLT_03329,bark,Bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00055,PLT_03329,leaves. fruits,leaves. fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00056,PLT_00359,tuberous roots,Tuberous roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00057,PLT_00383,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00058,PLT_00383,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00059,PLT_00388,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00060,PLT_00388,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00061,PLT_00389,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00062,PLT_00389,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00063,PLT_00398,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00064,PLT_00398,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00065,PLT_00398,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00066,PLT_00399,interior stalks,Interior stalks,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00067,PLT_00399,young shoots,young shoots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00068,PLT_00399,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00069,PLT_00417,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00070,PLT_00418,leaf,Leaf,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00071,PLT_00474,herb and root,Herb and root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00072,PLT_00477,gum,Gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00073,PLT_00477,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00074,PLT_00477,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00075,PLT_00491,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00076,PLT_00491,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00077,PLT_00487,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00078,PLT_00524,gum,Gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00079,PLT_00524,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00080,PLT_00524,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00081,PLT_00530,seeds,Seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00082,PLT_00530,nuts,nuts,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00083,PLT_00530,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00084,PLT_00530,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00085,PLT_00537,seeds,Seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00086,PLT_00537,beans,beans,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00087,PLT_00537,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00088,PLT_00558,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00089,PLT_01455,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00090,PLT_01455,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00091,PLT_00565,oil from flowers,Oil from flowers,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00092,PLT_00590,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00093,PLT_00590,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00094,PLT_00590,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00095,PLT_00591,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00096,PLT_00591,flower,flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00097,PLT_00591,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00098,PLT_00592,fruits,Fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00099,PLT_00592,latex,latex,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00100,PLT_00602,juice,Juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00101,PLT_00602,spirit,spirit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00102,PLT_00602,nuts,nuts,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00103,PLT_02808,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00104,PLT_02811,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00105,PLT_00622,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00106,PLT_01157,seed oil,seed oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00107,PLT_00702,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00108,PLT_00709,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00109,PLT_00712,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00110,PLT_00712,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00111,PLT_00714,whole palnt,Whole palnt,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00112,PLT_00721,fruit juice,Fruit juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00113,PLT_00721,rind of fruit,rind of fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00114,PLT_00726,rind of fruit,Rind of fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00115,PLT_00726,fruit juice,fruit juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00116,PLT_00743,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00117,PLT_00745,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00118,PLT_00759,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00119,PLT_02645,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00120,PLT_02645,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00121,PLT_00757,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00122,PLT_00768,seeds,Seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00123,PLT_00768,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00124,PLT_00768,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00125,PLT_00770,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00126,PLT_00770,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00127,PLT_00770,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00128,PLT_00771,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00129,PLT_00771,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00130,PLT_00774,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00131,PLT_00774,flowers,flowers,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00132,PLT_00774,gum,gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00133,PLT_00775,flowers,Flowers,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00134,PLT_00775,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00135,PLT_00775,ash,ash,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00136,PLT_00783,seeds,Seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00137,PLT_00783,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00138,PLT_00785,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00139,PLT_00785,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00140,PLT_04129,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00141,PLT_02395,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00142,PLT_00792,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00143,PLT_00792,corms,corms,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00144,PLT_00798,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00145,PLT_00798,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00146,PLT_00799,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00147,PLT_00799,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00148,PLT_00854,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00149,PLT_00879,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00150,PLT_00879,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00151,PLT_00879,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00152,PLT_00904,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00153,PLT_00908,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00154,PLT_00929,rhizomes,rhizomes,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00155,PLT_03460,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00156,PLT_00956,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00157,PLT_00956,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00158,PLT_00972,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00159,PLT_00992,bulbous tuber,Bulbous tuber,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00160,PLT_01005,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00161,PLT_03416,leaf,leaf,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00162,PLT_01062,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00163,PLT_02324,bark,Bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00164,PLT_02324,flower,flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00165,PLT_01066,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00166,PLT_01095,leaf,leaf,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00167,PLT_01097,tubers,tubers,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00168,PLT_01110,unripe fruit,Unripe fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00169,PLT_03225,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00170,PLT_01180,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00171,PLT_01180,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00172,PLT_01193,fruits,Fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00173,PLT_01193,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00174,PLT_01193,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00175,PLT_01196,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00176,PLT_01203,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00177,PLT_01243,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00178,PLT_00841,dried leaves,Dried leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00179,PLT_00841,gum,gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00180,PLT_00841,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00181,PLT_00387,dried leaves,Dried leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00182,PLT_00387,flower tops,flower tops,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00183,PLT_00387,twigs,twigs,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00184,PLT_01296,seed,Seed,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00185,PLT_01296,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00186,PLT_01329,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00187,PLT_01356,aerial root,Aerial root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00188,PLT_01356,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00189,PLT_01356,buds,buds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00190,PLT_01356,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00191,PLT_01356,latex,latex,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00192,PLT_04137,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00193,PLT_04137,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00194,PLT_01363,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00195,PLT_01363,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00196,PLT_01363,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00197,PLT_01366,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00198,PLT_01366,tender shoots,tender shoots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00199,PLT_01366,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00200,PLT_01366,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00201,PLT_01374,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00202,PLT_01375,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00203,PLT_01375,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00204,PLT_01416,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00205,PLT_01416,dried fruits,dried fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00206,PLT_01473,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00207,PLT_01473,rhizomes,rhizomes,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00208,PLT_01478,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00209,PLT_01479,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00210,PLT_01479,dried stem,dried stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00211,PLT_01481,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00212,PLT_02180,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00213,PLT_01547,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00214,PLT_01547,fruits,fruits,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00215,PLT_01553,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00216,PLT_01566,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00217,PLT_01566,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00218,PLT_01595,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00219,PLT_01595,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00220,PLT_01599,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00221,PLT_01612,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00222,PLT_01612,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00223,PLT_01616,roots,roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00224,PLT_01619,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00225,PLT_01619,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00226,PLT_01632,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00227,PLT_01637,seed oil,Seed oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00228,PLT_01644,roots,Roots,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00229,PLT_01644,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00230,PLT_01644,seeds,seeds,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00231,PLT_01644,ashes,ashes,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00232,PLT_01672,leaf,Leaf,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00233,PLT_01672,stalk,stalk,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00234,PLT_01759,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00235,PLT_01766,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00236,PLT_01768,nut,Nut,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00237,PLT_01768,whole plant,whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00238,PLT_01769,oil,Oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00239,PLT_01770,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00240,PLT_01785,bark,Bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00241,PLT_01785,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00242,PLT_01785,root stalks,root stalks,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00243,PLT_01794,tuber,Tuber,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00244,PLT_01823,pulp,Pulp,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00245,PLT_01823,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00246,PLT_01836,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00247,PLT_01848,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00248,PLT_03623,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00249,PLT_03623,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00250,PLT_01869,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00251,PLT_01889,leaves oil,leaves oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00252,PLT_01903,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00253,PLT_01917,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00254,PLT_01917,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00255,PLT_01995,anthelmintic,Anthelmintic,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00256,PLT_02021,leaves flower oil,leaves flower oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00257,PLT_02034,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00258,PLT_02048,flower oil,Flower oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00259,PLT_01969,flower fruit,flower fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00260,PLT_01969,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00261,PLT_02064,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00262,PLT_02064,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00263,PLT_02067,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00264,PLT_02067,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00265,PLT_02067,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00266,PLT_02090,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00267,PLT_02092,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00268,PLT_02100,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00269,PLT_02101,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00270,PLT_02101,tender shoot,tender shoot,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00271,PLT_02105,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00272,PLT_02108,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00273,PLT_02108,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00274,PLT_02109,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00275,PLT_02116,aril,aril,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00276,PLT_02127,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00277,PLT_02145,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00278,PLT_02152,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00279,PLT_02166,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00280,PLT_02171,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00281,PLT_02206,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00282,PLT_02264,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00283,PLT_02264,wood,wood,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00284,PLT_02309,gum,gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00285,PLT_02309,fresh sap,fresh sap,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00286,PLT_02318,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00287,PLT_02328,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00288,PLT_02328,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00289,PLT_02342,fruit,Fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00290,PLT_02342,oi,oi,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00291,PLT_02342,seed,seed,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00292,PLT_02360,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00293,PLT_02360,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00294,PLT_02364,dried spikes,dried spikes,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00295,PLT_02407,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00296,PLT_02409,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00297,PLT_02447,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00298,PLT_02454,depurative,Depurative,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00299,PLT_02454,antiscorbutic,antiscorbutic,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00300,PLT_02468,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00301,PLT_02467,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00302,PLT_02487,kernal oil branch,Kernal oil branch,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00303,PLT_02497,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00304,PLT_00918,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00305,PLT_02509,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00306,PLT_02509,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00307,PLT_02509,gum,gum,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00308,PLT_02554,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00309,PLT_02620,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00310,PLT_02678,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00311,PLT_04145,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00312,PLT_04145,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00313,PLT_02729,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00314,PLT_02732,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00315,PLT_02751,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00316,PLT_02751,stem,stem,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00317,PLT_02751,bark,bark,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00318,PLT_02751,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00319,PLT_02762,kernal,kernal,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00320,PLT_02762,oil,oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00321,PLT_02821,leaf juice,leaf juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00322,PLT_02837,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00323,PLT_02859,berries,Berries,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00324,PLT_02882,berry,berry,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00325,PLT_02882,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00326,PLT_02927,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00327,PLT_02963,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00328,PLT_02964,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00329,PLT_02964,unripe fruit,unripe fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00330,PLT_02998,dried flower,Dried flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00331,PLT_02998,bud oil,bud oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00332,PLT_02999,bud,Bud,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00333,PLT_02999,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00334,PLT_03000,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00335,PLT_03005,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00336,PLT_03011,latex,Latex,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00337,PLT_03020,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00338,PLT_03020,ashes,ashes,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00339,PLT_03020,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00340,PLT_03049,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00341,PLT_03049,seed oil,seed oil,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00342,PLT_03055,kernal,kernal,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00343,PLT_03057,oil from kernal,oil from kernal,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00344,PLT_03057,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00345,PLT_03058,flower,flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00346,PLT_03062,flower,Flower,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00347,PLT_03091,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00348,PLT_03091,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00349,PLT_03091,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00350,PLT_03105,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00351,PLT_03122,root,Root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00352,PLT_03122,fruit,fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00353,PLT_03133,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00354,PLT_03147,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00355,PLT_03160,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00356,PLT_03163,ripe fruit,Ripe fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00357,PLT_03183,juice,juice,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00358,PLT_00689,whole plant,Whole plant,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00359,PLT_03240,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00360,PLT_03240,root,root,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00361,PLT_03242,ripe fruit,Ripe fruit,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00362,PLT_03242,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00363,PLT_02920,juice of leaves,juice of leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00364,PLT_03254,leaves,leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00365,PLT_03260,leaves,Leaves,Joy1998_SecVIII,0,0,0,0,joy_1998_medicinal_plants_kau.pdf,literature_extracted
+PP_00366,PLT_00580,root bark,Root bark,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00367,PLT_00799,gum,Gum,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00368,PLT_00799,resin,resin,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00369,PLT_00866,stigmas,Stigmas,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00370,PLT_01193,powdered berries,Powdered berries,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00371,PLT_01326,whole plant,Whole plant,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00372,PLT_01416,vilati,Vilati,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00373,PLT_01416,amli,amli,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00374,PLT_02100,seed powder,Seed powder,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00375,PLT_02206,root bark,Root bark,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00376,PLT_03668,tuber,Tuber,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00377,PLT_02920,root,root,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00378,PLT_03254,tuber,Tuber,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00379,PLT_00481,gum,Gum,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00380,PLT_00481,resin,resin,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00381,PLT_00559,stem bark,stem bark,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00382,PLT_00775,endosperm,Endosperm,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00383,PLT_01347,oleogum,Oleogum,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00384,PLT_01347,resin,resin,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00385,PLT_04145,root stock,Root stock,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted
+PP_00386,PLT_03298,fruit pulp,Fruit pulp,Meena2009_T1,0,0,0,0,meena_2009_plants_herbal_wealth.pdf,literature_extracted

@@ -196,6 +196,36 @@ def main() -> None:
         if len(refs_by_pid[r["plant_id"]]) < 8:
             refs_by_pid[r["plant_id"]].append(dict(r))
 
+    # Optional literature PDF enrichment tables (guarded so older DBs still work)
+    safety_by_pid: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    safety_unlinked: list[dict[str, Any]] = []
+    if table_exists(src, "herb_safety_interactions"):
+        for r in src.execute("SELECT * FROM herb_safety_interactions ORDER BY safety_id"):
+            d = dict(r)
+            if d["plant_id"]:
+                safety_by_pid[d["plant_id"]].append(d)
+            else:
+                safety_unlinked.append(d)
+
+    markers_by_pid: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    if table_exists(src, "chemical_standardization_markers"):
+        for r in src.execute("SELECT * FROM chemical_standardization_markers ORDER BY marker_id"):
+            d = dict(r)
+            if d["plant_id"]:
+                markers_by_pid[d["plant_id"]].append(d)
+
+    consv_by_pid: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    if table_exists(src, "conservation_and_trade_status"):
+        for r in src.execute("SELECT * FROM conservation_and_trade_status ORDER BY record_id"):
+            d = dict(r)
+            if d["plant_id"]:
+                consv_by_pid[d["plant_id"]].append(d)
+
+    vern_by_pid: dict[str, dict[str, Any]] = {}
+    if table_exists(src, "vernacular_names_multilingual"):
+        for r in src.execute("SELECT * FROM vernacular_names_multilingual WHERE plant_id IS NOT NULL ORDER BY vn_id"):
+            vern_by_pid.setdefault(r["plant_id"], dict(r))
+
     # Build 4,163 botanical_rag_profiles + Ayurveda plant RAG chunks
     profile_rows = []
     chunk_rows = []
@@ -250,6 +280,36 @@ def main() -> None:
 
         if p["verification_notes"]:
             safety_warnings.append(f"Verification note: {p['verification_notes'][:260]}")
+
+        saf_list = safety_by_pid.get(pid, [])
+        contra_bits = []
+        for srec in saf_list:
+            seg = f"[{srec['severity']}] {srec['entity_name']}: {srec['improper_usage_and_risks']}"
+            if srec["contraindications"]:
+                seg += f" | Contraindications: {srec['contraindications']}"
+            if srec["drug_interactions"]:
+                seg += f" | Interactions: {srec['drug_interactions']}"
+            contra_bits.append(seg)
+            safety_warnings.append(f"[{srec['severity']} SAFETY] {(srec['contraindications'] or srec['improper_usage_and_risks'])[:220]}")
+        contra_str = " || ".join(contra_bits)
+
+        mrk_list = markers_by_pid.get(pid, [])
+        for mk in mrk_list[:4]:
+            tag = f"Marker/Active ({mk['percentage_or_class']}): {mk['marker_or_drug'][:140]}"
+            if mk["qa_flag"]:
+                tag += f" [QA: {mk['qa_flag'][:120]}]"
+                safety_warnings.append(f"Marker QA: {mk['qa_flag'][:200]}")
+            chars.append(tag)
+
+        cv_list = consv_by_pid.get(pid, [])
+        for cv in cv_list[:3]:
+            chars.append(f"Conservation/Trade: {cv['status_category']} — {cv['status_detail']}")
+
+        vn = vern_by_pid.get(pid)
+        if vn:
+            vn_pairs = [f"{lang.title()}: {vn[lang]}" for lang in ("hindi", "tamil", "malayalam", "kannada", "telugu") if vn.get(lang)]
+            if vn_pairs:
+                chars.append("Vernacular (Joy 1998): " + "; ".join(vn_pairs[:5]))
 
         u_list = uses_by_pid.get(pid, [])
         trad_uses_str = (
@@ -306,8 +366,8 @@ def main() -> None:
             "traditional_uses": trad_uses_str,
             "preparation_methods": prep_str,
             "traditional_routes_of_use": "",
-            "contraindications_and_interactions": "",
-            "safety_warnings": safety_warnings[:5] + [DISCLAIMER],
+            "contraindications_and_interactions": contra_str,
+            "safety_warnings": safety_warnings[:8] + [DISCLAIMER],
             "in_391_catalog": sci_key in in_391,
             "literature_papers": pubmed_articles,
             "external_summary": " ".join(summary_bits),
@@ -336,8 +396,14 @@ def main() -> None:
                 content_parts.append(f"Traditional uses: {trad_uses_str[:450]}")
             if prep_str:
                 content_parts.append(f"Classical formulations: {prep_str[:450]}")
+            if contra_str:
+                content_parts.append(f"Safety/Contraindications/Interactions: {contra_str[:500]}")
+            if mrk_list:
+                content_parts.append("Markers/Actives: " + "; ".join(f"{m['marker_or_drug'][:90]}" + (" [QA ANOMALY]" if m["qa_flag"] else "") for m in mrk_list[:3]))
+            if cv_list:
+                content_parts.append("Conservation/Trade: " + "; ".join(f"{c['status_category']} ({c['status_detail']})" for c in cv_list[:2]))
             if safety_warnings:
-                content_parts.append(f"QA/Warnings: {' | '.join(safety_warnings[:2])}")
+                content_parts.append(f"QA/Warnings: {' | '.join(safety_warnings[:3])}")
             url = f"https://www.gbif.org/species/{p['gbif_key']}" if p["gbif_key"] else None
             chunk_rows.append((
                 f"{PREFIX}plant_{pid}",
@@ -431,6 +497,62 @@ def main() -> None:
             src_url,
             now,
         ))
+
+    # Add standalone safety/interaction RAG chunks (ALL 25 records incl. Triphala!)
+    if table_exists(src, "herb_safety_interactions"):
+        for srec in src.execute("SELECT * FROM herb_safety_interactions ORDER BY safety_id"):
+            sid = srec["safety_id"]
+            parts = [
+                f"Severity: {srec['severity']} | Category: {srec['safety_category']}",
+                f"Risks/Improper usage: {srec['improper_usage_and_risks']}",
+            ]
+            if srec["contraindications"]:
+                parts.append(f"Contraindications: {srec['contraindications']}")
+            if srec["drug_interactions"]:
+                parts.append(f"Drug interactions: {srec['drug_interactions']}")
+            parts.append(f"Source: {srec['source_dataset']} ({srec['source_page']})")
+            parts.append(DISCLAIMER)
+            ent = (srec["entity_name"] or sid).strip().lower()
+            raw_ent = (srec["botanical_raw"] or "").strip().lower()
+            entity_k = " | ".join(dict.fromkeys(x for x in [ent, raw_ent] if x))
+            chunk_rows.append((
+                f"{PREFIX}saf_{sid}",
+                entity_k,
+                "aurvedha_safety_db",
+                f"Safety & Interactions: {srec['entity_name']} [{srec['severity']}]",
+                " | ".join(parts),
+                None,
+                now,
+            ))
+
+    # Add extraction / processing / QC / GAP / nutrition chunks
+    if table_exists(src, "extraction_processing_and_qc"):
+        for pr in src.execute("SELECT * FROM extraction_processing_and_qc ORDER BY proc_id"):
+            if pr["domain"] == "CROP_VARIETY_INDIA":
+                continue  # keep RAG focused on clinical/processing/QC/pharmacology
+            pid_r = pr["proc_id"]
+            chunk_rows.append((
+                f"{PREFIX}proc_{pid_r}",
+                f"{pr['item_name'].strip().lower()} | {pr['domain'].strip().lower()}",
+                "aurvedha_qc_db",
+                f"{pr['domain']}: {pr['item_name']}",
+                f"{pr['summary']} | Ref: {pr['reference_page']} | {DISCLAIMER}",
+                None,
+                now,
+            ))
+
+    # Add biogeographical zones chunks
+    if table_exists(src, "biogeographical_zones"):
+        for bz in src.execute("SELECT * FROM biogeographical_zones ORDER BY zone_id"):
+            chunk_rows.append((
+                f"{PREFIX}bio_{bz['zone_id']}",
+                f"{bz['zone_name'].strip().lower()} | biogeographical zone",
+                "aurvedha_biogeo_db",
+                f"India Biogeographical Zone: {bz['zone_name']}",
+                f"Known medicinal plants: {bz['known_plant_count']} | Representative species: {bz['representative_species']} | Source: {bz['source_dataset']} ({bz['source_page']})",
+                None,
+                now,
+            ))
 
     src.close()
 

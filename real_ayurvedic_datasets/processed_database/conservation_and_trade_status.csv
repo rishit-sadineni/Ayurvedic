@@ -1,0 +1,71 @@
+﻿record_id,plant_id,botanical_raw,family_raw,common_name,status_category,status_detail,source_dataset,source_page
+CT_0001,PLT_01479,Glycyrrhiza glabra,,Mulhathee,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #1 p. 13
+CT_0002,PLT_02344,Pimpinella anisum,,Anise fruit,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #2 p. 13
+CT_0003,PLT_03099,Thymus vulgaris,,Hasha,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #3 p. 13
+CT_0004,PLT_02193,Operculina turpethum,,Turbud,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #4 p. 13
+CT_0005,,Cuscuta epithmum,,Aftimum vilaiyti,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #5 p. 13
+CT_0006,,Smilax ornate,,Ushba,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #6 p. 13
+CT_0007,PLT_02854,Smilax china,,Chopchini,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #7 p. 13
+CT_0008,PLT_01847,Lavandula stoechas,,Vstukhudus,IMPORTED_INDIA,Main imported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 3 #8 p. 13
+CT_0009,PLT_00067,Acorus calamus Linn.,Araceae,Vacha,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #1 p. 14
+CT_0010,PLT_00292,Argemone mexicana Linn.,Papaveraceae,Datura.,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #2 p. 14
+CT_0011,,Adhatodo vasica,Acanthaceae,Vasa,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #3 p. 14
+CT_0012,,Aconitum species,Ranunclulaceae,-,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #4 p. 14
+CT_0013,PLT_00427,Berberis aristata,Berberidaceae,Daru haridra,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #5 p. 14
+CT_0014,PLT_00929,Curcuma amada Linn.,(Scitaminaceae,Amba haldi,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #6 p. 14
+CT_0015,PLT_00933,Curcuma longa Linn.,Scitaminaceae,Haldi,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #7 p. 14
+CT_0016,PLT_00931,Curcuma aromatica Salish,Scitaminaceae,Jangali haldi,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #8 p. 14
+CT_0017,,Cassia lanceolata Linn. (Forsk),Caceslpiniaceae,Thalispathri,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #9 p. 14
+CT_0018,PLT_02797,Cassia angustifolia,Leguminosae,Hindisana,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #10 p. 14
+CT_0019,PLT_00789,Colchicum luteum,Liliaceae,Hirantutiya,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #11 p. 14
+CT_0020,PLT_01541,Hedychium spicatum,Zingiberaceae,Sitruti,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #12 p. 14
+CT_0021,,Ipomaea hederacea Jacq.,Convolvulaceae,Kala dana,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #13 p. 14
+CT_0022,PLT_01700,Inula racemosa,Compositae,Rasan,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #14 p. 14
+CT_0023,PLT_01774,Juglans regia,Juglandaceae,Akhrot,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #15 p. 14
+CT_0024,PLT_01777,Juniperus communis,Cupressaceae,Aaraar,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #16 p. 14
+CT_0025,PLT_01779,Juniperus macropoda,Cupressaceae,Dhup,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #17 p. 14
+CT_0026,PLT_03254,Withania somnifera Dunal.,Solanaceae,Aswagandha,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #18 p. 14
+CT_0027,PLT_02113,Myrica nagi Thunb.,Myricaceae,Kaifal,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #19 p. 14
+CT_0028,PLT_02126,Nardostachys jatamansi DC.,Valerianaceae,Jadamanshi,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #20 p. 14
+CT_0029,PLT_02150,Nigella sativa Linn..,Ranunculaceae,Kalajeera,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #21 p. 14
+CT_0030,,Ptychotis ajowan DC.,Umbelliferae,Ajwain,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #22 p. 14
+CT_0031,PLT_02364,Piper longum Linn.,Piperaceae,Adamkath,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #23 p. 14
+CT_0032,PLT_02527,Punica granatum,Punicaceae,Dadima,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #24 p. 14
+CT_0033,PLT_02846,Podophyllum emodii,Berberidaceae,Papra,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #25 p. 14
+CT_0034,PLT_02650,Rubia cordifolia Linn..,Rubiaceae,Medhamahmeda,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #26 p. 14
+CT_0035,PLT_02557,Rauwolfia secrpantina,Apocynaceae,Chota chand,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #27 p. 14
+CT_0036,PLT_02727,Sapindus trifoliatus Linn.,Sapindaceae,Sonth (dried),EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #28 p. 14
+CT_0037,PLT_02992,Symplocos racemosa Roxb.,Styraceae,Majithlall,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #29 p. 14
+CT_0038,PLT_02976,Swertia chirata Ham.,Gentianaceae,Chiraita,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #30 p. 14
+CT_0039,PLT_03058,Terminalia chebula Retz.,(Combretaceae,Harda chota,EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #31 p. 14
+CT_0040,PLT_03293,Zingiber officinale Roseoe.,Gingiferaceae,Adrak (fresh),EXPORTED_INDIA,Main exported medicinal plant in India,meena_2009_plants_herbal_wealth.pdf,Table 4 #32 p. 14
+CT_0041,PLT_00059,Aconitum deinorrhizum,,,THREATENED_OR_ENDANGERED_INDIA,Almost extinct,meena_2009_plants_herbal_wealth.pdf,Table 5 #1 p. 15
+CT_0042,PLT_00060,Aconitum heterophyllum,,,THREATENED_OR_ENDANGERED_INDIA,Greatly threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #2 p. 15
+CT_0043,PLT_00237,Angelica glauca,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #3 p. 15
+CT_0044,,Arnebia benthemii,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #4 p. 15
+CT_0045,PLT_02818,Artemisia brevifolia,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #5 p. 15
+CT_0046,PLT_00330,Artemisia maritima,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #6 p. 15
+CT_0047,PLT_00379,Atropa acuminata,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #7 p. 15
+CT_0048,PLT_00427,Berberis aristata,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #8 p. 15
+CT_0049,PLT_00516,Bunium persicum,,,THREATENED_OR_ENDANGERED_INDIA,Greatly threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #9 p. 15
+CT_0050,,Colchicum Iuteum,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #10 p. 15
+CT_0051,PLT_00834,Corydalis govaniana,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #11 p. 15
+CT_0052,PLT_04132,Dactylorhiza hatagirea,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #12 p. 15
+CT_0053,PLT_01096,Dioscorea deltoidea,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #13 p. 15
+CT_0054,PLT_01207,Ephedra gerardiana,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #14 p. 15
+CT_0055,PLT_01349,Ferula jaeschkeana,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #15 p. 15
+CT_0056,,Gentiana kurroa,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #16 p. 15
+CT_0057,PLT_01541,Hedychium spicatum,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #17 p. 15
+CT_0058,,Jurinea dolomiaea,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #18 p. 15
+CT_0059,,Nardostacys jatamansi,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #19 p. 15
+CT_0060,PLT_01001,Orchis latifolia,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #20 p. 15
+CT_0061,PLT_02337,Picrorhiza kurroa,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #21 p. 15
+CT_0062,PLT_02846,Posophyllum emodi,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #22 p. 15
+CT_0063,PLT_02575,Rheum emodi,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #23 p. 15
+CT_0064,PLT_02976,Swertia chirata,,,THREATENED_OR_ENDANGERED_INDIA,Threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #24 p. 15
+CT_0065,PLT_03179,Valeriana wallichii,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #25 p. 15
+CT_0066,PLT_03279,Zanthoxylum alatum,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #26 p. 15
+CT_0067,PLT_02741,Savssurea costus,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #27 p. 15
+CT_0068,,Cinnamomumtamala,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #28 p. 15
+CT_0069,,Gloriosasuperba,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #29 p. 15
+CT_0070,PLT_02557,Rauwolfia serpentina,,,THREATENED_OR_ENDANGERED_INDIA,Likely to be threatened,meena_2009_plants_herbal_wealth.pdf,Table 5 #30 p. 15
