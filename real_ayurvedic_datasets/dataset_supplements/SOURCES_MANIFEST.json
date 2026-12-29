@@ -1,0 +1,95 @@
+{
+  "note": "Authoritative open-license (CC BY 4.0) supplementary datasets fetched to fill missing fields. Original dataset/ folder was NOT modified.",
+  "not_available_openly": [
+    {
+      "item": "Ayurvedic Management of Common Disease Conditions - Treatment Protocols & Costing Guidelines Vol. 1 (full 155-page PDF)",
+      "reason": "Only the 4-page excerpt is in dataset/; no open direct PDF URL found on ccras.nic.in (third-party copies sit behind Scribd/ResearchGate walls)."
+    },
+    {
+      "item": "Wikidata SPARQL API native Telugu script labels",
+      "reason": "query.wikidata.org returned HTTP 403 requiring a real user contact address in User-Agent; skipped rather than spoofing a fake email."
+    }
+  ],
+  "files": [
+    {
+      "filename": "amidha_herb.json",
+      "size_bytes": 263937,
+      "sha256": "93a7dd1f244b931e5dcf82a9fe37112d549370c05b6c0eefb2b1cd81ae8a4140",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://raw.githubusercontent.com/sciencewithsaucee-sudo/herb-database/main/herb.json",
+      "license": "CC BY 4.0",
+      "citation": "Varshney, S. (2025). Amidha Ayurveda Herb Database (GitHub main, 360 enriched herb entries). DOI: 10.5281/zenodo.17475352",
+      "role": "Rasa, Guna, Virya, Vipaka, Dosha (pacify/aggravate/tridosha), Karma/Prabhav raw actions, Sanskrit synonyms, part_used, main_indications, botanical names (resolves 35 previously unidentified dravyaguna herbs)."
+    },
+    {
+      "filename": "amidha_zenodo_v1.0.0.zip",
+      "size_bytes": 44328,
+      "sha256": "498e6879cae6be9ef36cd0bd641a807b0234c03cc58e75864e5ba582ba837232",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://zenodo.org/api/records/17475352/files/sciencewithsaucee-sudo/herb-database-v1.0.0.zip/content",
+      "license": "CC BY 4.0",
+      "citation": "Varshney, S. (2025). Amidha Ayurveda Herb Database v1.0.0 (704 entries). Zenodo. DOI: 10.5281/zenodo.17475352",
+      "role": "349 additional herb/formulation Dravyaguna entries not in the 360-entry GitHub file (flagged for botanical verification where missing botanical_name)."
+    },
+    {
+      "filename": "nighantu_pages.parquet",
+      "size_bytes": 2486935,
+      "sha256": "ddf02332686a6ff5aacc0890524bee27ee89028ecae32cff194abfed3981307d",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://huggingface.co/datasets/AgeAyurveda/nighantu/resolve/main/data/pages.parquet",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu Corpus (Hugging Face: AgeAyurveda/nighantu, 1,108 pages).",
+      "role": "128 herb monographs with transliterated Telugu names, 26 Karma & Dosha sections, 265 herb traditional uses, 143 formulation monographs (dosage, prep/storage, classical refs, uses, ~24 new formulations), and 43 classical practice/treatment pages."
+    },
+    {
+      "filename": "nighantu_qa.parquet",
+      "size_bytes": 26543,
+      "sha256": "468b4cf2a2dea1ab1feb9a190c99005e890e1d4e354121767b5bdd389b8ab623",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://huggingface.co/datasets/AgeAyurveda/nighantu/resolve/main/data/qa.parquet",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu QA (Hugging Face: AgeAyurveda/nighantu, 185 rows).",
+      "role": "51 AFI formulary dose Q&As + ingredient/safety/traditional-use Q&A provenance."
+    },
+    {
+      "filename": "hf_nighantu_composition.parquet",
+      "size_bytes": 40131,
+      "sha256": "15187ea4014e25fc43a9b95c0c86af3e806483dbfa11d2f4dec7d358b8c951f2",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://huggingface.co/datasets/AgeAyurveda/nighantu/resolve/main/data/composition.parquet",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu Composition v2 (Hugging Face: AgeAyurveda/nighantu, 2,158 rows).",
+      "role": "Official AFI formulary_dose (51 formulations) and decoction reduction ratios (reduced_to_amount/unit)."
+    },
+    {
+      "filename": "hf_nighantu_dravyaguna.parquet",
+      "size_bytes": 15002,
+      "sha256": "0e657e304c6d61759fb9da621b7ae8abfbd5f9b58bb05e6a098733ca3972c0c2",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://huggingface.co/datasets/AgeAyurveda/nighantu/resolve/main/data/dravyaguna.parquet",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu Dravyaguna (Hugging Face mirror, 245 rows).",
+      "role": "Cross-check mirror; original user dravyaguna.csv (246 rows) remains primary."
+    },
+    {
+      "filename": "hf_nighantu_taxonomy.parquet",
+      "size_bytes": 48239,
+      "sha256": "37d79cbd3720fffe63ec31896b9f1299b59d3822c667fb18e043609b18b254b0",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://huggingface.co/datasets/AgeAyurveda/nighantu/resolve/main/data/taxonomy.parquet",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu Taxonomy (Hugging Face mirror, 241 rows; identical to user taxonomy.parquet).",
+      "role": "Cross-check mirror; identical checksum to user dataset/taxonomy.parquet."
+    },
+    {
+      "filename": "nighantu_kg.jsonld",
+      "size_bytes": 587492,
+      "sha256": "3585d51eff54a197cea1bbba323f065c4954d3513d57c140daec5d57a98c219c",
+      "downloaded_utc": "2026-12-29T05:33:00Z",
+      "source_url": "https://nighantu.ageayurveda.com/knowledge-graph.jsonld",
+      "license": "CC BY 4.0",
+      "citation": "Age Ayurveda Nighantu Linked Data Knowledge Graph (1,193 JSON-LD nodes: 353 Plant + 838 ChemicalSubstance).",
+      "role": "Supplementary plant taxonomy/order/family/sameAs cross-references."
+    }
+  ]
+}
