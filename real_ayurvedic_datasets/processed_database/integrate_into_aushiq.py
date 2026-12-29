@@ -10,9 +10,12 @@ Populates ONLY the existing RAG tables in rust_backend.sqlite:
 Preserves 100% of existing conversations, messages, saved_reports, user_profiles,
 existing 'ext_*' RAG chunks, and medicinal_plant_dataset/species_catalog.csv.
 
-Usage:
-  python integrate_into_aushiq.py             # apply integration
-  python integrate_into_aushiq.py --rollback  # remove ONLY aurvedha_db_* rows
+Usage (from the cloned repo root, works on Windows/Mac/Linux):
+  python real_ayurvedic_datasets/processed_database/integrate_into_aushiq.py
+  python real_ayurvedic_datasets/processed_database/integrate_into_aushiq.py --rollback
+
+Optional overrides:
+  python integrate_into_aushiq.py --source-db PATH --target-db PATH --species-csv PATH
 """
 
 from __future__ import annotations
@@ -29,17 +32,60 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SRC_DB = Path(r"c:\Users\Admin\OneDrive\Desktop\aurvedha_knowledge_db\medicinal_plant_database.sqlite")
-DST_DB = Path(r"c:\Users\Admin\OneDrive\Desktop\Ayurvedic-unified\data\rust_backend.sqlite")
-SPECIES_391_CSV = Path(r"c:\Users\Admin\OneDrive\Desktop\Ayurvedic-unified\medicinal_plant_dataset\species_catalog.csv")
+SCRIPT_DIR = Path(__file__).resolve().parent
 PREFIX = "aurvedha_db_"
 DISCLAIMER = "Traditional/historical Ayurvedic data; NOT a scientifically proven cure or medical prescription."
 
 
-def load_391_set() -> set[str]:
-    if not SPECIES_391_CSV.exists():
+def detect_paths() -> tuple[Path, Path, Path]:
+    src_db = SCRIPT_DIR / "medicinal_plant_database.sqlite"
+    candidates = [SCRIPT_DIR.parent.parent, Path.cwd()]
+    repo_root = next((c for c in candidates if (c / "rust-backend").is_dir()), SCRIPT_DIR.parent.parent)
+    dst_db = repo_root / "data" / "rust_backend.sqlite"
+    species_csv = repo_root / "medicinal_plant_dataset" / "species_catalog.csv"
+    return src_db, dst_db, species_csv
+
+
+def ensure_rag_schema(conn: sqlite3.Connection) -> None:
+    """Match rust-backend/src/db/mod.rs schema exactly so this works on a brand-new clone."""
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS botanical_rag_profiles (
+            scientific_name_key TEXT PRIMARY KEY,
+            common_name TEXT NOT NULL DEFAULT '',
+            profile_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS rag_knowledge_chunks (
+            chunk_id TEXT PRIMARY KEY,
+            entity_key TEXT NOT NULL,
+            source_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            source_url TEXT,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_rag_chunks_entity ON rag_knowledge_chunks (entity_key);
+        """
+    )
+
+
+def table_exists(conn: sqlite3.Connection, name: str) -> bool:
+    return (
+        conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+        is not None
+    )
+
+
+def load_391_set(species_csv: Path) -> set[str]:
+    if not species_csv.exists():
         return set()
-    with open(SPECIES_391_CSV, "r", encoding="utf-8-sig", newline="") as f:
+    with open(species_csv, "r", encoding="utf-8-sig", newline="") as f:
         return {
             (r.get("scientific_name") or r.get("Scientific_Name") or "").strip().lower()
             for r in csv.DictReader(f)
@@ -71,12 +117,25 @@ def ascii_fold(s: str | None) -> str:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser()
+    def_src, def_dst, def_csv = detect_paths()
+    parser = argparse.ArgumentParser(description="Integrate AURVEDHA SQLite knowledge DB into AUSHIQ rust_backend.sqlite")
+    parser.add_argument("--source-db", type=Path, default=def_src, help=f"Path to medicinal_plant_database.sqlite (default: {def_src})")
+    parser.add_argument("--target-db", type=Path, default=def_dst, help=f"Path to rust_backend.sqlite (default: {def_dst})")
+    parser.add_argument("--species-csv", type=Path, default=def_csv, help=f"Path to 391-species catalog CSV (default: {def_csv})")
     parser.add_argument("--rollback", action="store_true", help="Remove only aurvedha_db_* imported rows")
     args = parser.parse_args()
 
-    dst = sqlite3.connect(str(DST_DB))
+    src_db: Path = args.source_db.resolve()
+    dst_db: Path = args.target_db.resolve()
+    species_csv: Path = args.species_csv.resolve()
+
+    if not args.rollback and not src_db.exists():
+        raise SystemExit(f"[ERROR] Source DB not found: {src_db}")
+
+    dst_db.parent.mkdir(parents=True, exist_ok=True)
+    dst = sqlite3.connect(str(dst_db))
     dst.execute("PRAGMA foreign_keys = ON;")
+    ensure_rag_schema(dst)
 
     if args.rollback:
         c1 = dst.execute("DELETE FROM rag_knowledge_chunks WHERE chunk_id LIKE ?", (f"{PREFIX}%",)).rowcount
@@ -84,15 +143,17 @@ def main() -> None:
             "DELETE FROM botanical_rag_profiles WHERE profile_json LIKE '%\"aurvedha_knowledge_db\"%'"
         ).rowcount
         dst.commit()
-        print(f"[ROLLBACK] Removed {c1} rag_knowledge_chunks and {c2} botanical_rag_profiles.")
+        print(f"[ROLLBACK] Removed {c1} rag_knowledge_chunks and {c2} botanical_rag_profiles from {dst_db}.")
         dst.close()
         return
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    in_391 = load_391_set()
-    print(f"[INTEGRATE] Loaded {len(in_391)} BioCLIP 391-species names (untouched).")
+    in_391 = load_391_set(species_csv)
+    print(f"[INTEGRATE] Source DB : {src_db}")
+    print(f"[INTEGRATE] Target DB : {dst_db}")
+    print(f"[INTEGRATE] Loaded {len(in_391)} BioCLIP 391-species names from {species_csv} (untouched).")
 
-    src = sqlite3.connect(f"file:{SRC_DB}?mode=ro", uri=True)
+    src = sqlite3.connect(f"file:{src_db}?mode=ro", uri=True)
     src.row_factory = sqlite3.Row
 
     # Pre-load relational maps keyed by plant_id
@@ -403,8 +464,8 @@ def main() -> None:
 
     tot_prof = dst.execute("SELECT COUNT(*) FROM botanical_rag_profiles").fetchone()[0]
     tot_chunks = dst.execute("SELECT COUNT(*) FROM rag_knowledge_chunks").fetchone()[0]
-    conv_cnt = dst.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
-    msg_cnt = dst.execute("SELECT COUNT(*) FROM conversation_messages").fetchone()[0]
+    conv_cnt = dst.execute("SELECT COUNT(*) FROM conversations").fetchone()[0] if table_exists(dst, "conversations") else 0
+    msg_cnt = dst.execute("SELECT COUNT(*) FROM conversation_messages").fetchone()[0] if table_exists(dst, "conversation_messages") else 0
     ext_cnt = dst.execute("SELECT COUNT(*) FROM rag_knowledge_chunks WHERE chunk_id NOT LIKE ?", (f"{PREFIX}%",)).fetchone()[0]
     fk_err = dst.execute("PRAGMA foreign_key_check;").fetchall()
     integ = dst.execute("PRAGMA integrity_check;").fetchone()

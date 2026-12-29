@@ -28,6 +28,20 @@ Standardized, deduplicated, provenance-tracked Ayurvedic medicinal plant knowled
 - **Amidha Ayurveda Herb Database** — Varshney, S. (2025), DOI [`10.5281/zenodo.17475352`](https://doi.org/10.5281/zenodo.17475352) (`amidha_herb.json`, `amidha_zenodo_v1.0.0.zip`)
 - **Age Ayurveda Nighantu Corpus** — Hugging Face [`AgeAyurveda/nighantu`](https://huggingface.co/datasets/AgeAyurveda/nighantu) (`nighantu_pages.parquet`, `nighantu_qa.parquet`, `hf_nighantu_composition.parquet`, `nighantu_kg.jsonld`)
 
+## Quick Start — Integrate Into AUSHIQ Backend (1 Command)
+
+Because `data/rust_backend.sqlite` is git-ignored, run this once after cloning branch `real-ayurvedic-datasets` (works on Windows/Mac/Linux, creates RAG tables if missing, zero edits to `species_catalog.csv`):
+
+```bash
+python real_ayurvedic_datasets/processed_database/integrate_into_aushiq.py
+```
+
+To undo only the imported rows later:
+
+```bash
+python real_ayurvedic_datasets/processed_database/integrate_into_aushiq.py --rollback
+```
+
 ## Quick Start (Python Backend Helpers)
 
 ```python
