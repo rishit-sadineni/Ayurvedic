@@ -1,0 +1,1632 @@
+{
+    "schema_version":  "1.0.0",
+    "contract_name":  "aurvedha_symptom_to_ayurvedic_indication_handoff",
+    "owner":  "Rishita (Symptom Classification \u0026 Symptom Knowledge Mapping)",
+    "consumer":  "Pranithi (Ayurvedic Knowledge Engine, Formulations, Dosage \u0026 Safety Engine)",
+    "scope_boundary":  "Contains symptom-to-documented-Ayurvedic-concept associations only. Intentionally excludes formulations, dosages, prescriptions, and adverse-effect predictions.",
+    "record_count":  60,
+    "mapped_count":  59,
+    "unmapped_count":  1,
+    "disclaimer":  "Traditional Ayurvedic symptom associations are strictly separated from patient-reported symptoms and modern medical diagnoses. Pending BAMS practitioner review.",
+    "mappings":  [
+                     {
+                         "symptom_id":  "SYM_STD_ABDOMINAL_PAIN",
+                         "canonical_name":  "Abdominal Pain",
+                         "category":  "Gastroenterology",
+                         "en_term":  "abdominal pain",
+                         "te_term":  "కడుపు నొప్పి",
+                         "hi_term":  "पेट दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "उदरशूल",
+                                                           "iast_term":  "Udarashula",
+                                                           "english_concept":  "Abdominal pain / colicky pain in abdomen",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (68 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_ACNE_PIMPLES",
+                         "canonical_name":  "Acne / Pimples",
+                         "category":  "Dermatology",
+                         "en_term":  "acne",
+                         "te_term":  "మొటిమలు",
+                         "hi_term":  "मुँहासे",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मुखदूषिका",
+                                                           "iast_term":  "Mukhadushika (Yuvana Pidaka)",
+                                                           "english_concept":  "Facial eruptions / acne-like pustules",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_ACNE); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_ANXIETY_PANIC",
+                         "canonical_name":  "Anxiety / Panic",
+                         "category":  "Mental Health",
+                         "en_term":  "anxiety",
+                         "te_term":  "ఆందోళన",
+                         "hi_term":  "चिंता",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "चित्तोद्वेग",
+                                                           "iast_term":  "Chittodvega",
+                                                           "english_concept":  "Mental agitation / anxiety state",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Rajas"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (64 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BACK_PAIN",
+                         "canonical_name":  "Back Pain",
+                         "category":  "Orthopedics",
+                         "en_term":  "back pain",
+                         "te_term":  "నడుము నొప్పి",
+                         "hi_term":  "पीठ दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कटिशूल",
+                                                           "iast_term":  "Katishula",
+                                                           "english_concept":  "Low back / lumbar pain",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BALANCE_LOSS",
+                         "canonical_name":  "Balance / Coordination Loss",
+                         "category":  "Neurology",
+                         "en_term":  "loss of balance",
+                         "te_term":  "సమతుల్యత లోపం",
+                         "hi_term":  "संतुलन बिगड़ना",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "भ्रम",
+                                                           "iast_term":  "Bhrama",
+                                                           "english_concept":  "Giddiness / instability of posture (contextual)",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (35 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BLISTERS",
+                         "canonical_name":  "Blisters / Vesicles",
+                         "category":  "Dermatology",
+                         "en_term":  "blisters",
+                         "te_term":  "బొబ్బలు",
+                         "hi_term":  "छाले",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "विस्फोट",
+                                                           "iast_term":  "Visphota",
+                                                           "english_concept":  "Vesicular / blister-like skin eruptions",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_HERPES, COND_IMPETIGO_BACTERIAL); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BLOOD_IN_SPUTUM",
+                         "canonical_name":  "Blood in Sputum",
+                         "category":  "Pulmonology",
+                         "en_term":  "blood in sputum",
+                         "te_term":  "దగ్గులో రక్తం",
+                         "hi_term":  "खांसी में खून",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "रक्तष्ठीवन",
+                                                           "iast_term":  "Raktashthivana",
+                                                           "english_concept":  "Spitting/coughing up of blood",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BLOOD_IN_STOOL",
+                         "canonical_name":  "Blood in Stool / Rectal Pain",
+                         "category":  "Gastroenterology",
+                         "en_term":  "blood in stool",
+                         "te_term":  "మలంలో రక్తం",
+                         "hi_term":  "मल में खून",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "रक्तातिसार / अर्श",
+                                                           "iast_term":  "Raktatisara / Arsha",
+                                                           "english_concept":  "Bleeding with stool / hemorrhoidal presentation",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (4 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BLOOD_IN_URINE",
+                         "canonical_name":  "Blood in Urine",
+                         "category":  "Urology",
+                         "en_term":  "blood in urine",
+                         "te_term":  "మూత్రంలో రక్తం",
+                         "hi_term":  "पेशाब में खून",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "रक्तमूत्र",
+                                                           "iast_term":  "Raktamutra",
+                                                           "english_concept":  "Presence of blood in urine",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (1 record); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BLURRED_VISION",
+                         "canonical_name":  "Blurred / Vision Changes",
+                         "category":  "Ophthalmology",
+                         "en_term":  "blurred vision",
+                         "te_term":  "మసక దృష్టి",
+                         "hi_term":  "धुंधली दृष्टि",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "तिमिर / दृष्टिमान्द्य",
+                                                           "iast_term":  "Timira / Drishtimandya",
+                                                           "english_concept":  "Visual disturbance / blurred vision",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (131 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_BURNING_SENSATION",
+                         "canonical_name":  "Burning Sensation",
+                         "category":  "Dermatology",
+                         "en_term":  "burning sensation",
+                         "te_term":  "మంట",
+                         "hi_term":  "जलन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "दाह",
+                                                           "iast_term":  "Daha",
+                                                           "english_concept":  "Burning sensation",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_CHEST_PAIN",
+                         "canonical_name":  "Chest Pain",
+                         "category":  "Cardiology",
+                         "en_term":  "chest pain",
+                         "te_term":  "ఛాతీ నొప్పి",
+                         "hi_term":  "सीने में दर्द",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "हृच्छूल / उरःशूल",
+                                                           "iast_term":  "Hrichchhula / Urahshula",
+                                                           "english_concept":  "Pain in cardiac/chest region",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (186 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_CHILLS",
+                         "canonical_name":  "Chills",
+                         "category":  "Infectious Disease / General Medicine",
+                         "en_term":  "chills",
+                         "te_term":  "చలి",
+                         "hi_term":  "ठंड लगना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "शीतवेपथु",
+                                                           "iast_term":  "Shitavepathu (Shita)",
+                                                           "english_concept":  "Shivering / chills associated with coldness",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (42 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_CONSTIPATION",
+                         "canonical_name":  "Constipation",
+                         "category":  "Gastroenterology",
+                         "en_term":  "constipation",
+                         "te_term":  "మలబద్ధకం",
+                         "hi_term":  "कब्ज",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "विबन्ध",
+                                                           "iast_term":  "Vibandha",
+                                                           "english_concept":  "Constipation / obstructed bowel movement",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (12 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_COUGH",
+                         "canonical_name":  "Cough",
+                         "category":  "Pulmonology",
+                         "en_term":  "cough",
+                         "te_term":  "దగ్గు",
+                         "hi_term":  "खांसी",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कास",
+                                                           "iast_term":  "Kasa",
+                                                           "english_concept":  "Cough",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (162 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_DEPRESSION_MOOD",
+                         "canonical_name":  "Depression / Mood Change",
+                         "category":  "Mental Health",
+                         "en_term":  "depression",
+                         "te_term":  "కుంగుబాటు",
+                         "hi_term":  "अवसाद",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अवसाद / विषाद",
+                                                           "iast_term":  "Avasada / Vishada",
+                                                           "english_concept":  "Mental dejection / low mood state",
+                                                           "dosha_associations":  [
+                                                                                      "Tamas",
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (24 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_DIARRHEA",
+                         "canonical_name":  "Diarrhea",
+                         "category":  "Gastroenterology",
+                         "en_term":  "diarrhea",
+                         "te_term":  "విరేచనాలు",
+                         "hi_term":  "दस्त",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अतिसार",
+                                                           "iast_term":  "Atisara",
+                                                           "english_concept":  "Frequent passage of loose/watery stools",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_DIZZINESS",
+                         "canonical_name":  "Dizziness",
+                         "category":  "Neurology",
+                         "en_term":  "dizziness",
+                         "te_term":  "తలతిరుగుడు",
+                         "hi_term":  "चक्कर आना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "भ्रम",
+                                                           "iast_term":  "Bhrama",
+                                                           "english_concept":  "Giddiness / vertigo / spinning sensation",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Rajas"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (163 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_EAR_PAIN",
+                         "canonical_name":  "Ear Pain / Hearing Loss",
+                         "category":  "ENT",
+                         "en_term":  "ear pain",
+                         "te_term":  "చెవి నొప్పి",
+                         "hi_term":  "कान दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कर्णशूल",
+                                                           "iast_term":  "Karnashula",
+                                                           "english_concept":  "Earache / pain in the ear",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_FAINTING",
+                         "canonical_name":  "Fainting / Syncope",
+                         "category":  "Emergency Medicine",
+                         "en_term":  "fainting",
+                         "te_term":  "స్పృహ తప్పడం",
+                         "hi_term":  "बेहोशी",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मूर्च्छा",
+                                                           "iast_term":  "Murchha",
+                                                           "english_concept":  "Transient loss of consciousness / syncope",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Vata",
+                                                                                      "Tamas"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_FATIGUE",
+                         "canonical_name":  "Fatigue / Weakness",
+                         "category":  "Infectious Disease / General Medicine",
+                         "en_term":  "fatigue",
+                         "te_term":  "నీరసం",
+                         "hi_term":  "थकान",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "क्लम / दौर्बल्य",
+                                                           "iast_term":  "Klama / Daurbalya",
+                                                           "english_concept":  "Fatigue without exertion / general debility",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (419 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_FEVER",
+                         "canonical_name":  "Fever",
+                         "category":  "Infectious Disease / General Medicine",
+                         "en_term":  "fever",
+                         "te_term":  "జ్వరం",
+                         "hi_term":  "बुखार",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "ज्वर",
+                                                           "iast_term":  "Jvara",
+                                                           "english_concept":  "Febrile condition / elevated bodily heat",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (232 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_FREQUENT_URINATION",
+                         "canonical_name":  "Frequent Urination",
+                         "category":  "Urology",
+                         "en_term":  "frequent urination",
+                         "te_term":  "తరచుగా మూత్రవిసర్జన",
+                         "hi_term":  "बार-बार पेशाब",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "बहुमूत्रता",
+                                                           "iast_term":  "Bahumutrata",
+                                                           "english_concept":  "Excessive or frequent urination",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (5 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_HAIR_LOSS",
+                         "canonical_name":  "Hair Fall / Hair Loss",
+                         "category":  "Dermatology",
+                         "en_term":  "hair loss",
+                         "te_term":  "జుట్టు రాలడం",
+                         "hi_term":  "बाल झड़ना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "खालित्य",
+                                                           "iast_term":  "Khalitya",
+                                                           "english_concept":  "Falling of scalp hair / alopecia",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "curated multilingual symptom terminology aligned with Ayurveda hair/scalp concepts",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_HEADACHE",
+                         "canonical_name":  "Headache",
+                         "category":  "Neurology",
+                         "en_term":  "headache",
+                         "te_term":  "తలనొప్పి",
+                         "hi_term":  "सिरदर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "शिरःशूल",
+                                                           "iast_term":  "Shirahshula",
+                                                           "english_concept":  "Headache / pain in the head",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (161 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_HEARTBURN",
+                         "canonical_name":  "Heartburn / Acid Reflux",
+                         "category":  "Gastroenterology",
+                         "en_term":  "heartburn",
+                         "te_term":  "ఎసిడిటీ",
+                         "hi_term":  "एसिडिटी",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अम्लपित्त",
+                                                           "iast_term":  "Amlapitta",
+                                                           "english_concept":  "Hyperacidity / sour regurgitation / heartburn",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (109 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_HIVES_WHEALS",
+                         "canonical_name":  "Hives / Wheals",
+                         "category":  "Dermatology",
+                         "en_term":  "hives",
+                         "te_term":  "దద్దుర్లు",
+                         "hi_term":  "पित्ती",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "शीतपित्त",
+                                                           "iast_term":  "Shitapitta",
+                                                           "english_concept":  "Urticaria-like raised itchy wheals",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_URTICARIA); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_INDIGESTION",
+                         "canonical_name":  "Indigestion / Bloating",
+                         "category":  "Gastroenterology",
+                         "en_term":  "indigestion",
+                         "te_term":  "అజీర్ణం",
+                         "hi_term":  "अपच",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अजीर्ण / आध्मान",
+                                                           "iast_term":  "Ajirna / Adhmana",
+                                                           "english_concept":  "Indigestion / abdominal distension with gas",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "curated multilingual symptom terminology aligned with Ayurveda GI concepts",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_INSECT_BITE",
+                         "canonical_name":  "Insect Bite / Sting",
+                         "category":  "Dermatology",
+                         "en_term":  "insect bite",
+                         "te_term":  "కీటక కాటు",
+                         "hi_term":  "कीड़े का काटना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कीटदंश",
+                                                           "iast_term":  "Kitadamsha",
+                                                           "english_concept":  "Insect bite / sting reaction",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_INSECT_BITE); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_INSOMNIA",
+                         "canonical_name":  "Insomnia / Sleep Trouble",
+                         "category":  "Mental Health",
+                         "en_term":  "insomnia",
+                         "te_term":  "నిద్రలేమి",
+                         "hi_term":  "अनिद्रा",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अनिद्रा",
+                                                           "iast_term":  "Anidra (Nidranasha)",
+                                                           "english_concept":  "Loss of sleep / insomnia",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (31 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_ITCHING",
+                         "canonical_name":  "Itching (Pruritus)",
+                         "category":  "Dermatology",
+                         "en_term":  "itching",
+                         "te_term":  "దురద",
+                         "hi_term":  "खुजली",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कण्डू",
+                                                           "iast_term":  "Kandu",
+                                                           "english_concept":  "Itching / pruritus",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (176 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_JOINT_PAIN",
+                         "canonical_name":  "Joint Pain",
+                         "category":  "Rheumatology",
+                         "en_term":  "joint pain",
+                         "te_term":  "కీళ్ల నొప్పులు",
+                         "hi_term":  "जोड़ों का दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "सन्धिशूल",
+                                                           "iast_term":  "Sandhishula",
+                                                           "english_concept":  "Pain in joints",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (24 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_JOINT_SWELLING",
+                         "canonical_name":  "Joint Swelling",
+                         "category":  "Rheumatology",
+                         "en_term":  "joint swelling",
+                         "te_term":  "కీళ్ల వాపు",
+                         "hi_term":  "जोड़ों में सूजन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "सन्धिशोथ",
+                                                           "iast_term":  "Sandhishotha",
+                                                           "english_concept":  "Inflammation/swelling of joints",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (163 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_LEG_SWELLING",
+                         "canonical_name":  "Leg Swelling / Varicose Veins",
+                         "category":  "Cardiology",
+                         "en_term":  "leg swelling",
+                         "te_term":  "కాళ్ళ వాపు",
+                         "hi_term":  "पैरों में सूजन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "पादशोथ / सिराग्रन्थि",
+                                                           "iast_term":  "Padashotha / Siragranthi",
+                                                           "english_concept":  "Lower limb swelling / dilated tortuous veins",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_LOSS_OF_APPETITE",
+                         "canonical_name":  "Loss of Appetite",
+                         "category":  "Gastroenterology",
+                         "en_term":  "loss of appetite",
+                         "te_term":  "ఆకలి లేకపోవడం",
+                         "hi_term":  "भूख न लगना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अरुचि",
+                                                           "iast_term":  "Aruchi",
+                                                           "english_concept":  "Anorexia / loss of taste or appetite",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (9 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_LUMP_MASS",
+                         "canonical_name":  "Lump / Mass",
+                         "category":  "Oncology",
+                         "en_term":  "lump",
+                         "te_term":  "గడ్డ",
+                         "hi_term":  "गांठ",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "ग्रन्थि",
+                                                           "iast_term":  "Granthi",
+                                                           "english_concept":  "Localized nodular swelling / lump",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (60 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_MUSCLE_PAIN",
+                         "canonical_name":  "Muscle Weakness / Pain",
+                         "category":  "Rheumatology",
+                         "en_term":  "muscle pain",
+                         "te_term":  "కండరాల నొప్పి",
+                         "hi_term":  "बदन दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "अङ्गमर्द",
+                                                           "iast_term":  "Angamarda",
+                                                           "english_concept":  "Generalized body ache / muscular soreness",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (17 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_NAUSEA",
+                         "canonical_name":  "Nausea",
+                         "category":  "Gastroenterology",
+                         "en_term":  "nausea",
+                         "te_term":  "వికారం",
+                         "hi_term":  "जी मिचलाना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "हृल्लास",
+                                                           "iast_term":  "Hrillasa",
+                                                           "english_concept":  "Nausea / urge to vomit",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (209 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_NECK_PAIN",
+                         "canonical_name":  "Neck Pain",
+                         "category":  "Orthopedics",
+                         "en_term":  "neck pain",
+                         "te_term":  "మెడ నొప్పి",
+                         "hi_term":  "गर्दन दर्द",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मन्यास्तम्भ",
+                                                           "iast_term":  "Manyastambha",
+                                                           "english_concept":  "Stiffness/pain of neck region",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (10 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_NUMBNESS_TINGLING",
+                         "canonical_name":  "Numbness / Tingling",
+                         "category":  "Neurology",
+                         "en_term":  "numbness",
+                         "te_term":  "తిమ్మిర్లు",
+                         "hi_term":  "सुन्नपन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "सुप्ति / चिमिचिमायन",
+                                                           "iast_term":  "Supti / Chimichimayana",
+                                                           "english_concept":  "Numbness / tingling (pins and needles)",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (151 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_ORAL_ULCER",
+                         "canonical_name":  "Oral / Mouth Ulcer",
+                         "category":  "ENT",
+                         "en_term":  "mouth ulcer",
+                         "te_term":  "నోటి పుండ్లు",
+                         "hi_term":  "मुंह के छाले",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मुखपाक",
+                                                           "iast_term":  "Mukhapaka",
+                                                           "english_concept":  "Inflammation/ulceration of oral cavity",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "curated multilingual symptom terminology aligned with Ayurveda ENT concepts",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_PAINFUL_URINATION",
+                         "canonical_name":  "Painful Urination",
+                         "category":  "Urology",
+                         "en_term":  "painful urination",
+                         "te_term":  "మూత్రం మంట",
+                         "hi_term":  "पेशाब में जलन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मूत्रकृच्छ्र",
+                                                           "iast_term":  "Mutrakricchra",
+                                                           "english_concept":  "Painful or difficult urination",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (3 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_PALPITATIONS",
+                         "canonical_name":  "Palpitations",
+                         "category":  "Cardiology",
+                         "en_term":  "palpitations",
+                         "te_term":  "గుండె దడ",
+                         "hi_term":  "दिल की धड़कन तेज",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "हृद्द्रवत्व",
+                                                           "iast_term":  "Hriddravatva",
+                                                           "english_concept":  "Palpitations / rapid cardiac fluttering",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (12 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_PUS_OOZING",
+                         "canonical_name":  "Pus / Oozing Lesion",
+                         "category":  "Dermatology",
+                         "en_term":  "pus",
+                         "te_term":  "చీము",
+                         "hi_term":  "मवाद",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "पूयस्राव",
+                                                           "iast_term":  "Puyasrava",
+                                                           "english_concept":  "Purulent discharge / pus oozing from lesion",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (42 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_RADIATION_ARM_JAW",
+                         "canonical_name":  "Radiation to Arm or Jaw",
+                         "category":  "Emergency Medicine",
+                         "en_term":  "pain radiating to arm or jaw",
+                         "te_term":  "చేతికి లేదా దవడకు వ్యాపించే నొప్పి",
+                         "hi_term":  "बांह या जबड़े में फैलता दर्द",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+
+                                                   ],
+                         "mapping_status":  "unmapped_no_verified_single_concept",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (40 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_REDNESS",
+                         "canonical_name":  "Skin Redness (Erythema)",
+                         "category":  "Dermatology",
+                         "en_term":  "redness",
+                         "te_term":  "ఎరుపు రంగు",
+                         "hi_term":  "लालिमा",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "रक्तता / वैवर्ण्य",
+                                                           "iast_term":  "Raktata / Vaivarnya",
+                                                           "english_concept":  "Redness / skin discoloration associated with inflammation",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_RUNNY_NOSE",
+                         "canonical_name":  "Runny or Stuffy Nose",
+                         "category":  "ENT",
+                         "en_term":  "runny nose",
+                         "te_term":  "జలుబు",
+                         "hi_term":  "जुकाम",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "प्रतिश्याय",
+                                                           "iast_term":  "Pratishyaya",
+                                                           "english_concept":  "Coryza / nasal discharge / rhinitis",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (19 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SCALY_PATCHES",
+                         "canonical_name":  "Scaly / Flaky Patches",
+                         "category":  "Dermatology",
+                         "en_term":  "scaly patches",
+                         "te_term":  "పొలుసులుగా ఉండే మచ్చలు",
+                         "hi_term":  "पपड़ीदार त्वचा",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "मण्डल / किटिभ",
+                                                           "iast_term":  "Mandala / Kitibha",
+                                                           "english_concept":  "Rough, scaly skin patch concept (classical Kushtha terminology)",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_PSORIASIS, COND_FUNGAL_TINEA); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SHORTNESS_OF_BREATH",
+                         "canonical_name":  "Shortness of Breath",
+                         "category":  "Pulmonology",
+                         "en_term":  "shortness of breath",
+                         "te_term":  "శ్వాస తీసుకోవడంలో ఇబ్బంది",
+                         "hi_term":  "सांस लेने में तकलीफ",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "श्वास",
+                                                           "iast_term":  "Shvasa",
+                                                           "english_concept":  "Dyspnea / labored breathing",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (260 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SKIN_DISCOLORATION",
+                         "canonical_name":  "Skin Discoloration / White Patches",
+                         "category":  "Dermatology",
+                         "en_term":  "skin discoloration",
+                         "te_term":  "తెల్ల మచ్చలు",
+                         "hi_term":  "सफेद दाग",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "श्वित्र / वैवर्ण्य",
+                                                           "iast_term":  "Shvitra / Vaivarnya",
+                                                           "english_concept":  "Depigmented/white skin patches / discoloration",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv (COND_VITILIGO); curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SKIN_PEELING_DRYNESS",
+                         "canonical_name":  "Skin Peeling / Dryness",
+                         "category":  "Dermatology",
+                         "en_term":  "dry skin",
+                         "te_term":  "పొడి చర్మం",
+                         "hi_term":  "रूखी त्वचा",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "रौक्ष्य / त्वचास्फुटन",
+                                                           "iast_term":  "Raukshya / Tvachasphutana",
+                                                           "english_concept":  "Roughness/dryness and cracking of skin",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (73 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SKIN_RASH",
+                         "canonical_name":  "Skin Rash",
+                         "category":  "Dermatology",
+                         "en_term":  "skin rash",
+                         "te_term":  "చర్మంపై దద్దుర్లు",
+                         "hi_term":  "त्वचा पर दाने",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कुष्ठ / पिडका",
+                                                           "iast_term":  "Kushtha / Pidaka",
+                                                           "english_concept":  "Broad classical category for skin eruptions/rashes",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (194 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SNEEZING",
+                         "canonical_name":  "Sneezing",
+                         "category":  "ENT",
+                         "en_term":  "sneezing",
+                         "te_term":  "తుమ్ములు",
+                         "hi_term":  "छींक आना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "क्षवथु",
+                                                           "iast_term":  "Kshavathu",
+                                                           "english_concept":  "Sneezing",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "curated multilingual symptom terminology aligned with Ayurveda ENT concepts",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SORE_THROAT",
+                         "canonical_name":  "Sore Throat",
+                         "category":  "ENT",
+                         "en_term":  "sore throat",
+                         "te_term":  "గొంతు నొప్పి",
+                         "hi_term":  "गले में खराश",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कण्ठशूल / गलग्रह",
+                                                           "iast_term":  "Kanthashula / Galagraha",
+                                                           "english_concept":  "Throat pain / irritation / discomfort",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (6 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SWEATING",
+                         "canonical_name":  "Sweating",
+                         "category":  "Infectious Disease / General Medicine",
+                         "en_term":  "sweating",
+                         "te_term":  "చెమటలు",
+                         "hi_term":  "पसीना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "स्वेदाधिक्य",
+                                                           "iast_term":  "Svedadhikya",
+                                                           "english_concept":  "Excessive sweating / diaphoresis",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022)",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (132 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_SWELLING",
+                         "canonical_name":  "Swelling (Localized)",
+                         "category":  "Dermatology",
+                         "en_term":  "swelling",
+                         "te_term":  "వాపు",
+                         "hi_term":  "सूजन",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "शोथ",
+                                                           "iast_term":  "Shotha",
+                                                           "english_concept":  "Swelling / inflammatory edema",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Vata",
+                                                                                      "Pitta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "skin_condition_dataset/condition_catalog.csv; curated EN/TE/HI terminology",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_VOMITING",
+                         "canonical_name":  "Vomiting",
+                         "category":  "Gastroenterology",
+                         "en_term":  "vomiting",
+                         "te_term":  "వాంతులు",
+                         "hi_term":  "उल्टी",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "छर्दि",
+                                                           "iast_term":  "Chhardi",
+                                                           "english_concept":  "Vomiting / emesis",
+                                                           "dosha_associations":  [
+                                                                                      "Kapha",
+                                                                                      "Pitta",
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (102 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_WEIGHT_LOSS",
+                         "canonical_name":  "Weight Loss (Unintentional)",
+                         "category":  "Endocrinology",
+                         "en_term":  "weight loss",
+                         "te_term":  "బరువు తగ్గడం",
+                         "hi_term":  "वजन कम होना",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कार्श्य",
+                                                           "iast_term":  "Karshya",
+                                                           "english_concept":  "Emaciation / unintentional weight reduction",
+                                                           "dosha_associations":  [
+                                                                                      "Vata"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (26 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_WOUND_SORE",
+                         "canonical_name":  "Wound / Cut / Open Sore",
+                         "category":  "Dermatology",
+                         "en_term":  "wound",
+                         "te_term":  "గాయం",
+                         "hi_term":  "घाव",
+                         "is_red_flag_indicator":  false,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "व्रण",
+                                                           "iast_term":  "Vrana",
+                                                           "english_concept":  "Wound / ulcer / tissue discontinuity",
+                                                           "dosha_associations":  [
+                                                                                      "Vata",
+                                                                                      "Pitta",
+                                                                                      "Kapha"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "curated multilingual symptom terminology aligned with Ayurveda wound concepts",
+                         "verification_status":  "curated_dermatology_pending_md_and_linguist_review"
+                     },
+                     {
+                         "symptom_id":  "SYM_STD_YELLOW_SKIN_EYES",
+                         "canonical_name":  "Yellow Skin / Eyes (Jaundice)",
+                         "category":  "Gastroenterology",
+                         "en_term":  "yellow skin",
+                         "te_term":  "కామెర్లు",
+                         "hi_term":  "पीलिया",
+                         "is_red_flag_indicator":  true,
+                         "ayurvedic_indications":  [
+                                                       {
+                                                           "sanskrit_term":  "कामला",
+                                                           "iast_term":  "Kamala",
+                                                           "english_concept":  "Yellowish discoloration of eyes/skin (jaundice presentation)",
+                                                           "dosha_associations":  [
+                                                                                      "Pitta",
+                                                                                      "Rakta"
+                                                                                  ],
+                                                           "association_type":  "traditional_symptom_concept",
+                                                           "source":  "WHO International Standard Terminologies on Ayurveda (2022); NAMASTE Portal",
+                                                           "verification_status":  "traditional_reference_pending_bams_review"
+                                                       }
+                                                   ],
+                         "mapping_status":  "mapped_traditional_concept_pending_bams_review",
+                         "handoff_note":  "Symptom-level traditional association only. Pass symptom_id to Pranithi\u0027s Ayurvedic Knowledge Engine for formulation, dosage, and safety evaluation.",
+                         "source":  "symptom_text_dataset/metadata.csv (2 records); curated EN/TE/HI terminology",
+                         "verification_status":  "dataset_derived_pending_md_and_linguist_review"
+                     }
+                 ]
+}

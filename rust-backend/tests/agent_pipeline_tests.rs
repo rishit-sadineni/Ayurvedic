@@ -984,7 +984,9 @@ async fn test_missing_onnx_runtime_graceful_degradation_and_text_independence() 
 async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
     use ayurvedic_rust_backend::agents::a6::run_a6_with_query;
     use ayurvedic_rust_backend::db::Database;
-    use ayurvedic_rust_backend::tools::{classify_evidence_tier, parse_europepmc_json, PubMedArticle};
+    use ayurvedic_rust_backend::tools::{
+        classify_evidence_tier, parse_europepmc_json, PubMedArticle,
+    };
     use std::sync::{Arc, Mutex};
 
     let root = project_root();
@@ -1006,7 +1008,8 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
     assert!(karanja_hits
         .matched_plants
         .iter()
-        .any(|p| p.scientific_name == "Pongamia pinnata" && p.verification_status == "verified_reference_monograph"));
+        .any(|p| p.scientific_name == "Pongamia pinnata"
+            && p.verification_status == "verified_reference_monograph"));
     assert!(karanja_hits
         .matched_formulations
         .iter()
@@ -1051,12 +1054,11 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
         .dosage_references
         .iter()
         .any(|d| d.entity_name.contains("Azadirachta indica") && d.is_established));
-    assert!(a6_preg
-        .dosage_references
-        .iter()
-        .any(|d| d.entity_name.contains("Pelargonium graveolens")
-            && !d.is_established
-            && d.dosage_value_and_unit.contains("Not established")));
+    assert!(a6_preg.dosage_references.iter().any(|d| d
+        .entity_name
+        .contains("Pelargonium graveolens")
+        && !d.is_established
+        && d.dosage_value_and_unit.contains("Not established")));
     assert!(!a6_preg.safety_validation.pregnancy_and_lactation.is_empty());
     assert!(!a6_preg.safety_validation.patient_context_flags.is_empty());
     assert!(a6_preg
@@ -1086,6 +1088,7 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
         skin_analysis: None,
         ood_assessment: None,
         symptom_text_analysis: None,
+        structured_symptom_classification: None,
         skin_condition_ids: vec!["COND_FUNGAL_TINEA".into()],
         urgency_levels: vec![],
         red_flags: vec![],
@@ -1114,7 +1117,10 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
 
     // Task 5: Evidence tier classification + Authors/DOI parsing + SQLite Research Cache
     assert_eq!(
-        classify_evidence_tier("Clinical Trial / Study", "randomized controlled trial in patients"),
+        classify_evidence_tier(
+            "Clinical Trial / Study",
+            "randomized controlled trial in patients"
+        ),
         "Human Clinical Trial"
     );
     assert_eq!(
@@ -1136,7 +1142,13 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
         }
     })
     .to_string();
-    let parsed_epmc = parse_europepmc_json(&epmc_raw, &["Pongamia pinnata".into()], &["tinea".into()], true, 3);
+    let parsed_epmc = parse_europepmc_json(
+        &epmc_raw,
+        &["Pongamia pinnata".into()],
+        &["tinea".into()],
+        true,
+        3,
+    );
     assert_eq!(parsed_epmc.len(), 1);
     assert_eq!(parsed_epmc[0].authors, "Sharma A, Patel R");
     assert_eq!(parsed_epmc[0].doi, "10.1016/j.jaim.2024.01");
@@ -1144,9 +1156,12 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
 
     let db = Database::connect_in_memory().await.unwrap();
     let cached_payload = serde_json::to_string(&parsed_epmc).unwrap();
-    db.upsert_cached_research("p=[pongamia pinnata]|c=[tinea]|t=[]|self=true", &cached_payload)
-        .await
-        .unwrap();
+    db.upsert_cached_research(
+        "p=[pongamia pinnata]|c=[tinea]|t=[]|self=true",
+        &cached_payload,
+    )
+    .await
+    .unwrap();
     let hit = db
         .get_cached_research("p=[pongamia pinnata]|c=[tinea]|t=[]|self=true", 24)
         .await
@@ -1200,7 +1215,10 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
     assert_eq!(ks_res.status(), StatusCode::OK);
     let ks_json: Value =
         serde_json::from_slice(&ks_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    assert!(!ks_json["matched_formulations"].as_array().unwrap().is_empty());
+    assert!(!ks_json["matched_formulations"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 
     let kf_res = app
         .clone()
@@ -1219,7 +1237,12 @@ async fn test_ayurvedic_kb_formulations_safety_and_api_optimization() {
     assert!(!kf_json["dosage_references"].as_array().unwrap().is_empty());
 
     // Simple greeting, identity, arithmetic & Java constructor lookup MUST run locally with 0 Gemini API calls!
-    for q in ["Hello!", "What is your name?", "What is 1+1?", "Explain Java constructors."] {
+    for q in [
+        "Hello!",
+        "What is your name?",
+        "What is 1+1?",
+        "Explain Java constructors.",
+    ] {
         let r = app
             .clone()
             .oneshot(

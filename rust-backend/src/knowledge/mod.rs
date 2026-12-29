@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::config::AppConfig;
+use crate::symptoms::SymptomCatalog;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SpeciesRecord {
@@ -288,6 +289,7 @@ pub struct KnowledgeBase {
     pub leaf_index: HashMap<String, LeafImageRecord>,
     pub unique_leaf_count: usize,
     pub symptoms: Vec<SymptomRecord>,
+    pub symptom_catalog: SymptomCatalog,
     pub skin_condition_names: HashMap<String, String>,
     pub sample_test_dir: PathBuf,
 }
@@ -303,6 +305,9 @@ impl KnowledgeBase {
         let (leaf_index, unique_leaf_count) =
             load_leaf_metadata_csv(&cfg.plant_dataset_dir.join("metadata.csv"));
         let symptoms = load_symptom_csv(&cfg.symptom_dataset_dir.join("metadata.csv"));
+        let symptom_catalog = SymptomCatalog::load_or_empty(
+            &cfg.symptom_dataset_dir.join("multilingual_symptoms.json"),
+        );
         let skin_condition_names =
             load_skin_catalog_names(&cfg.skin_dataset_dir.join("condition_catalog.csv"));
         Self {
@@ -313,6 +318,7 @@ impl KnowledgeBase {
             leaf_index,
             unique_leaf_count,
             symptoms,
+            symptom_catalog,
             skin_condition_names,
             sample_test_dir: cfg.plant_dataset_dir.join("images").join("test"),
         }
@@ -365,9 +371,29 @@ impl KnowledgeBase {
             )
         });
         let q_low = query_text.unwrap_or("").trim().to_ascii_lowercase();
-        let explicit_form_q = ["churna", "kwatha", "taila", "ghrita", "lepa", "swarasa", "khanda", "triphala", "manjisthadi", "khadiradi", "karanja", "mahatiktaka", "dashanga", "jatyadi", "marichyadi", "nimbadi", "formulation", "preparation", "decoction"]
-            .iter()
-            .any(|kw| q_low.contains(kw));
+        let explicit_form_q = [
+            "churna",
+            "kwatha",
+            "taila",
+            "ghrita",
+            "lepa",
+            "swarasa",
+            "khanda",
+            "triphala",
+            "manjisthadi",
+            "khadiradi",
+            "karanja",
+            "mahatiktaka",
+            "dashanga",
+            "jatyadi",
+            "marichyadi",
+            "nimbadi",
+            "formulation",
+            "preparation",
+            "decoction",
+        ]
+        .iter()
+        .any(|kw| q_low.contains(kw));
         if high_risk_skin && !explicit_form_q {
             return Vec::new();
         }
@@ -429,10 +455,16 @@ impl KnowledgeBase {
             if skin_condition_ids.is_empty() && !q_low.is_empty() {
                 for (cid, kw_list) in [
                     ("COND_URTICARIA", &["urticaria", "hives", "sheetapitta"][..]),
-                    ("COND_ECZEMA_ATOPIC_DERMATITIS", &["eczema", "atopic", "vicharchika"]),
+                    (
+                        "COND_ECZEMA_ATOPIC_DERMATITIS",
+                        &["eczema", "atopic", "vicharchika"],
+                    ),
                     ("COND_ACNE", &["acne", "pimples", "mukhadushika"]),
                     ("COND_PSORIASIS", &["psoriasis", "ekakushtha"]),
-                    ("COND_FUNGAL_TINEA", &["fungal", "tinea", "ringworm", "dadru"]),
+                    (
+                        "COND_FUNGAL_TINEA",
+                        &["fungal", "tinea", "ringworm", "dadru"],
+                    ),
                     ("COND_INSECT_BITE", &["insect bite"]),
                 ] {
                     if kw_list.iter().any(|k| q_low.contains(k))
@@ -529,7 +561,8 @@ impl KnowledgeBase {
                 entity_name: format!("{} ({})", f.formulation_name, f.category),
                 entity_kind: "formulation".into(),
                 dosage_value_and_unit: if f.reference_dosage.trim().is_empty() {
-                    "Not established in available sources — do not generate an assumed dosage.".into()
+                    "Not established in available sources — do not generate an assumed dosage."
+                        .into()
                 } else {
                     f.reference_dosage.clone()
                 },
@@ -598,7 +631,10 @@ impl KnowledgeBase {
                 scored_plants.push((score, m));
             }
         }
-        scored_plants.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.scientific_name.cmp(&b.1.scientific_name)));
+        scored_plants.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| a.1.scientific_name.cmp(&b.1.scientific_name))
+        });
         let matched_plants: Vec<PlantMonographRecord> = scored_plants
             .into_iter()
             .take(limit)
@@ -627,7 +663,10 @@ impl KnowledgeBase {
             if let Some(c) = lookup_ayurvedic_skin_concept(cid) {
                 let c_hay = format!(
                     "{} {} {} {}",
-                    c.clinical_name, c.ayurvedic_concept, c.traditional_dosha_lens, c.botanical_guidance_note
+                    c.clinical_name,
+                    c.ayurvedic_concept,
+                    c.traditional_dosha_lens,
+                    c.botanical_guidance_note
                 )
                 .to_ascii_lowercase();
                 if c_hay.contains(&q) || tokens.iter().any(|t| c_hay.contains(t.as_str())) {

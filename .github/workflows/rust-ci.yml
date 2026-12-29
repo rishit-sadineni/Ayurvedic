@@ -86,6 +86,10 @@ jobs:
         working-directory: rust-backend
         run: cargo test --locked --test agent_pipeline_tests
 
+      - name: Run symptom classification tests (locked)
+        working-directory: rust-backend
+        run: cargo test --locked --test symptom_classification_tests
+
       - name: Run integration tests (excluding real ONNX artifact test)
         working-directory: rust-backend
         run: |
