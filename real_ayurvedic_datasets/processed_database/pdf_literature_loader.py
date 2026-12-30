@@ -689,7 +689,7 @@ def parse_meena_tables(doc: pymupdf.Document) -> dict[str, list[dict[str, str]]]
 # 3. PANDEY ET AL. (2013) PARSERS (WORD X-COORDS — NO LIGATURE BUG!)
 # ---------------------------------------------------------------------------
 
-def _extract_hline_rows(page: pymupdf.Page, col_bounds: list[tuple[str, float, float]], x_max: float = 530.0) -> list[dict[str, str]]:
+def _extract_hline_rows(page: pymupdf.Page, col_bounds: list[tuple[str, float, float]], x_max: float = 560.0) -> list[dict[str, str]]:
     """Slice table rows cleanly using the PDF's own horizontal border rules (zero watermark, zero bleed)."""
     hlines = sorted(set(round(dr["rect"].y0, 1) for dr in page.get_drawings() if dr["rect"].height < 1.5 and dr["rect"].width > 400))
     if len(hlines) < 3:
@@ -715,15 +715,15 @@ def _extract_hline_rows(page: pymupdf.Page, col_bounds: list[tuple[str, float, f
 def parse_pandey_tables(doc: pymupdf.Document) -> dict[str, list[dict[str, str]]]:
     res: dict[str, list[dict[str, str]]] = {"table2_plants": [], "table3_formulations": []}
 
-    # Table 2 (pp. 4-5) — exact hline bands, x < 530 strips Wiley margin watermark
-    cols2 = [("plant_name", 0, 205), ("common_name", 205, 312), ("uses", 312, 530)]
+    # Table 2 (pp. 4-5) — exact hline bands, x < 560 strips Wiley margin watermark (x=582.6) without clipping text
+    cols2 = [("plant_name", 0, 205), ("common_name", 205, 312), ("uses", 312, 560)]
     for pnum in (4, 5):
         for r in _extract_hline_rows(doc[pnum - 1], cols2):
             if r["plant_name"] and r["uses"]:
                 res["table2_plants"].append({**r, "page": str(pnum)})
 
-    # Table 3 (pp. 6-10) — exact hline bands, x < 530 strips Wiley margin watermark
-    cols3 = [("disease", 0, 142), ("ingredients", 142, 332), ("dose_method", 332, 530)]
+    # Table 3 (pp. 6-10) — x=135 keeps page 10 ingredients (start x=140.3) out of Disease column!
+    cols3 = [("disease", 0, 135), ("ingredients", 135, 332), ("dose_method", 332, 560)]
     for pnum in range(6, 11):
         for r in _extract_hline_rows(doc[pnum - 1], cols3):
             if r["disease"] and r["ingredients"]:
@@ -1682,6 +1682,49 @@ def main() -> None:
         conn.executemany("INSERT INTO data_conflicts_and_qa VALUES (?,?,?,?,?,?,?)", qa_rows)
         conn.executemany("INSERT INTO ayurvedic_lexicon VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", lex_rows)
         conn.executemany("INSERT INTO source_dataset_inventory VALUES (?,?,?,?,?,?,?,?,?)", inv_rows)
+
+        # Recompute cross-source Dravyaguna conflicts (e.g., Ashwagandha Guru vs Laghu, Guduchi Laghu vs Guru)
+        def _prop_tokens(val: str | None) -> frozenset[str]:
+            if not val:
+                return frozenset()
+            return frozenset(re.sub(r"[^a-z]", "", t.lower()) for t in re.split(r"[;,/|]", val) if t.strip())
+
+        multi_pids = [
+            r[0] for r in conn.execute(
+                "SELECT plant_id FROM ayurvedic_properties WHERE plant_id IS NOT NULL GROUP BY plant_id HAVING COUNT(*) > 1"
+            )
+        ]
+        conflict_qa_adds = []
+        for cpid in multi_pids:
+            prows = conn.execute(
+                "SELECT property_id, entity_title, plant_part_context, rasa, guna, virya, vipaka, source_dataset, has_conflict_for_species, conflict_details "
+                "FROM ayurvedic_properties WHERE plant_id=? ORDER BY property_id",
+                (cpid,),
+            ).fetchall()
+            diffs = []
+            for idx_col, fname in ((3, "rasa"), (4, "guna"), (5, "virya"), (6, "vipaka")):
+                vals = [(r[1], r[2], r[idx_col], r[7]) for r in prows if r[idx_col]]
+                if len({_prop_tokens(v[2]) for v in vals}) > 1:
+                    diffs.append(
+                        f"{fname}:" + "; ".join(
+                            f"{v[0]}({v[1] or 'general'}|{(v[3] or '').split('|')[0]})={v[2]}" for v in vals
+                        )
+                    )
+            if diffs:
+                detail_str = " | ".join(diffs)
+                conn.execute(
+                    "UPDATE ayurvedic_properties SET has_conflict_for_species=1, conflict_details=? WHERE plant_id=?",
+                    (detail_str, cpid),
+                )
+                if any("kumar_2017" in (r[7] or "") for r in prows):
+                    sci_lbl = name_by_pid.get(cpid, cpid)
+                    conflict_qa_adds.append((
+                        None, "DRAVYAGUNA_CROSS_SOURCE_CONFLICT", f"{cpid} ({sci_lbl})",
+                        "dravyaguna.csv/amidha_herb.json", SRC_KUMAR, "MEDIUM",
+                        f"Classical Dravyaguna disagreement across sources: {detail_str} [PDF_LIT_QA]"
+                    ))
+        if conflict_qa_adds:
+            conn.executemany("INSERT INTO data_conflicts_and_qa VALUES (?,?,?,?,?,?,?)", conflict_qa_adds)
 
         # Helpful indexes on new tables
         conn.executescript(
