@@ -70,6 +70,42 @@ pub struct BioClipMetadata {
     pub catalog: Vec<SpeciesCatalogEntry>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct ZeroShotSpeciesMeta {
+    pub index: usize,
+    #[serde(default)]
+    pub plant_id: Option<String>,
+    pub scientific_name: String,
+    #[serde(default)]
+    pub common_name: Option<String>,
+    #[serde(default)]
+    pub sanskrit_name: Option<String>,
+    #[serde(default)]
+    pub telugu_name: Option<String>,
+    #[serde(default)]
+    pub botanical_family: Option<String>,
+    #[serde(default)]
+    pub in_391_finetuned: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ZeroShot1357Metadata {
+    pub num_species: usize,
+    pub embed_dim: usize,
+    pub base_logit_scale: f32,
+    #[serde(default)]
+    pub note: Option<String>,
+    pub species: Vec<ZeroShotSpeciesMeta>,
+}
+
+pub struct ZeroShot1357Index {
+    pub species: Vec<ZeroShotSpeciesMeta>,
+    pub embed_dim: usize,
+    pub base_logit_scale: f32,
+    /// Row-major L2-normalized text embeddings [num_species * embed_dim].
+    pub embeddings: Vec<f32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlantPrediction {
     pub class_id: usize,
@@ -113,6 +149,8 @@ pub struct BioClipClassificationResult {
     pub botanical_domain_score: f32,
     pub predictions: Vec<PlantPrediction>,
     pub domain_observation: ImageDomainObservation,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zero_shot_1357_candidates: Vec<PlantPrediction>,
 }
 
 pub struct BioClipSinglePassInspection {
@@ -312,7 +350,92 @@ pub struct BioClipEngine {
     four_domain_embeddings: Vec<Vec<f32>>,
     broad_taxon_embeddings: Vec<LabeledPromptEmb>,
     skin_feature_embeddings: Vec<LabeledPromptEmb>,
+    pub zero_shot_1357: Option<ZeroShot1357Index>,
     pub metadata: BioClipMetadata,
+}
+
+fn load_npy_f32_matrix(path: &Path) -> Result<(usize, usize, Vec<f32>), BioClipError> {
+    let raw = fs::read(path)?;
+    if raw.len() < 12 || &raw[..6] != b"\x93NUMPY" {
+        return Err(BioClipError::Image(format!(
+            "Invalid NPY magic header in {}",
+            path.display()
+        )));
+    }
+    let major = raw[6];
+    let (hdr_len, data_offset) = match major {
+        1 => {
+            let hl = u16::from_le_bytes([raw[8], raw[9]]) as usize;
+            (hl, 10usize + hl)
+        }
+        2 | 3 => {
+            if raw.len() < 14 {
+                return Err(BioClipError::Image("Truncated NPY v2/v3 header".into()));
+            }
+            let hl = u32::from_le_bytes([raw[8], raw[9], raw[10], raw[11]]) as usize;
+            (hl, 12usize + hl)
+        }
+        v => {
+            return Err(BioClipError::Image(format!("Unsupported NPY version {v}")));
+        }
+    };
+    if raw.len() < data_offset {
+        return Err(BioClipError::Image("Truncated NPY header".into()));
+    }
+    let hdr_str = std::str::from_utf8(&raw[(data_offset - hdr_len)..data_offset])
+        .map_err(|_| BioClipError::Image("Non-UTF8 NPY header".into()))?;
+    if !hdr_str.contains("'<f4'") && !hdr_str.contains("\"<f4\"") {
+        return Err(BioClipError::Image(format!(
+            "Expected float32 (<f4) NPY dtype, got {hdr_str}"
+        )));
+    }
+    let body = &raw[data_offset..];
+    if body.len() % 4 != 0 {
+        return Err(BioClipError::Image("NPY float32 body not 4-byte aligned".into()));
+    }
+    let mut vals = Vec::with_capacity(body.len() / 4);
+    for chunk in body.chunks_exact(4) {
+        vals.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+    }
+    Ok((0, 0, vals))
+}
+
+fn load_zero_shot_1357_index(zs_dir: &Path) -> Option<ZeroShot1357Index> {
+    let meta_path = zs_dir.join("ayurveda_1357_index_metadata.json");
+    let emb_path = zs_dir.join("ayurveda_1357_text_embeddings.npy");
+    if !meta_path.is_file() || !emb_path.is_file() {
+        return None;
+    }
+    let meta_str = fs::read_to_string(&meta_path).ok()?;
+    let meta: ZeroShot1357Metadata = match serde_json::from_str(&meta_str) {
+        Ok(m) => m,
+        Err(e) => {
+            tracing::warn!("Failed to parse {}: {e}", meta_path.display());
+            return None;
+        }
+    };
+    let (_, _, embeddings) = match load_npy_f32_matrix(&emb_path) {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::warn!("Failed to read {}: {e}", emb_path.display());
+            return None;
+        }
+    };
+    let expected = meta.species.len().saturating_mul(meta.embed_dim);
+    if expected == 0 || embeddings.len() != expected {
+        tracing::warn!(
+            "Zero-shot 1357 embedding dimension mismatch: expected {}, got {}",
+            expected,
+            embeddings.len()
+        );
+        return None;
+    }
+    Some(ZeroShot1357Index {
+        species: meta.species,
+        embed_dim: meta.embed_dim,
+        base_logit_scale: meta.base_logit_scale,
+        embeddings,
+    })
 }
 
 fn encode_prompts_batch(
@@ -367,6 +490,13 @@ pub fn compute_visual_quality_metrics(img: &DynamicImage) -> (f32, f32, f32) {
 
 impl BioClipEngine {
     pub fn load(model_dir: impl AsRef<Path>) -> Result<Self, BioClipError> {
+        Self::load_with_zero_shot(model_dir, None)
+    }
+
+    pub fn load_with_zero_shot(
+        model_dir: impl AsRef<Path>,
+        zero_shot_dir: Option<&Path>,
+    ) -> Result<Self, BioClipError> {
         let model_dir = model_dir.as_ref().to_path_buf();
         let meta_path = model_dir.join("ayurvedic_metadata.json");
         let visual_path = model_dir.join("bioclip25_visual.onnx");
@@ -558,6 +688,8 @@ impl BioClipEngine {
             .with_optimization_level(GraphOptimizationLevel::Level3)?
             .commit_from_file(&visual_path)?;
 
+        let zero_shot_1357 = zero_shot_dir.and_then(load_zero_shot_1357_index);
+
         Ok(Self {
             model_dir,
             visual_session: Mutex::new(visual_session),
@@ -565,8 +697,66 @@ impl BioClipEngine {
             four_domain_embeddings,
             broad_taxon_embeddings,
             skin_feature_embeddings,
+            zero_shot_1357,
             metadata,
         })
+    }
+
+    pub fn has_zero_shot_1357(&self) -> bool {
+        self.zero_shot_1357.is_some()
+    }
+
+    pub fn zero_shot_1357_count(&self) -> usize {
+        self.zero_shot_1357
+            .as_ref()
+            .map(|z| z.species.len())
+            .unwrap_or(0)
+    }
+
+    pub fn score_zero_shot_1357(&self, base_emb: &[f32], top_k: usize) -> Vec<PlantPrediction> {
+        let Some(ref zs) = self.zero_shot_1357 else {
+            return Vec::new();
+        };
+        if base_emb.len() != zs.embed_dim || zs.species.is_empty() {
+            return Vec::new();
+        }
+        let scale = zs.base_logit_scale.clamp(1.0, 45.0);
+        let logits: Vec<f32> = zs
+            .embeddings
+            .chunks_exact(zs.embed_dim)
+            .map(|row| {
+                let sim: f32 = base_emb.iter().zip(row.iter()).map(|(a, b)| a * b).sum();
+                sim * scale
+            })
+            .collect();
+        let probs = softmax(&logits);
+        let mut indexed: Vec<(usize, f32)> = probs.into_iter().enumerate().collect();
+        indexed.sort_by(|a, b| b.1.total_cmp(&a.1));
+        indexed
+            .into_iter()
+            .take(top_k.max(1))
+            .filter_map(|(idx, prob)| {
+                let sp = zs.species.get(idx)?;
+                Some(PlantPrediction {
+                    class_id: sp.index,
+                    class_label: sp
+                        .plant_id
+                        .clone()
+                        .unwrap_or_else(|| sp.scientific_name.replace(' ', "_")),
+                    botanical_name: sp.scientific_name.clone(),
+                    common_name: sp
+                        .common_name
+                        .clone()
+                        .unwrap_or_else(|| sp.scientific_name.clone()),
+                    botanical_family: sp.botanical_family.clone().unwrap_or_default(),
+                    leaf_shape: String::new(),
+                    leaf_margin: String::new(),
+                    leaf_texture: String::new(),
+                    medicinal_uses: String::new(),
+                    confidence: round4(prob),
+                })
+            })
+            .collect()
     }
 
     pub fn predict_bytes(
@@ -755,7 +945,7 @@ impl BioClipEngine {
         indexed.sort_by(|a, b| b.1.total_cmp(&a.1));
         let k = top_k.max(1).min(indexed.len());
 
-        let predictions = indexed[..k]
+        let predictions: Vec<PlantPrediction> = indexed[..k]
             .iter()
             .map(|&(idx, prob)| {
                 let entry = &self.metadata.catalog[idx];
@@ -774,6 +964,12 @@ impl BioClipEngine {
             })
             .collect();
 
+        let zero_shot_1357_candidates = if self.zero_shot_1357.is_some() {
+            self.score_zero_shot_1357(&base_emb, 5)
+        } else {
+            Vec::new()
+        };
+
         Ok(BioClipClassificationResult {
             model: format!("{} (Ayurvedic 391-species ONNX)", self.metadata.base_model),
             num_species: self.metadata.num_classes,
@@ -781,6 +977,36 @@ impl BioClipEngine {
             botanical_domain_score,
             predictions,
             domain_observation,
+            zero_shot_1357_candidates,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_zero_shot_metadata_accepts_null_fields() {
+        let raw = r#"{
+            "num_species": 1,
+            "embed_dim": 1024,
+            "base_logit_scale": 98.86,
+            "note": null,
+            "species": [{
+                "index": 0,
+                "plant_id": null,
+                "scientific_name": "Abelmoschus moschatus",
+                "common_name": null,
+                "sanskrit_name": null,
+                "telugu_name": null,
+                "botanical_family": null,
+                "in_391_finetuned": false
+            }]
+        }"#;
+        let parsed: ZeroShot1357Metadata = serde_json::from_str(raw).expect("nulls must parse");
+        assert_eq!(parsed.species.len(), 1);
+        assert!(parsed.species[0].telugu_name.is_none());
+        assert!(parsed.species[0].common_name.is_none());
     }
 }

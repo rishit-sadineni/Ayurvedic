@@ -191,16 +191,14 @@ export const KnowledgeBasePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() =>
-                      navigate(
-                        `/assistant?prompt=${encodeURIComponent(
-                          `Explain the medicinal properties and preparation methods of ${selectedPlant.commonName}`
-                        )}`
-                      )
+                      document
+                        .getElementById('explore-plant-llm-chat')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                     }
                     className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#183D32] px-4 py-2 text-xs font-medium text-white hover:bg-[#245640]"
                   >
                     <MessageSquareText className="h-3.5 w-3.5 text-[#C9A44C]" />
-                    Ask AUSHIQ
+                    Ask Plant LLM
                   </button>
                   <button
                     type="button"
@@ -264,10 +262,11 @@ export const KnowledgeBasePage: React.FC = () => {
             <DravyagunaDiagram plant={selectedPlant} />
           </div>
 
-          {/* Search More About This Plant */}
+          {/* Dedicated Inline Plant Research LLM Chat with History */}
           <ResearchSearchLinks
             subject={selectedPlant.commonName.split(' (')[0]}
             scientificName={selectedPlant.scientificName}
+            language={lang === 'Telugu' ? 'te' : lang === 'Hindi' ? 'hi' : 'en'}
             topicChips={[
               'Phytochemistry',
               'Clinical studies',

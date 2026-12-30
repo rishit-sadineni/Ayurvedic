@@ -319,21 +319,97 @@ pub async fn retrieve_hybrid_botanical_rag(
             {
                 profile.safety_warnings.push(m.safety_warnings.clone());
             }
+            let mut prop_note = String::new();
+            if !m.ayurvedic_properties.rasa.is_empty()
+                || !m.ayurvedic_properties.guna.is_empty()
+                || !m.ayurvedic_properties.virya.is_empty()
+            {
+                let ptxt = format!(
+                    "Verified Monograph Dravyaguna ({}): Rasa={}, Guna={}, Virya={}, Vipaka={}, Dosha={}",
+                    m.scientific_name,
+                    m.ayurvedic_properties.rasa,
+                    m.ayurvedic_properties.guna,
+                    m.ayurvedic_properties.virya,
+                    m.ayurvedic_properties.vipaka,
+                    m.ayurvedic_properties.dosha_karma
+                );
+                if !profile.botanical_characteristics.contains(&ptxt) {
+                    profile.botanical_characteristics.insert(0, ptxt.clone());
+                }
+                prop_note = format!(" {ptxt}.");
+            }
             candidate_chunks.push(RagEvidenceChunk {
                 chunk_id: format!("mono_{}", canonical_sci.to_ascii_lowercase().replace(' ', "_")),
                 source_type: "catalog_391_monograph".into(),
                 title: format!("Ayurvedic Monograph: {} ({})", m.scientific_name, m.ayurvedic_name),
                 content: format!(
-                    "Traditional uses: {}. Preparations: {}. Routes of use: {}. Safety/contraindications: {}. {}",
+                    "Traditional uses: {}.{} Preparations: {}. Routes of use: {}. Safety/contraindications: {}. {}",
                     m.traditional_uses,
+                    prop_note,
                     m.preparation_methods,
                     m.administration_route,
                     profile.contraindications_and_interactions,
                     m.safety_warnings
                 ),
-                score: 1.1,
+                score: 1.15,
                 source_url: None,
             });
+        }
+
+        // Enrich directly from AURVEDHA database fields loaded in KnowledgeBase
+        let key_low = canonical_sci.to_ascii_lowercase();
+        if let Some(m_aur) = kb.aurvedha_plants.get(&key_low) {
+            if !m_aur.telugu_name.is_empty() {
+                let c = format!("Telugu name (verified): {}", m_aur.telugu_name);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            } else {
+                let c = "Telugu name: Missing / Unverified in database (do NOT invent one)".to_string();
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if !m_aur.sanskrit_name.is_empty() {
+                let c = format!("Sanskrit name(s): {}", m_aur.sanskrit_name);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if !m_aur.ayurvedic_properties.rasa.is_empty()
+                || !m_aur.ayurvedic_properties.guna.is_empty()
+                || !m_aur.ayurvedic_properties.virya.is_empty()
+            {
+                let c = format!(
+                    "Dravyaguna (Rasa={}, Guna={}, Virya={}, Vipaka={}, Dosha={})",
+                    m_aur.ayurvedic_properties.rasa,
+                    m_aur.ayurvedic_properties.guna,
+                    m_aur.ayurvedic_properties.virya,
+                    m_aur.ayurvedic_properties.vipaka,
+                    m_aur.ayurvedic_properties.dosha_karma
+                );
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if m_aur.source_details.contains("Part '") || m_aur.source_details.contains("Prabhava") || m_aur.source_details.contains("conflict note") {
+                let c = format!("AURVEDHA Detailed Properties & Notes: {}", m_aur.source_details);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+        }
+        if let Some(mks) = kb.chemical_markers.get(&key_low) {
+            let c = format!("Standardized Chemical Markers (Meena 2009 / Joy 1998): {}", mks.join(" | "));
+            if !profile.botanical_characteristics.contains(&c) {
+                profile.botanical_characteristics.push(c);
+            }
+        }
+        if let Some(cons) = kb.conservation_statuses.get(&key_low) {
+            let c = format!("Conservation/Trade Status (Meena 2009 Table 5): {cons}");
+            if !profile.botanical_characteristics.contains(&c) {
+                profile.botanical_characteristics.push(c);
+            }
         }
 
         // Load any stored SQLite chunks for this entity
@@ -380,6 +456,65 @@ pub async fn retrieve_hybrid_botanical_rag(
                 source_url: None,
             });
         }
+        // Also pull matching SQLite RAG chunks (including AURVEDHA formulations, conservation & markers)
+        let mut seen_cids: HashSet<String> = candidate_chunks.iter().map(|c| c.chunk_id.clone()).collect();
+        let mut targeted_hints: Vec<String> = Vec::new();
+        for tok in query_str.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+            let up = tok.to_ascii_uppercase();
+            if up.starts_with("FORM_") || up.starts_with("PLT_") {
+                targeted_hints.push(up);
+            }
+        }
+        for phrase in ["almost extinct", "greatly threatened", "threatened", "pandey", "arthritis", "standardized", "marker", "vasicine", "andrographolides", "bacosides", "boswellic"] {
+            if q_low.contains(phrase) {
+                targeted_hints.push(phrase.to_string());
+            }
+        }
+        for tok in tokenize_text(query_str).into_iter().take(6) {
+            if !targeted_hints.iter().any(|h| h.eq_ignore_ascii_case(&tok)) {
+                targeted_hints.push(tok);
+            }
+        }
+        for hint in targeted_hints.into_iter().take(8) {
+            if let Ok(rows) = db.fetch_rag_chunks_for_entity(&hint, 6).await {
+                for (cid_chunk, stype, title, content, url) in rows {
+                    if seen_cids.insert(cid_chunk.clone()) {
+                        candidate_chunks.push(RagEvidenceChunk {
+                            chunk_id: cid_chunk,
+                            source_type: format!("cached_{stype}"),
+                            title,
+                            content,
+                            score: 0.92,
+                            source_url: url,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    // Surface threatened / endangered species directly from KnowledgeBase when conservation status is queried
+    if q_low.contains("extinct") || q_low.contains("threatened") || q_low.contains("endangered") || q_low.contains("conservation") {
+        let mut cons_lines: Vec<String> = kb
+            .conservation_statuses
+            .iter()
+            .filter(|(_, v)| {
+                let vl = v.to_ascii_lowercase();
+                vl.contains("almost extinct") || vl.contains("greatly threatened") || vl.contains("threatened")
+            })
+            .map(|(k, v)| format!("{k}: {v}"))
+            .collect();
+        cons_lines.sort();
+        if !cons_lines.is_empty() {
+            candidate_chunks.push(RagEvidenceChunk {
+                chunk_id: "kb_conservation_meena2009".into(),
+                source_type: "catalog_391_monograph".into(),
+                title: "India Threatened & Endangered Medicinal Plants (Meena et al. 2009 Table 5)".into(),
+                content: cons_lines.join(" | "),
+                score: 5.0,
+                source_url: None,
+            });
+        }
     }
 
     let rank_q = if query_str.is_empty() {
@@ -387,7 +522,7 @@ pub async fn retrieve_hybrid_botanical_rag(
     } else {
         query_str.to_string()
     };
-    out.ranked_chunks = rank_rag_chunks(&rank_q, plant_names, candidate_chunks, 8);
+    out.ranked_chunks = rank_rag_chunks(&rank_q, plant_names, candidate_chunks, 12);
     out.retrieval_notes.push(format!(
         "Hybrid RAG assembled {} plant profile(s), {} ranked knowledge chunk(s), and {} PubMed paper(s).",
         out.plant_profiles.len(),
@@ -467,89 +602,193 @@ pub async fn enrich_hybrid_rag_with_external_research(
     .iter()
     .any(|kw| topic_low.contains(kw));
 
+    // Task 8 optimization: Skip external PubMed/EuropePMC calls for pure morphology/parts/name queries
+    // that are already answered deterministically from 391-species KB & plants_kb.json.
+    let pure_local_morph_query = cond_terms.is_empty()
+        && !topic_asks_research_or_skin
+        && !topic_low.is_empty()
+        && ["leaf", "leaves", "shape", "margin", "texture", "morphology", "part", "botanical family", "telugu", "sanskrit"]
+            .iter()
+            .any(|kw| topic_low.contains(kw))
+        && !topic_low.contains("benefit")
+        && !topic_low.contains("disease")
+        && !topic_low.contains("use");
+
+    if pure_local_morph_query {
+        rag.retrieval_notes.push(
+            "Skipped external research HTTP query (Task 8): morphology/part question answered directly from local botanical KB.".into(),
+        );
+        return;
+    }
+
     if primary_plants.is_empty() && cond_terms.is_empty() && !topic_asks_research_or_skin {
         return;
     }
 
-    let mut fetched: Vec<PubMedArticle> = Vec::new();
-    let mut seen_urls: HashSet<String> = HashSet::new();
-
-    if !primary_plants.is_empty() && !cond_terms.is_empty() {
-        // Run plant+condition paper lookup AND condition-alternative plant research concurrently
-        let alt_fut = async {
-            if self_treatment_appropriate {
-                web_tools
-                    .search_ayurvedic_research(&[], &cond_terms, None, true, 3)
-                    .await
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            }
-        };
-        let (pair_res, alt_res) = tokio::join!(
-            web_tools.search_ayurvedic_research(primary_plants, &cond_terms, None, true, 3),
-            alt_fut
+    // Skip slow external PubMed HTTP when user asks a pure local database/formulary/marker/conservation lookup
+    let pure_local_db_query = cond_terms.is_empty()
+        && !topic_asks_research_or_skin
+        && [
+            "in your database",
+            "stored in your database",
+            "standardized marker",
+            "almost extinct",
+            "greatly threatened",
+            "endangered",
+            "form_",
+            "pandey 2013",
+            "meena 2009",
+            "kumar 2017",
+            "joy 1998",
+            "virya",
+            "prabhava",
+            "rasa",
+            "guna",
+            "vipaka",
+            "telugu",
+            "sanskrit",
+            "botanical family",
+        ]
+        .iter()
+        .any(|kw| topic_low.contains(kw));
+    if pure_local_db_query {
+        rag.retrieval_notes.push(
+            "Skipped external PubMed HTTP call: local AURVEDHA/SQLite database lookup answered directly.".into(),
         );
-        if let Ok(list) = pair_res {
-            for mut art in list {
+        return;
+    }
+
+    // Build deterministic normalized cache key so identical queries reuse cached research without network calls
+    let mut norm_plants: Vec<String> = primary_plants
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    norm_plants.sort();
+    norm_plants.dedup();
+    let mut norm_conds: Vec<String> = cond_terms
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    norm_conds.sort();
+    norm_conds.dedup();
+    let norm_topic = if topic_asks_research_or_skin && norm_plants.is_empty() && norm_conds.is_empty() {
+        topic_low.as_str()
+    } else {
+        ""
+    };
+    let cache_key = format!(
+        "p=[{}]|c=[{}]|t=[{}]|self={}",
+        norm_plants.join(","),
+        norm_conds.join(","),
+        norm_topic,
+        self_treatment_appropriate
+    );
+
+    let mut fetched: Vec<PubMedArticle> = Vec::new();
+    let mut served_from_cache = false;
+    if let Ok(Some(cached_json)) = db.get_cached_research(&cache_key, 24).await {
+        if let Ok(cached_articles) = serde_json::from_str::<Vec<PubMedArticle>>(&cached_json) {
+            fetched = cached_articles;
+            served_from_cache = true;
+        }
+    }
+
+    let mut seen_urls: HashSet<String> = HashSet::new();
+    if !served_from_cache {
+        let ext_res = tokio::time::timeout(std::time::Duration::from_secs(6), async {
+        let mut local_fetched: Vec<PubMedArticle> = Vec::new();
+        if !primary_plants.is_empty() && !cond_terms.is_empty() {
+            // Run plant+condition paper lookup AND condition-alternative plant research concurrently
+            let alt_fut = async {
+                if self_treatment_appropriate {
+                    web_tools
+                        .search_ayurvedic_research(&[], &cond_terms, None, true, 3)
+                        .await
+                        .unwrap_or_default()
+                } else {
+                    Vec::new()
+                }
+            };
+            let (pair_res, alt_res) = tokio::join!(
+                web_tools.search_ayurvedic_research(primary_plants, &cond_terms, None, true, 3),
+                alt_fut
+            );
+            if let Ok(list) = pair_res {
+                for mut art in list {
+                    art.relevance_note = format!(
+                        "Specific research on {} + {}: {}",
+                        primary_plants.join("/"),
+                        skin_condition_names.join("/"),
+                        art.study_type
+                    );
+                    if seen_urls.insert(art.url.clone()) {
+                        local_fetched.push(art);
+                    }
+                }
+            }
+            for mut art in alt_res {
                 art.relevance_note = format!(
-                    "Specific research on {} + {}: {}",
-                    primary_plants.join("/"),
+                    "Condition-relevant Ayurvedic/plant study for {}: {}",
                     skin_condition_names.join("/"),
                     art.study_type
                 );
                 if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
+                    local_fetched.push(art);
+                }
+            }
+        } else if !cond_terms.is_empty() {
+            let topic_hint = if self_treatment_appropriate {
+                None
+            } else {
+                Some("clinical diagnosis safety")
+            };
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(&[], &cond_terms, topic_hint, true, 4)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        local_fetched.push(art);
+                    }
+                }
+            }
+        } else if !primary_plants.is_empty() {
+            let tq = topic_query.filter(|_| topic_asks_research_or_skin);
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(primary_plants, &[], tq, false, 3)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        local_fetched.push(art);
+                    }
+                }
+            }
+        } else if topic_asks_research_or_skin {
+            if let Ok(list) = web_tools
+                .search_ayurvedic_research(&[], &[], topic_query, false, 3)
+                .await
+            {
+                for art in list {
+                    if seen_urls.insert(art.url.clone()) {
+                        local_fetched.push(art);
+                    }
                 }
             }
         }
-        for mut art in alt_res {
-            art.relevance_note = format!(
-                "Condition-relevant Ayurvedic/plant study for {}: {}",
-                skin_condition_names.join("/"),
-                art.study_type
-            );
-            if seen_urls.insert(art.url.clone()) {
-                fetched.push(art);
-            }
-        }
-    } else if !cond_terms.is_empty() {
-        let topic_hint = if self_treatment_appropriate {
-            None
+        local_fetched
+        }).await;
+        if let Ok(list) = ext_res {
+            fetched = list;
         } else {
-            Some("clinical diagnosis safety")
-        };
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(&[], &cond_terms, topic_hint, true, 4)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
-                }
-            }
+            rag.retrieval_notes.push("External PubMed research fetch timed out (6s bound); continuing with verified local KB.".into());
         }
-    } else if !primary_plants.is_empty() {
-        let tq = topic_query.filter(|_| topic_asks_research_or_skin);
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(primary_plants, &[], tq, false, 3)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
-                }
-            }
-        }
-    } else if topic_asks_research_or_skin {
-        if let Ok(list) = web_tools
-            .search_ayurvedic_research(&[], &[], topic_query, false, 3)
-            .await
-        {
-            for art in list {
-                if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
-                }
+
+        if !fetched.is_empty() {
+            if let Ok(raw_json) = serde_json::to_string(&fetched) {
+                let _ = db.upsert_cached_research(&cache_key, &raw_json).await;
             }
         }
     }
@@ -613,7 +852,8 @@ pub async fn enrich_hybrid_rag_with_external_research(
         let _ = db.upsert_rag_chunks(&db_chunks).await;
     }
     rag.retrieval_notes.push(format!(
-        "Retrieved {} relevant peer-reviewed Ayurvedic/dermatological study record(s) from EuropePMC/PubMed.",
+        "{} {} relevant peer-reviewed Ayurvedic/dermatological study record(s) from EuropePMC/PubMed.",
+        if served_from_cache { "Reused cached" } else { "Retrieved" },
         rag.pubmed_papers.len()
     ));
 }
@@ -695,15 +935,27 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
             .iter()
             .take(5)
             .map(|a| {
-                let st = if a.study_type.is_empty() {
-                    "Peer-Reviewed"
-                } else {
+                let tier = if !a.evidence_tier.is_empty() {
+                    a.evidence_tier.as_str()
+                } else if !a.study_type.is_empty() {
                     a.study_type.as_str()
+                } else {
+                    "Peer-Reviewed Literature"
                 };
                 let rel = if a.relevance_note.is_empty() {
                     String::new()
                 } else {
                     format!(" | {}", a.relevance_note)
+                };
+                let auth_str = if a.authors.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | Authors: {}", a.authors)
+                };
+                let doi_str = if a.doi.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | DOI: {}", a.doi)
                 };
                 let abs = if a.abstract_snippet.is_empty() {
                     String::new()
@@ -711,7 +963,7 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
                     format!("\n  Abstract finding: {}", a.abstract_snippet)
                 };
                 format!(
-                    "- [{st}{rel} | ID {}] {} — {} ({}) {}{abs}",
+                    "- [Evidence Tier: {tier}{rel} | ID {}{auth_str}{doi_str}] {} — {} ({}) {}{abs}",
                     a.pmid, a.title, a.journal, a.pubdate, a.url
                 )
             })
@@ -726,7 +978,7 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
         let top_chunks: Vec<String> = rag
             .ranked_chunks
             .iter()
-            .take(5)
+            .take(8)
             .map(|c| {
                 format!(
                     "- [{} | score={:.2}] {}: {}",

@@ -23,9 +23,14 @@ use crate::api::adapters::{
     desktop_delete_report_query, desktop_get_profile, desktop_identify_plant,
     desktop_knowledge_base, desktop_list_reports, desktop_logout, desktop_put_profile,
     desktop_save_report, mobile_analyze_multimodal, mobile_analyze_plant, mobile_analyze_skin,
-    mobile_analyze_symptoms, mobile_get_plant, mobile_health, mobile_list_plants,
+    mobile_analyze_symptoms, mobile_get_plant, mobile_health, mobile_list_formulations,
+    mobile_list_plants, mobile_search_plants,
 };
 use crate::api::schemas::{ChatAnalysisResponse, ChatJsonRequest, HealthResponse};
+use crate::api::symptoms::{
+    classify_symptoms_handler, get_symptom_ayurvedic_indications, get_symptom_by_id,
+    get_symptom_conditions, get_symptom_translations, list_symptoms, search_symptoms,
+};
 use crate::logging::{read_logs_for_request, read_recent_logs};
 use crate::orchestrator::{
     Orchestrator, OrchestratorError, StreamProgressEvent, UploadedRawImage, MAX_MULTI_IMAGES,
@@ -46,7 +51,29 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         .route("/api/v1/chat/reset", post(chat_reset))
         .route("/api/v1/analyze", post(analyze_multipart))
         .route("/api/v1/knowledge/leaf-catalog", get(leaf_catalog))
+        .route("/api/v1/knowledge/search", get(knowledge_search))
+        .route(
+            "/api/v1/knowledge/formulations",
+            get(knowledge_formulations),
+        )
         .route("/api/v1/knowledge/sample-leaf/{filename}", get(sample_leaf))
+        .route("/api/v1/knowledge/species-image", get(species_image))
+        .route("/api/v1/symptoms", get(list_symptoms))
+        .route("/api/v1/symptoms/search", get(search_symptoms))
+        .route("/api/v1/symptoms/classify", post(classify_symptoms_handler))
+        .route("/api/v1/symptoms/{symptom_id}", get(get_symptom_by_id))
+        .route(
+            "/api/v1/symptoms/{symptom_id}/translations",
+            get(get_symptom_translations),
+        )
+        .route(
+            "/api/v1/symptoms/{symptom_id}/conditions",
+            get(get_symptom_conditions),
+        )
+        .route(
+            "/api/v1/symptoms/{symptom_id}/ayurvedic-indications",
+            get(get_symptom_ayurvedic_indications),
+        )
         .route("/api/v1/samples", get(list_samples))
         .route("/api/v1/samples/{sample_id}/{role}", get(get_sample_image))
         .route("/api/v1/artifacts/{artifact_id}", get(get_artifact))
@@ -56,15 +83,18 @@ pub fn build_api_router(state: Arc<Orchestrator>) -> Router {
         // Mobile & shared `/api/*` compatibility routes
         .route("/api/health", get(mobile_health))
         .route("/api/plants", get(mobile_list_plants))
+        .route("/api/plants/search", get(mobile_search_plants))
         .route("/api/plants/{id}", get(mobile_get_plant))
+        .route("/api/formulations", get(mobile_list_formulations))
         .route("/api/analyze/plant", post(mobile_analyze_plant))
         .route("/api/analyze/skin", post(mobile_analyze_skin))
         .route("/api/analyze/multimodal", post(mobile_analyze_multimodal))
         .route("/api/analyze/symptoms", post(mobile_analyze_symptoms))
         .route("/api/recommendations", post(mobile_analyze_symptoms))
-        // Desktop (`java-frontend`) compatibility routes backed by SQLite + A1-A6 Orchestrator
+        // Desktop compatibility routes backed by SQLite + A1-A6 Orchestrator
         .route("/api/plants/identify", post(desktop_identify_plant))
         .route("/api/symptoms/analyze", post(desktop_analyze_symptoms))
+        .route("/api/analyze", post(desktop_ai_analyze))
         .route("/api/ai/analyze", post(desktop_ai_analyze))
         .route("/api/chat", post(desktop_chat))
         .route("/api/knowledge-base", get(desktop_knowledge_base))
@@ -98,9 +128,14 @@ async fn serve_ui(State(orch): State<Arc<Orchestrator>>) -> Response {
 
 async fn serve_docs_info() -> Json<Value> {
     Json(json!({
-        "service": "AUSHIQ — Nature Meets Intelligence (Rust Axum)",
+        "service": "AUSHIQ — Ayurvedic Reference Service",
         "endpoints": [
             "GET  /api/v1/health",
+            "GET  /api/health",
+            "GET  /api/plants?q=...&limit=...",
+            "GET  /api/plants/search?q=...&lang=...&limit=...",
+            "GET  /api/plants/{id}",
+            "GET  /api/formulations?q=...&category=...&include_treatments=true",
             "GET  /api/v1/llm/status",
             "GET  /api/v1/tools/status",
             "POST /api/v1/chat (multipart/form-data)",
@@ -110,8 +145,16 @@ async fn serve_docs_info() -> Json<Value> {
             "GET  /api/v1/chat/history?conversation_id=...",
             "POST /api/v1/chat/reset?conversation_id=...",
             "POST /api/v1/analyze (multipart/form-data)",
+            "POST /api/analyze (multipart/form-data)",
             "GET  /api/v1/knowledge/leaf-catalog",
             "GET  /api/v1/knowledge/sample-leaf/{filename}",
+            "GET  /api/v1/symptoms",
+            "GET  /api/v1/symptoms/search?q=...&lang=en|te|hi|all&limit=20",
+            "POST /api/v1/symptoms/classify (application/json)",
+            "GET  /api/v1/symptoms/{symptom_id}",
+            "GET  /api/v1/symptoms/{symptom_id}/translations",
+            "GET  /api/v1/symptoms/{symptom_id}/conditions",
+            "GET  /api/v1/symptoms/{symptom_id}/ayurvedic-indications",
             "GET  /api/v1/artifacts/{artifact_id}",
             "GET  /api/v1/logs/recent",
             "GET  /api/v1/logs/errors",
@@ -121,20 +164,40 @@ async fn serve_docs_info() -> Json<Value> {
 }
 
 async fn health_check(State(orch): State<Arc<Orchestrator>>) -> Json<HealthResponse> {
+    let zs_ready = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.has_zero_shot_1357())
+        .unwrap_or(false);
+    let zs_count = orch
+        .bioclip_engine
+        .as_ref()
+        .map(|e| e.zero_shot_1357_count())
+        .unwrap_or(0);
     Json(HealthResponse {
         status: "ok".into(),
         backend: "rust-axum".into(),
-        service: "AUSHIQ — AI-Powered Ayurvedic Intelligence (Rust)".into(),
+        service: "AUSHIQ — Ayurvedic Reference Service".into(),
         models_ready: json!({
             "plant_domain_net": orch.domain_engine.is_some(),
             "plant_bioclip_2_5": orch.bioclip_engine.is_some(),
+            "plant_bioclip_zero_shot_1357": zs_ready,
             "skin_densenet201_onnx": orch.skin_engine.is_some(),
             "local_ood_vision": orch.bioclip_engine.is_some(),
         }),
         datasets_ready: json!({
             "plant_species": orch.kb.species.len(),
+            "zero_shot_ayurveda_species": zs_count,
+            "aurvedha_plants": orch.kb.aurvedha_plants.len(),
+            "aurvedha_formulations": orch.kb.formulations.len(),
+            "aurvedha_treatment_methods": orch.kb.treatment_methods.len(),
+            "aurvedha_source_references": orch.kb.aurvedha_reference_count,
+            "aurvedha_safety_records": orch.kb.herb_safety_interactions.len(),
+            "aurvedha_vernacular_records": orch.kb.vernacular_names.len(),
+            "aurvedha_chemical_markers": orch.kb.chemical_markers.len(),
             "skin_conditions": orch.kb.skin_condition_names.len(),
             "symptom_records": orch.kb.symptoms.len(),
+            "multilingual_symptoms": orch.kb.symptom_catalog.len(),
         }),
         llm_status: serde_json::to_value(orch.gemini_client.status()).unwrap_or(Value::Null),
     })
@@ -642,11 +705,78 @@ async fn leaf_catalog(
         "status": {
             "dataset_pulled": !orch.kb.species.is_empty(),
             "species_count": orch.kb.species.len(),
+            "aurvedha_species_count": orch.kb.aurvedha_plants.len(),
             "leaf_image_metadata_count": orch.kb.unique_leaf_count,
+            "formulations_count": orch.kb.formulations.len(),
+            "treatment_methods_count": orch.kb.treatment_methods.len(),
+            "aurvedha_source_references_count": orch.kb.aurvedha_reference_count,
             "bioclip_live_inference_ready": orch.bioclip_engine.is_some(),
         },
         "image_match": image_match,
         "species_matches": species_matches,
+    }))
+}
+
+#[derive(Deserialize)]
+struct KnowledgeSearchQuery {
+    q: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_search(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<KnowledgeSearchQuery>,
+) -> Json<Value> {
+    let q = params.q.as_deref().unwrap_or("");
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let res = orch.kb.search_knowledge(q, limit);
+    Json(serde_json::to_value(res).unwrap_or_else(|_| json!({"query": q})))
+}
+
+#[derive(Deserialize)]
+struct FormulationQuery {
+    q: Option<String>,
+    plant: Option<String>,
+    condition: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn knowledge_formulations(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<FormulationQuery>,
+) -> Json<Value> {
+    let plants: Vec<String> = params
+        .plant
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let conds: Vec<String> = params
+        .condition
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| vec![s.to_string()])
+        .unwrap_or_default();
+    let limit = params.limit.unwrap_or(10).clamp(1, 30);
+    let matched = orch
+        .kb
+        .lookup_formulations(&plants, &conds, params.q.as_deref(), limit);
+    let list = if matched.is_empty()
+        && plants.is_empty()
+        && conds.is_empty()
+        && params.q.as_deref().map(str::trim).unwrap_or("").is_empty()
+    {
+        orch.kb.formulations.iter().take(limit).cloned().collect()
+    } else {
+        matched
+    };
+    let dosages = orch.kb.extract_dosage_references(&plants, &list);
+    Json(json!({
+        "total_catalog_formulations": orch.kb.formulations.len(),
+        "formulations": list,
+        "dosage_references": dosages,
     }))
 }
 
@@ -666,6 +796,42 @@ async fn sample_leaf(
         Err(_) => (
             StatusCode::NOT_FOUND,
             Json(json!({"detail": "Unable to read image file."})),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct SpeciesImageQuery {
+    species: String,
+}
+
+async fn species_image(
+    State(orch): State<Arc<Orchestrator>>,
+    Query(params): Query<SpeciesImageQuery>,
+) -> Response {
+    let Some(path) = orch.kb.find_species_image_file(&params.species) else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": format!("Species image '{}' not found.", params.species)})),
+        )
+            .into_response();
+    };
+    let ct = match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("webp") => "image/webp",
+        _ => "image/jpeg",
+    };
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => ([("content-type", ct)], bytes).into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"detail": "Unable to read species image file."})),
         )
             .into_response(),
     }

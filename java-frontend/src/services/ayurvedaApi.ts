@@ -1,3 +1,4 @@
+import type { LiveDiseaseFlowResponse } from '../data/diseaseRemedyFlow';
 import { apiRequest } from './apiClient';
 import type {
   AIAnalysisResult,
@@ -101,7 +102,7 @@ function normalizeSkinPayload(raw: RawMultimodalPayload): SkinAnalysisResult {
 }
 
 export const ayurvedaApi = {
-  checkHealth: () => apiRequest<BackendHealthInfo>('/health', { timeoutMs: 3000 }),
+  checkHealth: () => apiRequest<BackendHealthInfo>('/health', { timeoutMs: 12000 }),
 
   identifyPlant: (file: File, language?: string) => {
     const formData = new FormData();
@@ -133,6 +134,54 @@ export const ayurvedaApi = {
       body: JSON.stringify(payload),
       timeoutMs: 60000,
     }),
+
+  askDiseaseFlow: (payload: {
+    query: string;
+    location?: string;
+    language?: string;
+    conversation_id?: string;
+  }) =>
+    apiRequest<LiveDiseaseFlowResponse>('/assistant/disease-flow', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      timeoutMs: 120000,
+    }),
+
+  resetAssistantSession: (conversationId?: string) =>
+    apiRequest<{ cleared: string[] }>(
+      `/assistant/reset${conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : ''}`,
+      { method: 'POST', timeoutMs: 8000 }
+    ),
+
+  askPlantChat: (payload: {
+    plant_name: string;
+    scientific_name?: string;
+    question: string;
+    conversation_id?: string;
+    language?: string;
+    model?: string;
+  }) =>
+    apiRequest<{
+      reply: string;
+      conversation_id: string;
+      session_key: string;
+      session_reused: boolean;
+      model: string;
+      duration_ms: number;
+      sources?: { title: string; url?: string | null }[];
+    }>('/plants/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      timeoutMs: 120000,
+    }),
+
+  resetPlantChatSession: (plantName: string, conversationId?: string) =>
+    apiRequest<{ cleared: string[]; session_key: string }>(
+      `/plants/chat/reset?plant_name=${encodeURIComponent(plantName)}${
+        conversationId ? `&conversation_id=${encodeURIComponent(conversationId)}` : ''
+      }`,
+      { method: 'POST', timeoutMs: 8000 }
+    ),
 
   sendChatMessage: (payload: {
     message: string;

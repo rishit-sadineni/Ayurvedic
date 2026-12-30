@@ -309,10 +309,10 @@ export const GlassSearch: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => goTo('/symptoms')}
+                          onClick={() => goTo('/assistant')}
                           className="text-[11px] font-medium text-[#397A5B] hover:underline"
                         >
-                          {strings.analyzer}
+                          Ask AUSHIQ
                         </button>
                       </div>
 
@@ -327,7 +327,7 @@ export const GlassSearch: React.FC = () => {
                               key={s.id}
                               type="button"
                               onClick={() =>
-                                goTo(`/symptoms?select=${encodeURIComponent(s.label)}`, s.label)
+                                goTo(`/assistant?prompt=${encodeURIComponent(s.label)}`, s.label)
                               }
                               className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/80"
                             >

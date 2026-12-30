@@ -40,7 +40,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/identify': 'Plant Identification',
   '/skin': 'Skin Analysis',
   '/assistant': 'Ask AUSHIQ',
-  '/symptoms': 'Explore Symptoms',
   '/ai-analysis': 'Deep Study',
   '/knowledge-base': 'Explore Plants',
   '/saved': 'My Saved Plants',

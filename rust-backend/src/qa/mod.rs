@@ -1,9 +1,11 @@
-//! Deterministic local question-answering system (arithmetic, greetings, identity, FAQs, programming KB).
+//! Deterministic local question-answering system restricted strictly to Ayurvedic healthcare FAQs,
+//! greetings, assistant identity, and active session summaries.
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::db::{ChatMessage, SessionAnalysisContext};
+use crate::knowledge::KnowledgeBase;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeterministicQaOutcome {
@@ -23,33 +25,22 @@ pub fn answer_deterministic(
     let trimmed = query.trim();
     let low = trimmed.to_ascii_lowercase();
 
-    // 1. Arithmetic evaluator (safe recursive-descent expression parser).
-    if let Some(expr_answer) = try_evaluate_arithmetic(trimmed) {
-        return DeterministicQaOutcome {
-            answered_locally: true,
-            category: "arithmetic".into(),
-            answer: expr_answer,
-            needs_web_search: false,
-            topic: Some("arithmetic".into()),
-        };
-    }
-
-    // 2. Greetings.
+    // 1. Greetings.
     let greet_re = Regex::new(
-        r"^(?:hi|hello|hey|good\s+morning|good\s+afternoon|good\s+evening|greetings|namaste)[!.,\s]*$",
+        r"^(?:hi|hello|hey|good\s+morning|good\s+afternoon|good\s+evening|greetings|namaste|thanks|thank\s+you)[!.,\s]*$",
     )
     .expect("valid regex");
     if greet_re.is_match(&low) {
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "greeting".into(),
-            answer: "Hello! I am AUSHIQ — Nature Meets Intelligence, your AI-Powered Ayurvedic Intelligence Assistant. You can upload medicinal plant or skin photos, describe symptoms, ask about medicinal plants, or ask math and programming reference questions.".into(),
+            answer: "Namaste! I am your Ayurvedic Healthcare & Medicinal Plant Assistant. You can upload medicinal plant or skin-condition photos or ask about Ayurveda, diseases and symptoms, medicinal plants, classical formulations, dosage references, diet/lifestyle, or safety contraindications.".into(),
             needs_web_search: false,
             topic: None,
         };
     }
 
-    // 3. Identity / capability questions.
+    // 2. Identity / capability questions.
     if low.contains("your name")
         || low.contains("who are you")
         || low.contains("what are you")
@@ -58,38 +49,22 @@ pub fn answer_deterministic(
         return DeterministicQaOutcome {
             answered_locally: true,
             category: "identity".into(),
-            answer: "I am AUSHIQ (Nature Meets Intelligence), an AI-Powered Ayurvedic Intelligence platform (Rust backend). I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition classifier, a 1,700-record symptom triage dataset, a 391-species botanical catalog, and a local Q&A knowledge base paired with Google Gemini.".into(),
+            answer: "I'm specialized in Ayurvedic healthcare, medicinal plants and traditional medicine. I combine a 391-species BioCLIP 2.5 plant classifier, a 12-class DenseNet201 skin-condition model, a 1,700-record symptom triage dataset, classical Ayurvedic formulations, safety validation, and Google Gemini grounded synthesis.".into(),
             needs_web_search: false,
             topic: Some("assistant_identity".into()),
         };
     }
 
-    // 4. General follow-up elaboration ("Explain that in more detail.") on prior general topic/answer.
+    // 3. Ayurvedic session recap follow-up ("What did we find earlier?", "Tell me more about that plant")
     if let Some(ctx) = last_ctx {
-        let is_detail_fu = low.contains("in more detail")
-            || low.contains("more details")
-            || low.contains("explain that")
-            || low.contains("elaborate")
-            || low.contains("tell me more");
-        if is_detail_fu {
-            if let Some(ref topic) = ctx.last_general_topic {
-                if let Some(deeper) = explain_topic_more_detail(topic) {
-                    return DeterministicQaOutcome {
-                        answered_locally: true,
-                        category: format!("programming_kb_detail:{topic}"),
-                        answer: deeper.to_string(),
-                        needs_web_search: false,
-                        topic: Some(topic.clone()),
-                    };
-                }
-                return DeterministicQaOutcome {
-                    answered_locally: false,
-                    category: "general_followup".into(),
-                    answer: String::new(),
-                    needs_web_search: false,
-                    topic: Some(topic.clone()),
-                };
-            }
+        if low.contains("in more detail") && ctx.last_general_topic.as_deref() == Some("assistant_identity") {
+            return DeterministicQaOutcome {
+                answered_locally: true,
+                category: "identity_detail".into(),
+                answer: "System architecture details: Requests flow through Input & Ayurvedic Domain Guard (A1), Model-Exact Preprocessing (A2), BioCLIP 2.5 ONNX for 391 plants (A5), DenseNet201 ONNX + 1,700-record symptom triage (A4), Formulations, Dosage References & 9-Axis Safety Validation (A6), Grounded Explanation Assembly (A3), and SQLite session persistence.".into(),
+                needs_web_search: false,
+                topic: Some("assistant_identity".into()),
+            };
         }
 
         if (low.contains("previous")
@@ -97,7 +72,6 @@ pub fn answer_deterministic(
             || low.contains("that plant")
             || low.contains("this plant")
             || low.contains("follow up")
-            || low.contains("more about")
             || low.contains("what did we find")
             || low.contains("remind me"))
             && (ctx.predicted_plant.is_some()
@@ -143,18 +117,7 @@ pub fn answer_deterministic(
         }
     }
 
-    // 5. Local programming knowledge base.
-    if let Some((topic, kb_answer)) = lookup_programming_kb(&low) {
-        return DeterministicQaOutcome {
-            answered_locally: true,
-            category: format!("programming_kb:{topic}"),
-            answer: kb_answer.to_string(),
-            needs_web_search: false,
-            topic: Some(topic.to_string()),
-        };
-    }
-
-    // 6. Common predefined FAQs.
+    // 4. Ayurvedic/Clinical FAQs.
     if low.contains("how does plant")
         || low.contains("how many plant")
         || low.contains("supported plant")
@@ -169,7 +132,7 @@ pub fn answer_deterministic(
     }
     if low.contains("how many skin")
         || low.contains("supported skin")
-        || low.contains("skin condition")
+        || low.contains("what skin condition")
     {
         return DeterministicQaOutcome {
             answered_locally: true,
@@ -180,257 +143,212 @@ pub fn answer_deterministic(
         };
     }
 
-    // 7. General question -> handled by local datasets or Gemini.
+    // 5. Remaining in-domain questions route to A4/A6/RAG/Gemini.
     DeterministicQaOutcome {
         answered_locally: false,
-        category: "llm_general".into(),
+        category: "ayurveda_or_health_pipeline".into(),
         answer: String::new(),
         needs_web_search: false,
         topic: Some(trimmed.to_string()),
     }
 }
 
-fn explain_topic_more_detail(topic: &str) -> Option<&'static str> {
-    match topic {
-        "java_constructors" => Some(
-            "Deeper details on Java constructors:\n1. Constructor Overloading: A class can have multiple constructors with different parameter lists (e.g., `Plant()` and `Plant(String name)`).\n2. `this(...)` Chaining: One constructor can call another constructor in the same class via `this(...)` as its very first statement.\n3. `super(...)` Inheritance: A subclass constructor implicitly calls `super()` (parent no-arg constructor) unless you explicitly call `super(args)` as the first statement.\n4. Copy Constructors & Access Modifiers: Constructors can be `public`, `protected`, package-private, or `private` (used in singletons and builders), and are not inherited by subclasses.",
-        ),
-        "java_oop" => Some(
-            "Deeper details on Java OOP:\n1. Encapsulation bundles state and invariants behind `private` fields + validated methods.\n2. Inheritance (`extends`) shares non-private behavior across class hierarchies.\n3. Polymorphism dispatches overridden instance methods at runtime (`@Override`) and supports multiple `interface` contracts.\n4. Abstraction hides implementation details behind `interface` / `abstract class` contracts.",
-        ),
-        "python_basics" => Some(
-            "Deeper details on Python functions:\nFunctions are first-class objects defined with `def`, support default arguments, `*args`/`**kwargs`, type hints (`def f(x: int) -> int`), and docstrings (`\"\"\"...\"\"\"`). Local variables stay scoped to the function unless returned.",
-        ),
-        "rust_ownership" => Some(
-            "Deeper details on Rust ownership & borrowing:\n1. Ownership: Assigning or passing a non-`Copy` type moves ownership; the previous binding becomes unusable at compile time.\n2. Borrowing rules: At any time you can have either ANY number of shared `&T` references OR exactly ONE mutable `&mut T` reference—preventing data races.\n3. Lifetimes (`'a`) ensure references never outlive the data they point to.",
-        ),
-        "sql_basics" => Some(
-            "Deeper details on SQL joins & queries:\n- `INNER JOIN` keeps only matching rows in both tables.\n- `LEFT JOIN` keeps all left-table rows (with `NULL` when no right match).\n- Execution order is logically `FROM` -> `JOIN` -> `WHERE` -> `GROUP BY` -> `HAVING` -> `SELECT` -> `ORDER BY` -> `LIMIT`.",
-        ),
-        "binary_search" => Some(
-            "Deeper details on Binary Search:\nRequires random-access sorted order; maintains `[lo, hi]` bounds, inspects `mid = lo + (hi - lo) / 2` (avoiding integer overflow), runs in O(log n) time and O(1) space iteratively.",
-        ),
-        "assistant_identity" => Some(
-            "System architecture details: Requests flow through Input Validation (A1), Model-Exact Preprocessing (A2), BioCLIP 2.5 ONNX for 391 plants (A5), DenseNet201 ONNX + 1,700-record symptom triage for skin/symptoms (A4), Botanical & Safety Mapping (A6), Grounded Explanation Assembly (A3), SQLite session persistence, and SSRF-protected web search fallback.",
-        ),
-        _ => None,
+/// Deterministic post-generation safety-override guard backed by `herb_safety_interactions.csv`.
+/// Appends a non-duplicative `[CRITICAL Safety Override]` or `[Safety & Interactions]` note
+/// whenever a toxic botanical or documented blood-thinner/pregnancy/renal interaction is mentioned.
+pub fn apply_herb_safety_override(answer: &str, kb: &KnowledgeBase) -> (String, Vec<String>) {
+    let trimmed = answer.trim();
+    if trimmed.is_empty() {
+        return (String::new(), Vec::new());
     }
-}
+    let low = trimmed.to_ascii_lowercase();
+    let mut appended_alerts: Vec<String> = Vec::new();
+    let mut notices: Vec<String> = Vec::new();
 
-fn lookup_programming_kb(low: &str) -> Option<(&'static str, &'static str)> {
-    if low.contains("java") && low.contains("constructor") {
-        return Some((
-            "java_constructors",
-            "In Java, a constructor is a special block/method inside a class that shares the exact same name as the class, has no return type (not even void), and runs automatically when an object is created with `new` to initialize its fields.\n\nExample:\n```java\npublic class Plant {\n    String name;\n    // Parameterized constructor\n    public Plant(String name) {\n        this.name = name;\n    }\n}\nPlant neem = new Plant(\"Azadirachta indica\");\n```\nIf you do not define any constructor, Java provides a default no-argument constructor automatically; once you define any constructor, you must explicitly define a no-arg constructor if you still need one.",
-        ));
-    }
-    if low.contains("java")
-        && (low.contains("inheritance") || low.contains("extends") || low.contains("oop"))
-    {
-        return Some((
-            "java_oop",
-            "Java supports core Object-Oriented Programming concepts: Encapsulation (private fields with getters/setters), Inheritance (`class Sub extends Super`), Polymorphism (method overriding & interfaces), and Abstraction (`abstract class` and `interface`).",
-        ));
-    }
-    if low.contains("python")
-        && (low.contains("add")
-            || low.contains("hello")
-            || low.contains("simple")
-            || low.contains("program")
-            || low.contains("function"))
-    {
-        return Some((
-            "python_basics",
-            "Here is a simple Python program defining a function to add two numbers:\n```python\ndef add_numbers(a: float, b: float) -> float:\n    return a + b\n\nif __name__ == \"__main__\":\n    print(\"Sum:\", add_numbers(2, 3))\n```",
-        ));
-    }
-    if low.contains("rust") && (low.contains("ownership") || low.contains("borrow")) {
-        return Some((
-            "rust_ownership",
-            "In Rust, every value has a single owner variable. When the owner goes out of scope, the value is dropped. You can either move ownership or borrow references (`&T` for shared immutable borrows, or `&mut T` for one exclusive mutable borrow at a time), guaranteeing memory safety at compile time without a garbage collector.",
-        ));
-    }
-    if low.contains("sql") && (low.contains("join") || low.contains("select")) {
-        return Some((
-            "sql_basics",
-            "In SQL, `SELECT` queries columns from tables and `JOIN` combines related rows across tables:\n```sql\nSELECT p.scientific_name, m.symptom_keyword\nFROM plants p\nINNER JOIN mappings m ON m.plant_id = p.id;\n```",
-        ));
-    }
-    if low.contains("binary search") {
-        return Some((
-            "binary_search",
-            "Binary search finds a target in a sorted array in O(log n) time by repeatedly comparing the middle element and halving the search interval.",
-        ));
-    }
-    None
-}
+    for rec in &kb.herb_safety_interactions {
+        let sev_up = rec.severity.trim().to_ascii_uppercase();
+        if !matches!(sev_up.as_str(), "CRITICAL" | "HIGH") {
+            continue;
+        }
+        let ent_low = rec.entity_name.to_ascii_lowercase();
+        let sci_head = rec
+            .entity_name
+            .split('(')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let raw_head = rec
+            .botanical_raw
+            .split(['(', ':'])
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
 
-fn try_evaluate_arithmetic(input: &str) -> Option<String> {
-    // Strip common prefixes like "what is", "calculate", "compute", "evaluate", trailing "?" / "="
-    let prefix_re =
-        Regex::new(r"(?i)^\s*(?:what\s+is|calculate|compute|evaluate|solve)\s+").ok()?;
-    let stripped = prefix_re.replace(input.trim(), "");
-    let expr_str = stripped.trim().trim_end_matches(['?', '=', ' ']).trim();
+        let mut aliases: Vec<&str> = Vec::new();
+        if sci_head.len() >= 5 {
+            aliases.push(sci_head.as_str());
+        }
+        if raw_head.len() >= 5 {
+            aliases.push(raw_head.as_str());
+        }
+        let extra: &[&str] = if ent_low.contains("aconitum") {
+            &["aconitum", "vatsanabha", "aconitine"]
+        } else if ent_low.contains("abrus") {
+            &["abrus", "gunja", "abrin"]
+        } else if ent_low.contains("strychnos") {
+            &["strychnos", "nux-vomica", "kuchila", "strychnine"]
+        } else if ent_low.contains("croton") {
+            &["croton tiglium", "jamalgota"]
+        } else if ent_low.contains("gloriosa") {
+            &["gloriosa", "langali", "garbhaghatini"]
+        } else if ent_low.contains("aristolochia") {
+            &["aristolochia", "kitamari", "aristolochic"]
+        } else if ent_low.contains("plumbago") {
+            &["plumbago zeylanica", "chitraka"]
+        } else if ent_low.contains("curcuma") {
+            &["curcuma longa", "turmeric", "haridra"]
+        } else if ent_low.contains("zingiber") {
+            &["zingiber officinale", "ginger", "shunthi"]
+        } else if ent_low.contains("aloe") {
+            &["aloe vera", "aloe latex", "kumari"]
+        } else if ent_low.contains("withania") {
+            &["withania somnifera", "ashwagandha"]
+        } else if ent_low.contains("piper longum") {
+            &["piper longum", "pippali"]
+        } else if ent_low.contains("moringa") {
+            &["moringa oleifera", "moringa", "shigru"]
+        } else if ent_low.contains("triphala") {
+            &["triphala"]
+        } else {
+            &[]
+        };
 
-    if expr_str.is_empty()
-        || !expr_str.chars().all(|c| {
-            c.is_ascii_digit() || matches!(c, '+' | '-' | '*' | '/' | '^' | '.' | '(' | ')' | ' ')
-        })
-    {
-        return None;
-    }
-    // Must contain at least one operator so standalone numbers like "2026" aren't treated as math expressions.
-    if !expr_str
-        .chars()
-        .any(|c| matches!(c, '+' | '-' | '*' | '/' | '^'))
-    {
-        return None;
+        let matched = aliases.iter().chain(extra.iter()).any(|kw| {
+            !kw.is_empty() && low.contains(kw)
+        });
+        if !matched {
+            continue;
+        }
+
+        let is_blood_thinner_or_preg = rec.drug_interactions.to_ascii_lowercase().contains("warfarin")
+            || rec.drug_interactions.to_ascii_lowercase().contains("aspirin")
+            || rec.drug_interactions.to_ascii_lowercase().contains("blood")
+            || rec.contraindications.to_ascii_lowercase().contains("pregnancy");
+        let is_toxic_herb = sev_up == "CRITICAL" || rec.safety_category.contains("TOXICITY") || rec.safety_category.contains("TOXIN");
+        if !is_toxic_herb && !is_blood_thinner_or_preg {
+            continue;
+        }
+
+        let cite = if rec.source_dataset.contains("kumar_2017") {
+            "Kumar et al., 2017"
+        } else if rec.source_dataset.contains("joy_1998") {
+            "Joy et al., 1998"
+        } else if rec.source_dataset.contains("kareem_2022") {
+            "Kareem & Yoganandham, 2022"
+        } else {
+            rec.source_dataset.as_str()
+        };
+
+        let already_flagged = low.contains(&format!("[{} safety", sev_up.to_ascii_lowercase()))
+            && low.contains(&sci_head);
+        if already_flagged {
+            continue;
+        }
+
+        // For HIGH-severity herbs, avoid duplicating if key interaction/contraindication is already stated clearly.
+        let inter_covered = !rec.drug_interactions.trim().is_empty()
+            && ((rec.drug_interactions.to_ascii_lowercase().contains("warfarin") && (low.contains("warfarin") || low.contains("blood thinner") || low.contains("anticoagulant")))
+                || (rec.drug_interactions.to_ascii_lowercase().contains("sedative") && low.contains("sedative"))
+                || (rec.drug_interactions.to_ascii_lowercase().contains("potassium") && low.contains("potassium")));
+        let contra_covered = rec.contraindications.to_ascii_lowercase().contains("pregnancy")
+            && low.contains("pregnan");
+        if !is_toxic_herb && inter_covered && contra_covered {
+            continue;
+        }
+
+        let mut detail_parts = Vec::new();
+        if !rec.contraindications.trim().is_empty() {
+            detail_parts.push(format!("Contraindicated: {}", rec.contraindications.trim()));
+        }
+        if !rec.drug_interactions.trim().is_empty() {
+            detail_parts.push(format!("Interactions: {}", rec.drug_interactions.trim()));
+        }
+        if is_toxic_herb && !rec.improper_usage_and_risks.trim().is_empty() {
+            detail_parts.push(rec.improper_usage_and_risks.trim().to_string());
+        }
+        let tag = if is_toxic_herb {
+            "CRITICAL Safety Override"
+        } else {
+            "Safety & Interaction Notice"
+        };
+        let msg = format!(
+            "**[{tag} — {} ({})]:** {}",
+            rec.entity_name,
+            cite,
+            detail_parts.join(" | ")
+        );
+        notices.push(format!("{tag} ({}): {}", rec.entity_name, detail_parts.join(" | ")));
+        if !appended_alerts.contains(&msg) {
+            appended_alerts.push(msg);
+        }
+        if appended_alerts.len() >= 2 {
+            break;
+        }
     }
 
-    let tokens = tokenize_expr(expr_str)?;
-    let mut pos = 0usize;
-    let val = parse_expr(&tokens, &mut pos)?;
-    if pos != tokens.len() || !val.is_finite() {
-        return None;
-    }
-    let formatted = if (val - val.round()).abs() < 1e-9 {
-        format!("{}", val.round() as i64)
+    if appended_alerts.is_empty() {
+        (trimmed.to_string(), notices)
     } else {
-        format!("{:.6}", val)
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_string()
-    };
-    Some(format!("{expr_str} = {formatted}"))
-}
-
-#[derive(Debug, Clone)]
-enum MathTok {
-    Num(f64),
-    Op(char),
-    LParen,
-    RParen,
-}
-
-fn tokenize_expr(s: &str) -> Option<Vec<MathTok>> {
-    let mut out = Vec::new();
-    let chars: Vec<char> = s.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if c.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        if c.is_ascii_digit() || c == '.' {
-            let start = i;
-            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
-                i += 1;
-            }
-            let num: f64 = chars[start..i].iter().collect::<String>().parse().ok()?;
-            out.push(MathTok::Num(num));
-            continue;
-        }
-        match c {
-            '+' | '-' | '*' | '/' | '^' => out.push(MathTok::Op(c)),
-            '(' => out.push(MathTok::LParen),
-            ')' => out.push(MathTok::RParen),
-            _ => return None,
-        }
-        i += 1;
+        (
+            format!("{}\n\n{}", trimmed, appended_alerts.join("\n")),
+            notices,
+        )
     }
-    Some(out)
 }
 
-fn parse_expr(toks: &[MathTok], pos: &mut usize) -> Option<f64> {
-    let mut left = parse_term(toks, pos)?;
-    while *pos < toks.len() {
-        match toks[*pos] {
-            MathTok::Op('+') => {
-                *pos += 1;
-                left += parse_term(toks, pos)?;
-            }
-            MathTok::Op('-') => {
-                *pos += 1;
-                left -= parse_term(toks, pos)?;
-            }
-            _ => break,
-        }
-    }
-    Some(left)
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+    use std::path::PathBuf;
 
-fn parse_term(toks: &[MathTok], pos: &mut usize) -> Option<f64> {
-    let mut left = parse_power(toks, pos)?;
-    while *pos < toks.len() {
-        match toks[*pos] {
-            MathTok::Op('*') => {
-                *pos += 1;
-                left *= parse_power(toks, pos)?;
-            }
-            MathTok::Op('/') => {
-                *pos += 1;
-                let rhs = parse_power(toks, pos)?;
-                if rhs.abs() < 1e-12 {
-                    return None;
-                }
-                left /= rhs;
-            }
-            _ => break,
-        }
-    }
-    Some(left)
-}
+    #[test]
+    fn test_herb_safety_override_guard() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .to_path_buf();
+        let cfg = AppConfig::from_root(&root);
+        let kb = KnowledgeBase::load(&cfg);
 
-fn parse_power(toks: &[MathTok], pos: &mut usize) -> Option<f64> {
-    let base = parse_unary(toks, pos)?;
-    if *pos < toks.len() {
-        if let MathTok::Op('^') = toks[*pos] {
-            *pos += 1;
-            let exp = parse_power(toks, pos)?;
-            return Some(base.powf(exp));
-        }
-    }
-    Some(base)
-}
+        let (out_acon, notices_acon) = apply_herb_safety_override(
+            "Aconitum ferox is sometimes discussed in classical detoxification texts.",
+            &kb,
+        );
+        assert!(
+            out_acon.contains("CRITICAL Safety Override"),
+            "Expected critical override for Aconitum ferox: {out_acon}"
+        );
+        assert!(!notices_acon.is_empty());
 
-fn parse_unary(toks: &[MathTok], pos: &mut usize) -> Option<f64> {
-    if *pos < toks.len() {
-        match toks[*pos] {
-            MathTok::Op('-') => {
-                *pos += 1;
-                return Some(-parse_unary(toks, pos)?);
-            }
-            MathTok::Op('+') => {
-                *pos += 1;
-                return parse_unary(toks, pos);
-            }
-            _ => {}
-        }
-    }
-    parse_primary(toks, pos)
-}
+        let (out_turm, notices_turm) = apply_herb_safety_override(
+            "Turmeric root contains curcuminoids used in culinary cooking.",
+            &kb,
+        );
+        assert!(
+            out_turm.contains("Kumar et al., 2017"),
+            "Expected Kumar et al., 2017 citation for Turmeric interaction: {out_turm}"
+        );
+        assert!(out_turm.to_ascii_lowercase().contains("warfarin"));
+        assert!(!notices_turm.is_empty());
 
-fn parse_primary(toks: &[MathTok], pos: &mut usize) -> Option<f64> {
-    if *pos >= toks.len() {
-        return None;
-    }
-    match &toks[*pos] {
-        MathTok::Num(n) => {
-            *pos += 1;
-            Some(*n)
-        }
-        MathTok::LParen => {
-            *pos += 1;
-            let v = parse_expr(toks, pos)?;
-            match toks.get(*pos) {
-                Some(MathTok::RParen) => {
-                    *pos += 1;
-                    Some(v)
-                }
-                _ => None,
-            }
-        }
-        _ => None,
+        let (out_clean, notices_clean) = apply_herb_safety_override(
+            "Stay hydrated and monitor mild symptoms closely.",
+            &kb,
+        );
+        assert_eq!(out_clean, "Stay hydrated and monitor mild symptoms closely.");
+        assert!(notices_clean.is_empty());
     }
 }

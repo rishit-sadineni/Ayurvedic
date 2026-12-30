@@ -253,7 +253,7 @@ export const SearchCommand: React.FC = () => {
                       <button
                         key={s.id}
                         type="button"
-                        onClick={() => goTo(`/symptoms?select=${encodeURIComponent(s.label)}`)}
+                        onClick={() => goTo(`/assistant?prompt=${encodeURIComponent(s.label)}`)}
                         className="flex items-center justify-between rounded-2xl border border-[#183D32]/8 px-3 py-2.5 text-left hover:bg-[#E8EFE5]/60"
                       >
                         <span className="flex items-center gap-2 text-xs font-medium text-[#26332D]">

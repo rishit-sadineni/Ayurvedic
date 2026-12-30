@@ -12,11 +12,24 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import type { LiveDiseaseFlowResponse } from '../../data/diseaseRemedyFlow';
 import { AYURVEDIC_PLANTS } from '../../data/knowledgeBase';
 import { ApiRequestError } from '../../services/apiClient';
 import { ayurvedaApi } from '../../services/ayurvedaApi';
 import type { ChatMessage } from '../../types/ayurveda';
 import { getLocalizedStrings } from '../../utils/i18n';
+import {
+  getLocationConsent,
+  getLocationCookie,
+  setLocationCookie,
+} from '../../utils/locationCookie';
+import { DiseaseFlowCard } from './DiseaseFlowCard';
+
+interface FloatingChatMessage extends ChatMessage {
+  diseaseFlow?: LiveDiseaseFlowResponse;
+}
+
+const CHAT_SESSION_KEY = 'aushiq_chat_session_id_v1';
 
 const SUGGESTED_QUESTIONS = [
   'Identify a medicinal plant.',
@@ -65,15 +78,23 @@ export const FloatingAI: React.FC = () => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [userLocation, setUserLocation] = useState<string>(() => getLocationCookie());
+  const [messages, setMessages] = useState<FloatingChatMessage[]>([
     {
       id: 'welcome-1',
       role: 'assistant',
       content:
-        'Namaste! I am AUSHIQ. Ask about medicinal plants, Rasa–Virya–Vipaka profiles, comparisons, or classical Samhita references.',
+        'Namaste! I am AUSHIQ. Tell me a disease (e.g., Eczema in Hyderabad) for a 2-line overview, plant photos, preparations, medicine availability, and nearby nurseries.',
       timestamp: formatTime(),
     },
   ]);
+
+  const updateUserLocation = (next: string) => {
+    setUserLocation(next);
+    if (getLocationConsent() === 'granted') {
+      setLocationCookie(next);
+    }
+  };
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -99,22 +120,32 @@ export const FloatingAI: React.FC = () => {
     setInput('');
     setIsLoading(true);
 
-    try {
-      const apiHistory = nextHistory
-        .filter((m): m is ChatMessage & { role: 'user' | 'assistant' } => m.role !== 'error')
-        .slice(-10)
-        .map((m) => ({ role: m.role, content: m.content }));
+    const effectiveLocation = userLocation.trim() || undefined;
 
+    try {
       const apiLang =
         userProfile.preferences.language === 'Telugu'
           ? 'te'
           : userProfile.preferences.language === 'Hindi'
             ? 'hi'
             : 'en';
-      const res = await ayurvedaApi.sendChatMessage({
-        message: trimmed,
-        history: apiHistory,
+      let sessionId = 'floating-default';
+      try {
+        const saved = localStorage.getItem(CHAT_SESSION_KEY);
+        if (saved) {
+          sessionId = saved;
+        } else {
+          sessionId = `aushiq_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          localStorage.setItem(CHAT_SESSION_KEY, sessionId);
+        }
+      } catch {
+        // ignore storage error
+      }
+      const flow = await ayurvedaApi.askDiseaseFlow({
+        query: trimmed,
+        location: effectiveLocation,
         language: apiLang,
+        conversation_id: sessionId,
       });
 
       setMessages((prev) => [
@@ -122,17 +153,20 @@ export const FloatingAI: React.FC = () => {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: res.reply,
+          content: flow.twoLineSummary,
           timestamp: formatTime(),
+          diseaseFlow: flow,
         },
       ]);
     } catch (err) {
       const endpoint =
-        err instanceof ApiRequestError ? `${err.method} ${err.endpoint}` : 'POST /api/chat';
+        err instanceof ApiRequestError
+          ? `${err.method} ${err.endpoint}`
+          : 'POST /api/assistant/disease-flow';
       const detail =
         err instanceof Error
           ? err.message
-          : 'Unable to reach AUSHIQ chat backend.';
+          : 'Unable to reach live LLM backend.';
 
       setMessages((prev) => [
         ...prev,
@@ -183,11 +217,10 @@ export const FloatingAI: React.FC = () => {
           maxHeight: '80vh',
           transformOrigin: 'bottom right',
         }}
-        className={`relative overflow-hidden flex flex-col ${
-          !isChatOpen
-            ? 'glass-level-4 cursor-pointer hover:brightness-110'
-            : 'glass-level-3'
-        }`}
+        className={`relative overflow-hidden flex flex-col ${!isChatOpen
+          ? 'glass-level-4 cursor-pointer hover:brightness-110'
+          : 'glass-level-3'
+          }`}
         onClick={() => {
           if (!isChatOpen) {
             setIsChatOpen(true);
@@ -222,9 +255,8 @@ export const FloatingAI: React.FC = () => {
                 <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
                   <AyurAiEmblem className="h-9 w-9 ring-1 ring-[#C9A44C]/45" />
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#183D32] ${
-                      backendStatus === 'connected' ? 'bg-[#B8F36B]' : 'bg-[#C2A36C]'
-                    }`}
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#183D32] ${backendStatus === 'connected' ? 'bg-[#B8F36B]' : 'bg-[#C2A36C]'
+                      }`}
                   />
                 </div>
                 <div className="min-w-0">
@@ -370,25 +402,38 @@ export const FloatingAI: React.FC = () => {
                           animate={{ opacity: 1, y: 0 }}
                           className="flex flex-col items-start"
                         >
-                          <div className="max-w-[88%] rounded-[18px] rounded-bl-sm glass-level-2 px-3.5 py-2.5 text-xs leading-relaxed text-[#26332D]">
-                            <p>{msg.id === 'welcome-1' ? strings.aiWelcomeMessage : msg.content}</p>
-                            {refs.length > 0 && (
-                              <div className="mt-2 border-t border-[#183D32]/10 pt-2 flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#77877C]">
-                                  <BookOpen className="h-3 w-3 text-[#397A5B]" />
-                                  Sources:
-                                </span>
-                                {refs.map((plant) => (
-                                  <button
-                                    key={plant.id}
-                                    type="button"
-                                    onClick={() => navigate(`/knowledge-base?plant=${plant.id}`)}
-                                    className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-[#183D32] hover:bg-[#183D32] hover:text-white"
-                                  >
-                                    {plant.commonName.split(' (')[0]}
-                                  </button>
-                                ))}
-                              </div>
+                          <div className={`${msg.diseaseFlow ? 'max-w-[98%] w-full' : 'max-w-[88%]'} rounded-[18px] rounded-bl-sm glass-level-2 px-3.5 py-2.5 text-xs leading-relaxed text-[#26332D]`}>
+                            {msg.diseaseFlow ? (
+                              <DiseaseFlowCard
+                                flow={msg.diseaseFlow}
+                                userLocation={userLocation}
+                                onLocationChange={updateUserLocation}
+                                onSearchWithLocation={(loc) =>
+                                  void sendMessage(`${msg.diseaseFlow?.diseaseName} in ${loc}`)
+                                }
+                              />
+                            ) : (
+                              <>
+                                <p>{msg.id === 'welcome-1' ? strings.aiWelcomeMessage : msg.content}</p>
+                                {refs.length > 0 && (
+                                  <div className="mt-2 border-t border-[#183D32]/10 pt-2 flex flex-wrap items-center gap-1.5">
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#77877C]">
+                                      <BookOpen className="h-3 w-3 text-[#397A5B]" />
+                                      Sources:
+                                    </span>
+                                    {refs.map((plant) => (
+                                      <button
+                                        key={plant.id}
+                                        type="button"
+                                        onClick={() => navigate(`/knowledge-base?plant=${plant.id}`)}
+                                        className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-[#183D32] hover:bg-[#183D32] hover:text-white"
+                                      >
+                                        {plant.commonName.split(' (')[0]}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </>
                             )}
                           </div>
                           <span className="mt-1 text-[10px] text-[#77877C]">

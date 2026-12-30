@@ -12,8 +12,10 @@ pub mod models;
 pub mod multi_plant;
 pub mod ood_local;
 pub mod orchestrator;
+pub mod presentation;
 pub mod qa;
 pub mod rag;
+pub mod symptoms;
 pub mod tools;
 
 use std::sync::Arc;
@@ -47,6 +49,11 @@ pub async fn build_app_state(
     };
 
     let kb = Arc::new(KnowledgeBase::load(&cfg));
+    if !kb.symptom_catalog.is_empty() {
+        if let Err(e) = db.sync_symptom_catalog(&kb.symptom_catalog).await {
+            tracing::warn!("Failed to sync symptom catalog to SQLite: {e}");
+        }
+    }
 
     let skin_engine = if load_models {
         let _ = crate::models::get_or_init_ort_env(&cfg.bioclip_onnx_dir);
@@ -75,7 +82,8 @@ pub async fn build_app_state(
     };
 
     let bioclip_engine = if load_models {
-        match BioClipEngine::load(&cfg.bioclip_onnx_dir) {
+        let zs_dir = cfg.real_ayurvedic_datasets_dir.join("zero_shot_index");
+        match BioClipEngine::load_with_zero_shot(&cfg.bioclip_onnx_dir, Some(&zs_dir)) {
             Ok(eng) => Some(Arc::new(eng)),
             Err(e) => {
                 tracing::warn!("BioClipEngine not loaded: {e}");

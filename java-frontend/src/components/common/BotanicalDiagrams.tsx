@@ -1,7 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, ExternalLink, MessageSquareText, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  ExternalLink,
+  Loader2,
+  MessageSquareText,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { ayurvedaApi } from '../../services/ayurvedaApi';
 import type { AyurvedicPlant } from '../../types/ayurveda';
+import { FormattedAnswer } from './FormattedAnswer';
 
 export type DoshaAction = 'pacifies' | 'balances' | 'increases' | 'neutral';
 
@@ -321,13 +332,92 @@ export const PathwayFlowDiagram: React.FC<{
   );
 };
 
+interface PlantChatMsg {
+  id: string;
+  role: 'user' | 'assistant' | 'error';
+  content: string;
+  timestamp: string;
+  model?: string;
+  sessionReused?: boolean;
+  durationMs?: number;
+}
+
 export const ResearchSearchLinks: React.FC<{
   subject: string;
   scientificName?: string;
   topicChips?: string[];
-}> = ({ subject, scientificName, topicChips }) => {
-  const navigate = useNavigate();
+  language?: string;
+}> = ({ subject, scientificName, topicChips, language = 'en' }) => {
+  const baseTerm = scientificName ? `${subject} ${scientificName}` : subject;
+  const slug = (scientificName || subject).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const historyKey = `aushiq_plant_chat_v1::${slug}`;
+  const sessionKey = `aushiq_plant_session_v1::${slug}`;
+
+  const [activeTab, setActiveTab] = useState<'plant' | 'aushiq'>('plant');
+  const [aushiqHistory, setAushiqHistory] = useState<
+    { id: string; role: string; content: string; timestamp: string }[]
+  >(() => {
+    try {
+      const raw = localStorage.getItem('aushiq_desktop_assistant_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [subQuery, setSubQuery] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [sessionId, setSessionId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(sessionKey);
+      if (saved) return saved;
+      const fresh = `plant_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(sessionKey, fresh);
+      return fresh;
+    } catch {
+      return `plant_${Date.now()}`;
+    }
+  });
+  const [messages, setMessages] = useState<PlantChatMsg[]>(() => {
+    try {
+      const raw = localStorage.getItem(historyKey);
+      return raw ? (JSON.parse(raw) as PlantChatMsg[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(sessionKey);
+      if (saved) {
+        setSessionId(saved);
+      } else {
+        const fresh = `plant_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(sessionKey, fresh);
+        setSessionId(fresh);
+      }
+      const raw = localStorage.getItem(historyKey);
+      setMessages(raw ? (JSON.parse(raw) as PlantChatMsg[]) : []);
+      const aushiqRaw = localStorage.getItem('aushiq_desktop_assistant_v1');
+      setAushiqHistory(aushiqRaw ? JSON.parse(aushiqRaw) : []);
+    } catch {
+      setMessages([]);
+    }
+    setSubQuery('');
+  }, [historyKey, sessionKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(historyKey, JSON.stringify(messages.slice(-40)));
+    } catch {
+      // ignore storage quota errors
+    }
+    if (messages.length > 0) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [messages, historyKey]);
 
   const defaultTopics = topicChips || [
     'Phytochemistry',
@@ -337,7 +427,6 @@ export const ResearchSearchLinks: React.FC<{
     'Morphology & habitat',
   ];
 
-  const baseTerm = scientificName ? `${subject} ${scientificName}` : subject;
   const fullQuery = useMemo(
     () => (subQuery.trim() ? `${baseTerm} ${subQuery.trim()}` : `${baseTerm} Ayurveda`),
     [baseTerm, subQuery]
@@ -349,31 +438,246 @@ export const ResearchSearchLinks: React.FC<{
     { label: 'PubMed', url: `https://pubmed.ncbi.nlm.nih.gov/?term=${enc}` },
     { label: 'Europe PMC', url: `https://europepmc.org/search?query=${enc}` },
     { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${enc}` },
-    { label: 'Wikipedia', url: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(scientificName || subject)}` },
+    {
+      label: 'Wikipedia',
+      url: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(scientificName || subject)}`,
+    },
   ];
 
+  const sendPlantQuestion = async (rawQuestion?: string) => {
+    const q = (rawQuestion ?? subQuery).trim();
+    if (!q || isSending) return;
+
+    const userMsg: PlantChatMsg = {
+      id: `pu-${Date.now()}`,
+      role: 'user',
+      content: q,
+      timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    if (!rawQuestion) setSubQuery('');
+    setIsSending(true);
+
+    try {
+      const res = await ayurvedaApi.askPlantChat({
+        plant_name: subject,
+        scientific_name: scientificName,
+        question: q,
+        conversation_id: sessionId,
+        language,
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pa-${Date.now()}`,
+          role: 'assistant',
+          content: res.reply,
+          timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+          model: res.model,
+          sessionReused: res.session_reused,
+          durationMs: res.duration_ms,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pe-${Date.now()}`,
+          role: 'error',
+          content: err instanceof Error ? err.message : 'Unable to reach Plant Research LLM.',
+          timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const clearPlantChat = () => {
+    const oldSession = sessionId;
+    const fresh = `plant_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    setSessionId(fresh);
+    setMessages([]);
+    try {
+      localStorage.setItem(sessionKey, fresh);
+      localStorage.removeItem(historyKey);
+    } catch {
+      // ignore storage errors
+    }
+    void ayurvedaApi.resetPlantChatSession(scientificName || subject, oldSession).catch(() => {});
+  };
+
   return (
-    <div className="rounded-[12px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#FFFFFF] dark:bg-[#103828] p-5 space-y-4">
+    <div
+      id="explore-plant-llm-chat"
+      className="rounded-[12px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#FFFFFF] dark:bg-[#103828] p-5 space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-1.5 font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
+          <h3 className="flex flex-wrap items-center gap-2 font-heading text-base font-semibold text-[#0B3B2B] dark:text-[#F8F6ED]">
             <BookOpen className="h-4 w-4 text-[#16834A] dark:text-[#8BCB55]" />
-            Search More About {subject}
+            <span>Ask Plant Research LLM — {subject}</span>
+            <span className="rounded-full border border-[#16834A]/30 bg-[#E9F4EC] dark:bg-[#16834A]/25 px-2 py-0.5 text-[10px] font-medium text-[#123D2A] dark:text-[#8BCB55]">
+              Dedicated LLM · gemini-helium-low
+            </span>
           </h3>
           <p className="mt-0.5 text-xs text-[#62756B] dark:text-[#A8C2AE]">
-            Explore verified literature or ask a follow-up question on any topic below.
+            Separate persistent LLM session and saved chat history dedicated to {subject}.
           </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('plant')}
+              className={`rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition ${
+                activeTab === 'plant'
+                  ? 'bg-[#123D2A] text-white'
+                  : 'text-[#62756B] dark:text-[#A8C2AE]'
+              }`}
+            >
+              Plant Chat ({messages.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const raw = localStorage.getItem('aushiq_desktop_assistant_v1');
+                  setAushiqHistory(raw ? JSON.parse(raw) : []);
+                } catch {
+                  setAushiqHistory([]);
+                }
+                setActiveTab('aushiq');
+              }}
+              className={`rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition ${
+                activeTab === 'aushiq'
+                  ? 'bg-[#123D2A] text-white'
+                  : 'text-[#62756B] dark:text-[#A8C2AE]'
+              }`}
+            >
+              Ask AUSHIQ History ({aushiqHistory.length})
+            </button>
+          </div>
+
+          {activeTab === 'plant' && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={clearPlantChat}
+              className="inline-flex items-center gap-1 rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] px-2.5 py-1.5 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:border-[#16834A]/50"
+            >
+              <Trash2 className="h-3 w-3" />
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Custom Topic Search Input */}
+      {/* Inline Ask AUSHIQ Chat History View */}
+      {activeTab === 'aushiq' && (
+        <div className="max-h-96 overflow-y-auto space-y-2.5 rounded-[10px] border border-[#123D2A]/10 dark:border-[#A8C2AE]/18 bg-[#F6F8F5] dark:bg-[#0D3324] p-3.5">
+          {aushiqHistory.length === 0 ? (
+            <p className="py-6 text-center text-xs text-[#62756B] dark:text-[#A8C2AE]">
+              No Ask AUSHIQ conversation history saved yet.
+            </p>
+          ) : (
+            aushiqHistory.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[90%] rounded-[14px] px-3.5 py-2.5 text-xs leading-relaxed space-y-1.5 ${
+                    msg.role === 'user'
+                      ? 'bg-[#123D2A] text-white'
+                      : 'border border-[#123D2A]/12 dark:border-[#A8C2AE]/20 bg-white dark:bg-[#103828] text-[#1E2E26] dark:text-[#F8F6ED]'
+                  }`}
+                >
+                  <p className="whitespace-pre-line">{msg.content}</p>
+                  <div className="flex flex-wrap items-center justify-end gap-2 text-[10px] opacity-75">
+                    {msg.role === 'user' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('plant');
+                          void sendPlantQuestion(
+                            `Relate ${baseTerm} to this Ask AUSHIQ query: ${msg.content}`
+                          );
+                        }}
+                        className="underline hover:opacity-100"
+                      >
+                        Ask Plant LLM about this
+                      </button>
+                    )}
+                    <span>{msg.timestamp}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Inline Chat History Thread */}
+      {activeTab === 'plant' && messages.length > 0 && (
+        <div className="max-h-96 overflow-y-auto space-y-2.5 rounded-[10px] border border-[#123D2A]/10 dark:border-[#A8C2AE]/18 bg-[#F6F8F5] dark:bg-[#0D3324] p-3.5">
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              <div
+                className={`max-w-[90%] rounded-[14px] px-3.5 py-2.5 text-xs leading-relaxed space-y-1.5 ${
+                  msg.role === 'user'
+                    ? 'bg-[#123D2A] text-white'
+                    : msg.role === 'error'
+                      ? 'border border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200'
+                      : 'border border-[#123D2A]/12 dark:border-[#A8C2AE]/20 bg-white dark:bg-[#103828] text-[#1E2E26] dark:text-[#F8F6ED]'
+                }`}
+              >
+                {msg.role === 'error' && (
+                  <div className="flex items-center gap-1 font-semibold">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>Plant LLM Error</span>
+                  </div>
+                )}
+
+                {msg.role === 'assistant' ? (
+                  <FormattedAnswer text={msg.content} />
+                ) : (
+                  <p className="whitespace-pre-line">{msg.content}</p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2 text-[10px] opacity-70">
+                  {msg.model && (
+                    <span>
+                      {msg.model} · {msg.sessionReused ? 'Reused session' : 'New session'}
+                      {msg.durationMs ? ` · ${(msg.durationMs / 1000).toFixed(1)}s` : ''}
+                    </span>
+                  )}
+                  <span>{msg.timestamp}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {isSending && (
+            <div className="flex justify-start">
+              <div className="inline-flex items-center gap-2 rounded-[12px] border border-[#123D2A]/12 bg-white dark:bg-[#103828] px-3 py-2 text-xs text-[#123D2A] dark:text-[#F8F6ED]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#16834A]" />
+                <span>Consulting Plant Research LLM...</span>
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+      )}
+
+      {/* Custom Topic Search / Chat Input */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const prompt = subQuery.trim()
-            ? `Tell me about ${subQuery.trim()} for ${baseTerm}`
-            : `Provide a detailed classical Ayurvedic and research overview of ${baseTerm}`;
-          navigate(`/assistant?prompt=${encodeURIComponent(prompt)}`);
+          void sendPlantQuestion();
         }}
         className="flex flex-col sm:flex-row gap-2"
       >
@@ -383,31 +687,39 @@ export const ResearchSearchLinks: React.FC<{
             type="text"
             value={subQuery}
             onChange={(e) => setSubQuery(e.target.value)}
-            placeholder={`Search a specific topic about ${subject} (e.g., dosage, safety, studies)...`}
+            placeholder={`Ask anything about ${subject} (e.g., dosage, safety, phytochemistry)...`}
             className="w-full bg-transparent text-xs text-[#0B3B2B] dark:text-[#F8F6ED] placeholder:text-[#62756B] dark:placeholder:text-[#A8C2AE] focus:outline-none"
           />
+          {subQuery && (
+            <button
+              type="button"
+              onClick={() => setSubQuery('')}
+              aria-label="Clear prompt"
+              className="text-[#62756B] hover:text-[#123D2A] dark:text-[#A8C2AE] dark:hover:text-[#F8F6ED]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#123D2A] dark:bg-[#16834A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B3B2B] shrink-0"
+          disabled={isSending || !subQuery.trim()}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#123D2A] dark:bg-[#16834A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B3B2B] shrink-0 transition disabled:opacity-50"
         >
-          <MessageSquareText className="h-3.5 w-3.5" />
-          Ask AUSHIQ
+          {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageSquareText className="h-3.5 w-3.5" />}
+          Ask Plant LLM
         </button>
       </form>
 
-      {/* Topic Quick Chips */}
+      {/* Topic Quick Chips — immediately ask the dedicated Plant LLM */}
       <div className="flex flex-wrap gap-1.5">
         {defaultTopics.map((topic) => (
           <button
             key={topic}
             type="button"
-            onClick={() => setSubQuery(topic)}
-            className={`rounded-[8px] border px-2.5 py-1 text-[11.5px] font-medium transition ${
-              subQuery === topic
-                ? 'border-[#123D2A] bg-[#123D2A] text-white'
-                : 'border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] text-[#123D2A] dark:text-[#F8F6ED] hover:border-[#16834A]/50'
-            }`}
+            disabled={isSending}
+            onClick={() => void sendPlantQuestion(`Tell me about ${topic} for ${baseTerm}`)}
+            className="rounded-[8px] border border-[#123D2A]/14 dark:border-[#A8C2AE]/22 bg-[#F6F8F5] dark:bg-[#0D3324] px-2.5 py-1 text-[11.5px] font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:border-[#16834A]/50 disabled:opacity-50 transition"
           >
             {topic}
           </button>

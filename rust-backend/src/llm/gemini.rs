@@ -174,12 +174,9 @@ impl GeminiClient {
             provider: "google_gemini".into(),
             model: self.model.clone(),
             message: if configured {
-                format!(
-                    "Google Gemini ({}) is active alongside BioCLIP 2.5 ONNX, DenseNet201 ONNX, SQLite history, and web search.",
-                    self.model
-                )
+                format!("Reference synthesis ready ({})", self.model)
             } else {
-                "GEMINI_API_KEY is not configured. Set GEMINI_API_KEY in `.env` or environment variables to enable generative ChatGPT-style responses.".into()
+                "GEMINI_API_KEY is not configured; local datasets and classification models remain active.".into()
             },
         }
     }

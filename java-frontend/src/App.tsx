@@ -14,7 +14,6 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SavedPlantsPage } from './pages/SavedPlantsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SkinAnalysisPage } from './pages/SkinAnalysisPage';
-import { ExploreSymptomsPage } from './pages/ExploreSymptomsPage';
 
 export const App: React.FC = () => {
   return (
@@ -27,7 +26,6 @@ export const App: React.FC = () => {
               <Route path="/identify" element={<PlantIdentificationPage />} />
               <Route path="/skin" element={<SkinAnalysisPage />} />
               <Route path="/assistant" element={<AiAssistantPage />} />
-              <Route path="/symptoms" element={<ExploreSymptomsPage />} />
               <Route path="/ai-analysis" element={<AiAnalysisPage />} />
               <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
               <Route path="/saved" element={<SavedPlantsPage />} />

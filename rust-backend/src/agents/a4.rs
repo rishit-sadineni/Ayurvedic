@@ -17,6 +17,7 @@ use crate::models::bioclip::ImageDomainObservation;
 use crate::models::plant_domain::PlantDomainPrediction;
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
 use crate::ood_local::{evaluate_skin_ood_with_detector, UnifiedOodAssessment};
+use crate::symptoms::SymptomClassificationResult;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct A4Result {
@@ -31,6 +32,8 @@ pub struct A4Result {
     #[serde(default)]
     pub ood_assessment: Option<UnifiedOodAssessment>,
     pub symptom_text_analysis: Option<SymptomRetrievalResult>,
+    #[serde(default)]
+    pub structured_symptom_classification: Option<SymptomClassificationResult>,
     pub skin_condition_ids: Vec<String>,
     pub urgency_levels: Vec<String>,
     pub red_flags: Vec<String>,
@@ -189,7 +192,13 @@ pub fn run_a4_with_providers_and_domain(
                     .clone()
                     .unwrap_or_else(|| dec.domain.as_str().to_string()),
             );
-            sa.differential_predictions.clear();
+            // Keep top-3 DenseNet201 candidates & clarifying questions ONLY when human skin with a visible lesion
+            // is below confidence threshold (`outside_or_ambiguous_12_classes`) so Gemini can reason over
+            // differential possibilities and ask follow-ups; wipe classes completely for non-skin/blur/normal skin.
+            if dec.assessment.dataset_status != "outside_or_ambiguous_12_classes" {
+                sa.differential_predictions.clear();
+                sa.clarifying_symptom_questions.clear();
+            }
         }
         sa.uncertainty_note = dec.note.clone();
     }
@@ -221,6 +230,9 @@ pub fn run_a4_with_providers_and_domain(
     let symptom_text_analysis = symptom_evidence
         .as_ref()
         .and_then(|ev| ev.raw_retrieval.clone());
+    let structured_symptom_classification = symptom_evidence
+        .as_ref()
+        .and_then(|ev| ev.structured_classification.clone());
 
     let fusion_report = fuse_symptom_and_skin_evidence(
         symptom_evidence.as_ref(),
@@ -264,6 +276,23 @@ pub fn run_a4_with_providers_and_domain(
                 sa.top_confidence * 100.0
             ));
         } else if let Some(ref dec) = ood_decision {
+            if !sa.differential_predictions.is_empty()
+                && dec.assessment.dataset_status == "outside_or_ambiguous_12_classes"
+            {
+                let diff_summary: Vec<String> = sa
+                    .differential_predictions
+                    .iter()
+                    .take(3)
+                    .map(|p| format!("{} ({:.1}%)", p.condition_name, p.confidence * 100.0))
+                    .collect();
+                notes_parts.push(format!(
+                    "DenseNet201 low-confidence differential signals (non-diagnostic): {}.",
+                    diff_summary.join(", ")
+                ));
+                for p in &sa.differential_predictions {
+                    confidence_scores.insert(p.condition_name.clone(), p.confidence);
+                }
+            }
             if dec.urgent_warning {
                 red_flags.push(
                     "Visual skin feature check flagged possible blistering, crusting, or swelling; seek medical assessment promptly if severe or worsening."
@@ -381,6 +410,7 @@ pub fn run_a4_with_providers_and_domain(
         skin_analysis,
         ood_assessment,
         symptom_text_analysis,
+        structured_symptom_classification,
         skin_condition_ids,
         urgency_levels,
         red_flags,
@@ -482,6 +512,7 @@ mod tests {
             skin_image_meta: None,
             skin_image_path: None,
             has_skin_bytes: has_skin,
+            detected_language: None,
             preprocessing: json!({}),
         }
     }
@@ -513,6 +544,7 @@ mod tests {
                 }],
                 red_flags: red_flags.into_iter().map(|s| s.to_string()).collect(),
                 raw_retrieval: None,
+                structured_classification: None,
             },
         }
     }

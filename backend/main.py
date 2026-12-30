@@ -10,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api.desktop_agy import desktop_router
+from .api.desktop_full import full_router
 from .api.routes import router as v1_router
 from .knowledge.ayurvedic_knowledge import load_skin_condition_catalog, load_symptom_records
 from .knowledge.leaf_catalog import load_species_catalog
@@ -45,6 +47,8 @@ app.add_middleware(
 )
 
 app.include_router(v1_router)
+app.include_router(desktop_router)
+app.include_router(full_router)
 
 if FRONTEND_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")

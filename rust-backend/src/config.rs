@@ -16,6 +16,7 @@ pub struct AppConfig {
     pub bioclip_onnx_dir: PathBuf,
     pub skin_onnx_dir: PathBuf,
     pub samples_dir: PathBuf,
+    pub real_ayurvedic_datasets_dir: PathBuf,
     pub data_dir: PathBuf,
     pub sqlite_path: PathBuf,
     pub artifacts_dir: PathBuf,
@@ -117,6 +118,7 @@ impl AppConfig {
                         .join("onnx")
                 }),
             samples_dir: root.join("samples"),
+            real_ayurvedic_datasets_dir: root.join("real_ayurvedic_datasets"),
             data_dir,
             sqlite_path,
             artifacts_dir,

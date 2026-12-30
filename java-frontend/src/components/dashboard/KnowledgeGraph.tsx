@@ -482,11 +482,11 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  navigate(`/symptoms?select=${encodeURIComponent(inspectedNode.data.label)}`)
+                  navigate(`/assistant?prompt=${encodeURIComponent(inspectedNode.data.label)}`)
                 }
                 className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#183D32]/15 bg-[#F7F5ED] px-4 py-2 text-xs font-medium text-[#183D32] hover:bg-[#E8EFE5]"
               >
-                {strings.exploreSymptomAnalyzer}
+                Ask AUSHIQ About This
               </button>
             )}
           </div>

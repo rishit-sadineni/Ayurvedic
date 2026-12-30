@@ -12,8 +12,27 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::knowledge::tokenize_text;
+use crate::knowledge::{tokenize_text, KnowledgeBase};
 use crate::logging::ExecutionTracker;
+use crate::symptoms::{detect_language, is_multilingual_symptom_text, tokenize_multilingual};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AyurvedicDomainStatus {
+    InDomainHealthcare,
+    OutOfDomainDecline,
+    MixedHealthcareAndOther,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AyurvedicDomainClassification {
+    pub status: AyurvedicDomainStatus,
+    pub healthcare_topics: Vec<String>,
+    pub out_of_domain_topics: Vec<String>,
+    pub filtered_healthcare_query: Option<String>,
+    pub decline_message: Option<String>,
+}
+
+pub const OUT_OF_DOMAIN_DECLINE_MESSAGE: &str = "I'm specialized in Ayurvedic healthcare, medicinal plants and traditional medicine. I can help you with questions related to these areas.";
 
 pub const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_TEXT_CHARS: usize = 4000;
@@ -56,6 +75,101 @@ pub struct ImagePayloadMeta {
     pub sha256_prefix: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum QueryIntentCategory {
+    FirstAidInjury,
+    FormulationComparison,
+    FormulationInfo,
+    PlantIdentification,
+    PlantInfo,
+    SkinAssessment,
+    SymptomAssessment,
+    GeneralAyurveda,
+    OutOfDomain,
+}
+
+pub fn is_first_aid_burn_or_injury(text: &str) -> bool {
+    let low = text.trim().to_ascii_lowercase();
+    if low.is_empty() {
+        return false;
+    }
+    let burn_re = Regex::new(
+        r"(?i)\b(?:burn|burned|burns|burning\s+injury|scald|scalded|scalds|charcoal|boiling\s+water|hot\s+oil|fire\s+burn|chemical\s+burn|electrical\s+burn|electric\s+shock|deep\s+cut|heavy\s+bleeding|severe\s+bleeding|fracture|broken\s+bone|choking|poisoning|swallowed\s+poison|snake\s+bite)\b",
+    )
+    .expect("valid");
+    burn_re.is_match(&low)
+}
+
+pub fn classify_query_intent_category(
+    text: &str,
+    has_plant_image: bool,
+    has_skin_image: bool,
+    kb: Option<&KnowledgeBase>,
+) -> QueryIntentCategory {
+    if is_first_aid_burn_or_injury(text) && !has_plant_image && !has_skin_image {
+        return QueryIntentCategory::FirstAidInjury;
+    }
+    if has_skin_image {
+        return QueryIntentCategory::SkinAssessment;
+    }
+    if has_plant_image {
+        return QueryIntentCategory::PlantIdentification;
+    }
+    if let Some(kbase) = kb {
+        let named_forms = kbase.find_named_formulations(text);
+        if named_forms.len() >= 2 {
+            return QueryIntentCategory::FormulationComparison;
+        }
+        if named_forms.len() == 1 {
+            return QueryIntentCategory::FormulationInfo;
+        }
+    }
+    let low = text.trim().to_ascii_lowercase();
+    let form_word_re = Regex::new(
+        r"(?i)\b(?:\w*(?:arishta|asava|churna|kwatha|guggulu|ghrita|taila|avaleha|lepa|khanda|swarasa)|triphala|chyawanprash|cyavanaprasa|amrtaprasa|sitopaladi|avipattikar)\b",
+    )
+    .expect("valid");
+    if form_word_re.is_match(&low) {
+        let hits = form_word_re.find_iter(&low).count();
+        if hits >= 2 {
+            return QueryIntentCategory::FormulationComparison;
+        }
+        return QueryIntentCategory::FormulationInfo;
+    }
+
+    let ayur_concept_re = Regex::new(
+        r"(?i)\b(?:jwara|amavata|prameha|pandu|kamala|kasa|shwasa|atisara|grahani|arsha|vibandha|tridosha|dosha|vata|pitta|kapha|prakriti|agni|ama|ojas|panchakarma|rasayana|dinacharya|ritucharya|ayurveda|ayurvedic\s+(?:perspective|concept|view|meaning|definition))\b",
+    )
+    .expect("valid");
+    let sym_re = Regex::new(
+        r"(?i)\b(?:i\s+have|experiencing|suffering\s+from|my\s+(?:skin|foot|feet|arm|leg|head|stomach|chest|throat)|fever|rash|itch|itching|pain|headache|cough|nausea|vomiting|dizziness|blister|bleeding|swelling|diarrhea|constipation|acidity|bloating|fatigue|insomnia)\b",
+    )
+    .expect("valid");
+    let herb_re = Regex::new(
+        r"(?i)\b(?:ashwagandha|withania|tulsi|ocimum|neem|azadirachta|turmeric|curcuma|haridra|aloe|kumari|brahmi|centella|bacopa|giloy|guduchi|tinospora|moringa|manjistha|khadira|karanja|daruharidra|sandalwood|raktachandana|pterocarpus|triphala|amalaki|amla|haritaki|bibhitaki|ginger|shunthi|garlic|cinnamon|pennerugadda|plant|herb|leaf|leaves)\b",
+    )
+    .expect("valid");
+
+    if herb_re.is_match(&low) && !sym_re.is_match(&low) {
+        return QueryIntentCategory::PlantInfo;
+    }
+    if ayur_concept_re.is_match(&low)
+        && (low.starts_with("what is ")
+            || low.starts_with("what are ")
+            || low.starts_with("explain ")
+            || low.starts_with("define "))
+    {
+        return QueryIntentCategory::GeneralAyurveda;
+    }
+    if sym_re.is_match(&low) {
+        return QueryIntentCategory::SymptomAssessment;
+    }
+    if herb_re.is_match(&low) {
+        return QueryIntentCategory::PlantInfo;
+    }
+    QueryIntentCategory::GeneralAyurveda
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct AvailableModalities {
     pub plant_image: bool,
@@ -89,6 +203,8 @@ pub struct A1Output {
     pub original_text: Option<String>,
     pub normalized_text: Option<String>,
     pub symptoms_text: Option<String>,
+    #[serde(default)]
+    pub detected_language: Option<String>,
     pub extracted_symptom_tokens: Vec<String>,
     pub detected_urls: Vec<String>,
     pub validation_errors: Vec<String>,
@@ -363,20 +479,23 @@ pub fn classify_text_intent(
         .collect();
 
     let sym_re = Regex::new(
-        r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|headaches|indigestion|bloating|acidity|fatigue|sleep|insomnia|inflammation|irritation|digestive|discomfort|chest|throat|stomach|skin|wound|burn|allergy|infection|diagnosis|triage|bleeding|crust)\b",
+        r"(?i)\b(?:symptom|symptoms|rash|itch|itching|itchy|redness|swelling|swollen|pain|ache|fever|cough|acne|eczema|psoriasis|vitiligo|tinea|fungal|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|bump|bite|nausea|dizzy|headache|headaches|indigestion|bloating|acidity|fatigue|sleep|insomnia|inflammation|irritation|digestive|discomfort|chest|throat|stomach|skin|wound|wounds|burn|burned|burns|scald|scalded|scalds|charcoal|first\s+aid|fracture|allergy|infection|diagnosis|triage|bleeding|bleed|crust|diabetes|diabetic|hypertension|cholesterol|thyroid|arthritis|asthma|migraine|anemia|pcod|pcos|jaundice|constipation|diarrhea|ulcer|gastritis|disease|diseases|illness|disorder)\b",
     ).expect("valid");
     let plant_re = Regex::new(
-        r"(?i)\b(?:ayurved|ayurvedic|ayurveda|tridosha|dosha|doshas|vata|pitta|kapha|prakriti|kushtha|vicharchika|mukhadushika|dadru|visarpa|sheetapitta|shvitra|ekakushtha|rasayana|churna|kwatha|lepa|taila|ghrita|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|triphala|haritaki|amla|giloy|moringa|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
+        r"(?i)\b(?:ayurved|ayurvedic|ayurveda|tridosha|dosha|doshas|vata|pitta|kapha|prakriti|agni|ama|ojas|jwara|amavata|prameha|pandu|kamala|kasa|shwasa|atisara|grahani|arsha|vibandha|kushtha|vicharchika|mukhadushika|dadru|visarpa|sheetapitta|shvitra|ekakushtha|rasayana|panchakarma|dravyaguna|virya|vipaka|prabhava|rasa|guna|shodhana|anupana|standardized|marker|markers|endangered|almost\s+extinct|greatly\s+threatened|conservation|telugu|sanskrit|\w*(?:churna|kwatha|kashaya|lepa|taila|ghrita|swarasa|avaleha|khanda|arishta|asava|guggulu|bhasma|vati)|form_\d+|plt_\d+|formulation|formulations|dosage|dosages|contraindication|contraindications|diet|nutrition|lifestyle|ahara|vihara|dinacharya|ritucharya|wellness|yoga|pranayama|plant|leaf|leaves|herb|herbal|botanical|species|genus|taxonomy|distribution|flower|flowers|tree|trees|shrub|shrubs|cactus|cacti|succulent|fern|ferns|palm|moss|vine|orchid|rose|lavender|chamomile|echinacea|ginkgo|ginseng|dandelion|valerian|elderberry|peppermint|rosemary|thyme|sage|oregano|basil|mint|jasmine|lotus|lily|tulip|sunflower|daisy|hibiscus|maple|oak|pine|eucalyptus|bamboo|marigold|garlic|ginger|cinnamon|neem|azadirachta|turmeric|curcuma|haridra|manjistha|khadira|karanja|raktachandana|daruharidra|madayantika|tulsi|ocimum|aloe|ashwagandha|withania|brahmi|centella|bacopa|triphala|haritaki|amla|giloy|moringa|pennerugadda|uttareni|jeddapala|boswellia|hordeum|justicia|andrographis|abutilon|aconitum|abrus|plumbago|achyranthes|wrightia|medicinal|flora|foliage|preparation|infusion|decoction|poultice|tincture)\b",
     ).expect("valid");
     let latin_binomial_re = Regex::new(
-        r"\b[A-Z][a-z]{2,}\s+(?:[a-z-]+(?:folia|flora|indica|sativa|sativum|officinalis|angustifolia|chamomilla|vulgaris|purpurea|biloba|deliciosa|sinensis|verum|globulus|canina|rubiginosa|alba|nigra|rubra|piperita|rosmarinus|nucifera|chinensis|asiatica|tenuiflorum)|sp\.|spp\.)\b",
+        r"\b(?:[A-Z][a-z]{2,}\s+(?:[a-z-]+(?:folia|flora|indica|sativa|sativum|officinalis|angustifolia|chamomilla|vulgaris|purpurea|biloba|deliciosa|sinensis|verum|globulus|canina|rubiginosa|alba|nigra|rubra|piperita|rosmarinus|nucifera|chinensis|asiatica|tenuiflorum|serrata|vulgare|adhatoda|paniculata|monnieri|monniera|indicum|aspera|tinctoria|ferox|precatorius|ovata|zeylanica|deinorrhizum|heterophyllum|somnifera|longa|oleifera|racemosus|chebula|bellirica|emblica|communis|virginianum|xanthocarpum|zedoaria|cordifolia|glabra|latifolia|spicata)|sp\.|spp\.)|(?:Boswellia|Hordeum|Justicia|Andrographis|Bacopa|Aconitum|Abrus|Plumbago|Abutilon|Wrightia|Achyranthes|Terminalia|Solanum|Ricinus|Phyllanthus|Zingiber|Curcuma|Moringa|Azadirachta|Ocimum|Withania|Centella|Pterocarpus|Rubia|Pongamia|Berberis|Lawsonia|Tinospora|Calendula|Cinnamomum|Calotropis|Mangifera|Bunium|Angelica|Rauwolfia|Picrorhiza|Swertia|Strychnos|Aristolochia)\s+[a-z-]{3,})\b",
     ).expect("valid");
     let code_math_re = Regex::new(
         r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|c|sql|html|css|constructor|inheritance|polymorphism|class|function|method|loop|array|algorithm|code|program|script|compile|syntax|equation|integral|derivative|matrix|algebra|calculus|prime|snippet)\b|line\s+by\s+line|\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+)",
     ).expect("valid");
 
     if has_plant_image && (has_skin_image || !text.is_empty()) {
-        if has_skin_image || (sym_re.is_match(text) && !plant_re.is_match(text)) {
+        if has_skin_image
+            || ((sym_re.is_match(text) || is_multilingual_symptom_text(text))
+                && !plant_re.is_match(text))
+        {
             return ("combined".into(), urls);
         }
         return ("plant_only".into(), urls);
@@ -388,11 +507,14 @@ pub fn classify_text_intent(
         return ("symptoms_only".into(), urls);
     }
 
-    let has_sym = sym_re.is_match(text);
+    let has_sym = sym_re.is_match(text) || is_multilingual_symptom_text(text);
     let has_plant = plant_re.is_match(text)
         || (!code_math_re.is_match(text) && latin_binomial_re.is_match(text));
     let has_code_math = code_math_re.is_match(text);
 
+    if is_first_aid_burn_or_injury(text) {
+        return ("symptoms_only".into(), urls);
+    }
     if has_code_math && !has_sym && !has_plant {
         return ("general_chat".into(), urls);
     }
@@ -404,6 +526,311 @@ pub fn classify_text_intent(
     }
 
     ("general_chat".into(), urls)
+}
+
+fn detect_clause_healthcare_topics(clause_low: &str, kb: Option<&KnowledgeBase>) -> Vec<String> {
+    let mut topics = Vec::new();
+    let ayur_re = Regex::new(
+        r"(?i)\b(?:ayurved\w*|tridosha|dosha\w*|vata|pitta|kapha|prakriti|agni|ama|ojas|jwara|amavata|prameha|pandu|kamala|kasa|shwasa|atisara|grahani|arsha|vibandha|kushtha|vicharchika|mukhadushika|dadru|visarpa|sheetapitta|shvitra|ekakushtha|rasayana|panchakarma|dravyaguna|\w*(?:churna|kwatha|kashaya|lepa|taila|ghrita|swarasa|avaleha|khanda|vati|guggulu|arishta|asava)|form_\d+|plt_\d+|formulation\w*|preparation\w*|decoction|infusion|poultice|tincture|rasa|guna|virya|vipaka|prabhava|shodhana|anupana|siddha|unani|traditional\s+medicine|herbal\w*|medicinal)\b",
+    )
+    .expect("valid");
+    if ayur_re.is_match(clause_low) {
+        topics.push("ayurveda_and_formulations".into());
+    }
+    if is_multilingual_symptom_text(clause_low) {
+        topics.push("multilingual_symptom_match".into());
+    }
+
+    let disease_sym_re = Regex::new(
+        r"(?i)\b(?:disease\w*|illness\w*|ailment\w*|disorder\w*|syndrome\w*|condition\w*|symptom\w*|diagnosis|treatment\w*|remed\w*|therap\w*|clinical|medical|health\w*|medicine\w*|drug\w*|medication\w*|dosage\w*|dose\w*|contraindication\w*|side\s+effect\w*|interaction\w*|precaution\w*|red\s+flag\w*|warning\w*|diabetes|diabetic|blood\s+sugar|glycemic|hypertension|blood\s+pressure|cholesterol|thyroid|hypothyroid\w*|hyperthyroid\w*|arthritis|joint\s+pain|asthma|bronchitis|migraine|anemia|pcod|pcos|jaundice|liver|kidney|cardiac|heart|ulcer|gastritis|constipation|diarrhea|indigestion|bloating|acidity|reflux|nausea|vomiting|fever|cough|cold|flu|infection\w*|bacterial|fungal|viral|allerg\w*|rash|itch\w*|redness|swelling|pain|ache|headache\w*|fatigue|weakness|insomnia|sleep\w*|anxiety|stress|acne|eczema|psoriasis|vitiligo|tinea|ringworm|urticaria|hives|herpes|impetigo|folliculitis|dermatitis|blister|lesion|skin|scalp|hair|dandruff|wound\w*|burn\w*|scald\w*|first\s+aid|fracture\w*|choking|poisoning|bite|bleed\w*|inflammation|immunit\w*|immune|antioxidant|antimicrobial|antifungal|anti-inflammatory|pregnancy|pregnant|breastfeed\w*|lactation|pubmed|evidence)\b",
+    )
+    .expect("valid");
+    if disease_sym_re.is_match(clause_low) {
+        topics.push("healthcare_diseases_and_symptoms".into());
+    }
+
+    let diet_lifestyle_re = Regex::new(
+        r"(?i)\b(?:diet\w*|nutrition\w*|nutrients|vitamin\w*|mineral\w*|food\w*|ahara|vihara|dinacharya|ritucharya|pathya|apathya|fasting|hydration|lifestyle|wellness|yoga|pranayama|meditation|digestion|digestive|metabolism|metabolic|obesity|weight\s+loss)\b",
+    )
+    .expect("valid");
+    if diet_lifestyle_re.is_match(clause_low) {
+        topics.push("nutrition_diet_and_lifestyle".into());
+    }
+
+    let specific_herb_re = Regex::new(
+        r"(?i)\b(?:tulsi|ocimum|neem|azadirachta|turmeric|curcuma|haridra|aloe|kumari|ashwagandha|withania|brahmi|centella|bacopa|triphala|haritaki|amla|bibhitaki|giloy|guduchi|tinospora|moringa|manjistha|rubia|khadira|acacia|karanja|pongamia|daruharidra|berberis|raktachandana|pterocarpus|madayantika|lawsonia|henna|ginger|shunthi|zingiber|garlic|cinnamon|black\s+pepper|piper|hibiscus|calendula|camphor|karpura|castor|ricinus|calotropis|datura|curry\s+leaf|murraya|pomegranate|punica|ashoka|saraca|peepal|ficus|solanum|ruta|catharanthus|hypericum|ginseng|ginkgo|chamomile|lavender|peppermint|rosemary|boswellia|hordeum|justicia|andrographis|abutilon|aconitum|abrus|plumbago|achyranthes|wrightia|pennerugadda|uttareni|jeddapala)\b",
+    )
+    .expect("valid");
+    if specific_herb_re.is_match(clause_low) {
+        topics.push("medicinal_plants_and_herbs".into());
+    } else if !clause_low.contains("photosynthesis")
+        && !clause_low.contains("chlorophyll")
+        && Regex::new(r"(?i)\b(?:botanical|leaf|leaves|herb|herbs)\b")
+            .expect("valid")
+            .is_match(clause_low)
+    {
+        topics.push("medicinal_plants_and_herbs".into());
+    }
+
+    if let Some(kbase) = kb {
+        let is_explicit_ood = !detect_clause_out_of_domain_topics(clause_low).is_empty();
+        if !is_explicit_ood {
+            let sym_ret = kbase.search_symptom_records(clause_low, 1);
+            if sym_ret
+                .matched_records
+                .first()
+                .map(|r| r.similarity_score >= 0.45)
+                .unwrap_or(false)
+            {
+                topics.push("symptom_dataset_match".into());
+            }
+            if topics.is_empty() {
+                let k_res = kbase.search_knowledge(clause_low, 2);
+                let has_verified_plant = k_res
+                    .matched_plants
+                    .iter()
+                    .any(|p| p.verification_status == "verified_reference_monograph");
+                if has_verified_plant
+                    || !k_res.matched_formulations.is_empty()
+                    || !k_res.matched_skin_concepts.is_empty()
+                {
+                    topics.push("ayurvedic_kb_match".into());
+                }
+            }
+        }
+    }
+    topics
+}
+
+fn detect_clause_out_of_domain_topics(clause_low: &str) -> Vec<String> {
+    let mut ood = Vec::new();
+    let prog_re = Regex::new(
+        r"(?i)(?:\b(?:java|python|rust|javascript|typescript|c\+\+|c#|golang|php|ruby|swift|kotlin|sql|html|css|react|angular|docker|kubernetes|constructor\w*|inheritance|polymorphism|encapsulation|recursion|algorithm\w*|binary\s+search|sorting\s+array|linked\s+list|compiler|syntax|debug\w*|artificial\s+intelligence|machine\s+learning|neural\s+network|blockchain|cryptocurrency)\b|line\s+by\s+line|\bwrite\s+a\s+(?:c|java|python|rust)\s+program\b|\bclass\s+[A-Z]\w*\s*\{)",
+    )
+    .expect("valid");
+    if prog_re.is_match(clause_low) {
+        ood.push("programming_or_technology".into());
+    }
+
+    let math_expr_re = Regex::new(r"\d+(?:\.\d+)?\s*[+\-*/^]\s*\d+").expect("valid");
+    let math_kw_re = Regex::new(
+        r"(?i)(?:\b(?:equation\w*|quadratic|integral\w*|derivative\w*|calculus|algebra|geometry|trigonometry|matrices|polynomial\w*|prime\s+number|factorial|logarithm|pythagoras|solve\s+for\s+x)\b|\bmatrix\s+(?:algebra|multiplication|inverse|determinant|eigenvalue|eigenvector|rank)\b)",
+    )
+    .expect("valid");
+    if math_expr_re.is_match(clause_low) || math_kw_re.is_match(clause_low) {
+        ood.push("mathematics".into());
+    }
+
+    let non_med_science_re = Regex::new(
+        r"(?i)\b(?:photosynthesis|chlorophyll|solar\s+system|black\s+hole|galaxy|universe|big\s+bang|quantum|relativity|gravity|thermodynamics|periodic\s+table|plate\s+tectonics|volcano|earthquake|dinosaurs)\b",
+    )
+    .expect("valid");
+    if non_med_science_re.is_match(clause_low) {
+        ood.push("general_non_medical_science".into());
+    }
+
+    let hist_geo_ent_write_re = Regex::new(
+        r"(?i)\b(?:napoleon|world\s+war|roman\s+empire|mughal|capital\s+of|population\s+of|continent|prime\s+minister|president|election|movie\w*|film\w*|netflix|lyrics|actor|actress|cricket|football|ipl|fifa|video\s+game|write\s+(?:a|an)\s+(?:poem|story|essay|novel|joke|song|resignation|cover\s+letter)|tell\s+me\s+a\s+joke|riddle|weather\s+forecast)\b",
+    )
+    .expect("valid");
+    if hist_geo_ent_write_re.is_match(clause_low) {
+        ood.push("history_geography_entertainment_or_writing".into());
+    }
+
+    ood
+}
+
+/// Strictly classify whether a user query belongs to Ayurvedic healthcare, is out-of-domain,
+/// or mixes both (in which case only the healthcare/Ayurvedic portion is answered).
+pub fn classify_ayurvedic_domain(
+    text: &str,
+    has_plant_image: bool,
+    has_skin_image: bool,
+    has_session_health_context: bool,
+) -> AyurvedicDomainClassification {
+    classify_ayurvedic_domain_with_kb(
+        text,
+        has_plant_image,
+        has_skin_image,
+        has_session_health_context,
+        None,
+    )
+}
+
+pub fn classify_ayurvedic_domain_with_kb(
+    text: &str,
+    has_plant_image: bool,
+    has_skin_image: bool,
+    has_session_health_context: bool,
+    kb: Option<&KnowledgeBase>,
+) -> AyurvedicDomainClassification {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::InDomainHealthcare,
+            healthcare_topics: Vec::new(),
+            out_of_domain_topics: Vec::new(),
+            filtered_healthcare_query: None,
+            decline_message: None,
+        };
+    }
+
+    let low = trimmed.to_ascii_lowercase();
+    let greet_re = Regex::new(
+        r"^(?:hi|hello|hey|good\s+morning|good\s+afternoon|good\s+evening|greetings|namaste|thanks|thank\s+you)[!.,\s]*$",
+    )
+    .expect("valid");
+    if greet_re.is_match(&low)
+        || low.contains("your name")
+        || low.contains("who are you")
+        || low.contains("what are you")
+        || low.contains("what can you do")
+        || low.contains("how many plant")
+        || low.contains("supported plant")
+        || low.contains("how many skin")
+        || low.contains("supported skin")
+    {
+        return AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::InDomainHealthcare,
+            healthcare_topics: vec!["assistant_greeting_or_identity".into()],
+            out_of_domain_topics: Vec::new(),
+            filtered_healthcare_query: Some(trimmed.to_string()),
+            decline_message: None,
+        };
+    }
+
+    // Split mixed prompts by clause connectors cleanly so healthcare and out-of-domain clauses separate
+    let split_re = Regex::new(r"(?i)(?:[.;?!]+|\s+(?:and\s+also|also\s+please|and\s+write|also\s+solve|and\s+solve|and\s+explain|plus\s+also)\s+)").expect("valid");
+    let raw_clauses: Vec<String> = split_re
+        .split(trimmed)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .collect();
+    let clauses = if raw_clauses.is_empty() {
+        vec![trimmed.to_string()]
+    } else {
+        raw_clauses
+    };
+
+    let mut healthcare_topics = Vec::new();
+    let mut out_of_domain_topics = Vec::new();
+    let mut healthcare_clauses = Vec::new();
+
+    for clause in &clauses {
+        let c_low = clause.to_ascii_lowercase();
+        let hc = detect_clause_healthcare_topics(&c_low, kb);
+        let ood = detect_clause_out_of_domain_topics(&c_low);
+        for t in &hc {
+            if !healthcare_topics.contains(t) {
+                healthcare_topics.push(t.clone());
+            }
+        }
+        for t in &ood {
+            if !out_of_domain_topics.contains(t) {
+                out_of_domain_topics.push(t.clone());
+            }
+        }
+        if !hc.is_empty() && ood.is_empty() {
+            healthcare_clauses.push(clause.clone());
+        } else if !hc.is_empty() && !ood.is_empty() {
+            // Same single clause contains both ("Tell me benefits of Tulsi and write a Python script"):
+            // split further on " and " if helpful, otherwise include filtered clause
+            let sub_re = Regex::new(r"(?i)\s+\band\b\s+").expect("valid");
+            let mut kept_sub = Vec::new();
+            for sub in sub_re.split(clause) {
+                let s_low = sub.to_ascii_lowercase();
+                if detect_clause_out_of_domain_topics(&s_low).is_empty() {
+                    kept_sub.push(sub.trim().to_string());
+                }
+            }
+            if kept_sub.is_empty() {
+                healthcare_clauses.push(clause.clone());
+            } else {
+                healthcare_clauses.push(kept_sub.join(" and "));
+            }
+        }
+    }
+
+    if has_plant_image || has_skin_image {
+        if out_of_domain_topics.is_empty() {
+            return AyurvedicDomainClassification {
+                status: AyurvedicDomainStatus::InDomainHealthcare,
+                healthcare_topics: if healthcare_topics.is_empty() {
+                    vec!["uploaded_botanical_or_skin_image".into()]
+                } else {
+                    healthcare_topics
+                },
+                out_of_domain_topics,
+                filtered_healthcare_query: Some(trimmed.to_string()),
+                decline_message: None,
+            };
+        }
+        return AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::MixedHealthcareAndOther,
+            healthcare_topics: vec!["uploaded_botanical_or_skin_image".into()],
+            out_of_domain_topics: out_of_domain_topics.clone(),
+            filtered_healthcare_query: if healthcare_clauses.is_empty() {
+                None
+            } else {
+                Some(healthcare_clauses.join(". "))
+            },
+            decline_message: Some(OUT_OF_DOMAIN_DECLINE_MESSAGE.into()),
+        };
+    }
+
+    // Active Ayurvedic/health session follow-up ("What about its leaves?", "Explain that in more detail")
+    if out_of_domain_topics.is_empty() && healthcare_topics.is_empty() && has_session_health_context {
+        let followup_cues = Regex::new(
+            r"(?i)\b(?:it|its|this|that|these|those|both|leaves|leaf|part|uses|benefits|details|more|elaborate|previous|earlier|precaution\w*|watch\s+out|red\s+flag\w*)\b",
+        )
+        .expect("valid");
+        if followup_cues.is_match(&low) {
+            return AyurvedicDomainClassification {
+                status: AyurvedicDomainStatus::InDomainHealthcare,
+                healthcare_topics: vec!["session_healthcare_followup".into()],
+                out_of_domain_topics: Vec::new(),
+                filtered_healthcare_query: Some(trimmed.to_string()),
+                decline_message: None,
+            };
+        }
+    }
+
+    if !healthcare_topics.is_empty() && out_of_domain_topics.is_empty() {
+        AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::InDomainHealthcare,
+            healthcare_topics,
+            out_of_domain_topics,
+            filtered_healthcare_query: Some(trimmed.to_string()),
+            decline_message: None,
+        }
+    } else if !healthcare_topics.is_empty() && !out_of_domain_topics.is_empty() {
+        let filtered = if healthcare_clauses.is_empty() {
+            trimmed.to_string()
+        } else {
+            healthcare_clauses.join(". ")
+        };
+        AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::MixedHealthcareAndOther,
+            healthcare_topics,
+            out_of_domain_topics,
+            filtered_healthcare_query: Some(filtered),
+            decline_message: Some(OUT_OF_DOMAIN_DECLINE_MESSAGE.into()),
+        }
+    } else {
+        // Strict Ayurvedic Healthcare Mode: anything unrelated (or general non-health chat) is declined before Gemini.
+        AyurvedicDomainClassification {
+            status: AyurvedicDomainStatus::OutOfDomainDecline,
+            healthcare_topics: Vec::new(),
+            out_of_domain_topics: if out_of_domain_topics.is_empty() {
+                vec!["general_non_ayurvedic_topic".into()]
+            } else {
+                out_of_domain_topics
+            },
+            filtered_healthcare_query: None,
+            decline_message: Some(OUT_OF_DOMAIN_DECLINE_MESSAGE.into()),
+        }
+    }
 }
 
 pub fn run_a1(
@@ -545,10 +972,23 @@ pub fn run_a1(
             .push("No symptom text provided; analysis relies on the skin photograph only.".into());
     }
 
-    let tokens = normalized_text
+    let detected_language = normalized_text.as_deref().map(detect_language);
+    let mut tokens = normalized_text
         .as_deref()
         .map(tokenize_text)
         .unwrap_or_default();
+    if let Some(ref norm_txt) = normalized_text {
+        if matches!(
+            detected_language.as_deref(),
+            Some("te") | Some("hi") | Some("mixed")
+        ) {
+            for t in tokenize_multilingual(norm_txt) {
+                if !tokens.contains(&t) {
+                    tokens.push(t);
+                }
+            }
+        }
+    }
     let valid = errors.is_empty();
     let validation_status = if valid {
         "VALID".to_string()
@@ -592,6 +1032,7 @@ pub fn run_a1(
         original_text,
         normalized_text: normalized_text.clone(),
         symptoms_text: normalized_text,
+        detected_language,
         extracted_symptom_tokens: tokens,
         detected_urls,
         validation_errors: errors,

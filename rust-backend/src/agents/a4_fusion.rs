@@ -14,6 +14,7 @@ use crate::agents::a2::ExtractedContext;
 use crate::knowledge::{KnowledgeBase, SymptomRetrievalResult};
 use crate::models::skin::{SkinAnalysisResult, SkinEngine};
 use crate::ood_local::SkinOodDecision;
+use crate::symptoms::{classify_symptoms, SymptomClassificationResult};
 
 pub const SKIN_HIGH_CONFIDENCE: f32 = 0.70;
 pub const SKIN_ACCEPT_CONFIDENCE: f32 = 0.55;
@@ -32,6 +33,8 @@ pub struct SymptomEvidenceInput {
     pub urgency_levels: Vec<String>,
     pub red_flags: Vec<String>,
     pub raw_retrieval: Option<SymptomRetrievalResult>,
+    #[serde(default)]
+    pub structured_classification: Option<SymptomClassificationResult>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,7 +56,26 @@ pub struct DatasetSymptomFallbackProvider<'a> {
 
 impl<'a> SymptomEvidenceProvider for DatasetSymptomFallbackProvider<'a> {
     fn extract_symptoms(&self, text: &str) -> Result<SymptomEvidenceInput, String> {
-        let tr = self.kb.search_symptom_records(text, 5);
+        let classification = if !self.kb.symptom_catalog.is_empty() {
+            Some(classify_symptoms(&self.kb.symptom_catalog, text, None))
+        } else {
+            None
+        };
+
+        // Enrich English dataset retrieval when multilingual (TE/HI/transliterated) symptoms are matched
+        // so non-English symptom descriptions still retrieve relevant records from symptom_text_dataset.
+        let retrieval_query = match classification.as_ref() {
+            Some(cls) if !cls.canonical_english_query_terms.is_empty() => {
+                if cls.detected_language == "en" {
+                    format!("{} {}", text, cls.canonical_english_query_terms.join(" "))
+                } else {
+                    cls.canonical_english_query_terms.join(" ")
+                }
+            }
+            _ => text.to_string(),
+        };
+
+        let tr = self.kb.search_symptom_records(&retrieval_query, 5);
         let mut candidates = Vec::new();
         for rec in &tr.matched_records {
             let sim = (rec.similarity_score as f32).clamp(0.0, 1.0);
@@ -69,22 +91,66 @@ impl<'a> SymptomEvidenceProvider for DatasetSymptomFallbackProvider<'a> {
                 });
             }
         }
-        let syms = if !tr.extracted_symptoms.is_empty() {
-            tr.extracted_symptoms.clone()
+
+        let mut syms: Vec<String> = Vec::new();
+        let mut categories = tr.candidate_categories.clone();
+        let mut urgency_levels = tr.urgency_levels.clone();
+        let mut red_flags = tr.red_flags.clone();
+
+        if let Some(ref cls) = classification {
+            for term in &cls.canonical_english_query_terms {
+                if !syms.iter().any(|s| s.eq_ignore_ascii_case(term)) {
+                    syms.push(term.clone());
+                }
+            }
+            for cat in &cls.categories {
+                if !categories.iter().any(|c| c.eq_ignore_ascii_case(cat)) {
+                    categories.push(cat.clone());
+                }
+            }
+            for rf_id in &cls.red_flag_symptoms {
+                let label = self
+                    .kb
+                    .symptom_catalog
+                    .get_by_id(rf_id)
+                    .map(|s| format!("Red-flag symptom reported: {}", s.canonical_name))
+                    .unwrap_or_else(|| format!("Red-flag symptom reported: {rf_id}"));
+                if !red_flags.contains(&label) {
+                    red_flags.push(label);
+                }
+                if !urgency_levels.iter().any(|u| {
+                    u.eq_ignore_ascii_case("Urgent") || u.eq_ignore_ascii_case("Emergency")
+                }) {
+                    urgency_levels.push("Urgent".into());
+                }
+            }
+        }
+
+        if syms.is_empty() {
+            syms = if !tr.extracted_symptoms.is_empty() {
+                tr.extracted_symptoms.clone()
+            } else {
+                tr.query_tokens.iter().take(6).cloned().collect()
+            };
+        }
+
+        let provider_name = if classification.is_some() {
+            "multilingual_symptom_classifier + symptom_text_dataset_retrieval".into()
         } else {
-            tr.query_tokens.iter().take(6).cloned().collect()
+            "symptom_text_dataset_retrieval".into()
         };
 
         Ok(SymptomEvidenceInput {
-            provider_name: "symptom_text_dataset_retrieval".into(),
+            provider_name,
             provider_mode: "DATASET_FALLBACK".into(),
             llm_configured: false,
             extracted_symptoms: syms,
             candidate_conditions: candidates,
-            candidate_categories: tr.candidate_categories.clone(),
-            urgency_levels: tr.urgency_levels.clone(),
-            red_flags: tr.red_flags.clone(),
+            candidate_categories: categories,
+            urgency_levels,
+            red_flags,
             raw_retrieval: Some(tr),
+            structured_classification: classification,
         })
     }
 }

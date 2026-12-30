@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, motion } from 'motion/react';
 import {
-  Activity,
   Bookmark,
   FileChartColumn,
   LayoutDashboard,
@@ -27,7 +26,6 @@ export const SIDEBAR_ROUTE_ITEMS = [
   { to: '/skin', key: null, label: 'Skin Analysis', icon: ScanFace },
   { to: '/assistant', key: 'navAiAssistant' as const, label: 'Ask AUSHIQ', icon: MessageSquareText },
   { to: '/knowledge-base', key: null, label: 'Explore Plants', icon: Sprout },
-  { to: '/symptoms', key: 'navSymptoms' as const, label: 'Explore Symptoms', icon: Activity },
   { to: '/saved', key: null, label: 'My Saved Plants', icon: Bookmark },
   { to: '/reports', key: null, label: 'Reports', icon: FileChartColumn },
   { to: '/settings', key: 'navSettings' as const, label: 'Settings', icon: Settings },
@@ -219,16 +217,7 @@ export const GlassSidebar: React.FC = () => {
         aria-label="Compact Navigation"
         className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden items-center justify-around rounded-[12px] glass-level-3 px-2 py-2 overflow-x-auto"
       >
-        {[
-          SIDEBAR_ROUTE_ITEMS[0],
-          SIDEBAR_ROUTE_ITEMS[1],
-          SIDEBAR_ROUTE_ITEMS[2],
-          SIDEBAR_ROUTE_ITEMS[3],
-          SIDEBAR_ROUTE_ITEMS[4],
-          SIDEBAR_ROUTE_ITEMS[5],
-          SIDEBAR_ROUTE_ITEMS[6],
-          SIDEBAR_ROUTE_ITEMS[8],
-        ].map((item) => {
+        {SIDEBAR_ROUTE_ITEMS.filter((item) => item.to !== '/reports').map((item) => {
           const Icon = item.icon;
           const active =
             item.to === '/'

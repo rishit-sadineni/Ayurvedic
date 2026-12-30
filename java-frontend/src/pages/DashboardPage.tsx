@@ -270,14 +270,6 @@ export const DashboardPage: React.FC = () => {
                   <MessageSquareText className="h-3.5 w-3.5 text-[#C9A44C]" />
                   Ask AUSHIQ
                 </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/symptoms')}
-                  className="inline-flex items-center gap-1.5 rounded-full glass-level-1 px-3.5 py-1.5 text-xs font-medium text-[#123D2A] dark:text-[#F8F6ED]"
-                >
-                  <Activity className="h-3.5 w-3.5 text-[#16834A] dark:text-[#8BCB55]" />
-                  Explore Symptoms
-                </button>
               </div>
             </div>
 
@@ -342,7 +334,9 @@ export const DashboardPage: React.FC = () => {
                     <button
                       key={symptom}
                       type="button"
-                      onClick={() => navigate(`/symptoms?select=${encodeURIComponent(symptom)}`)}
+                      onClick={() =>
+                        navigate(`/assistant?prompt=${encodeURIComponent(symptom)}`)
+                      }
                       className="rounded-full bg-[#E9F4EC] dark:bg-[#16834A]/25 border border-[#123D2A]/10 dark:border-[#C9A44C]/25 px-2.5 py-1 text-[11px] font-medium text-[#123D2A] dark:text-[#F8F6ED] hover:bg-[#123D2A] hover:text-white"
                     >
                       {symptom}

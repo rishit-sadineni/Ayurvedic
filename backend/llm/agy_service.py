@@ -65,7 +65,7 @@ CommandRunner = Callable[[list[str], Path, int], subprocess.CompletedProcess[str
 
 
 def resolve_agy_executable() -> Path | None:
-    """Locate `agy` executable on PATH or standard Windows WinGet/AppData install folders."""
+    """Locate `agy` executable on PATH or standard macOS, Linux, and Windows install folders."""
     override = os.environ.get("AGY_CLI_PATH")
     if override and Path(override).is_file():
         return Path(override)
@@ -73,6 +73,18 @@ def resolve_agy_executable() -> Path | None:
     found = shutil.which("agy")
     if found:
         return Path(found)
+
+    home = Path.home()
+    unix_candidates = [
+        home / ".local" / "bin" / "agy",
+        Path("/opt/homebrew/bin/agy"),
+        Path("/usr/local/bin/agy"),
+        home / ".antigravity" / "bin" / "agy",
+        home / ".gemini" / "antigravity-cli" / "bin" / "agy",
+    ]
+    for candidate in unix_candidates:
+        if candidate.is_file():
+            return candidate
 
     local_app = os.environ.get("LOCALAPPDATA")
     if local_app:
@@ -113,7 +125,10 @@ def get_agy_status(
         return AgyStatus(
             installed=False,
             gemini_api_key_present=gemini_key,
-            message="Antigravity CLI (agy) executable not found on PATH or WinGet packages.",
+            message=(
+                "Antigravity CLI (agy) executable not found on PATH, macOS (~/.local/bin, /opt/homebrew/bin), "
+                "or Windows WinGet packages. Install on macOS with: curl -fsSL https://antigravity.google/cli/install.sh | bash"
+            ),
         )
 
     run = runner or _default_runner

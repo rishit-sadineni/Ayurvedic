@@ -36,3 +36,7 @@ external/
 .env
 .env.*
 !.env.example
+
+# Local Python virtualenvs & temporary upload staging
+.venv/
+data/uploads/
