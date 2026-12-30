@@ -319,21 +319,97 @@ pub async fn retrieve_hybrid_botanical_rag(
             {
                 profile.safety_warnings.push(m.safety_warnings.clone());
             }
+            let mut prop_note = String::new();
+            if !m.ayurvedic_properties.rasa.is_empty()
+                || !m.ayurvedic_properties.guna.is_empty()
+                || !m.ayurvedic_properties.virya.is_empty()
+            {
+                let ptxt = format!(
+                    "Verified Monograph Dravyaguna ({}): Rasa={}, Guna={}, Virya={}, Vipaka={}, Dosha={}",
+                    m.scientific_name,
+                    m.ayurvedic_properties.rasa,
+                    m.ayurvedic_properties.guna,
+                    m.ayurvedic_properties.virya,
+                    m.ayurvedic_properties.vipaka,
+                    m.ayurvedic_properties.dosha_karma
+                );
+                if !profile.botanical_characteristics.contains(&ptxt) {
+                    profile.botanical_characteristics.insert(0, ptxt.clone());
+                }
+                prop_note = format!(" {ptxt}.");
+            }
             candidate_chunks.push(RagEvidenceChunk {
                 chunk_id: format!("mono_{}", canonical_sci.to_ascii_lowercase().replace(' ', "_")),
                 source_type: "catalog_391_monograph".into(),
                 title: format!("Ayurvedic Monograph: {} ({})", m.scientific_name, m.ayurvedic_name),
                 content: format!(
-                    "Traditional uses: {}. Preparations: {}. Routes of use: {}. Safety/contraindications: {}. {}",
+                    "Traditional uses: {}.{} Preparations: {}. Routes of use: {}. Safety/contraindications: {}. {}",
                     m.traditional_uses,
+                    prop_note,
                     m.preparation_methods,
                     m.administration_route,
                     profile.contraindications_and_interactions,
                     m.safety_warnings
                 ),
-                score: 1.1,
+                score: 1.15,
                 source_url: None,
             });
+        }
+
+        // Enrich directly from AURVEDHA database fields loaded in KnowledgeBase
+        let key_low = canonical_sci.to_ascii_lowercase();
+        if let Some(m_aur) = kb.aurvedha_plants.get(&key_low) {
+            if !m_aur.telugu_name.is_empty() {
+                let c = format!("Telugu name (verified): {}", m_aur.telugu_name);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            } else {
+                let c = "Telugu name: Missing / Unverified in database (do NOT invent one)".to_string();
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if !m_aur.sanskrit_name.is_empty() {
+                let c = format!("Sanskrit name(s): {}", m_aur.sanskrit_name);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if !m_aur.ayurvedic_properties.rasa.is_empty()
+                || !m_aur.ayurvedic_properties.guna.is_empty()
+                || !m_aur.ayurvedic_properties.virya.is_empty()
+            {
+                let c = format!(
+                    "Dravyaguna (Rasa={}, Guna={}, Virya={}, Vipaka={}, Dosha={})",
+                    m_aur.ayurvedic_properties.rasa,
+                    m_aur.ayurvedic_properties.guna,
+                    m_aur.ayurvedic_properties.virya,
+                    m_aur.ayurvedic_properties.vipaka,
+                    m_aur.ayurvedic_properties.dosha_karma
+                );
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+            if m_aur.source_details.contains("Part '") || m_aur.source_details.contains("Prabhava") || m_aur.source_details.contains("conflict note") {
+                let c = format!("AURVEDHA Detailed Properties & Notes: {}", m_aur.source_details);
+                if !profile.botanical_characteristics.contains(&c) {
+                    profile.botanical_characteristics.push(c);
+                }
+            }
+        }
+        if let Some(mks) = kb.chemical_markers.get(&key_low) {
+            let c = format!("Standardized Chemical Markers (Meena 2009 / Joy 1998): {}", mks.join(" | "));
+            if !profile.botanical_characteristics.contains(&c) {
+                profile.botanical_characteristics.push(c);
+            }
+        }
+        if let Some(cons) = kb.conservation_statuses.get(&key_low) {
+            let c = format!("Conservation/Trade Status (Meena 2009 Table 5): {cons}");
+            if !profile.botanical_characteristics.contains(&c) {
+                profile.botanical_characteristics.push(c);
+            }
         }
 
         // Load any stored SQLite chunks for this entity
@@ -380,10 +456,27 @@ pub async fn retrieve_hybrid_botanical_rag(
                 source_url: None,
             });
         }
-        // Also pull matching SQLite RAG chunks (including AURVEDHA formulations & treatment methods)
+        // Also pull matching SQLite RAG chunks (including AURVEDHA formulations, conservation & markers)
         let mut seen_cids: HashSet<String> = candidate_chunks.iter().map(|c| c.chunk_id.clone()).collect();
-        for tok in tokenize_text(query_str).into_iter().take(4) {
-            if let Ok(rows) = db.fetch_rag_chunks_for_entity(&tok, 4).await {
+        let mut targeted_hints: Vec<String> = Vec::new();
+        for tok in query_str.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+            let up = tok.to_ascii_uppercase();
+            if up.starts_with("FORM_") || up.starts_with("PLT_") {
+                targeted_hints.push(up);
+            }
+        }
+        for phrase in ["almost extinct", "greatly threatened", "threatened", "pandey", "arthritis", "standardized", "marker", "vasicine", "andrographolides", "bacosides", "boswellic"] {
+            if q_low.contains(phrase) {
+                targeted_hints.push(phrase.to_string());
+            }
+        }
+        for tok in tokenize_text(query_str).into_iter().take(6) {
+            if !targeted_hints.iter().any(|h| h.eq_ignore_ascii_case(&tok)) {
+                targeted_hints.push(tok);
+            }
+        }
+        for hint in targeted_hints.into_iter().take(8) {
+            if let Ok(rows) = db.fetch_rag_chunks_for_entity(&hint, 6).await {
                 for (cid_chunk, stype, title, content, url) in rows {
                     if seen_cids.insert(cid_chunk.clone()) {
                         candidate_chunks.push(RagEvidenceChunk {
@@ -391,7 +484,7 @@ pub async fn retrieve_hybrid_botanical_rag(
                             source_type: format!("cached_{stype}"),
                             title,
                             content,
-                            score: 0.88,
+                            score: 0.92,
                             source_url: url,
                         });
                     }
@@ -400,12 +493,36 @@ pub async fn retrieve_hybrid_botanical_rag(
         }
     }
 
+    // Surface threatened / endangered species directly from KnowledgeBase when conservation status is queried
+    if q_low.contains("extinct") || q_low.contains("threatened") || q_low.contains("endangered") || q_low.contains("conservation") {
+        let mut cons_lines: Vec<String> = kb
+            .conservation_statuses
+            .iter()
+            .filter(|(_, v)| {
+                let vl = v.to_ascii_lowercase();
+                vl.contains("almost extinct") || vl.contains("greatly threatened") || vl.contains("threatened")
+            })
+            .map(|(k, v)| format!("{k}: {v}"))
+            .collect();
+        cons_lines.sort();
+        if !cons_lines.is_empty() {
+            candidate_chunks.push(RagEvidenceChunk {
+                chunk_id: "kb_conservation_meena2009".into(),
+                source_type: "catalog_391_monograph".into(),
+                title: "India Threatened & Endangered Medicinal Plants (Meena et al. 2009 Table 5)".into(),
+                content: cons_lines.join(" | "),
+                score: 5.0,
+                source_url: None,
+            });
+        }
+    }
+
     let rank_q = if query_str.is_empty() {
         plant_names.join(" ")
     } else {
         query_str.to_string()
     };
-    out.ranked_chunks = rank_rag_chunks(&rank_q, plant_names, candidate_chunks, 8);
+    out.ranked_chunks = rank_rag_chunks(&rank_q, plant_names, candidate_chunks, 12);
     out.retrieval_notes.push(format!(
         "Hybrid RAG assembled {} plant profile(s), {} ranked knowledge chunk(s), and {} PubMed paper(s).",
         out.plant_profiles.len(),
@@ -508,6 +625,39 @@ pub async fn enrich_hybrid_rag_with_external_research(
         return;
     }
 
+    // Skip slow external PubMed HTTP when user asks a pure local database/formulary/marker/conservation lookup
+    let pure_local_db_query = cond_terms.is_empty()
+        && !topic_asks_research_or_skin
+        && [
+            "in your database",
+            "stored in your database",
+            "standardized marker",
+            "almost extinct",
+            "greatly threatened",
+            "endangered",
+            "form_",
+            "pandey 2013",
+            "meena 2009",
+            "kumar 2017",
+            "joy 1998",
+            "virya",
+            "prabhava",
+            "rasa",
+            "guna",
+            "vipaka",
+            "telugu",
+            "sanskrit",
+            "botanical family",
+        ]
+        .iter()
+        .any(|kw| topic_low.contains(kw));
+    if pure_local_db_query {
+        rag.retrieval_notes.push(
+            "Skipped external PubMed HTTP call: local AURVEDHA/SQLite database lookup answered directly.".into(),
+        );
+        return;
+    }
+
     // Build deterministic normalized cache key so identical queries reuse cached research without network calls
     let mut norm_plants: Vec<String> = primary_plants
         .iter()
@@ -547,6 +697,8 @@ pub async fn enrich_hybrid_rag_with_external_research(
 
     let mut seen_urls: HashSet<String> = HashSet::new();
     if !served_from_cache {
+        let ext_res = tokio::time::timeout(std::time::Duration::from_secs(6), async {
+        let mut local_fetched: Vec<PubMedArticle> = Vec::new();
         if !primary_plants.is_empty() && !cond_terms.is_empty() {
             // Run plant+condition paper lookup AND condition-alternative plant research concurrently
             let alt_fut = async {
@@ -572,7 +724,7 @@ pub async fn enrich_hybrid_rag_with_external_research(
                         art.study_type
                     );
                     if seen_urls.insert(art.url.clone()) {
-                        fetched.push(art);
+                        local_fetched.push(art);
                     }
                 }
             }
@@ -583,7 +735,7 @@ pub async fn enrich_hybrid_rag_with_external_research(
                     art.study_type
                 );
                 if seen_urls.insert(art.url.clone()) {
-                    fetched.push(art);
+                    local_fetched.push(art);
                 }
             }
         } else if !cond_terms.is_empty() {
@@ -598,7 +750,7 @@ pub async fn enrich_hybrid_rag_with_external_research(
             {
                 for art in list {
                     if seen_urls.insert(art.url.clone()) {
-                        fetched.push(art);
+                        local_fetched.push(art);
                     }
                 }
             }
@@ -610,7 +762,7 @@ pub async fn enrich_hybrid_rag_with_external_research(
             {
                 for art in list {
                     if seen_urls.insert(art.url.clone()) {
-                        fetched.push(art);
+                        local_fetched.push(art);
                     }
                 }
             }
@@ -621,10 +773,17 @@ pub async fn enrich_hybrid_rag_with_external_research(
             {
                 for art in list {
                     if seen_urls.insert(art.url.clone()) {
-                        fetched.push(art);
+                        local_fetched.push(art);
                     }
                 }
             }
+        }
+        local_fetched
+        }).await;
+        if let Ok(list) = ext_res {
+            fetched = list;
+        } else {
+            rag.retrieval_notes.push("External PubMed research fetch timed out (6s bound); continuing with verified local KB.".into());
         }
 
         if !fetched.is_empty() {
@@ -819,7 +978,7 @@ pub fn format_hybrid_rag_for_prompt(rag: &HybridRagResult) -> String {
         let top_chunks: Vec<String> = rag
             .ranked_chunks
             .iter()
-            .take(5)
+            .take(8)
             .map(|c| {
                 format!(
                     "- [{} | score={:.2}] {}: {}",

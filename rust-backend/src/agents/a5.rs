@@ -314,6 +314,7 @@ fn finalize_a5_result(
                     "species_image_count": sp.map(|s| s.image_count),
                     "dataset_sources": sp.map(|s| s.sources.clone()).unwrap_or_default(),
                     "visible_characteristics": decision.assessment.visible_characteristics,
+                    "zero_shot_1357_candidates": cls.zero_shot_1357_candidates,
                     "limitations": decision.assessment.limitations,
                 })
             });

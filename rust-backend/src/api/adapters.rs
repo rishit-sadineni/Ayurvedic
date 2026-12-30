@@ -1083,12 +1083,34 @@ pub async fn desktop_identify_plant(
         .or_else(|| first_img.map(|i| i.summary.clone()))
         .unwrap_or_default();
 
+    let zero_shot_candidates: Vec<Value> = plant_val
+        .get("leaf_details")
+        .and_then(|d| d.get("zero_shot_1357_candidates"))
+        .or_else(|| plant_val.get("zero_shot_1357_candidates"))
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .take(5)
+                .map(|c| {
+                    let c_conf = c.get("confidence").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    json!({
+                        "commonName": c.get("common_name").and_then(|v| v.as_str()).unwrap_or(""),
+                        "scientificName": c.get("botanical_name").and_then(|v| v.as_str()).unwrap_or(""),
+                        "family": c.get("botanical_family").and_then(|v| v.as_str()).unwrap_or(""),
+                        "confidence": (c_conf * 1000.0).round() / 10.0,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
     let payload_out = json!({
         "plantId": plant_id,
         "commonName": if is_unsupported { ood_note.clone() } else { comm },
         "scientificName": if is_unsupported { "Outside Botanical Classification".to_string() } else { sci_kb_opt.unwrap_or(sci) },
         "family": family,
         "category": if is_unsupported { "Domain Screening Guard" } else { "Ayurvedic Medicinal Flora" },
+        "in_391_species_catalog": !is_unsupported && !plant_id.eq_ignore_ascii_case("UNVERIFIED"),
         "confidence": confidence_pct,
         "nativeRegion": mono.as_ref().map(|m| m.source_details.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "Verified Botanical Dataset".into()),
         "ayurvedicClassification": mono.as_ref().map(|m| format!("Ayurvedic: {} | Sanskrit: {}", m.ayurvedic_name, m.sanskrit_name)).unwrap_or_else(|| "BioCLIP 2.5 Visual Identification".into()),
@@ -1103,6 +1125,7 @@ pub async fn desktop_identify_plant(
             "texture": top_cand.and_then(|c| c.get("leaf_texture").cloned()).unwrap_or(json!("")),
         },
         "topCandidates": top_candidates,
+        "zeroShotCandidates": zero_shot_candidates,
         "medicinalProperties": if uses_str.is_empty() { Vec::<String>::new() } else { split_non_empty(&uses_str, 5) },
         "traditionalUses": if mono.as_ref().map(|m| m.traditional_uses.as_str()).unwrap_or("").is_empty() {
             split_non_empty(&uses_str, 4)

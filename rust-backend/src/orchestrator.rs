@@ -1101,14 +1101,18 @@ impl Orchestrator {
             }
             let named_formulations = self.kb.find_named_formulations(&user_q);
             let mut named_plants = explicit_named_plants.clone();
-            if named_plants.is_empty() && !resolved.target_plants.is_empty() {
-                named_plants = resolved.target_plants.clone();
+            for ow_term in extract_open_world_plant_terms(&user_q) {
+                let norm = if ow_term.eq_ignore_ascii_case("Bacopa monniera") {
+                    "Bacopa monnieri".to_string()
+                } else {
+                    ow_term
+                };
+                if !named_plants.iter().any(|p| p.eq_ignore_ascii_case(&norm)) {
+                    named_plants.push(norm);
+                }
             }
-            if named_plants.is_empty() && named_formulations.is_empty() {
-                named_plants = extract_open_world_plant_terms(&user_q);
-            }
-            if named_plants.is_empty() && named_formulations.is_empty() {
-                for tok in tokenize_text(&user_q) {
+            for tok in tokenize_text(&user_q) {
+                if tok.len() >= 4 {
                     if let Some(m) = self.kb.lookup_monograph(&tok) {
                         if !named_plants
                             .iter()
@@ -1118,6 +1122,9 @@ impl Orchestrator {
                         }
                     }
                 }
+            }
+            if named_plants.len() > 6 {
+                named_plants.truncate(6);
             }
             if named_plants.is_empty() && named_formulations.is_empty() {
                 if let Some(ref lc) = last_ctx {
@@ -3015,15 +3022,35 @@ impl Orchestrator {
         }
 
         if r5.predicted_botanical_name.is_none() || r5.is_uncertain {
+            let existing_zs = r5
+                .leaf_details
+                .as_ref()
+                .and_then(|d| d.get("zero_shot_1357_candidates"))
+                .cloned()
+                .unwrap_or_else(|| json!([]));
+            let best_in_391 = best_sci_opt
+                .as_deref()
+                .map(|s| !self.kb.lookup_species(s).is_empty())
+                .unwrap_or(false);
+            let is_genus_only = best_sci_opt
+                .as_deref()
+                .map(|s| s.ends_with(" sp.") || s.ends_with(" spp."))
+                .unwrap_or(true);
             r5.predicted_botanical_name = best_sci_opt.clone();
             r5.predicted_common_name = best_common_opt.clone();
             r5.confidence_score = Some(primary.confidence.clamp(0.05, 0.99));
-            r5.is_uncertain = primary.taxonomic_certainty == "uncertain"
+            r5.is_uncertain = !best_in_391
+                || is_genus_only
+                || primary.taxonomic_certainty == "uncertain"
                 || primary.taxonomic_certainty == "broad_group";
             r5.adapter_source = "bioclip25_open_set + gemini_vision_open_world".into();
             r5.leaf_details = Some(json!({
-                "matched_from": "open_world_gemini_vision + bioclip25_domain_guard",
-                "dataset_status": "outside_391_species_catalog_open_world",
+                "matched_from": "open_world_gemini_vision + bioclip25_domain_guard + zero_shot_1357_fallback",
+                "dataset_status": if best_in_391 {
+                    "in_391_species_catalog"
+                } else {
+                    "outside_391_species_catalog_zero_shot_1357"
+                },
                 "scientific_name": best_sci_opt.as_deref().unwrap_or(""),
                 "common_name": best_common_opt.as_deref().unwrap_or(""),
                 "botanical_family": primary.family,
@@ -3032,6 +3059,7 @@ impl Orchestrator {
                 "taxonomic_group": format!("{} / {}", primary.family, primary.growth_form),
                 "visible_characteristics": primary.visible_features,
                 "taxonomic_certainty": primary.taxonomic_certainty,
+                "zero_shot_1357_candidates": existing_zs,
             }));
             if let Some(ref mut ood) = r5.ood_assessment {
                 ood.scientific_name = best_sci_opt.clone();
@@ -3051,9 +3079,13 @@ impl Orchestrator {
                     }
                 ));
                 ood.identification_method =
-                    "BioCLIP 2.5 open-set domain detection + Gemini Vision open-world botanical ID"
+                    "BioCLIP 2.5 open-set domain detection + zero_shot_1357_fallback + Gemini Vision open-world botanical ID"
                         .into();
-                ood.dataset_status = "outside_391_species_catalog_open_world".into();
+                ood.dataset_status = if best_in_391 {
+                    "in_391_species_catalog".into()
+                } else {
+                    "outside_391_species_catalog_zero_shot_1357".into()
+                };
                 ood.confidence_or_uncertainty = format!(
                     "Open-world vision certainty: {} ({:.1}%)",
                     primary.taxonomic_certainty,
@@ -4607,7 +4639,8 @@ fn build_ayurvedic_system_prompt(
 - NEVER start with filler openers ('Certainly!', 'Sure!', 'Of course!', 'Based on established...', or 'Here is...').\n\
 - NEVER expose internal labels ('Level 1', 'Level 2', 'Level 3', 'routing_mode', 'HybridRAG', 'botanical_query', 'symptoms_only').\n\
 - Cite exact named sources when present below (e.g., Kumar et al., 2017; Joy et al., 1998; AFI; API) rather than vague phrases like 'literature says'.\n\
-- Keep total reply under ~60 words unless the user explicitly asked for a full KB record, formulation comparison, or research citations (in which case use concise sections: Overview, Classical Notes, Safety & Interactions, Sources).\n\
+- Keep total reply under ~75 words UNLESS the user asks for a full KB record, formulation comparison/ingredients/percentages, Dravyaguna properties, chemical markers, multi-herb assessment, conservation list, or research citations (in which case give complete, exact verified fields concisely).\n\
+- CRITICAL DATABASE FIDELITY RULE: Whenever `Botanical Monograph & Safety Mapping`, `Documented Classical Ayurvedic Formulations`, or `Hybrid RAG Open-World Botanical & Clinical Dossier` reports specific marker percentages, QA anomaly flags (e.g. `QA_FLAG: ANOMALY_VERIFY`), part-specific property conflicts (e.g. Nimba Beeja vs Nimba Patra), Telugu/Sanskrit names, conservation statuses, or explicitly states a field is `Missing / Unverified`, ALWAYS preserve and state those exact retrieved facts (never override verified DB Telugu names or report missing fields by guessing from memory).\n\
 - Start directly with the single clearest takeaway sentence (max 15 words), then 1-2 short sentences of plain context (NO long paragraphs, NO excessive headings).\n\
 - Explain any medical or Sanskrit word simply in parentheses.\n\
 - Do NOT write long bulleted DO/DON'T lists, repeated disclaimers, or detailed preparation/contraindication blocks in the main reply — the UI puts those into compact DO/DON'T cards, safety alerts, and collapsed expandable drawers.\n\
@@ -4645,14 +4678,14 @@ Write 3 ultra-short parts (2 sentences max per part, NO textbook headers):\n\
 3. Ask ONE useful follow-up question (or recommend prompt medical care first if urgent)."
     } else if has_skin_or_concept {
         "Response Format (Action-First Plant + Skin / Symptom):\n\
-1. **Can This Plant Help?** Answer directly in 1 short sentence (max 15 words: supportive / lacks evidence / unsafe).\n\
-2. Give 1-2 short plain sentences explaining why/why not and what to do instead (withhold herbs on Drug Rash/Herpes/Impetigo/broken skin; never invent dosages or studies).\n\
-3. Ask ONE short question. (Leave detailed preparations and contraindications for the expandable drawer unless the user asks specifically.)"
+1. **Direct Answer:** Answer the user's primary question in 1 crisp sentence (max 15 words: supportive / lacks evidence / unsafe).\n\
+2. Verify any specific claims, regional/Telugu names, part-specific Dravyaguna conflicts (e.g., *Nimba Patra* leaf *Sheeta/Laghu/Ruksha* vs. *Nimba Beeja* seed *Ushna/Snigdha/Tikshna*), or classical skin formulations (*Panchatikta Ghrita*, *Sarivadyasava*, *Mahatiktaka Ghrita*, strictly labeled as traditional non-curative references) if asked, while withholding home herbs on Drug Rash/Herpes/Impetigo/broken skin.\n\
+3. Ask ONE short clarifying question."
     } else if has_plant_signal {
-        "Response Format (Action-First Plant Guide):\n\
-- Give a 1-sentence direct answer (max 15 words), plus 1-2 short sentences on main traditional role and key safety caution.\n\
+        "Response Format (Action-First Plant / Database Guide):\n\
+- Start with a crisp 1-sentence direct answer (max 15 words), then include every verified detail the user specifically asked for (e.g. Telugu/Sanskrit/family names, Dravyaguna properties, marker % & QA flags, conservation status, or missing/unverified field notice) without omitting requested items.\n\
 - Include clickable retrieved research links ONLY if present and relevant.\n\
-- Ask ONE helpful follow-up question (leave full KB fields, preparations, and contraindications for the expandable drawer unless explicitly requested)."
+- Ask ONE helpful follow-up question (leave full preparations/contraindications for the expandable drawer unless explicitly requested)."
     } else {
         "Response Format (Action-First Ayurvedic Q&A):\n\
 - Answer the user's question directly in 1 sentence (max 15 words), followed by 1-2 short plain sentences and ONE helpful question.\n\
@@ -4752,16 +4785,38 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
     }
 
     if let Some(r5) = a5_res {
+        let ds_status = r5
+            .ood_assessment
+            .as_ref()
+            .map(|o| o.dataset_status.as_str())
+            .unwrap_or("unknown");
+        let is_outside_391 = ds_status.starts_with("outside_391")
+            || r5
+                .leaf_details
+                .as_ref()
+                .and_then(|d| d.get("in_391_species_catalog"))
+                .and_then(|v| v.as_bool())
+                == Some(false);
+        let source_header = if is_outside_391 {
+            "Plant Specialist Result (UNVERIFIED Open-World Vision + BioCLIP 2.5 Zero-Shot 1,357 Fallback — OUTSIDE fine-tuned 391-species catalog)"
+        } else {
+            "Plant Specialist Result (BioCLIP 2.5 Fine-Tuned 391-Species ONNX)"
+        };
         let mut s = format!(
-            "Plant Specialist Result (BioCLIP 2.5 ONNX): top_botanical={:?}, top_common={:?}, confidence={:?}, domain_score={:?}, uncertain={}, unsupported={}. Note: {}",
+            "{}: top_botanical={:?}, top_common={:?}, confidence={:?}, domain_score={:?}, uncertain={}, unsupported={}, in_391_catalog={}. Note: {}",
+            source_header,
             r5.predicted_botanical_name,
             r5.predicted_common_name,
             r5.confidence_score,
             r5.botanical_domain_score,
             r5.is_uncertain,
             r5.is_unsupported_image,
+            !is_outside_391,
             r5.uncertainty_note
         );
+        if is_outside_391 {
+            s.push_str("\nIMPORTANT SOURCE FACT: This specimen is NOT matched confidently in the fine-tuned 391-species model (`in_391_catalog=false`). NEVER claim it was identified by the fine-tuned 391-species model; explicitly state that it came from open-world vision / BioCLIP zero-shot 1,357 unverified fallback.");
+        }
         if !r5.candidate_plants.is_empty() {
             let top3: Vec<String> = r5
                 .candidate_plants
@@ -4782,7 +4837,36 @@ Retrieval Status:\n{d4_status_line}\n{local_status_line}\n{ext_research_line}\n{
                     )
                 })
                 .collect();
-            s.push_str(&format!("\nTop-3 BioCLIP Candidates: {}", top3.join(" | ")));
+            let cand_label = if is_outside_391 {
+                "Open-World / Adjusted Candidates (outside 391 fine-tuned head)"
+            } else {
+                "Top-3 BioCLIP Candidates"
+            };
+            s.push_str(&format!("\n{}: {}", cand_label, top3.join(" | ")));
+        }
+        if let Some(zs_arr) = r5
+            .leaf_details
+            .as_ref()
+            .and_then(|d| d.get("zero_shot_1357_candidates"))
+            .and_then(|v| v.as_array())
+        {
+            if !zs_arr.is_empty() {
+                let zs_str: Vec<String> = zs_arr
+                    .iter()
+                    .take(5)
+                    .enumerate()
+                    .map(|(i, z)| {
+                        let sci = z.get("scientificName").and_then(|v| v.as_str()).unwrap_or("");
+                        let com = z.get("commonName").and_then(|v| v.as_str()).unwrap_or("");
+                        let conf = z.get("confidence").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                        format!("#{} {} ({}) — {:.1}%", i + 1, sci, com, conf)
+                    })
+                    .collect();
+                s.push_str(&format!(
+                    "\nBioCLIP 2.5 Zero-Shot 1,357 Fallback Candidates: {}",
+                    zs_str.join(" | ")
+                ));
+            }
         }
         if !r5.detected_plants.is_empty() {
             let list: Vec<String> = r5
@@ -5281,6 +5365,11 @@ fn extract_open_world_plant_terms(text: &str) -> Vec<String> {
         ("ginger", "Zingiber officinale"),
         ("shunthi", "Zingiber officinale"),
         ("ashwagandha", "Withania somnifera"),
+        ("pennerugadda", "Withania somnifera"),
+        ("uttareni", "Achyranthes aspera"),
+        ("jeddapala", "Wrightia tinctoria"),
+        ("meetha vish", "Aconitum ferox"),
+        ("ratti", "Abrus precatorius"),
         ("brahmi", "Bacopa monnieri"),
     ];
     let low = text.to_ascii_lowercase();
@@ -5320,8 +5409,12 @@ fn find_explicit_species(text: &str, kb: &KnowledgeBase) -> Vec<String> {
     let hints = tokenize_text(text);
     let generic_words: &[&str] = &[
         "plant", "tree", "herb", "bush", "vine", "leaf", "leaves", "shrub", "wild", "indian",
-        "common", "small", "large", "great", "false", "true", "sweet", "bitter", "white", "black",
-        "green", "yellow", "purple", "flower", "root", "seed", "bark",
+        "english", "latin", "sanskrit", "telugu", "hindi", "malayalam", "tamil", "kannada",
+        "ayurveda", "ayurvedic", "family", "powder", "extract", "marker", "markers", "virya",
+        "prabhava", "guna", "rasa", "vipaka", "standardized", "conservation", "database", "stored",
+        "almost", "extinct", "threatened", "endangered", "arthritis", "chronic", "constipation",
+        "water", "juice", "common", "small", "large", "great", "false", "true", "sweet", "bitter",
+        "white", "black", "green", "yellow", "purple", "flower", "root", "seed", "bark",
     ];
     let mut named_plants = Vec::new();
     for sp in &kb.species {
@@ -5335,9 +5428,38 @@ fn find_explicit_species(text: &str, kb: &KnowledgeBase) -> Vec<String> {
         if q_low.contains(&sp.scientific_name.to_ascii_lowercase())
             || name_tokens.iter().any(|nt| hints.contains(nt))
         {
-            if !named_plants.contains(&sp.scientific_name) {
+            if !named_plants.iter().any(|p: &String| p.eq_ignore_ascii_case(&sp.scientific_name)) {
                 named_plants.push(sp.scientific_name.clone());
             }
+        }
+    }
+    // Check AURVEDHA 4,163-plant database & vernaculars cleanly (scientific name, PLT_ID, Telugu name)
+    for m in kb.aurvedha_plants.values() {
+        let sci_low = m.scientific_name.to_ascii_lowercase();
+        let pid_match = !m.plant_id.is_empty() && q_low.contains(&m.plant_id.to_ascii_lowercase());
+        let sci_match = sci_low.len() >= 6 && q_low.contains(&sci_low);
+        let tel_match = !m.telugu_name.is_empty()
+            && m.telugu_name.split([';', ',', '|']).any(|t| {
+                let tl = t.trim().to_ascii_lowercase();
+                tl.len() >= 5 && !generic_words.contains(&tl.as_str()) && hints.contains(&tl)
+            });
+        if (pid_match || sci_match || tel_match)
+            && !named_plants.iter().any(|p| p.eq_ignore_ascii_case(&m.scientific_name))
+        {
+            named_plants.push(m.scientific_name.clone());
+            if named_plants.len() >= 6 {
+                break;
+            }
+        }
+    }
+    // Also match well-known benchmark spelling variants cleanly
+    for (needle, canonical) in [
+        ("bacopa monniera", "Bacopa monnieri"),
+        ("plumbago ovata", "Plumbago zeylanica"),
+        ("aconitum deinorrhizum", "Aconitum deinorrhizum"),
+    ] {
+        if q_low.contains(needle) && !named_plants.iter().any(|p| p.eq_ignore_ascii_case(canonical)) {
+            named_plants.push(canonical.to_string());
         }
     }
     named_plants

@@ -964,8 +964,7 @@ impl BioClipEngine {
             })
             .collect();
 
-        let top_prob = predictions.first().map(|p| p.confidence).unwrap_or(0.0);
-        let zero_shot_1357_candidates = if top_prob < 0.65 || botanical_domain_score < 0.55 {
+        let zero_shot_1357_candidates = if self.zero_shot_1357.is_some() {
             self.score_zero_shot_1357(&base_emb, 5)
         } else {
             Vec::new()

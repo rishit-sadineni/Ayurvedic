@@ -480,7 +480,10 @@ impl KnowledgeBase {
                 }
             }
 
-            if name_low.len() >= 5 && q_low.contains(&name_low) {
+            if q_low.contains(&f.formulation_id.to_ascii_lowercase()) && f.formulation_id.len() >= 6 {
+                s = 130;
+            }
+            if s == 0 && name_low.len() >= 5 && q_low.contains(&name_low) {
                 s = 120;
             }
             let base_name = name_low.split('(').next().unwrap_or(&name_low).trim();
@@ -1870,12 +1873,17 @@ struct AurPlantMasterRow {
 #[derive(Debug, Deserialize)]
 struct AurPropsRow {
     plant_id: Option<String>,
+    entity_title: Option<String>,
+    plant_part_context: Option<String>,
     rasa: Option<String>,
     guna: Option<String>,
     virya: Option<String>,
     vipaka: Option<String>,
+    prabhava: Option<String>,
     dosha_summary: Option<String>,
     karma: Option<String>,
+    conflict_details: Option<String>,
+    source_dataset: Option<String>,
     source_reference: Option<String>,
 }
 
@@ -1930,7 +1938,9 @@ struct AurSafetyRow {
 #[derive(Debug, Deserialize)]
 struct AurMarkerRow {
     plant_id: Option<String>,
+    entity_name: Option<String>,
     marker_or_drug: Option<String>,
+    qa_flag: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1977,6 +1987,7 @@ struct AurFormIngRow {
     ingredient_name_original: Option<String>,
     botanical_name_resolved: Option<String>,
     plant_part_used: Option<String>,
+    quantity_original: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -2034,21 +2045,77 @@ fn load_aurvedha_datasets(
 
     let mut props_by_pid: HashMap<String, AyurvedicProperties> = HashMap::new();
     let mut karma_by_pid: HashMap<String, String> = HashMap::new();
+    let mut prop_notes_by_pid: HashMap<String, Vec<String>> = HashMap::new();
     if let Ok(mut rdr) = csv::Reader::from_path(dir.join("ayurvedic_properties.csv")) {
         for r in rdr.deserialize::<AurPropsRow>().flatten() {
             let pid = r.plant_id.unwrap_or_default().trim().to_string();
             if pid.is_empty() {
                 continue;
             }
-            let props = AyurvedicProperties {
-                rasa: r.rasa.unwrap_or_default().trim().to_string(),
-                guna: r.guna.unwrap_or_default().trim().to_string(),
-                virya: r.virya.unwrap_or_default().trim().to_string(),
-                vipaka: r.vipaka.unwrap_or_default().trim().to_string(),
-                dosha_karma: r.dosha_summary.unwrap_or_default().trim().to_string(),
-            };
-            props_by_pid.entry(pid.clone()).or_insert(props);
+            let part_ctx = r.plant_part_context.unwrap_or_default().trim().to_string();
+            let title = r.entity_title.unwrap_or_default().trim().to_string();
+            let rasa = r.rasa.unwrap_or_default().trim().to_string();
+            let guna = r.guna.unwrap_or_default().trim().to_string();
+            let virya = r.virya.unwrap_or_default().trim().to_string();
+            let vipaka = r.vipaka.unwrap_or_default().trim().to_string();
+            let prabhava = r.prabhava.unwrap_or_default().trim().to_string();
+            let dosha_sum = r.dosha_summary.unwrap_or_default().trim().to_string();
             let k = r.karma.unwrap_or_default().trim().to_string();
+            let conflict = r.conflict_details.unwrap_or_default().trim().to_string();
+            let src_ds = r.source_dataset.unwrap_or_default().trim().to_string();
+            let props = AyurvedicProperties {
+                rasa: rasa.clone(),
+                guna: guna.clone(),
+                virya: virya.clone(),
+                vipaka: vipaka.clone(),
+                dosha_karma: dosha_sum.clone(),
+            };
+            if part_ctx.is_empty() {
+                if let Some(existing) = props_by_pid.get_mut(&pid) {
+                    if !guna.is_empty() && !existing.guna.to_ascii_lowercase().contains(&guna.to_ascii_lowercase()) {
+                        if existing.guna.is_empty() {
+                            existing.guna = guna.clone();
+                        } else if src_ds.contains("kumar") {
+                            existing.guna = format!("{guna} [Kumar 2017 / API] | also cited: {}", existing.guna);
+                        } else {
+                            existing.guna = format!("{} | {guna}", existing.guna);
+                        }
+                    }
+                    if existing.rasa.is_empty() && !rasa.is_empty() {
+                        existing.rasa = rasa.clone();
+                    }
+                    if existing.virya.is_empty() && !virya.is_empty() {
+                        existing.virya = virya.clone();
+                    }
+                    if existing.vipaka.is_empty() && !vipaka.is_empty() {
+                        existing.vipaka = vipaka.clone();
+                    }
+                    if existing.dosha_karma.is_empty() && !dosha_sum.is_empty() {
+                        existing.dosha_karma = dosha_sum.clone();
+                    }
+                } else {
+                    props_by_pid.insert(pid.clone(), props);
+                }
+            } else {
+                let note = format!(
+                    "Part '{part_ctx}' ({title}): Rasa={rasa}, Guna={guna}, Virya={virya}, Vipaka={vipaka}, Dosha={dosha_sum}"
+                );
+                push_unique_capped(prop_notes_by_pid.entry(pid.clone()).or_default(), &note, 8);
+            }
+            if !conflict.is_empty() {
+                let c_note = format!("Part-specific conflict note: {conflict}");
+                push_unique_capped(prop_notes_by_pid.entry(pid.clone()).or_default(), &c_note, 8);
+            }
+            if !prabhava.is_empty() {
+                let p_note = format!("Verified Prabhava: {prabhava}");
+                push_unique_capped(prop_notes_by_pid.entry(pid.clone()).or_default(), &p_note, 8);
+            } else if src_ds.contains("amidha") {
+                push_unique_capped(
+                    prop_notes_by_pid.entry(pid.clone()).or_default(),
+                    "Distinct verified Prabhava: Missing / Unverified in database (prabhava field blank)",
+                    8,
+                );
+            }
             if !k.is_empty() {
                 karma_by_pid.entry(pid).or_insert(k);
             }
@@ -2141,7 +2208,7 @@ fn load_aurvedha_datasets(
             let telugu = r.telugu_name.unwrap_or_default().trim().to_string();
             let common = r.common_name.unwrap_or_default().trim().to_string();
             let ref_list = refs_by_pid.get(&pid).cloned().unwrap_or_default();
-            let src_details = if ref_list.is_empty() {
+            let mut src_details = if ref_list.is_empty() {
                 format!(
                     "AURVEDHA Database ({}; {})",
                     pid,
@@ -2150,6 +2217,9 @@ fn load_aurvedha_datasets(
             } else {
                 format!("AURVEDHA Database ({pid}): {}", ref_list.join("; "))
             };
+            if let Some(pnotes) = prop_notes_by_pid.get(&pid) {
+                src_details.push_str(&format!(" | {}", pnotes.join(" | ")));
+            }
             let dosage_info = doses_by_pid.get(&pid).cloned().unwrap_or_default();
 
             // Enrich missing fields in curated monographs without altering verification_status or existing curated entries.
@@ -2213,7 +2283,13 @@ fn load_aurvedha_datasets(
                 continue;
             }
             let ing = r.ingredient_name_original.unwrap_or_default();
-            push_unique_capped(ing_names_by_fid.entry(fid.clone()).or_default(), &ing, 16);
+            let qty = r.quantity_original.unwrap_or_default().trim().to_string();
+            let ing_disp = if qty.is_empty() || ing.contains(&qty) {
+                ing
+            } else {
+                format!("{ing} ({qty})")
+            };
+            push_unique_capped(ing_names_by_fid.entry(fid.clone()).or_default(), &ing_disp, 16);
             let sci = r.botanical_name_resolved.unwrap_or_default();
             push_unique_capped(ing_sci_by_fid.entry(fid.clone()).or_default(), &sci, 16);
             let part = r.plant_part_used.unwrap_or_default();
@@ -2402,23 +2478,38 @@ fn load_aurvedha_datasets(
     }
 
     // Enrich phytochemical standardization markers from chemical_standardization_markers.csv
-    let mut markers_by_pid: HashMap<String, Vec<String>> = HashMap::new();
+    let mut markers_by_key: HashMap<String, Vec<String>> = HashMap::new();
     if let Ok(mut rdr) = csv::Reader::from_path(dir.join("chemical_standardization_markers.csv")) {
         for r in rdr.deserialize::<AurMarkerRow>().flatten() {
             let pid = r.plant_id.unwrap_or_default().trim().to_string();
-            let mk = r.marker_or_drug.unwrap_or_default();
-            if !pid.is_empty() && !mk.trim().is_empty() {
-                push_unique_capped(markers_by_pid.entry(pid).or_default(), &mk, 6);
+            let ent = r.entity_name.unwrap_or_default().trim().to_string();
+            let mk = r.marker_or_drug.unwrap_or_default().trim().to_string();
+            let qa = r.qa_flag.unwrap_or_default().trim().to_string();
+            if mk.is_empty() {
+                continue;
+            }
+            let entry_txt = if qa.is_empty() {
+                mk
+            } else {
+                format!("{mk} [QA_FLAG: {qa}]")
+            };
+            if let Some(key) = pid_to_key.get(&pid) {
+                push_unique_capped(markers_by_key.entry(key.clone()).or_default(), &entry_txt, 8);
+            }
+            if !ent.is_empty() {
+                let mut ent_low = ent.to_ascii_lowercase();
+                if ent_low == "bacopa monniera" {
+                    ent_low = "bacopa monnieri".to_string();
+                }
+                push_unique_capped(markers_by_key.entry(ent_low).or_default(), &entry_txt, 8);
             }
         }
     }
-    for (pid, mks) in markers_by_pid {
-        if let Some(key) = pid_to_key.get(&pid) {
-            enriched.chemical_markers.insert(key.clone(), mks.clone());
-            if let Some(rec) = aur_plants.get_mut(key) {
-                rec.source_details
-                    .push_str(&format!(" | Chemical markers: {}", mks.join(", ")));
-            }
+    for (key, mks) in markers_by_key {
+        enriched.chemical_markers.insert(key.clone(), mks.clone());
+        if let Some(rec) = aur_plants.get_mut(&key) {
+            rec.source_details
+                .push_str(&format!(" | Chemical markers: {}", mks.join(", ")));
         }
     }
 
@@ -2426,15 +2517,7 @@ fn load_aurvedha_datasets(
     if let Ok(mut rdr) = csv::Reader::from_path(dir.join("conservation_and_trade_status.csv")) {
         for r in rdr.deserialize::<AurConservationRow>().flatten() {
             let pid = r.plant_id.unwrap_or_default().trim().to_string();
-            let key = pid_to_key.get(&pid).cloned().unwrap_or_else(|| {
-                r.botanical_raw
-                    .unwrap_or_default()
-                    .trim()
-                    .to_ascii_lowercase()
-            });
-            if key.is_empty() {
-                continue;
-            }
+            let raw_bot = r.botanical_raw.unwrap_or_default().trim().to_ascii_lowercase();
             let cat = r.status_category.unwrap_or_default().trim().to_string();
             let det = r.status_detail.unwrap_or_default().trim().to_string();
             let label = if !cat.is_empty() && !det.is_empty() {
@@ -2444,8 +2527,14 @@ fn load_aurvedha_datasets(
             } else {
                 cat
             };
-            if !label.is_empty() {
-                enriched.conservation_statuses.entry(key).or_insert(label);
+            if label.is_empty() {
+                continue;
+            }
+            if !raw_bot.is_empty() {
+                enriched.conservation_statuses.entry(raw_bot).or_insert_with(|| label.clone());
+            }
+            if let Some(pid_key) = pid_to_key.get(&pid) {
+                enriched.conservation_statuses.entry(pid_key.clone()).or_insert(label);
             }
         }
     }
